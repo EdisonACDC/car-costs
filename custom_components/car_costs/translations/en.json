@@ -11,7 +11,11 @@
           "start_date": "Start date (delivery)",
           "start_odometer": "Odometer at delivery (0 = first reading of the sensor)",
           "odometer_entity": "Odometer sensor (e.g. MySkoda)",
-          "currency": "Currency"
+          "currency": "Currency",
+          "vehicle_type": "Vehicle type",
+          "ev_km_entity": "EV km sensor",
+          "petrol_km_entity": "Petrol km sensor",
+          "away_price": "Away charging price"
         }
       },
       "energy": {
@@ -62,7 +66,11 @@
           "start_date": "Start date (delivery)",
           "start_odometer": "Odometer at delivery (0 = first reading of the sensor)",
           "odometer_entity": "Odometer sensor (e.g. MySkoda)",
-          "currency": "Currency"
+          "currency": "Currency",
+          "vehicle_type": "Vehicle type",
+          "ev_km_entity": "EV km sensor",
+          "petrol_km_entity": "Petrol km sensor",
+          "away_price": "Away charging price"
         }
       },
       "energy": {
@@ -169,6 +177,33 @@
       },
       "break_even_date": {
         "name": "Break-even date"
+      },
+      "petrol_km": {
+        "name": "Petrol km"
+      },
+      "ev_km": {
+        "name": "EV km"
+      },
+      "petrol_only_consumption": {
+        "name": "Petrol consumption"
+      },
+      "ev_consumption": {
+        "name": "Electric consumption"
+      },
+      "ev_share_pct": {
+        "name": "EV share"
+      },
+      "fuel_cost_per_100km": {
+        "name": "Fuel cost / 100 km"
+      },
+      "electricity_cost_per_100km": {
+        "name": "Electricity cost / 100 km"
+      },
+      "away_kwh": {
+        "name": "Away charged kWh"
+      },
+      "away_cost": {
+        "name": "Away charging cost"
       }
     }
   },

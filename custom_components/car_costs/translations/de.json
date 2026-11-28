@@ -11,7 +11,11 @@
           "start_date": "Startdatum (Übergabe)",
           "start_odometer": "Km-Stand bei Übergabe (0 = erster Sensorwert)",
           "odometer_entity": "Kilometerstand-Sensor (z. B. MySkoda)",
-          "currency": "Währung"
+          "currency": "Währung",
+          "vehicle_type": "Fahrzeugtyp",
+          "ev_km_entity": "EV-km-Sensor",
+          "petrol_km_entity": "Benzin-km-Sensor",
+          "away_price": "Ladepreis unterwegs"
         }
       },
       "energy": {
@@ -62,7 +66,11 @@
           "start_date": "Startdatum (Übergabe)",
           "start_odometer": "Km-Stand bei Übergabe (0 = erster Sensorwert)",
           "odometer_entity": "Kilometerstand-Sensor (z. B. MySkoda)",
-          "currency": "Währung"
+          "currency": "Währung",
+          "vehicle_type": "Fahrzeugtyp",
+          "ev_km_entity": "EV-km-Sensor",
+          "petrol_km_entity": "Benzin-km-Sensor",
+          "away_price": "Ladepreis unterwegs"
         }
       },
       "energy": {
@@ -169,6 +177,33 @@
       },
       "break_even_date": {
         "name": "Break-even-Datum"
+      },
+      "petrol_km": {
+        "name": "Benzin-km"
+      },
+      "ev_km": {
+        "name": "EV-km"
+      },
+      "petrol_only_consumption": {
+        "name": "Benzinverbrauch"
+      },
+      "ev_consumption": {
+        "name": "Stromverbrauch"
+      },
+      "ev_share_pct": {
+        "name": "EV-Anteil"
+      },
+      "fuel_cost_per_100km": {
+        "name": "Kraftstoffkosten / 100 km"
+      },
+      "electricity_cost_per_100km": {
+        "name": "Stromkosten / 100 km"
+      },
+      "away_kwh": {
+        "name": "Unterwegs geladen (kWh)"
+      },
+      "away_cost": {
+        "name": "Ladekosten unterwegs"
       }
     }
   },

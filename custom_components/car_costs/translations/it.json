@@ -11,7 +11,11 @@
           "start_date": "Data di inizio (consegna)",
           "start_odometer": "Km alla consegna (0 = prima lettura del sensore)",
           "odometer_entity": "Sensore contachilometri (es. MySkoda)",
-          "currency": "Valuta"
+          "currency": "Valuta",
+          "vehicle_type": "Tipo veicolo",
+          "ev_km_entity": "Sensore km EV",
+          "petrol_km_entity": "Sensore km benzina",
+          "away_price": "Prezzo ricarica fuori casa"
         }
       },
       "energy": {
@@ -62,7 +66,11 @@
           "start_date": "Data di inizio (consegna)",
           "start_odometer": "Km alla consegna (0 = prima lettura del sensore)",
           "odometer_entity": "Sensore contachilometri (es. MySkoda)",
-          "currency": "Valuta"
+          "currency": "Valuta",
+          "vehicle_type": "Tipo veicolo",
+          "ev_km_entity": "Sensore km EV",
+          "petrol_km_entity": "Sensore km benzina",
+          "away_price": "Prezzo ricarica fuori casa"
         }
       },
       "energy": {
@@ -169,6 +177,33 @@
       },
       "break_even_date": {
         "name": "Data di pareggio"
+      },
+      "petrol_km": {
+        "name": "km benzina"
+      },
+      "ev_km": {
+        "name": "km EV"
+      },
+      "petrol_only_consumption": {
+        "name": "Consumo benzina"
+      },
+      "ev_consumption": {
+        "name": "Consumo elettrico"
+      },
+      "ev_share_pct": {
+        "name": " quota EV"
+      },
+      "fuel_cost_per_100km": {
+        "name": "Costo carburante / 100 km"
+      },
+      "electricity_cost_per_100km": {
+        "name": "Costo elettricità / 100 km"
+      },
+      "away_kwh": {
+        "name": "kWh ricaricati fuori casa"
+      },
+      "away_cost": {
+        "name": "Costo ricarica fuori casa"
       }
     }
   },
