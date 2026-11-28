@@ -37,14 +37,22 @@ from .const import (
     DEFAULTS,
     DOMAIN,
     FUEL_TYPES,
-)
+
+    CONF_CURRENCY, DEFAULT_CURRENCY, CURRENCIES, CURRENCY_SYMBOLS,)
 
 
-def _euro(maximum: float = 500000, step: float = 1) -> selector.NumberSelector:
+SYMBOL = "\u20ac"
+
+
+def _sym(v: dict) -> str:
+    return CURRENCY_SYMBOLS.get(v.get(CONF_CURRENCY, DEFAULT_CURRENCY), "\u20ac")
+
+
+def _euro(maximum: float = 5000000, step: float = 1) -> selector.NumberSelector:
     return selector.NumberSelector(
         selector.NumberSelectorConfig(
             min=0, max=maximum, step=step, mode=selector.NumberSelectorMode.BOX,
-            unit_of_measurement="€",
+            unit_of_measurement=SYMBOL,
         )
     )
 
@@ -75,8 +83,11 @@ def _req(key: str, values: dict[str, Any]) -> vol.Required:
 
 
 def car_schema(v: dict[str, Any]) -> dict:
+    global SYMBOL
+    SYMBOL = _sym(v)
     return {
         _req(CONF_NAME, v): selector.TextSelector(),
+        _req(CONF_CURRENCY, v): selector.SelectSelector(selector.SelectSelectorConfig(options=CURRENCIES)),
         _req(CONF_PURCHASE_PRICE, v): _euro(),
         _req(CONF_EXTRA_INVESTMENT, v): _euro(),
         _req(CONF_START_DATE, v): selector.DateSelector(),
@@ -86,8 +97,10 @@ def car_schema(v: dict[str, Any]) -> dict:
 
 
 def energy_schema(v: dict[str, Any]) -> dict:
+    global SYMBOL
+    SYMBOL = _sym(v)
     return {
-        _req(CONF_ELECTRICITY_PRICE, v): _number("€/kWh", 5, 0.001),
+        _req(CONF_ELECTRICITY_PRICE, v): _number(f"{SYMBOL}/kWh", 100, 0.001),
         _opt(CONF_ELECTRICITY_PRICE_ENTITY, v): _sensor(),
         _opt(CONF_HOME_ENERGY_ENTITY, v): selector.EntitySelector(
             selector.EntitySelectorConfig(domain="sensor", device_class="energy")
@@ -99,21 +112,25 @@ def energy_schema(v: dict[str, Any]) -> dict:
 
 
 def reference_schema(v: dict[str, Any]) -> dict:
+    global SYMBOL
+    SYMBOL = _sym(v)
     return {
         _req(CONF_REF_NAME, v): selector.TextSelector(),
         _req(CONF_REF_FUEL, v): selector.SelectSelector(
             selector.SelectSelectorConfig(options=FUEL_TYPES, translation_key="fuel")
         ),
         _req(CONF_REF_CONSUMPTION, v): _number("L/100 km", 30, 0.1),
-        _req(CONF_REF_FUEL_PRICE, v): _number("€/L", 5, 0.001),
+        _req(CONF_REF_FUEL_PRICE, v): _number(f"{SYMBOL}/L", 100, 0.001),
         _opt(CONF_REF_FUEL_PRICE_ENTITY, v): _sensor(),
         _req(CONF_OLD_CAR_SALE_PRICE, v): _euro(),
     }
 
 
 def fixed_schema(v: dict[str, Any]) -> dict:
+    global SYMBOL
+    SYMBOL = _sym(v)
     return {
-        _req(key, v): _euro(20000)
+        _req(key, v): _euro(100000)
         for key in (
             CONF_NEW_TAX,
             CONF_NEW_INSURANCE,

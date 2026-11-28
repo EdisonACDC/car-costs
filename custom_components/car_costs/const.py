@@ -89,3 +89,9 @@ EVENT_RECEIPT_SCANNED = f"{DOMAIN}_receipt_scanned"
 MEDIA_SUBDIR = "car_costs"
 FRONTEND_URL = "/car_costs_static"
 CARD_FILENAME = "car-costs-card.js"
+
+CONF_CURRENCY = "currency"
+DEFAULT_CURRENCY = "CZK"
+CURRENCIES = ["CZK", "EUR", "GBP"]
+CURRENCY_SYMBOLS = {"CZK": "K\u010d", "EUR": "\u20ac", "GBP": "\u00a3"}
+DEFAULTS[CONF_CURRENCY] = DEFAULT_CURRENCY

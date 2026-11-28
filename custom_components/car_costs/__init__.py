@@ -300,6 +300,7 @@ def overview(tracker: CarCostTracker, limit: int = 50) -> dict[str, Any]:
         "ref_name": tracker.opt("ref_name"),
         "electricity_price": tracker.electricity_price,
         "ref_fuel_price": tracker.ref_fuel_price,
+        "currency": tracker.opt("currency") or "CZK",
         "has_home_meter": bool(tracker.opt("home_energy_entity")),
         "summary": summary,
         "entries": tracker.recent(limit),

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any
 
 from homeassistant.components.sensor import (
@@ -18,10 +18,10 @@ from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import CarCostsConfigEntry
-from .const import DOMAIN, VERSION
+from .const import CONF_CURRENCY, DEFAULT_CURRENCY, DOMAIN, VERSION
 from .tracker import CarCostTracker, Summary
 
-EUR = "EUR"
+CURRENCY = "CZK"
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -34,7 +34,7 @@ def _money(key: str, value: Callable[[Summary], Any], icon: str, total: bool = F
         key=key,
         translation_key=key,
         device_class=SensorDeviceClass.MONETARY,
-        native_unit_of_measurement=EUR,
+        native_unit_of_measurement=CURRENCY,
         state_class=SensorStateClass.TOTAL if total else None,
         suggested_display_precision=2,
         icon=icon,
@@ -85,7 +85,7 @@ SENSORS: tuple[CarCostSensorDescription, ...] = (
     CarCostSensorDescription(
         key="cost_per_100km",
         translation_key="cost_per_100km",
-        native_unit_of_measurement="EUR/100 km",
+        native_unit_of_measurement="CZK/100 km",
         suggested_display_precision=2,
         icon="mdi:speedometer",
         value=lambda s: s.cost_per_100km,
@@ -93,7 +93,7 @@ SENSORS: tuple[CarCostSensorDescription, ...] = (
     CarCostSensorDescription(
         key="reference_cost_per_100km",
         translation_key="reference_cost_per_100km",
-        native_unit_of_measurement="EUR/100 km",
+        native_unit_of_measurement="CZK/100 km",
         suggested_display_precision=2,
         icon="mdi:speedometer-slow",
         value=lambda s: s.reference_cost_per_100km,
@@ -124,13 +124,27 @@ SENSORS: tuple[CarCostSensorDescription, ...] = (
 )
 
 
+def _apply_currency(desc: CarCostSensorDescription, currency: str) -> CarCostSensorDescription:
+    unit = desc.native_unit_of_measurement
+    if unit and "CZK" in unit:
+        return replace(desc, native_unit_of_measurement=unit.replace("CZK", currency))
+    return desc
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: CarCostsConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     tracker = entry.runtime_data
-    async_add_entities(CarCostSensor(tracker, d) for d in SENSORS)
+    currency = (
+        entry.options.get(CONF_CURRENCY)
+        or entry.data.get(CONF_CURRENCY)
+        or DEFAULT_CURRENCY
+    )
+    async_add_entities(
+        CarCostSensor(tracker, _apply_currency(d, currency)) for d in SENSORS
+    )
 
 
 class CarCostSensor(SensorEntity):
