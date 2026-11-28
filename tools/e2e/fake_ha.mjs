@@ -5,6 +5,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const FRONTEND = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../custom_components/car_costs/frontend");
+export const FRONTEND_DIR = FRONTEND;
 const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml" };
 
 const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
@@ -40,7 +41,7 @@ export const DEVICE_TOKEN = "dev-token-for-tests";
 export function startFake({ port = 0, ai = true, aiResult = null } = {}) {
   let db = seed();
   const calls = [];
-  const station = { ai, aiResult, app: { url: "https://demo.ui.nabu.casa/car-costs", external: true }, perm: "edit", revoked: false, strictLinks: false, notify: [], limited: false };
+  const station = { ai, aiResult, app: { url: "https://demo.ui.nabu.casa/car-costs", external: true }, perm: "edit", revoked: false, strictLinks: false, notify: [], limited: false, root: FRONTEND, version: "0.3.0b7" };
   const usedLinks = new Set();
   const requests = new Map();   // id -> { id, name, code, status, delivered }
   let requestCount = 0;
@@ -103,7 +104,7 @@ export function startFake({ port = 0, ai = true, aiResult = null } = {}) {
     };
   };
   const overview = () => ({
-    config_entry_id: "car1", title: "Kodiaq iV", version: "0.3.0b6", app: station.app, start_date: iso(ago(92)), ref_name: "VW Passat B8", ref_fuel: "diesel", ref_consumption: 5.8,
+    config_entry_id: "car1", title: "Kodiaq iV", version: "0.3.0b7", app: station.app, start_date: iso(ago(92)), ref_name: "VW Passat B8", ref_fuel: "diesel", ref_consumption: 5.8,
     electricity_price: 0.32, ref_fuel_price: 1.65, ev_consumption: 22, has_home_meter: true, ai_task_available: station.ai,
     last_station: db.log.filter((e) => e.kind === "refuel" && e.station).sort((a, b) => b.date.localeCompare(a.date))[0]?.station || null,
     summary: summary(), entries: [...db.log].sort((a, b) => (b.date + b.created).localeCompare(a.date + a.created)),
@@ -152,13 +153,21 @@ export function startFake({ port = 0, ai = true, aiResult = null } = {}) {
     }
     if (p.startsWith("/auth/")) { calls.push({ path: p, action: "oauth" }); return send(res, 404, "not found", "text/plain"); }
     if (p.startsWith("/car_costs_static/")) {
-      const file = path.join(FRONTEND, p.slice("/car_costs_static/".length));
-      if (!file.startsWith(FRONTEND) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return send(res, 404, "not found", "text/plain");
-      return send(res, 200, fs.readFileSync(file), TYPES[path.extname(file)] || "application/octet-stream");
+      const root = station.root;
+      const file = path.join(root, p.slice("/car_costs_static/".length));
+      if (!file.startsWith(root) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return send(res, 404, "not found", "text/plain");
+      // Like Home Assistant's static files: an old Last-Modified and no Cache-Control, which browsers
+      // keep for days (heuristic freshness). Only the current index.html says no-cache.
+      calls.push({ path: p, action: "static" });
+      const headers = { "Content-Type": TYPES[path.extname(file)] || "application/octet-stream", "Last-Modified": new Date(Date.now() - 30 * 864e5).toUTCString() };
+      if (root === FRONTEND && p === "/car_costs_static/app/index.html") headers["Cache-Control"] = "no-cache";
+      res.writeHead(200, headers);
+      return res.end(fs.readFileSync(file));
     }
     if (p.startsWith("/config/")) return send(res, 200, "<h1>Home Assistant</h1>", "text/html");
     if (p.startsWith("/api/car_costs/app/")) {
       const rest = p.slice("/api/car_costs/app/".length);
+      if (rest === "version") return send(res, 200, { version: station.version });
       if (rest === "request" && req.method === "POST") {
         const body = JSON.parse((await readBody(req)).toString() || "{}");
         calls.push({ path: p, action: "request", name: body.name, auth: !!req.headers.authorization });
@@ -226,7 +235,7 @@ export function startFake({ port = 0, ai = true, aiResult = null } = {}) {
     send(res, 404, "not found", "text/plain");
   });
   return new Promise((resolve) => server.listen(port, "127.0.0.1", () => {
-    resolve({ url: `http://127.0.0.1:${server.address().port}`, calls, station, decide: (status) => { for (const r of requests.values()) if (r.status === "pending") r.status = status; }, reset: () => { db = seed(); phones = newPhones(); station.app = { url: "https://demo.ui.nabu.casa/car-costs", external: true }; usedLinks.clear(); requests.clear(); station.notify = []; station.limited = false; calls.length = 0; station.perm = "edit"; station.revoked = false; station.strictLinks = false; station.ai = true; station.aiResult = null; station.noCars = false; }, close: () => new Promise((r) => server.close(r)) });
+    resolve({ url: `http://127.0.0.1:${server.address().port}`, calls, station, decide: (status) => { for (const r of requests.values()) if (r.status === "pending") r.status = status; }, reset: () => { db = seed(); phones = newPhones(); station.app = { url: "https://demo.ui.nabu.casa/car-costs", external: true }; usedLinks.clear(); requests.clear(); station.notify = []; station.limited = false; station.root = FRONTEND; station.version = "0.3.0b7"; calls.length = 0; station.perm = "edit"; station.revoked = false; station.strictLinks = false; station.ai = true; station.aiResult = null; station.noCars = false; }, close: () => new Promise((r) => server.close(r)) });
   }));
 }
 

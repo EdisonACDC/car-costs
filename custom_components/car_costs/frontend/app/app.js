@@ -1,15 +1,15 @@
 /* Car Costs web app: Overview, Log, Charts, Settings (+ the "＋" sheet in forms.js). */
 
-import * as auth from "./auth.js";
-import { LoginRequired, Unreachable, ApiError } from "./auth.js";
+import * as auth from "./auth.js?v=0.3.0b7";
+import { LoginRequired, Unreachable, ApiError } from "./auth.js?v=0.3.0b7";
 import {
   t, days, num, eur, signedEur, pct, dateLabel, relativeDay, monthLabel, parseDay,
   lang, LANGS, setLanguage, languagePreference,
-} from "./i18n.js";
-import { barsChart, lineChart, donut } from "./charts.js";
-import { $, $$, esc, buzz, toast, loadThumbs } from "./ui.js";
-import { phoneBox, mountPhones, maybeWelcome } from "./phones.js";
-import { initForms, openAdd, openDetail } from "./forms.js";
+} from "./i18n.js?v=0.3.0b7";
+import { barsChart, lineChart, donut } from "./charts.js?v=0.3.0b7";
+import { $, $$, esc, buzz, toast, loadThumbs } from "./ui.js?v=0.3.0b7";
+import { phoneBox, mountPhones, maybeWelcome } from "./phones.js?v=0.3.0b7";
+import { initForms, openAdd, openDetail } from "./forms.js?v=0.3.0b7";
 
 { const th = new URLSearchParams(location.search).get("theme"); if (th) document.documentElement.dataset.theme = th; }
 const CACHE_KEY = "car_costs_cache";
@@ -24,6 +24,27 @@ const state = {
 };
 const root = $("#app");
 let loading = false;
+
+// The version of these files (the same as the ?v= of every import: tests keep them equal). If Home
+// Assistant has a newer one, the phone drops its caches and reloads once: nothing to clear by hand.
+const APP_VERSION = "0.3.0b7";
+document.documentElement.dataset.version = APP_VERSION;
+async function checkVersion() {
+  try {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), 2500);
+    const res = await fetch(`${auth.BASE}/api/car_costs/app/version`, { cache: "no-store", signal: ctl.signal });
+    clearTimeout(timer);
+    if (!res.ok) return;
+    const { version } = await res.json();
+    if (!version || version === APP_VERSION || sessionStorage.getItem("car_costs_reload") === version) return;
+    sessionStorage.setItem("car_costs_reload", version);   // once per version: never a loop
+    if ("caches" in window) await Promise.all((await caches.keys()).map((k) => caches.delete(k)));
+    if ("serviceWorker" in navigator) await Promise.all((await navigator.serviceWorker.getRegistrations()).map((r) => r.unregister()));
+    location.reload();
+    await new Promise(() => {});                           // nothing else runs while it reloads
+  } catch { /* offline or blocked: carry on with what there is */ }
+}
 
 // ---------------------------------------------------------------- screens
 function setScreen(html) { root.innerHTML = html; $("#tabs").hidden = true; }
@@ -501,4 +522,5 @@ async function start() {
 
 if (auth.EMBEDDED) document.documentElement.classList.add("embed");
 if ("serviceWorker" in navigator && !auth.EMBEDDED) navigator.serviceWorker.register("sw.js").catch(() => {});
+checkVersion();   // in parallel: it only acts if the files are out of date
 start();

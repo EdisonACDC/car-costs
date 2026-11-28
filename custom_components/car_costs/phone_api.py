@@ -20,7 +20,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.http import HomeAssistantView
 
-from .const import DOMAIN
+from .const import DOMAIN, VERSION
 from .devices import ADD, EDIT, REQUEST_MINUTES, VIEW, DeviceHub, PhoneError, allows, hub_of
 from .receipt import MIME_BY_SUFFIX, image_path
 from .tracker import CarCostTracker
@@ -152,6 +152,16 @@ class _PhoneView(HomeAssistantView):
                 tracker: CarCostTracker = entry.runtime_data
                 return tracker
         raise PhoneError("forbidden", 403)  # another car, or none: the same answer
+
+
+class VersionView(_PhoneView):
+    """GET the version of the files Home Assistant serves: an old copy on a phone reloads itself."""
+
+    url = f"{BASE}/version"
+    name = "api:car_costs:app:version"
+
+    async def get(self, request: web.Request) -> web.Response:
+        return _json({"version": VERSION})
 
 
 class ActivateView(_PhoneView):
@@ -406,6 +416,7 @@ class RequestStatusView(_PhoneView):
 def register_views(hass: HomeAssistant) -> None:
     logging.getLogger("aiohttp.access").addFilter(_HideLink())
     for view in (
+        VersionView,
         ActivateView,
         RequestView,
         RequestStatusView,

@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.3.0b7 (pre-release)
+
+- **Fix: after an update the phone could keep running the old app** (it still showed "Paste the link").
+  Home Assistant serves the files with a past `Last-Modified` and no `Cache-Control`, so a browser keeps
+  them for days, even the service worker's `fetch`. Now:
+  - the service worker asks the network first for every file of the app, bypassing the browser's HTTP
+    cache; the cache is only the offline reserve, named after the version; `skipWaiting()` and
+    `clients.claim()`, and the open pages reload once into a newer version;
+  - every file has a versioned address (`app.js?v=…`, each `import`, the style sheet), and `index.html`
+    is served with `Cache-Control: no-cache` (and the `/car-costs` redirect with `no-store`);
+  - at start the app asks `GET /api/car_costs/app/version`; if Home Assistant has another version, it
+    drops its caches and the service worker and reloads once (never in a loop).
+- Tests: the files' `?v=` must equal the version; in the browser, 0.3.0b6 is installed with the real files
+  of that release and Home Assistant then serves 0.3.0b7: the reopened app runs 0.3.0b7 with nothing cleared
+  by hand.
+
 ## 0.3.0b6 (pre-release)
 
 - **The phone asks, you confirm** (like a parent's approval in Family Hub). The Home Screen icon no longer

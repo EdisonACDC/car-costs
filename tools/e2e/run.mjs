@@ -3,8 +3,10 @@
 import { chromium } from "playwright";
 import fs from "node:fs";
 import path from "node:path";
+import os from "node:os";
+import { execSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
-import { startFake, LINK_CODE, DEVICE_TOKEN } from "./fake_ha.mjs";
+import { startFake, LINK_CODE, DEVICE_TOKEN, FRONTEND_DIR } from "./fake_ha.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.join(here, "shots");
@@ -383,6 +385,53 @@ for (const scheme of ["light", "dark"]) {
   ok(true, "too many requests: told to wait");
   fake.station.limited = false;
   await context.close();
+}
+
+// updating: a phone that has 0.3.0b6 (cached by the browser) runs 0.3.0b7 when Home Assistant serves it
+{
+  fake.reset();
+  const repo = path.resolve(here, "../..");
+  const old = path.join(os.tmpdir(), `car_costs_b6_${process.pid}`);
+  let haveOld = true;
+  try {
+    fs.rmSync(old, { recursive: true, force: true }); fs.mkdirSync(old, { recursive: true });
+    execSync(`git archive v0.3.0b6 custom_components/car_costs/frontend | tar -x -C "${old}"`, { cwd: repo, stdio: "ignore", shell: true });
+  } catch { haveOld = false; }
+  if (!haveOld) console.log("  (tag v0.3.0b6 not found: update test skipped)");
+  else {
+    fake.station.root = path.join(old, "custom_components/car_costs/frontend");
+    fake.station.version = "0.3.0b6";
+    const { context, page } = await newPage("light");
+    await page.goto(`${fake.url}/car-costs`);
+    await page.waitForSelector("#ask");
+    await page.evaluate(() => navigator.serviceWorker.ready);
+    await page.reload(); await page.waitForSelector("#ask");
+    ok(await page.evaluate(() => document.documentElement.dataset.version === undefined), "the phone runs 0.3.0b6 (installed, cached)");
+    ok(await page.evaluate(() => !!navigator.serviceWorker.controller), "0.3.0b6 has its service worker");
+    fake.station.root = FRONTEND_DIR;   // Home Assistant is updated to 0.3.0b7
+    fake.station.version = "0.3.0b7";
+    await page.reload();                 // the phone opens the app again, nothing is cleared by hand
+    await page.waitForFunction(() => document.documentElement.dataset.version === "0.3.0b7", null, { timeout: 15000 });
+    ok(true, "reopened: 0.3.0b7 runs");
+    await page.waitForSelector("#ask");
+    await page.waitForFunction(async () => (await caches.keys()).join() === "car-costs-0.3.0b7", null, { timeout: 8000 });
+    ok(true, "the old cache is gone, the new one is named after the version");
+    ok(await page.evaluate(() => [...document.scripts].every((s) => !s.src || s.src.includes("?v=0.3.0b7"))), "scripts are loaded by versioned addresses");
+    await context.close();
+    fs.rmSync(old, { recursive: true, force: true });
+  }
+  // a page that is out of date reloads once, never in a loop
+  fake.reset();
+  fake.station.version = "0.3.0b8";
+  const { context, page } = await newPage("light");
+  let loads = 0;
+  page.on("request", (r) => { if (r.isNavigationRequest() && r.url().includes("/app/index.html")) loads++; });
+  await page.goto(`${fake.url}/car-costs`);
+  await page.waitForSelector("#ask");
+  await wait(2500);
+  ok(loads === 2, `a newer version on the server: the page reloads once (opened ${loads} times)`);
+  await context.close();
+  fake.reset();
 }
 
 // permissions: "view only" has no + and no edit/delete

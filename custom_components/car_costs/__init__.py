@@ -147,6 +147,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     hass.http.register_view(CarsView())
     hass.http.register_view(ImageView())
     hass.http.register_view(AppRedirectView())
+    hass.http.register_view(AppPageView())  # before the static files: it wins for index.html
     await hass.http.async_register_static_paths(
         [StaticPathConfig(FRONTEND_URL, str(Path(__file__).parent / "frontend"), False)]
     )
@@ -474,7 +475,23 @@ class AppRedirectView(HomeAssistantView):
 
     async def get(self, request: web.Request) -> web.Response:
         query = f"?{request.query_string}" if request.query_string else ""
-        raise web.HTTPFound(f"{FRONTEND_URL}/app/index.html{query}")
+        raise web.HTTPFound(
+            f"{FRONTEND_URL}/app/index.html{query}", headers={"Cache-Control": "no-store"}
+        )
+
+
+class AppPageView(HomeAssistantView):
+    """index.html itself, never kept by the phone: it names the versioned files of the app."""
+
+    url = f"{FRONTEND_URL}/app/index.html"
+    name = "car_costs:app_page"
+    requires_auth = False
+
+    async def get(self, request: web.Request) -> web.StreamResponse:
+        return web.FileResponse(
+            Path(__file__).parent / "frontend" / "app" / "index.html",
+            headers={"Cache-Control": "no-cache"},
+        )
 
 
 # ----------------------------------------------------------------- upload view
