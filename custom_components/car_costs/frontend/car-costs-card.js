@@ -1,12 +1,22 @@
 /* Car Costs card — served by the car_costs integration. */
-const CC_VERSION = "0.2.0";
+const CC_VERSION = "0.2.2";
 
 const I18N = {
   it: {
     vs: "rispetto a", paid_back: "ammortizzato", saved: "Risparmiato", of: "su",
     break_even: "Pareggio previsto", never: "non ancora prevedibile", reached: "raggiunto!",
     spent: "Speso (benzina + corrente)", ref_would: "{ref} avrebbe speso", energy_sav: "Risparmio carburante",
-    fixed_sav: "Costi fissi", per100: "{cur}/100 km", km: "km percorsi", month: "al mese",
+    fixed_sav: "Costi fissi", per100: "{cur}/100 km",
+        "evShare": " quota EV",
+        "petrolOnly": "Consumo benzina",
+        "evUse": "EV kWh/100 km",
+        "fuelPer100": "Carburante {cur}/100 km",
+        "elPer100": "Elettricità {cur}/100 km",
+        "evShare": " quota EV",
+        "petrolOnly": "Consumo benzina",
+        "evUse": "EV kWh/100 km",
+        "fuelPer100": "Carburante {cur}/100 km",
+        "elPer100": "Elettricità {cur}/100 km", km: "km percorsi", month: "al mese",
     refuel: "Rifornimento", charge: "Ricarica", receipt: "Scontrino",
     liters: "Litri", kwh: "kWh", total: "Totale {cur}", odometer: "Km (facoltativo)", date: "Data",
     station: "Distributore", where: "Dove", home: "Casa", public: "Colonnina",
@@ -20,7 +30,17 @@ const I18N = {
     vs: "compared with", paid_back: "paid back", saved: "Saved", of: "of",
     break_even: "Expected break-even", never: "not predictable yet", reached: "reached!",
     spent: "Spent (fuel + electricity)", ref_would: "{ref} would have spent", energy_sav: "Fuel savings",
-    fixed_sav: "Fixed costs", per100: "{cur}/100 km", km: "km driven", month: "per month",
+    fixed_sav: "Fixed costs", per100: "{cur}/100 km",
+        "evShare": "EV share",
+        "petrolOnly": "Petrol only L/100 km",
+        "evUse": "EV kWh/100 km",
+        "fuelPer100": "Fuel {cur}/100 km",
+        "elPer100": "Electricity {cur}/100 km",
+        "evShare": "EV share",
+        "petrolOnly": "Petrol only L/100 km",
+        "evUse": "EV kWh/100 km",
+        "fuelPer100": "Fuel {cur}/100 km",
+        "elPer100": "Electricity {cur}/100 km", km: "km driven", month: "per month",
     refuel: "Refuel", charge: "Charge", receipt: "Receipt",
     liters: "Litres", kwh: "kWh", total: "Total {cur}", odometer: "Odometer (optional)", date: "Date",
     station: "Station", where: "Where", home: "Home", public: "Public",
@@ -34,7 +54,17 @@ const I18N = {
     vs: "im Vergleich zu", paid_back: "amortisiert", saved: "Gespart", of: "von",
     break_even: "Voraussichtlicher Break-even", never: "noch nicht absehbar", reached: "erreicht!",
     spent: "Ausgegeben (Kraftstoff + Strom)", ref_would: "{ref} hätte gekostet", energy_sav: "Ersparnis Energie",
-    fixed_sav: "Fixkosten", per100: "{cur}/100 km", km: "gefahrene km", month: "pro Monat",
+    fixed_sav: "Fixkosten", per100: "{cur}/100 km",
+        "evShare": "EV-Anteil",
+        "petrolOnly": "Nur Benzin L/100 km",
+        "evUse": "EV kWh/100 km",
+        "fuelPer100": "Kraftstoff {cur}/100 km",
+        "elPer100": "Strom {cur}/100 km",
+        "evShare": "EV-Anteil",
+        "petrolOnly": "Nur Benzin L/100 km",
+        "evUse": "EV kWh/100 km",
+        "fuelPer100": "Kraftstoff {cur}/100 km",
+        "elPer100": "Strom {cur}/100 km", km: "gefahrene km", month: "pro Monat",
     refuel: "Tanken", charge: "Laden", receipt: "Beleg",
     liters: "Liter", kwh: "kWh", total: "Gesamt {cur}", odometer: "Km-Stand (optional)", date: "Datum",
     station: "Tankstelle", where: "Wo", home: "Zu Hause", public: "Öffentlich",
@@ -164,6 +194,16 @@ class CarCostsCard extends HTMLElement {
         ${this._tile("mdi:file-document-outline", t.fixed_sav, this._eur(s.fixed_cost_savings), "", s.fixed_cost_savings >= 0 ? "pos" : "neg")}
         ${this._tile("mdi:speedometer", t.per100.replace("{cur}", this._cur()), `${this._eur(s.cost_per_100km)}`, `${esc(d.ref_name)}: ${this._eur(s.reference_cost_per_100km)}`)}
         ${this._tile("mdi:counter", t.km, this._num(s.km_driven), `${this._num(s.fuel_liters, 1)} L · ${this._num(s.electricity_kwh, 1)} kWh`)}
+    ${this._tile('mdi:leaf', t.evShare, this._num(s.ev_share_pct, 1) + ' %')}
+    ${this._tile('mdi:fuel', t.petrolOnly, this._num(s.petrol_only_consumption, 2))}
+    ${this._tile('mdi:ev-station', t.evUse, this._num(s.ev_consumption, 2))}
+    ${this._tile('mdi:cash', t.fuelPer100, this._num(s.fuel_cost_per_100km, 2))}
+    ${this._tile('mdi:flash', t.elPer100, this._num(s.electricity_cost_per_100km, 2))}
+    ${this._tile('mdi:leaf', t.evShare, this._num(s.ev_share_pct, 1) + ' %')}
+    ${this._tile('mdi:fuel', t.petrolOnly, this._num(s.petrol_only_consumption, 2))}
+    ${this._tile('mdi:ev-station', t.evUse, this._num(s.ev_consumption, 2))}
+    ${this._tile('mdi:cash', t.fuelPer100, this._num(s.fuel_cost_per_100km, 2))}
+    ${this._tile('mdi:flash', t.elPer100, this._num(s.electricity_cost_per_100km, 2))}
       </div>
 
       <div class="actions">
@@ -196,7 +236,7 @@ class CarCostsCard extends HTMLElement {
     const extra = [e.station, e.note].filter(Boolean).join(" · ");
     return `<div class="row">
       <ha-icon icon="${icon}"></ha-icon>
-      <div class="rm"><div>${qty} · <b>${this._eur(e.total_cost)}</b>${unit ? ` <span class="muted">(${this._num(unit, 3)} €/${refuel ? "L" : "kWh"})</span>` : ""}</div>
+      <div class="rm"><div>${qty} · <b>${this._eur(e.total_cost)}</b>${unit ? ` <span class="muted">(${this._num(unit, 3)} ${this._cur()}/${refuel ? "L" : "kWh"})</span>` : ""}</div>
       <div class="muted">${this._date(e.date)}${extra ? " · " + esc(extra) : ""}${e.source === "receipt" ? ' · <ha-icon class="mini" icon="mdi:receipt-text-check"></ha-icon>' : ""}</div></div>
       <button class="x" data-del="${esc(e.id)}" title="${esc(t.del_confirm)}"><ha-icon icon="mdi:delete-outline"></ha-icon></button>
     </div>`;

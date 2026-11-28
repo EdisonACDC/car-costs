@@ -148,7 +148,7 @@ async function start() {
     return;
   }
 
-  await import("../car-costs-card.js?v=0.2.1");
+  await import("../car-costs-card.js?v=0.2.2");
   main.innerHTML = "";
   const card = document.createElement("car-costs-card");
   card.setConfig({ config_entry_id: ENTRY || undefined, limit: 30 });

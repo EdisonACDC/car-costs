@@ -62,6 +62,8 @@ def _to_float(value: Any) -> float | None:
         return None
 
 
+from . import const as _cc
+
 @dataclass
 class Summary:
     """Computed values shown by the sensors."""
@@ -85,6 +87,16 @@ class Summary:
     amortization: float | None
     break_even_date: date | None
     savings_per_month: float | None
+    vehicle_type: str = "ICE"
+    petrol_km: float | None = None
+    ev_km: float | None = None
+    petrol_only_consumption: float | None = None
+    ev_consumption: float | None = None
+    ev_share_pct: float | None = None
+    fuel_cost_per_100km: float | None = None
+    electricity_cost_per_100km: float | None = None
+    away_kwh: float = 0.0
+    away_cost: float = 0.0
 
 
 def empty_data() -> dict[str, Any]:
@@ -423,6 +435,21 @@ class CarCostTracker:
         def per100(cost: float) -> float | None:
             return cost / km * 100 if km >= 1 else None
 
+        vehicle_type = self.opt(_cc.CONF_VEHICLE_TYPE) or _cc.DEFAULT_VEHICLE_TYPE
+        ev_km = self._entity_value(_cc.CONF_EV_KM_ENTITY) if self.opt(_cc.CONF_EV_KM_ENTITY) else None
+        petrol_km = self._entity_value(_cc.CONF_PETROL_KM_ENTITY) if self.opt(_cc.CONF_PETROL_KM_ENTITY) else None
+        if vehicle_type in ("PHEV", "EV") and petrol_km is None and ev_km is not None:
+            petrol_km = max(0.0, km - ev_km)
+        if vehicle_type == "ICE":
+            petrol_km = km
+        away_charges = [e for e in charges if e.get("location") != "home"]
+        away_kwh = round(sum(float(e.get("kwh", 0) or 0) for e in away_charges), 2)
+        away_cost = round(sum(float(e.get("total_cost", 0) or 0) for e in away_charges), 2)
+        petrol_only = _round(fuel_liters / petrol_km * 100 if petrol_km and petrol_km >= 50 else None)
+        ev_use = _round(el_kwh / ev_km * 100 if ev_km and ev_km >= 50 else None)
+        ev_share = _round(ev_km / km * 100 if ev_km and km >= 1 else None)
+        fuel_per100 = _round(fuel_cost / km * 100 if km >= 1 else None)
+        el_per100 = _round(el_cost / km * 100 if km >= 1 else None)
         return Summary(
             days=days,
             km_driven=round(km, 1),
@@ -443,6 +470,17 @@ class CarCostTracker:
             amortization=_round(amortization),
             break_even_date=break_even,
             savings_per_month=_round(per_month),
+            vehicle_type=vehicle_type,
+            petrol_km=petrol_km,
+            ev_km=ev_km,
+            petrol_only_consumption=petrol_only,
+            ev_consumption=ev_use,
+            ev_share_pct=ev_share,
+            fuel_cost_per_100km=fuel_per100,
+            electricity_cost_per_100km=el_per100,
+            away_kwh=away_kwh,
+            away_cost=away_cost,
+
         )
 
     def recent(self, limit: int = 50) -> list[dict[str, Any]]:

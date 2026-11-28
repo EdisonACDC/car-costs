@@ -69,3 +69,11 @@ type: custom:car-costs-card
 Receipt photos are stored in `/media/car_costs`. The web app is at `https://<your-ha-host>/car_costs`.
 
 This is a fork; upstream changes from `EdisonACDC/car-costs` must be re-applied on top of the patches listed in `SYNC_FROM_UPSTREAM.md`.
+
+## Hybrid / PHEV support (0.2.2)
+- Select `vehicle_type` = ICE / PHEV / EV in the integration setup.
+- Optional EV km and petrol km entity inputs let the integration use existing Home Assistant sensors (`sensor.ceed_ev_km_daily`, `sensor.ceed_petrol_km_daily`) for an accurate split.
+- PHEV maths: petrol-only L/100 km, EV kWh/100 km, EV share %, fuel/electricity cost per 100 km.
+- Home vs away charging is split, with a configurable away price.
+- AI receipts can tag charge vs fuel and home vs public location.
+- Card shows EV share, petrol-only consumption, EV consumption and cost split.

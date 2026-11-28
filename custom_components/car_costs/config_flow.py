@@ -48,6 +48,7 @@ def _sym(v: dict) -> str:
     return CURRENCY_SYMBOLS.get(v.get(CONF_CURRENCY, DEFAULT_CURRENCY), "\u20ac")
 
 
+from .const import CONF_VEHICLE_TYPE, DEFAULT_VEHICLE_TYPE, VEHICLE_TYPES, CONF_EV_KM_ENTITY, CONF_PETROL_KM_ENTITY, CONF_AWAY_PRICE
 def _euro(maximum: float = 5000000, step: float = 1) -> selector.NumberSelector:
     return selector.NumberSelector(
         selector.NumberSelectorConfig(
@@ -87,6 +88,7 @@ def car_schema(v: dict[str, Any]) -> dict:
     SYMBOL = _sym(v)
     return {
         _req(CONF_NAME, v): selector.TextSelector(),
+        _req(CONF_VEHICLE_TYPE, v): selector.SelectSelector(selector.SelectSelectorConfig(options=VEHICLE_TYPES)),
         _req(CONF_CURRENCY, v): selector.SelectSelector(selector.SelectSelectorConfig(options=CURRENCIES)),
         _req(CONF_PURCHASE_PRICE, v): _euro(),
         _req(CONF_EXTRA_INVESTMENT, v): _euro(),
@@ -108,6 +110,9 @@ def energy_schema(v: dict[str, Any]) -> dict:
         _opt(CONF_AI_TASK_ENTITY, v): selector.EntitySelector(
             selector.EntitySelectorConfig(domain="ai_task")
         ),
+        _req(CONF_AWAY_PRICE, v): _number(f"{SYMBOL}/kWh", 100, 0.001),
+        _opt(CONF_EV_KM_ENTITY, v): _sensor(),
+        _opt(CONF_PETROL_KM_ENTITY, v): _sensor(),
     }
 
 

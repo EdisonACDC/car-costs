@@ -121,6 +121,59 @@ SENSORS: tuple[CarCostSensorDescription, ...] = (
         icon="mdi:flag-checkered",
         value=lambda s: s.break_even_date,
     ),
+    CarCostSensorDescription(
+        key="petrol_km",
+        translation_key="petrol_km",
+        native_unit_of_measurement=UnitOfLength.KILOMETERS,
+        device_class=SensorDeviceClass.DISTANCE,
+        value=lambda s: s.petrol_km,
+    ),
+    CarCostSensorDescription(
+        key="ev_km",
+        translation_key="ev_km",
+        native_unit_of_measurement=UnitOfLength.KILOMETERS,
+        device_class=SensorDeviceClass.DISTANCE,
+        value=lambda s: s.ev_km,
+    ),
+    CarCostSensorDescription(
+        key="petrol_only_consumption",
+        translation_key="petrol_only_consumption",
+        native_unit_of_measurement="L/100 km",
+        value=lambda s: s.petrol_only_consumption,
+    ),
+    CarCostSensorDescription(
+        key="ev_consumption",
+        translation_key="ev_consumption",
+        native_unit_of_measurement="kWh/100 km",
+        value=lambda s: s.ev_consumption,
+    ),
+    CarCostSensorDescription(
+        key="ev_share_pct",
+        translation_key="ev_share_pct",
+        native_unit_of_measurement=PERCENTAGE,
+        value=lambda s: s.ev_share_pct,
+    ),
+    CarCostSensorDescription(
+        key="fuel_cost_per_100km",
+        translation_key="fuel_cost_per_100km",
+        native_unit_of_measurement="CZK/100 km",
+        value=lambda s: s.fuel_cost_per_100km,
+    ),
+    CarCostSensorDescription(
+        key="electricity_cost_per_100km",
+        translation_key="electricity_cost_per_100km",
+        native_unit_of_measurement="CZK/100 km",
+        value=lambda s: s.electricity_cost_per_100km,
+    ),
+    CarCostSensorDescription(
+        key="away_kwh",
+        translation_key="away_kwh",
+        native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
+        device_class=SensorDeviceClass.ENERGY,
+        value=lambda s: s.away_kwh,
+    ),
+    _money("away_cost", lambda s: s.away_cost, "mdi:cash"),
+
 )
 
 
