@@ -35,7 +35,7 @@ function keep(value) {
 // ---------------------------------------------------------------- the link
 const LINK = /[#?&]c=([A-Za-z0-9_-]{20,128})(?![A-Za-z0-9_-])/;
 
-/** The one-time code in the address: #c=... (any browser) or ?c=... (the iPhone's Home Screen icon). */
+/** The one-time code in the address: #c=... (any browser) or ?c=... (an icon made by an older version). */
 export function readLink() {
   const m = LINK.exec(location.hash || "") || LINK.exec(location.search || "");
   return m ? m[1] : null;
@@ -50,10 +50,6 @@ export function linkFrom(text) {
 /** Take the code out of the address bar. */
 export function forgetLinkInUrl() {
   try { history.replaceState(null, "", location.pathname); } catch { /* not allowed */ }
-}
-/** iPhone, in the browser: the code moves to ?c= so the Home Screen icon opens the app with it. */
-export function keepLinkForHomeScreen(code) {
-  try { history.replaceState(null, "", `${location.pathname}?c=${encodeURIComponent(code)}`); } catch { /* not allowed */ }
 }
 
 // ------------------------------------------------- asking for access (confirmed in Home Assistant)
@@ -94,17 +90,20 @@ export async function cancelRequest(id) {
   try { await call(`/request/${encodeURIComponent(id)}`, { method: "DELETE" }); } catch { /* it expires by itself */ }
 }
 
-/** Trade the link's code for this phone's own token. */
+/** Trade the link's code for this phone's own token. If the phone already has one, it is sent along:
+ *  a link this very phone used is then "already linked", not an error. */
 export async function activate(code) {
   let res;
   try {
     res = await fetch(`${BASE}${APP}/activate`, {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: code }),
+      method: "POST",
+      headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+      body: JSON.stringify({ token: code }),
     });
   } catch { throw new Unreachable(); }
   const body = await res.json().catch(() => ({}));
   if (!res.ok) throw new ApiError(body.error || `HTTP ${res.status}`, res.status, body);
-  keep(body.token);
+  if (body.token) keep(body.token);
 }
 
 // ------------------------------------------------------------------- calls

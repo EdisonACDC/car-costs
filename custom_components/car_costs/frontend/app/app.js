@@ -1,15 +1,15 @@
 /* Car Costs web app: Overview, Log, Charts, Settings (+ the "＋" sheet in forms.js). */
 
-import * as auth from "./auth.js?v=0.3.0b7";
-import { LoginRequired, Unreachable, ApiError } from "./auth.js?v=0.3.0b7";
+import * as auth from "./auth.js?v=0.3.0b8";
+import { LoginRequired, Unreachable, ApiError } from "./auth.js?v=0.3.0b8";
 import {
   t, days, num, eur, signedEur, pct, dateLabel, relativeDay, monthLabel, parseDay,
   lang, LANGS, setLanguage, languagePreference,
-} from "./i18n.js?v=0.3.0b7";
-import { barsChart, lineChart, donut } from "./charts.js?v=0.3.0b7";
-import { $, $$, esc, buzz, toast, loadThumbs } from "./ui.js?v=0.3.0b7";
-import { phoneBox, mountPhones, maybeWelcome } from "./phones.js?v=0.3.0b7";
-import { initForms, openAdd, openDetail } from "./forms.js?v=0.3.0b7";
+} from "./i18n.js?v=0.3.0b8";
+import { barsChart, lineChart, donut } from "./charts.js?v=0.3.0b8";
+import { $, $$, esc, buzz, toast, loadThumbs } from "./ui.js?v=0.3.0b8";
+import { phoneBox, mountPhones, maybeWelcome } from "./phones.js?v=0.3.0b8";
+import { initForms, openAdd, openDetail } from "./forms.js?v=0.3.0b8";
 
 { const th = new URLSearchParams(location.search).get("theme"); if (th) document.documentElement.dataset.theme = th; }
 const CACHE_KEY = "car_costs_cache";
@@ -27,7 +27,7 @@ let loading = false;
 
 // The version of these files (the same as the ?v= of every import: tests keep them equal). If Home
 // Assistant has a newer one, the phone drops its caches and reloads once: nothing to clear by hand.
-const APP_VERSION = "0.3.0b7";
+const APP_VERSION = "0.3.0b8";
 document.documentElement.dataset.version = APP_VERSION;
 async function checkVersion() {
   try {
@@ -139,10 +139,11 @@ function showInstall(onContinue, withOther = false) {
 /** The phone opened a link: trade it for this phone's own token (never a Home Assistant login). */
 async function openLink(code) {
   if (isIOS() && !standalone()) {
-    // On iPhone the Home Screen app keeps its own storage: the link is not used here. It goes in the
-    // address, and the icon "Add to Home Screen" makes opens the app with it.
-    auth.keepLinkForHomeScreen(code);
-    return showInstall(null);
+    // The Home Screen app has its own storage, so the link is of no use in Safari. It is never kept in
+    // the address either: the icon remembers the address it was made from, forever. The icon asks
+    // for access (or takes the pasted link).
+    auth.forgetLinkInUrl();
+    return showInstall(null, true);
   }
   setScreen(`<div class="center"><div class="logo">🚙</div><p>${esc(t("link_wait"))}</p></div>`);
   hideSplash();
@@ -150,6 +151,7 @@ async function openLink(code) {
   catch (e) {
     if (e instanceof Unreachable) return showMessage(esc(t("unreachable")), () => openLink(code));
     auth.forgetLinkInUrl();
+    if (auth.hasTokens()) return begin();   // this phone is linked already: a stale link changes nothing
     return showLink("bad");
   }
   auth.forgetLinkInUrl();
@@ -506,8 +508,11 @@ async function start() {
   $("#tabs").hidden = true;
   labelTabs();
   if (!auth.EMBEDDED) {
+    // The Home Screen icon keeps the address it was made from, code included, for ever. A phone that
+    // has its token ignores any code; the code is only for a phone that has none.
     const code = auth.readLink();
-    if (code) return openLink(code);
+    if (code && auth.hasTokens()) auth.forgetLinkInUrl();
+    else if (code) return openLink(code);
   }
   if (!auth.hasTokens()) {
     if (auth.EMBEDDED) return showLink();

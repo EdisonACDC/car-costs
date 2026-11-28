@@ -5,6 +5,7 @@ from __future__ import annotations
 import logging
 from pathlib import Path
 from typing import Any
+from urllib.parse import urlencode
 
 import homeassistant.helpers.config_validation as cv
 import voluptuous as vol
@@ -474,7 +475,9 @@ class AppRedirectView(HomeAssistantView):
     requires_auth = False
 
     async def get(self, request: web.Request) -> web.Response:
-        query = f"?{request.query_string}" if request.query_string else ""
+        # An old link code (?c=) is not passed on: an address with one must never become an icon.
+        rest = urlencode([(k, v) for k, v in request.query.items() if k != "c"])
+        query = f"?{rest}" if rest else ""
         raise web.HTTPFound(
             f"{FRONTEND_URL}/app/index.html{query}", headers={"Cache-Control": "no-store"}
         )

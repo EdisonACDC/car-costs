@@ -343,10 +343,22 @@ class DeviceHub:
         return found
 
     # ----- activation (the phone) ----------------------------------------------
-    async def async_activate(self, token: str, user_agent: str) -> tuple[dict[str, Any], str]:
-        """The phone opened a valid link: it becomes a device. The link is used up at once."""
+    async def async_activate(
+        self, token: str, user_agent: str, bearer: str | None = None
+    ) -> tuple[dict[str, Any], str | None]:
+        """The phone opened a valid link: it becomes a device. The link is used up at once.
+
+        A used link opened again by the phone that used it (its own device token proves it) is not
+        an error: nothing is made and no token is given (``None``).
+        """
         invite = self.invite_by_hash(token_hash(token))
-        if invite is None or not self._invite_open(invite):
+        if invite is None:
+            raise PhoneError("invite_invalid", 403)
+        if invite["status"] == USED and bearer:
+            device = self.device_for(bearer)
+            if device is not None and device["id"] == invite.get("device_id"):
+                return device, None
+        if not self._invite_open(invite):
             raise PhoneError("invite_invalid", 403)
         now = _now()
         device, device_token = self._new_device(
@@ -357,6 +369,7 @@ class DeviceHub:
             self.devices.pop(old, None)  # "new phone": the old one stops at once
         invite["status"] = USED
         invite["closed_at"] = _iso(now)
+        invite["device_id"] = device["id"]
         await self._add_device(device)
         return device, device_token
 

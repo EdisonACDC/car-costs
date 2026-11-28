@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.3.0b8 (pre-release)
+
+- **Fix (iPhone):** the second opening from the Home Screen icon showed "A link is needed – The link is not
+  valid or has expired". The icon keeps for ever the address it was made from, with `?c=<code>`; the code was
+  already used, activation failed and the phone's own token was ignored. Now:
+  - a phone **with a token ignores any code** in the address (and takes it out of the bar); the code is only
+    used by a phone that has none;
+  - if the activation fails but the phone has a valid token, it enters anyway; "not valid or expired" is
+    shown only to a phone with no token;
+  - a used link opened again by **the same phone** (its token proves it) is answered `already_linked`, not an
+    error; any other phone still gets the refusal;
+  - no code is ever kept in an address an icon can be made from: on iPhone in Safari the code is removed from
+    the address instead of being moved to `?c=` (the icon asks for access or takes the pasted link), and the
+    `/car-costs` redirect drops a `c` parameter. The panel's QR, *Copy* and *Share* are the plain address.
+- Tests: the used link and the same phone (server); in the browser the icon opened 6 times with
+  `index.html?c=<used code>` and a token enters every time, never showing "not valid".
+
 ## 0.3.0b7 (pre-release)
 
 - **Fix: after an update the phone could keep running the old app** (it still showed "Paste the link").

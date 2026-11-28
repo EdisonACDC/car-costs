@@ -324,3 +324,42 @@ async def test_nothing_answers_without_phones(hass: HomeAssistant, hass_client_n
     client = await hass_client_no_auth()
     assert (await client.get(f"{APP}/overview", headers=_auth("x"))).status == 404
     assert (await client.post(f"{APP}/activate", json={"token": "x"})).status == 404
+
+
+async def test_used_link_opened_again_by_the_same_phone_is_not_an_error(
+    hass: HomeAssistant, hass_ws_client, hass_client_no_auth
+):
+    """The Home Screen icon keeps its first address, code included: it must open again."""
+    entry = await _setup(hass)
+    hass.config.external_url = "https://ha.example.com"
+    client = await hass_client_no_auth()
+    ws = await hass_ws_client(hass)
+    code = await _link(ws, [entry.entry_id])
+    device = (await (await client.post(f"{APP}/activate", json={"token": code})).json())["token"]
+
+    # the same phone (its own token proves it): "already linked", nothing new is made
+    res = await client.post(f"{APP}/activate", json={"token": code}, headers=_auth(device))
+    assert res.status == 200 and await res.json() == {"status": "already_linked"}
+    assert len(hass.data[HUB_KEY].devices) == 1
+    assert (await client.get(f"{APP}/me", headers=_auth(device))).status == 200  # token untouched
+
+    # anyone else, or a wrong token, still gets the refusal
+    assert (await client.post(f"{APP}/activate", json={"token": code})).status == 403
+    bad = await client.post(f"{APP}/activate", json={"token": code}, headers=_auth("x" * 43))
+    assert bad.status == 403
+
+    # another phone's token does not open a link that phone did not use
+    other = await _link(ws, [entry.entry_id], name="iPad")
+    token2 = (await (await client.post(f"{APP}/activate", json={"token": other})).json())["token"]
+    res = await client.post(f"{APP}/activate", json={"token": code}, headers=_auth(token2))
+    assert res.status == 403
+
+
+async def test_redirect_drops_a_link_code(hass: HomeAssistant, hass_client_no_auth):
+    await _setup(hass)
+    client = await hass_client_no_auth()
+    res = await client.get("/car-costs?c=abcdefghijklmnopqrstuvwxyz&embed=1", allow_redirects=False)
+    assert res.status == 302
+    assert res.headers["Location"].endswith("/app/index.html?embed=1")
+    res = await client.get("/car-costs?c=abcdefghijklmnopqrstuvwxyz", allow_redirects=False)
+    assert res.headers["Location"].endswith("/app/index.html")

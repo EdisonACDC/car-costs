@@ -8,6 +8,7 @@ open link, every address here answers 404.
 
 from __future__ import annotations
 
+import contextlib
 import json
 import logging
 import re
@@ -182,14 +183,19 @@ class ActivateView(_PhoneView):
                 hub.activation.failed(address)
                 raise PhoneError("invite_invalid", 403)
             try:
+                bearer = None
+                with contextlib.suppress(PhoneError):  # a new phone has no token yet
+                    bearer = _bearer(request)
                 _device, device_token = await hub.async_activate(
-                    token, request.headers.get("User-Agent", "")
+                    token, request.headers.get("User-Agent", ""), bearer
                 )
             except PhoneError:
                 hub.activation.failed(address)
                 raise
         except PhoneError as err:
             return _fail(err)
+        if device_token is None:
+            return _json({"status": "already_linked"})
         return _json({"token": device_token})
 
 

@@ -1,4 +1,4 @@
-"""The web app's files are never served stale (0.3.0b7)."""
+"""The web app's files are never served stale (0.3.0b8)."""
 
 from __future__ import annotations
 

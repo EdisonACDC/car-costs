@@ -387,7 +387,7 @@ for (const scheme of ["light", "dark"]) {
   await context.close();
 }
 
-// updating: a phone that has 0.3.0b6 (cached by the browser) runs 0.3.0b7 when Home Assistant serves it
+// updating: a phone that has 0.3.0b6 (cached by the browser) runs 0.3.0b8 when Home Assistant serves it
 {
   fake.reset();
   const repo = path.resolve(here, "../..");
@@ -408,21 +408,21 @@ for (const scheme of ["light", "dark"]) {
     await page.reload(); await page.waitForSelector("#ask");
     ok(await page.evaluate(() => document.documentElement.dataset.version === undefined), "the phone runs 0.3.0b6 (installed, cached)");
     ok(await page.evaluate(() => !!navigator.serviceWorker.controller), "0.3.0b6 has its service worker");
-    fake.station.root = FRONTEND_DIR;   // Home Assistant is updated to 0.3.0b7
-    fake.station.version = "0.3.0b7";
+    fake.station.root = FRONTEND_DIR;   // Home Assistant is updated to 0.3.0b8
+    fake.station.version = "0.3.0b8";
     await page.reload();                 // the phone opens the app again, nothing is cleared by hand
-    await page.waitForFunction(() => document.documentElement.dataset.version === "0.3.0b7", null, { timeout: 15000 });
-    ok(true, "reopened: 0.3.0b7 runs");
+    await page.waitForFunction(() => document.documentElement.dataset.version === "0.3.0b8", null, { timeout: 15000 });
+    ok(true, "reopened: 0.3.0b8 runs");
     await page.waitForSelector("#ask");
-    await page.waitForFunction(async () => (await caches.keys()).join() === "car-costs-0.3.0b7", null, { timeout: 8000 });
+    await page.waitForFunction(async () => (await caches.keys()).join() === "car-costs-0.3.0b8", null, { timeout: 8000 });
     ok(true, "the old cache is gone, the new one is named after the version");
-    ok(await page.evaluate(() => [...document.scripts].every((s) => !s.src || s.src.includes("?v=0.3.0b7"))), "scripts are loaded by versioned addresses");
+    ok(await page.evaluate(() => [...document.scripts].every((s) => !s.src || s.src.includes("?v=0.3.0b8"))), "scripts are loaded by versioned addresses");
     await context.close();
     fs.rmSync(old, { recursive: true, force: true });
   }
   // a page that is out of date reloads once, never in a loop
   fake.reset();
-  fake.station.version = "0.3.0b8";
+  fake.station.version = "0.3.0b9";
   const { context, page } = await newPage("light");
   let loads = 0;
   page.on("request", (r) => { if (r.isNavigationRequest() && r.url().includes("/app/index.html")) loads++; });
@@ -465,26 +465,36 @@ for (const scheme of ["light", "dark"]) {
   await page.waitForSelector(".center h1");
   ok(await page.locator(".center h1").innerText() === "Metti l'app sulla schermata Home", "iPhone in Safari: how to add the app to the Home Screen");
   ok(!fake.calls.some((c) => c.action === "activate"), "iPhone in Safari: the link is not used up in the browser");
-  ok(page.url().includes(`?c=${LINK_CODE}`) && !page.url().includes("#c="), "iPhone: the link moves to ?c= for the icon");
+  ok(!page.url().includes("c=") && !page.url().includes("?"), "iPhone in Safari: no link code is ever left in the address the icon is made from");
   await wait(900);
   await shot(page, "light-00-install-iphone");
-  ok(await page.locator('link[rel="manifest"]').count() === 0, "iPhone: no manifest, so the icon opens the address with the link");
-  // simulated installation: iOS stores the page's address as the icon's start address, in new storage
-  const start = page.url();
-  const installed = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: "it-IT", userAgent: await page.evaluate(() => navigator.userAgent) });
-  await installed.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: true }));
-  const icon = await installed.newPage();
-  await icon.goto(start);
-  await icon.waitForSelector(".hero, #paste");
-  ok(await icon.locator(".hero").count() === 1 && await icon.locator("#paste").count() === 0, "the icon opens the app linked, without asking for the link");
-  ok(!icon.url().includes("c="), "the used code leaves the address");
-  await installed.close();
-  // the Home Screen icon opens that address as an installed app
-  await page.addInitScript(() => Object.defineProperty(navigator, "standalone", { value: true }));
-  await page.reload();
-  await page.waitForSelector(".hero");
-  ok(fake.calls.filter((c) => c.action === "activate").length >= 1, "iPhone icon: the app uses the link");
-  ok(!page.url().includes(LINK_CODE), "iPhone icon: the code leaves the address");
+  ok(await page.locator('link[rel="manifest"]').count() === 0, "iPhone: no manifest, so the icon opens the page address");
+  // an old link code in the query (an icon made by an earlier version) is not passed on by /car-costs
+  const hop = await fetch(`${fake.url}/car-costs?c=${LINK_CODE}&x=1`, { redirect: "manual" });
+  ok(!hop.headers.get("location").includes("c=") && hop.headers.get("location").includes("x=1"), "/car-costs drops a link code and keeps other parameters");
+
+  // The Home Screen icon keeps its first address for ever: .../index.html?c=<code already used>. The phone
+  // has its token, so it goes straight in: no "link not valid", on every reopening.
+  fake.reset();
+  fake.station.strictLinks = true;
+  await fetch(`${fake.url}/api/car_costs/app/activate`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token: LINK_CODE }) });   // the link is used up
+  const stale = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, locale: "it-IT", userAgent: await page.evaluate(() => navigator.userAgent) });
+  await stale.addInitScript(([k, v]) => { Object.defineProperty(navigator, "standalone", { value: true }); if (!localStorage.getItem(k)) localStorage.setItem(k, v); }, ["car_costs_device", DEVICE_TOKEN]);
+  const icon = await stale.newPage();
+  const activations = () => fake.calls.filter((c) => c.action === "activate").length;
+  const before = activations();
+  let allIn = true, noBad = true;
+  for (let i = 1; i <= 6; i++) {
+    await icon.goto(`${fake.url}/car_costs_static/app/index.html?c=${LINK_CODE}`);
+    await icon.waitForSelector(".hero, #paste, .center h1", { timeout: 10000 });
+    allIn = allIn && await icon.locator(".hero").count() === 1;
+    noBad = noBad && !(await icon.locator("body").innerText()).includes("non è valido") && await icon.locator("#paste").count() === 0;
+    if (i === 1) { await wait(300); await shot(icon, "light-00-icon-used-link"); }
+  }
+  ok(allIn && noBad, "the icon with an old address (?c=<used code>) and a token enters 6 times in a row, never \"link not valid\"");
+  ok(!icon.url().includes("c="), "the old code leaves the address");
+  ok(activations() === before, "a phone with a token does not even try the old link");
+  await stale.close();
   // the page itself carries no manifest (Safari reads it while loading), whoever opens it
   const html = await fetch(`${fake.url}/car_costs_static/app/index.html`).then((r) => r.text());
   ok(!/rel=["']manifest["']/.test(html), "index.html has no static manifest link");
