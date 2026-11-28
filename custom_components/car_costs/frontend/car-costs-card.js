@@ -6,9 +6,9 @@ const I18N = {
     vs: "rispetto a", paid_back: "ammortizzato", saved: "Risparmiato", of: "su",
     break_even: "Pareggio previsto", never: "non ancora prevedibile", reached: "raggiunto!",
     spent: "Speso (benzina + corrente)", ref_would: "{ref} avrebbe speso", energy_sav: "Risparmio carburante",
-    fixed_sav: "Costi fissi", per100: "Kč/100 km", km: "km percorsi", month: "al mese",
+    fixed_sav: "Costi fissi", per100: "{cur}/100 km", km: "km percorsi", month: "al mese",
     refuel: "Rifornimento", charge: "Ricarica", receipt: "Scontrino",
-    liters: "Litri", kwh: "kWh", total: "Totale Kč", odometer: "Km (facoltativo)", date: "Data",
+    liters: "Litri", kwh: "kWh", total: "Totale {cur}", odometer: "Km (facoltativo)", date: "Data",
     station: "Distributore", where: "Dove", home: "Casa", public: "Colonnina",
     save: "Salva", cancel: "Annulla", reading: "Leggo lo scontrino…", check: "Controlla i dati letti e salva",
     incomplete: "Non ho letto tutto: completa i campi mancanti", history: "Ultime voci",
@@ -20,9 +20,9 @@ const I18N = {
     vs: "compared with", paid_back: "paid back", saved: "Saved", of: "of",
     break_even: "Expected break-even", never: "not predictable yet", reached: "reached!",
     spent: "Spent (fuel + electricity)", ref_would: "{ref} would have spent", energy_sav: "Fuel savings",
-    fixed_sav: "Fixed costs", per100: "Kč/100 km", km: "km driven", month: "per month",
+    fixed_sav: "Fixed costs", per100: "{cur}/100 km", km: "km driven", month: "per month",
     refuel: "Refuel", charge: "Charge", receipt: "Receipt",
-    liters: "Litres", kwh: "kWh", total: "Total Kč", odometer: "Odometer (optional)", date: "Date",
+    liters: "Litres", kwh: "kWh", total: "Total {cur}", odometer: "Odometer (optional)", date: "Date",
     station: "Station", where: "Where", home: "Home", public: "Public",
     save: "Save", cancel: "Cancel", reading: "Reading the receipt…", check: "Check what was read and save",
     incomplete: "Could not read everything: fill in the missing fields", history: "Latest entries",
@@ -34,9 +34,9 @@ const I18N = {
     vs: "im Vergleich zu", paid_back: "amortisiert", saved: "Gespart", of: "von",
     break_even: "Voraussichtlicher Break-even", never: "noch nicht absehbar", reached: "erreicht!",
     spent: "Ausgegeben (Kraftstoff + Strom)", ref_would: "{ref} hätte gekostet", energy_sav: "Ersparnis Energie",
-    fixed_sav: "Fixkosten", per100: "Kč/100 km", km: "gefahrene km", month: "pro Monat",
+    fixed_sav: "Fixkosten", per100: "{cur}/100 km", km: "gefahrene km", month: "pro Monat",
     refuel: "Tanken", charge: "Laden", receipt: "Beleg",
-    liters: "Liter", kwh: "kWh", total: "Gesamt Kč", odometer: "Km-Stand (optional)", date: "Datum",
+    liters: "Liter", kwh: "kWh", total: "Gesamt {cur}", odometer: "Km-Stand (optional)", date: "Datum",
     station: "Tankstelle", where: "Wo", home: "Zu Hause", public: "Öffentlich",
     save: "Speichern", cancel: "Abbrechen", reading: "Beleg wird gelesen…", check: "Gelesene Daten prüfen und speichern",
     incomplete: "Nicht alles lesbar: fehlende Felder ergänzen", history: "Letzte Einträge",
@@ -162,7 +162,7 @@ class CarCostsCard extends HTMLElement {
         ${this._tile("mdi:car-side", t.ref_would.replace("{ref}", d.ref_name), this._eur(s.reference_cost), `${this._num(d.ref_fuel_price, 3)} ${this._cur()}/L`)}
         ${this._tile("mdi:piggy-bank-outline", t.energy_sav, this._eur(s.energy_savings), "", s.energy_savings >= 0 ? "pos" : "neg")}
         ${this._tile("mdi:file-document-outline", t.fixed_sav, this._eur(s.fixed_cost_savings), "", s.fixed_cost_savings >= 0 ? "pos" : "neg")}
-        ${this._tile("mdi:speedometer", t.per100, `${this._eur(s.cost_per_100km)}`, `${esc(d.ref_name)}: ${this._eur(s.reference_cost_per_100km)}`)}
+        ${this._tile("mdi:speedometer", t.per100.replace("{cur}", this._cur()), `${this._eur(s.cost_per_100km)}`, `${esc(d.ref_name)}: ${this._eur(s.reference_cost_per_100km)}`)}
         ${this._tile("mdi:counter", t.km, this._num(s.km_driven), `${this._num(s.fuel_liters, 1)} L · ${this._num(s.electricity_kwh, 1)} kWh`)}
       </div>
 
@@ -214,7 +214,7 @@ class CarCostsCard extends HTMLElement {
       ${f.image_url ? "" : ""}
       <div class="fields">
         ${refuel ? input("liters", t.liters) : input("kwh", t.kwh)}
-        ${input("total_cost", t.total, "number", "0.01", refuel ? "" : (f.location === "home" ? t.cost_auto : ""))}
+        ${input("total_cost", t.total.replace("{cur}", this._cur()), "number", "0.01", refuel ? "" : (f.location === "home" ? t.cost_auto : ""))}
         ${input("date", t.date, "date")}
         ${input("odometer", t.odometer, "number", "1")}
         ${input("station", t.station, "text")}

@@ -44,3 +44,28 @@ Evento `car_costs_receipt_scanned` dopo ogni scontrino (utile per una notifica).
 - Se hai il sensore della presa, le ricariche di casa sono già contate: a mano inserisci solo quelle fuori casa.
 - La benzina della nuova auto è contata quando fai il pieno, il confronto con la vecchia per km: nelle prime settimane i numeri oscillano.
 - Le foto degli scontrini restano in `/media/car_costs`.
+
+
+## ziat007 fork (multi-currency)
+
+This fork adds multi-currency support to `EdisonACDC/car-costs`:
+
+- **Currency selector** in the integration config flow: `CZK` (default), `EUR`, `GBP`.
+- **Relaxed numeric limits**: purchase price / investment up to 5,000,000, annual costs up to 100,000, per-unit prices up to 100 — so CZK values are accepted.
+- **Dynamic currency display**: HA monetary sensors, the Lovelace card (`custom:car-costs-card`) and the `/car_costs` web app follow the selected currency.
+- **Czech translations** in `translations/cs.json`; English/German/Italian euro-specific wording was made currency-neutral.
+
+### Using the fork in HACS
+
+Add this repository as a custom Integration repository in HACS:
+`https://github.com/ziat007/car-costs`
+
+After installing/restarting Home Assistant, add the **Car Costs** integration and choose your currency. Add the card with:
+
+```yaml
+type: custom:car-costs-card
+```
+
+Receipt photos are stored in `/media/car_costs`. The web app is at `https://<your-ha-host>/car_costs`.
+
+This is a fork; upstream changes from `EdisonACDC/car-costs` must be re-applied on top of the patches listed in `SYNC_FROM_UPSTREAM.md`.
