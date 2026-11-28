@@ -10,7 +10,8 @@
           "extra_investment": "Nebenkosten (Wallbox, Zulassung…)",
           "start_date": "Startdatum (Übergabe)",
           "start_odometer": "Km-Stand bei Übergabe (0 = erster Sensorwert)",
-          "odometer_entity": "Kilometerstand-Sensor (z. B. MySkoda)"
+          "odometer_entity": "Kilometerstand-Sensor (z. B. MySkoda)",
+          "currency": "Währung"
         }
       },
       "energy": {
@@ -60,7 +61,8 @@
           "extra_investment": "Nebenkosten (Wallbox, Zulassung…)",
           "start_date": "Startdatum (Übergabe)",
           "start_odometer": "Km-Stand bei Übergabe (0 = erster Sensorwert)",
-          "odometer_entity": "Kilometerstand-Sensor (z. B. MySkoda)"
+          "odometer_entity": "Kilometerstand-Sensor (z. B. MySkoda)",
+          "currency": "Währung"
         }
       },
       "energy": {
@@ -185,7 +187,7 @@
         },
         "total_cost": {
           "name": "Gesamtkosten",
-          "description": "Bezahlter Betrag in Euro."
+          "description": "Bezahlter Betrag in der konfigurierten Währung."
         },
         "odometer": {
           "name": "Km-Stand",
@@ -219,7 +221,7 @@
         },
         "total_cost": {
           "name": "Gesamtkosten",
-          "description": "Bezahlter Betrag in Euro."
+          "description": "Bezahlter Betrag in der konfigurierten Währung."
         },
         "location": {
           "name": "Ort",

@@ -10,7 +10,8 @@
           "extra_investment": "Spese extra (wallbox, immatricolazione…)",
           "start_date": "Data di inizio (consegna)",
           "start_odometer": "Km alla consegna (0 = prima lettura del sensore)",
-          "odometer_entity": "Sensore contachilometri (es. MySkoda)"
+          "odometer_entity": "Sensore contachilometri (es. MySkoda)",
+          "currency": "Valuta"
         }
       },
       "energy": {
@@ -60,7 +61,8 @@
           "extra_investment": "Spese extra (wallbox, immatricolazione…)",
           "start_date": "Data di inizio (consegna)",
           "start_odometer": "Km alla consegna (0 = prima lettura del sensore)",
-          "odometer_entity": "Sensore contachilometri (es. MySkoda)"
+          "odometer_entity": "Sensore contachilometri (es. MySkoda)",
+          "currency": "Valuta"
         }
       },
       "energy": {
@@ -185,7 +187,7 @@
         },
         "total_cost": {
           "name": "Costo totale",
-          "description": "Importo pagato in euro."
+          "description": "Importo pagato nella valuta configurata."
         },
         "odometer": {
           "name": "Km",
@@ -219,7 +221,7 @@
         },
         "total_cost": {
           "name": "Costo totale",
-          "description": "Importo pagato in euro."
+          "description": "Importo pagato nella valuta configurata."
         },
         "location": {
           "name": "Luogo",

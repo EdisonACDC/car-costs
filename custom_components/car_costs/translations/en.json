@@ -10,7 +10,8 @@
           "extra_investment": "Extra costs (wallbox, registration…)",
           "start_date": "Start date (delivery)",
           "start_odometer": "Odometer at delivery (0 = first reading of the sensor)",
-          "odometer_entity": "Odometer sensor (e.g. MySkoda)"
+          "odometer_entity": "Odometer sensor (e.g. MySkoda)",
+          "currency": "Currency"
         }
       },
       "energy": {
@@ -60,7 +61,8 @@
           "extra_investment": "Extra costs (wallbox, registration…)",
           "start_date": "Start date (delivery)",
           "start_odometer": "Odometer at delivery (0 = first reading of the sensor)",
-          "odometer_entity": "Odometer sensor (e.g. MySkoda)"
+          "odometer_entity": "Odometer sensor (e.g. MySkoda)",
+          "currency": "Currency"
         }
       },
       "energy": {
@@ -185,7 +187,7 @@
         },
         "total_cost": {
           "name": "Total cost",
-          "description": "Amount paid in euro."
+          "description": "Amount paid in the configured currency."
         },
         "odometer": {
           "name": "Odometer",
@@ -219,7 +221,7 @@
         },
         "total_cost": {
           "name": "Total cost",
-          "description": "Amount paid in euro."
+          "description": "Amount paid in the configured currency."
         },
         "location": {
           "name": "Location",
