@@ -20,8 +20,10 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    CONF_AWAY_PRICE,
     CONF_ELECTRICITY_PRICE,
     CONF_ELECTRICITY_PRICE_ENTITY,
+    CONF_EV_KM_ENTITY,
     CONF_EXTRA_INVESTMENT,
     CONF_HOME_ENERGY_ENTITY,
     CONF_NEW_INSURANCE,
@@ -29,6 +31,7 @@ from .const import (
     CONF_NEW_TAX,
     CONF_ODOMETER_ENTITY,
     CONF_OLD_CAR_SALE_PRICE,
+    CONF_PETROL_KM_ENTITY,
     CONF_PURCHASE_PRICE,
     CONF_REF_CONSUMPTION,
     CONF_REF_FUEL_PRICE,
@@ -38,7 +41,9 @@ from .const import (
     CONF_REF_TAX,
     CONF_START_DATE,
     CONF_START_ODOMETER,
+    CONF_VEHICLE_TYPE,
     DEFAULTS,
+    DEFAULT_VEHICLE_TYPE,
     DOMAIN,
     EVENT_UPDATED,
     KIND_CHARGE,
@@ -53,6 +58,11 @@ _LOGGER = logging.getLogger(__name__)
 MIN_DAYS_FOR_FORECAST = 7
 
 
+def charge_price(electricity_price: float, away_price: float, location: str) -> float:
+    """Price per kWh for a charge without an explicit cost."""
+    return away_price if location != LOCATION_HOME and away_price > 0 else electricity_price
+
+
 def _to_float(value: Any) -> float | None:
     if value in (None, "", STATE_UNKNOWN, STATE_UNAVAILABLE):
         return None
@@ -61,8 +71,6 @@ def _to_float(value: Any) -> float | None:
     except (TypeError, ValueError):
         return None
 
-
-from . import const as _cc
 
 @dataclass
 class Summary:
@@ -197,6 +205,8 @@ class CarCostTracker:
                 self.opt(CONF_HOME_ENERGY_ENTITY),
                 self.opt(CONF_ELECTRICITY_PRICE_ENTITY),
                 self.opt(CONF_REF_FUEL_PRICE_ENTITY),
+                self.opt(CONF_EV_KM_ENTITY),
+                self.opt(CONF_PETROL_KM_ENTITY),
             )
             if e
         ]
@@ -357,7 +367,10 @@ class CarCostTracker:
         source: str = "manual",
     ) -> dict[str, Any]:
         if total_cost is None:
-            total_cost = float(kwh) * self.electricity_price
+            price = charge_price(
+                self.electricity_price, self._num(CONF_AWAY_PRICE), location
+            )
+            total_cost = float(kwh) * price
         return self._add(
             {
                 "kind": KIND_CHARGE,
@@ -435,14 +448,20 @@ class CarCostTracker:
         def per100(cost: float) -> float | None:
             return cost / km * 100 if km >= 1 else None
 
-        vehicle_type = self.opt(_cc.CONF_VEHICLE_TYPE) or _cc.DEFAULT_VEHICLE_TYPE
-        ev_km = self._entity_value(_cc.CONF_EV_KM_ENTITY) if self.opt(_cc.CONF_EV_KM_ENTITY) else None
-        petrol_km = self._entity_value(_cc.CONF_PETROL_KM_ENTITY) if self.opt(_cc.CONF_PETROL_KM_ENTITY) else None
+        vehicle_type = self.opt(CONF_VEHICLE_TYPE) or DEFAULT_VEHICLE_TYPE
+        ev_km = self._entity_value(CONF_EV_KM_ENTITY) if self.opt(CONF_EV_KM_ENTITY) else None
+        petrol_km = (
+            self._entity_value(CONF_PETROL_KM_ENTITY)
+            if self.opt(CONF_PETROL_KM_ENTITY)
+            else None
+        )
         if vehicle_type in ("PHEV", "EV") and petrol_km is None and ev_km is not None:
             petrol_km = max(0.0, km - ev_km)
         if vehicle_type == "ICE":
             petrol_km = km
-        away_charges = [e for e in charges if e.get("location") != "home"]
+        away_charges = [
+            e for e in charges if e.get("location", LOCATION_HOME) != LOCATION_HOME
+        ]
         away_kwh = round(sum(float(e.get("kwh", 0) or 0) for e in away_charges), 2)
         away_cost = round(sum(float(e.get("total_cost", 0) or 0) for e in away_charges), 2)
         petrol_only = _round(fuel_liters / petrol_km * 100 if petrol_km and petrol_km >= 50 else None)
@@ -480,7 +499,6 @@ class CarCostTracker:
             electricity_cost_per_100km=el_per100,
             away_kwh=away_kwh,
             away_cost=away_cost,
-
         )
 
     def recent(self, limit: int = 50) -> list[dict[str, Any]]:

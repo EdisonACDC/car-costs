@@ -13,8 +13,11 @@ from homeassistant.util import dt as dt_util
 
 from .const import (
     CONF_AI_TASK_ENTITY,
+    CONF_AWAY_PRICE,
+    CONF_CURRENCY,
     CONF_ELECTRICITY_PRICE,
     CONF_ELECTRICITY_PRICE_ENTITY,
+    CONF_EV_KM_ENTITY,
     CONF_EXTRA_INVESTMENT,
     CONF_HOME_ENERGY_ENTITY,
     CONF_NAME,
@@ -23,6 +26,7 @@ from .const import (
     CONF_NEW_TAX,
     CONF_ODOMETER_ENTITY,
     CONF_OLD_CAR_SALE_PRICE,
+    CONF_PETROL_KM_ENTITY,
     CONF_PURCHASE_PRICE,
     CONF_REF_CONSUMPTION,
     CONF_REF_FUEL,
@@ -34,28 +38,28 @@ from .const import (
     CONF_REF_TAX,
     CONF_START_DATE,
     CONF_START_ODOMETER,
+    CONF_VEHICLE_TYPE,
+    CURRENCIES,
+    CURRENCY_SYMBOLS,
     DEFAULTS,
+    DEFAULT_CURRENCY,
     DOMAIN,
     FUEL_TYPES,
-
-    CONF_CURRENCY, DEFAULT_CURRENCY, CURRENCIES, CURRENCY_SYMBOLS,)
-
-
-SYMBOL = "\u20ac"
+    VEHICLE_TYPES,
+)
 
 
-def _sym(v: dict) -> str:
-    return CURRENCY_SYMBOLS.get(v.get(CONF_CURRENCY, DEFAULT_CURRENCY), "\u20ac")
+def _sym(v: dict[str, Any]) -> str:
+    """Currency symbol for the values entered so far (no shared state)."""
+    return CURRENCY_SYMBOLS.get(v.get(CONF_CURRENCY, DEFAULT_CURRENCY), "€")
 
 
-from .const import CONF_VEHICLE_TYPE, DEFAULT_VEHICLE_TYPE, VEHICLE_TYPES, CONF_EV_KM_ENTITY, CONF_PETROL_KM_ENTITY, CONF_AWAY_PRICE
-def _euro(maximum: float = 5000000, step: float = 1) -> selector.NumberSelector:
-    return selector.NumberSelector(
-        selector.NumberSelectorConfig(
-            min=0, max=maximum, step=step, mode=selector.NumberSelectorMode.BOX,
-            unit_of_measurement=SYMBOL,
-        )
-    )
+def _euro(v: dict[str, Any], maximum: float = 5_000_000, step: float = 1) -> selector.NumberSelector:
+    return _number(_sym(v), maximum, step)
+
+
+def _price(v: dict[str, Any], suffix: str, maximum: float, step: float) -> selector.NumberSelector:
+    return _number(f"{_sym(v)}{suffix}", maximum, step)
 
 
 def _number(unit: str, maximum: float, step: float) -> selector.NumberSelector:
@@ -84,14 +88,12 @@ def _req(key: str, values: dict[str, Any]) -> vol.Required:
 
 
 def car_schema(v: dict[str, Any]) -> dict:
-    global SYMBOL
-    SYMBOL = _sym(v)
     return {
         _req(CONF_NAME, v): selector.TextSelector(),
         _req(CONF_VEHICLE_TYPE, v): selector.SelectSelector(selector.SelectSelectorConfig(options=VEHICLE_TYPES)),
         _req(CONF_CURRENCY, v): selector.SelectSelector(selector.SelectSelectorConfig(options=CURRENCIES)),
-        _req(CONF_PURCHASE_PRICE, v): _euro(),
-        _req(CONF_EXTRA_INVESTMENT, v): _euro(),
+        _req(CONF_PURCHASE_PRICE, v): _euro(v),
+        _req(CONF_EXTRA_INVESTMENT, v): _euro(v),
         _req(CONF_START_DATE, v): selector.DateSelector(),
         _req(CONF_START_ODOMETER, v): _number("km", 2000000, 1),
         _opt(CONF_ODOMETER_ENTITY, v): _sensor(),
@@ -99,10 +101,8 @@ def car_schema(v: dict[str, Any]) -> dict:
 
 
 def energy_schema(v: dict[str, Any]) -> dict:
-    global SYMBOL
-    SYMBOL = _sym(v)
     return {
-        _req(CONF_ELECTRICITY_PRICE, v): _number(f"{SYMBOL}/kWh", 100, 0.001),
+        _req(CONF_ELECTRICITY_PRICE, v): _price(v, "/kWh", 100, 0.001),
         _opt(CONF_ELECTRICITY_PRICE_ENTITY, v): _sensor(),
         _opt(CONF_HOME_ENERGY_ENTITY, v): selector.EntitySelector(
             selector.EntitySelectorConfig(domain="sensor", device_class="energy")
@@ -110,32 +110,28 @@ def energy_schema(v: dict[str, Any]) -> dict:
         _opt(CONF_AI_TASK_ENTITY, v): selector.EntitySelector(
             selector.EntitySelectorConfig(domain="ai_task")
         ),
-        _req(CONF_AWAY_PRICE, v): _number(f"{SYMBOL}/kWh", 100, 0.001),
+        _req(CONF_AWAY_PRICE, v): _price(v, "/kWh", 100, 0.001),
         _opt(CONF_EV_KM_ENTITY, v): _sensor(),
         _opt(CONF_PETROL_KM_ENTITY, v): _sensor(),
     }
 
 
 def reference_schema(v: dict[str, Any]) -> dict:
-    global SYMBOL
-    SYMBOL = _sym(v)
     return {
         _req(CONF_REF_NAME, v): selector.TextSelector(),
         _req(CONF_REF_FUEL, v): selector.SelectSelector(
             selector.SelectSelectorConfig(options=FUEL_TYPES, translation_key="fuel")
         ),
         _req(CONF_REF_CONSUMPTION, v): _number("L/100 km", 30, 0.1),
-        _req(CONF_REF_FUEL_PRICE, v): _number(f"{SYMBOL}/L", 100, 0.001),
+        _req(CONF_REF_FUEL_PRICE, v): _price(v, "/L", 100, 0.001),
         _opt(CONF_REF_FUEL_PRICE_ENTITY, v): _sensor(),
-        _req(CONF_OLD_CAR_SALE_PRICE, v): _euro(),
+        _req(CONF_OLD_CAR_SALE_PRICE, v): _euro(v),
     }
 
 
 def fixed_schema(v: dict[str, Any]) -> dict:
-    global SYMBOL
-    SYMBOL = _sym(v)
     return {
-        _req(key, v): _euro(100000)
+        _req(key, v): _euro(v, 100_000)
         for key in (
             CONF_NEW_TAX,
             CONF_NEW_INSURANCE,

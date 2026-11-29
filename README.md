@@ -45,35 +45,11 @@ Evento `car_costs_receipt_scanned` dopo ogni scontrino (utile per una notifica).
 - La benzina della nuova auto è contata quando fai il pieno, il confronto con la vecchia per km: nelle prime settimane i numeri oscillano.
 - Le foto degli scontrini restano in `/media/car_costs`.
 
+## Valuta e veicoli ibridi (0.2.2)
 
-## ziat007 fork (multi-currency)
-
-This fork adds multi-currency support to `EdisonACDC/car-costs`:
-
-- **Currency selector** in the integration config flow: `CZK` (default), `EUR`, `GBP`.
-- **Relaxed numeric limits**: purchase price / investment up to 5,000,000, annual costs up to 100,000, per-unit prices up to 100 — so CZK values are accepted.
-- **Dynamic currency display**: HA monetary sensors, the Lovelace card (`custom:car-costs-card`) and the `/car_costs` web app follow the selected currency.
-- **Czech translations** in `translations/cs.json`; English/German/Italian euro-specific wording was made currency-neutral.
-
-### Using the fork in HACS
-
-Add this repository as a custom Integration repository in HACS:
-`https://github.com/ziat007/car-costs`
-
-After installing/restarting Home Assistant, add the **Car Costs** integration and choose your currency. Add the card with:
-
-```yaml
-type: custom:car-costs-card
-```
-
-Receipt photos are stored in `/media/car_costs`. The web app is at `https://<your-ha-host>/car_costs`.
-
-This is a fork; upstream changes from `EdisonACDC/car-costs` must be re-applied on top of the patches listed in `SYNC_FROM_UPSTREAM.md`.
-
-## Hybrid / PHEV support (0.2.2)
-- Select `vehicle_type` = ICE / PHEV / EV in the integration setup.
-- Optional EV km and petrol km entity inputs let the integration use existing Home Assistant sensors (`sensor.ceed_ev_km_daily`, `sensor.ceed_petrol_km_daily`) for an accurate split.
-- PHEV maths: petrol-only L/100 km, EV kWh/100 km, EV share %, fuel/electricity cost per 100 km.
-- Home vs away charging is split, with a configurable away price.
-- AI receipts can tag charge vs fuel and home vs public location.
-- Card shows EV share, petrol-only consumption, EV consumption and cost split.
+- **Valuta selezionabile**: `EUR` (predefinito, così le installazioni esistenti non cambiano unità), `CZK` o `GBP`. Sensori monetari, card e web app seguono la valuta scelta. I limiti numerici sono adattati alle valute con valori più alti.
+- **Traduzioni**: aggiunto il ceco; i testi inglese/tedesco/italiano non sono più legati all'euro.
+- **Tipologia veicolo** (`ICE`, `PHEV`, `EV`) selezionabile in configurazione. Per i veicoli ibridi/EV puoi indicare sensori Home Assistant opzionali con i km elettrici e i km a benzina: il calcolo usa quei valori invece di stimarli.
+- **Nuovi sensori** per ibridi: km elettrici, km a benzina, consumo benzina, consumo elettrico, quota EV, costo carburante/elettricità per 100 km, kWh e costo delle ricariche fuori casa.
+- **Ricariche casa/fuori casa**: il prezzo fuori casa è configurabile; se non indichi il costo di una ricarica pubblica viene usato quel prezzo, altrimenti quello di casa.
+- La card mostra i nuovi riquadri solo per veicoli `PHEV`/`EV`; per le auto `ICE` la visualizzazione resta quella di sempre.

@@ -21,7 +21,8 @@ from . import CarCostsConfigEntry
 from .const import CONF_CURRENCY, DEFAULT_CURRENCY, DOMAIN, VERSION
 from .tracker import CarCostTracker, Summary
 
-CURRENCY = "CZK"
+# Placeholder replaced per config entry so existing EUR installations keep their units.
+CURRENCY_PLACEHOLDER = "{currency}"
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -34,7 +35,7 @@ def _money(key: str, value: Callable[[Summary], Any], icon: str, total: bool = F
         key=key,
         translation_key=key,
         device_class=SensorDeviceClass.MONETARY,
-        native_unit_of_measurement=CURRENCY,
+        native_unit_of_measurement=CURRENCY_PLACEHOLDER,
         state_class=SensorStateClass.TOTAL if total else None,
         suggested_display_precision=2,
         icon=icon,
@@ -85,7 +86,7 @@ SENSORS: tuple[CarCostSensorDescription, ...] = (
     CarCostSensorDescription(
         key="cost_per_100km",
         translation_key="cost_per_100km",
-        native_unit_of_measurement="CZK/100 km",
+        native_unit_of_measurement=f"{CURRENCY_PLACEHOLDER}/100 km",
         suggested_display_precision=2,
         icon="mdi:speedometer",
         value=lambda s: s.cost_per_100km,
@@ -93,7 +94,7 @@ SENSORS: tuple[CarCostSensorDescription, ...] = (
     CarCostSensorDescription(
         key="reference_cost_per_100km",
         translation_key="reference_cost_per_100km",
-        native_unit_of_measurement="CZK/100 km",
+        native_unit_of_measurement=f"{CURRENCY_PLACEHOLDER}/100 km",
         suggested_display_precision=2,
         icon="mdi:speedometer-slow",
         value=lambda s: s.reference_cost_per_100km,
@@ -156,13 +157,13 @@ SENSORS: tuple[CarCostSensorDescription, ...] = (
     CarCostSensorDescription(
         key="fuel_cost_per_100km",
         translation_key="fuel_cost_per_100km",
-        native_unit_of_measurement="CZK/100 km",
+        native_unit_of_measurement=f"{CURRENCY_PLACEHOLDER}/100 km",
         value=lambda s: s.fuel_cost_per_100km,
     ),
     CarCostSensorDescription(
         key="electricity_cost_per_100km",
         translation_key="electricity_cost_per_100km",
-        native_unit_of_measurement="CZK/100 km",
+        native_unit_of_measurement=f"{CURRENCY_PLACEHOLDER}/100 km",
         value=lambda s: s.electricity_cost_per_100km,
     ),
     CarCostSensorDescription(
@@ -179,8 +180,10 @@ SENSORS: tuple[CarCostSensorDescription, ...] = (
 
 def _apply_currency(desc: CarCostSensorDescription, currency: str) -> CarCostSensorDescription:
     unit = desc.native_unit_of_measurement
-    if unit and "CZK" in unit:
-        return replace(desc, native_unit_of_measurement=unit.replace("CZK", currency))
+    if unit and CURRENCY_PLACEHOLDER in unit:
+        return replace(
+            desc, native_unit_of_measurement=unit.replace(CURRENCY_PLACEHOLDER, currency)
+        )
     return desc
 
 

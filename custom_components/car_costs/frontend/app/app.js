@@ -24,8 +24,8 @@ const ENTRY = params.get("entry") || localStorage.getItem("car_costs_entry") || 
 if (params.get("entry")) localStorage.setItem("car_costs_entry", params.get("entry"));
 
 const main = document.getElementById("main");
-const rawLang = (navigator.language || "en").slice(0, 2);
-  const lang = ["en", "it", "de"].includes(rawLang) ? rawLang : "en";
+const rawLang = (navigator.language || "it").slice(0, 2);
+const lang = ["en", "it", "de"].includes(rawLang) ? rawLang : "it";
 const T = {
   it: { login: "Accedi a Home Assistant", offline: "Home Assistant non raggiungibile", retry: "Riprova", logout: "Esci", noint: "Car Costs non è configurato in Home Assistant" },
   de: { login: "Bei Home Assistant anmelden", offline: "Home Assistant nicht erreichbar", retry: "Erneut versuchen", logout: "Abmelden", noint: "Car Costs ist in Home Assistant nicht eingerichtet" },
