@@ -40,7 +40,7 @@ STRUCTURE: dict[str, Any] = {
     "liters": {"description": "Litres of fuel", "selector": {"number": {"min": 0, "max": 500, "step": 0.01, "mode": "box"}}},
     "kwh": {"description": "kWh charged", "selector": {"number": {"min": 0, "max": 500, "step": 0.001, "mode": "box"}}},
     "total_cost": {"description": "Total paid for fuel/energy in the configured currency", "selector": {"number": {"min": 0, "max": 2000, "step": 0.01, "mode": "box"}}},
-    "price_per_unit": {"description": "the configured currency per litre or per kWh", "selector": {"number": {"min": 0, "max": 1000, "step": 0.001, "mode": "box"}}},
+    "price_per_unit": {"description": "the configured currency per litre or per kWh", "selector": {"number": {"min": 0, "max": 100, "step": 0.001, "mode": "box"}}},
     "date": {"description": "Date YYYY-MM-DD", "selector": {"text": {}}},
     "station": {"description": "Station name and town", "selector": {"text": {}}},
     "fuel": {"description": "Fuel product name", "selector": {"text": {}}},

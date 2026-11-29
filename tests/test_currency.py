@@ -54,7 +54,7 @@ def test_config_flow_currency_symbols_are_not_shared():
     assert config_flow._sym({}) == "€"
     czk = config_flow._price({CONF_CURRENCY: "CZK"}, "/L", 100, 0.001).config
     eur = config_flow._price({CONF_CURRENCY: "EUR"}, "/L", 100, 0.001).config
-    gbp = config_flow._euro({CONF_CURRENCY: "GBP"}).config
+    gbp = config_flow._amount({CONF_CURRENCY: "GBP"}).config
     assert czk["unit_of_measurement"].startswith("K")
     assert eur["unit_of_measurement"].startswith("€")
     assert gbp["unit_of_measurement"] == "£"
@@ -92,7 +92,7 @@ def test_charge_price_use_away_price_only_when_set():
 
 def test_receipt_price_limit_allows_other_currencies():
     price = STRUCTURE["price_per_unit"]["selector"]["number"]
-    assert price["max"] >= 1000  # CZK per litre is around 35-40
+    assert price["max"] >= 100  # CZK per litre is around 35-40
 
 
 def test_translations_have_same_keys():
@@ -114,5 +114,30 @@ def test_translations_have_same_keys():
 def test_card_renders_hybrid_tiles_once():
     src = (CC / "frontend" / "car-costs-card.js").read_text(encoding="utf-8")
     for key in ("evShare", "petrolOnly", "evUse", "fuelPer100", "elPer100"):
-        assert len(re.findall(rf"(?<![A-Za-z]){key}:", src)) == 3  # it / en / de
+        assert len(re.findall(rf"(?<![A-Za-z]){key}:", src)) == 4  # it / en / de / cs
         assert src.count(f"t.{key}") == 1  # rendered once
+
+
+def test_frontend_versions_come_from_one_source():
+    """Cache-busting version lives only in version.js and matches manifest.json."""
+    manifest = json.loads((CC / "manifest.json").read_text(encoding="utf-8"))
+    version = (CC / "frontend" / "version.js").read_text(encoding="utf-8")
+    match = re.search(r'self\.CAR_COSTS_VERSION\s*=\s*"([^"]+)"', version)
+    assert match and match.group(1) == manifest["version"]
+
+    card = (CC / "frontend" / "car-costs-card.js").read_text(encoding="utf-8")
+    app = (CC / "frontend" / "app" / "app.js").read_text(encoding="utf-8")
+    sw = (CC / "frontend" / "app" / "sw.js").read_text(encoding="utf-8")
+    assert 'import "./version.js";' in card
+    assert 'import "./version.js";' in app
+    assert 'importScripts("version.js");' in sw
+    assert "0.2.2" not in card + app + sw  # no duplicated literals left
+
+
+def test_frontend_supports_czech():
+    """The new Czech translation is usable in both the card and the web app."""
+    card = (CC / "frontend" / "car-costs-card.js").read_text(encoding="utf-8")
+    app = (CC / "frontend" / "app" / "app.js").read_text(encoding="utf-8")
+    assert re.search(r"\n  cs: \{", card)
+    assert re.search(r"\n  cs: \{", app)
+    assert '"en", "it", "de", "cs"' in app

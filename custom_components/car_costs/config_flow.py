@@ -10,6 +10,7 @@ from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResu
 from homeassistant.core import callback
 from homeassistant.helpers import selector
 from homeassistant.util import dt as dt_util
+from homeassistant.util import slugify
 
 from .const import (
     CONF_AI_TASK_ENTITY,
@@ -51,10 +52,10 @@ from .const import (
 
 def _sym(v: dict[str, Any]) -> str:
     """Currency symbol for the values entered so far (no shared state)."""
-    return CURRENCY_SYMBOLS.get(v.get(CONF_CURRENCY, DEFAULT_CURRENCY), "€")
+    return CURRENCY_SYMBOLS.get(v.get(CONF_CURRENCY, DEFAULT_CURRENCY), CURRENCY_SYMBOLS[DEFAULT_CURRENCY])
 
 
-def _euro(v: dict[str, Any], maximum: float = 5_000_000, step: float = 1) -> selector.NumberSelector:
+def _amount(v: dict[str, Any], maximum: float = 5_000_000, step: float = 1) -> selector.NumberSelector:
     return _number(_sym(v), maximum, step)
 
 
@@ -92,8 +93,8 @@ def car_schema(v: dict[str, Any]) -> dict:
         _req(CONF_NAME, v): selector.TextSelector(),
         _req(CONF_VEHICLE_TYPE, v): selector.SelectSelector(selector.SelectSelectorConfig(options=VEHICLE_TYPES)),
         _req(CONF_CURRENCY, v): selector.SelectSelector(selector.SelectSelectorConfig(options=CURRENCIES)),
-        _req(CONF_PURCHASE_PRICE, v): _euro(v),
-        _req(CONF_EXTRA_INVESTMENT, v): _euro(v),
+        _req(CONF_PURCHASE_PRICE, v): _amount(v),
+        _req(CONF_EXTRA_INVESTMENT, v): _amount(v),
         _req(CONF_START_DATE, v): selector.DateSelector(),
         _req(CONF_START_ODOMETER, v): _number("km", 2000000, 1),
         _opt(CONF_ODOMETER_ENTITY, v): _sensor(),
@@ -125,13 +126,13 @@ def reference_schema(v: dict[str, Any]) -> dict:
         _req(CONF_REF_CONSUMPTION, v): _number("L/100 km", 30, 0.1),
         _req(CONF_REF_FUEL_PRICE, v): _price(v, "/L", 100, 0.001),
         _opt(CONF_REF_FUEL_PRICE_ENTITY, v): _sensor(),
-        _req(CONF_OLD_CAR_SALE_PRICE, v): _euro(v),
+        _req(CONF_OLD_CAR_SALE_PRICE, v): _amount(v),
     }
 
 
 def fixed_schema(v: dict[str, Any]) -> dict:
     return {
-        _req(key, v): _euro(v, 100_000)
+        _req(key, v): _amount(v, 100_000)
         for key in (
             CONF_NEW_TAX,
             CONF_NEW_INSURANCE,
@@ -172,6 +173,8 @@ class CarCostsConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_fixed(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:
             self._data.update(user_input)
+            await self.async_set_unique_id(slugify(self._data[CONF_NAME]))
+            self._abort_if_unique_id_configured()
             return self.async_create_entry(title=self._data[CONF_NAME], data=self._data)
         return self.async_show_form(step_id="fixed", data_schema=vol.Schema(fixed_schema(self._data)))
 

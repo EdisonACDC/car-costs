@@ -1,5 +1,6 @@
 /* Car Costs card — served by the car_costs integration. */
-const CC_VERSION = "0.2.2";
+import "./version.js";
+const CC_VERSION = self.CAR_COSTS_VERSION;
 
 const I18N = {
   it: {
@@ -52,6 +53,23 @@ const I18N = {
     empty: "Noch keine Einträge. Ersten Tankvorgang hinzufügen oder einen Beleg fotografieren.",
     del_confirm: "Diesen Eintrag löschen?", err: "Fehler", home_auto: "kWh zu Hause kommen schon von der Steckdose: nur Ladungen unterwegs eintragen.",
     cost_auto: "leer = Hauspreis", days: "Tage", fuel: "Kraftstoff", electricity: "Strom",
+  },
+  cs: {
+    vs: "ve srovnání s", paid_back: "splaceno", saved: "Ušetřeno", of: "z",
+    break_even: "Předpokládaný bod zvratu", never: "zatím nepředvídatelné", reached: "dosaženo!",
+    spent: "Vydáno (palivo + elektřina)", ref_would: "{ref} by utratil", energy_sav: "Úspora paliva",
+    fixed_sav: "Fixní náklady", per100: "{cur}/100 km",
+    evShare: "podíl EV", petrolOnly: "Spotřeba benzinu", evUse: "EV kWh/100 km",
+    fuelPer100: "Palivo {cur}/100 km", elPer100: "Elektřina {cur}/100 km",
+    km: "ujetých km", month: "měsíčně",
+    refuel: "Natankovat", charge: "Nabít", receipt: "Účtenka",
+    liters: "Litry", kwh: "kWh", total: "Celkem {cur}", odometer: "Tachometr (nepovinné)", date: "Datum",
+    station: "Čerpací stanice", where: "Kde", home: "Domov", public: "Veřejné",
+    save: "Uložit", cancel: "Zrušit", reading: "Čtení účtenky…", check: "Zkontrolujte údaje a uložte",
+    incomplete: "Nepodařilo se přečíst vše: doplňte chybějící pole", history: "Poslední záznamy",
+    empty: "Zatím žádné záznamy. Přidejte první tankování nebo vyfotografujte účtenku.",
+    del_confirm: "Smazat tento záznam?", err: "Chyba", home_auto: "Domácí kWh už počítají ze zásuvky: ručně přidávejte jen nabíjení mimo domov.",
+    cost_auto: "prázdné = domácí cena", days: "dny", fuel: "palivo", electricity: "elektřina",
   },
 };
 

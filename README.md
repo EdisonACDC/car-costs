@@ -48,6 +48,7 @@ Evento `car_costs_receipt_scanned` dopo ogni scontrino (utile per una notifica).
 ## Valuta e veicoli ibridi (0.2.2)
 
 - **Valuta selezionabile**: `EUR` (predefinito, così le installazioni esistenti non cambiano unità), `CZK` o `GBP`. Sensori monetari, card e web app seguono la valuta scelta. I limiti numerici sono adattati alle valute con valori più alti.
+- Cambiare valuta aggiorna unità ed etichette, ma **non converte gli importi già registrati**: non esiste un tasso di cambio, quindi i valori storici restano quelli inseriti.
 - **Traduzioni**: aggiunto il ceco; i testi inglese/tedesco/italiano non sono più legati all'euro.
 - **Tipologia veicolo** (`ICE`, `PHEV`, `EV`) selezionabile in configurazione. Per i veicoli ibridi/EV puoi indicare sensori Home Assistant opzionali con i km elettrici e i km a benzina: il calcolo usa quei valori invece di stimarli.
 - **Nuovi sensori** per ibridi: km elettrici, km a benzina, consumo benzina, consumo elettrico, quota EV, costo carburante/elettricità per 100 km, kWh e costo delle ricariche fuori casa.

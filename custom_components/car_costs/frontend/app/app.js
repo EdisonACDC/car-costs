@@ -1,5 +1,7 @@
 /* Car Costs web app: logs in to Home Assistant and shows the Car Costs card. */
 
+import "./version.js";
+
 const ICONS = {
   "mdi:car-electric": "🚙", "mdi:gas-station": "⛽", "mdi:ev-station": "🔌", "mdi:camera": "📷",
   "mdi:cash": "💶", "mdi:car-side": "🚗", "mdi:piggy-bank-outline": "🐷", "mdi:file-document-outline": "📄",
@@ -25,11 +27,12 @@ if (params.get("entry")) localStorage.setItem("car_costs_entry", params.get("ent
 
 const main = document.getElementById("main");
 const rawLang = (navigator.language || "it").slice(0, 2);
-const lang = ["en", "it", "de"].includes(rawLang) ? rawLang : "it";
+const lang = ["en", "it", "de", "cs"].includes(rawLang) ? rawLang : "it";
 const T = {
   it: { login: "Accedi a Home Assistant", offline: "Home Assistant non raggiungibile", retry: "Riprova", logout: "Esci", noint: "Car Costs non è configurato in Home Assistant" },
   de: { login: "Bei Home Assistant anmelden", offline: "Home Assistant nicht erreichbar", retry: "Erneut versuchen", logout: "Abmelden", noint: "Car Costs ist in Home Assistant nicht eingerichtet" },
   en: { login: "Log in to Home Assistant", offline: "Home Assistant not reachable", retry: "Retry", logout: "Log out", noint: "Car Costs is not set up in Home Assistant" },
+  cs: { login: "Přihlásit se do Home Assistant", offline: "Home Assistant není dostupný", retry: "Zkusit znovu", logout: "Odhlásit se", noint: "Car Costs není v Home Assistant nastaven" },
 }[lang] || null;
 const t = T || { login: "Log in", offline: "Not reachable", retry: "Retry", logout: "Log out", noint: "Car Costs not set up" };
 
@@ -148,7 +151,7 @@ async function start() {
     return;
   }
 
-  await import("../car-costs-card.js?v=0.2.2");
+  await import(`../car-costs-card.js?v=${self.CAR_COSTS_VERSION}`);
   main.innerHTML = "";
   const card = document.createElement("car-costs-card");
   card.setConfig({ config_entry_id: ENTRY || undefined, limit: 30 });

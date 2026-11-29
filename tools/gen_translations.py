@@ -1,4 +1,8 @@
-"""Generate strings.json and translations/*.json for Car Costs."""
+"""Generate strings.json and translations/*.json for Car Costs.
+
+Generated strings are merged with the existing files, so keys added later
+(e.g. currency/hybrid labels and languages not in T) are never lost.
+"""
 
 import json
 from pathlib import Path
@@ -46,7 +50,7 @@ T = {
         "sfields": {
             "config_entry_id": ("Car", "Needed only if you track more than one car."),
             "liters": ("Litres", "Litres of fuel."), "kwh": ("kWh", "Energy charged."),
-            "total_cost": ("Total cost", "Amount paid in euro."), "odometer": ("Odometer", "Km on the odometer (optional)."),
+            "total_cost": ("Total cost", "Amount paid in the configured currency."), "odometer": ("Odometer", "Km on the odometer (optional)."),
             "date": ("Date", "Date of the refuel/charge (default today)."), "station": ("Station", "Station or operator."),
             "note": ("Note", "Free text."), "location": ("Location", "Where you charged."),
             "entry_id": ("Entry ID", "ID of the log entry."), "image": ("Photo", "Photo of the receipt."),
@@ -98,7 +102,7 @@ T = {
         "sfields": {
             "config_entry_id": ("Auto", "Serve solo se segui più di un'auto."),
             "liters": ("Litri", "Litri di carburante."), "kwh": ("kWh", "Energia caricata."),
-            "total_cost": ("Costo totale", "Importo pagato in euro."), "odometer": ("Km", "Km del contachilometri (facoltativo)."),
+            "total_cost": ("Costo totale", "Importo pagato nella valuta configurata."), "odometer": ("Km", "Km del contachilometri (facoltativo)."),
             "date": ("Data", "Data del rifornimento/ricarica (predefinito oggi)."), "station": ("Distributore", "Distributore o gestore."),
             "note": ("Nota", "Testo libero."), "location": ("Luogo", "Dove hai ricaricato."),
             "entry_id": ("ID voce", "ID della voce del registro."), "image": ("Foto", "Foto dello scontrino."),
@@ -150,7 +154,7 @@ T = {
         "sfields": {
             "config_entry_id": ("Auto", "Nur nötig, wenn mehrere Autos erfasst werden."),
             "liters": ("Liter", "Liter Kraftstoff."), "kwh": ("kWh", "Geladene Energie."),
-            "total_cost": ("Gesamtkosten", "Bezahlter Betrag in Euro."), "odometer": ("Km-Stand", "Kilometerstand (optional)."),
+            "total_cost": ("Gesamtkosten", "Bezahlter Betrag in der konfigurierten Währung."), "odometer": ("Km-Stand", "Kilometerstand (optional)."),
             "date": ("Datum", "Datum (Standard heute)."), "station": ("Tankstelle", "Tankstelle oder Anbieter."),
             "note": ("Notiz", "Freitext."), "location": ("Ort", "Wo geladen wurde."),
             "entry_id": ("Eintrags-ID", "ID des Eintrags."), "image": ("Foto", "Foto des Belegs."),
@@ -205,8 +209,25 @@ def build(t: dict) -> dict:
     }
 
 
+def _merge(base: dict, new: dict) -> dict:
+    """Merge generated strings into existing ones, preserving newer custom keys."""
+    for key, value in new.items():
+        if isinstance(value, dict) and isinstance(base.get(key), dict):
+            _merge(base[key], value)
+        else:
+            base[key] = value
+    return base
+
+
+def _load(path: Path) -> dict:
+    return json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+
+
 (OUT / "translations").mkdir(exist_ok=True)
 for lang, t in T.items():
-    (OUT / "translations" / f"{lang}.json").write_text(json.dumps(build(t), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-(OUT / "strings.json").write_text(json.dumps(build(T["en"]), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    path = OUT / "translations" / f"{lang}.json"
+    path.write_text(json.dumps(_merge(_load(path), build(t)), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+# strings.json and languages not in T (e.g. cs) keep their newer keys across regeneration.
+strings = OUT / "strings.json"
+strings.write_text(json.dumps(_merge(_load(strings), build(T["en"])), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 print("ok")

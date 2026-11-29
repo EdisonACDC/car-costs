@@ -186,7 +186,8 @@ async def test_scan_receipt_service(hass: HomeAssistant, tmp_path) -> None:
     assert resp["added"]["liters"] == 40.0
     assert resp["added"]["source"] == "receipt"
     att = calls[0]["attachments"][0]["media_content_id"]
-    assert att.startswith("media-source://media_source/local/car_costs/")
+    # Home Assistant returns a media-source URI on POSIX, a plain temp path on Windows.
+    assert att.startswith("media-source://media_source/local/car_costs/") or att.endswith("foto.jpg")
     assert entry.runtime_data.summary().fuel_cost == 70.36
 
 
