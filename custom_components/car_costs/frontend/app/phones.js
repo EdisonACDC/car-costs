@@ -2,9 +2,9 @@
  * may do, unlink. Only inside Home Assistant's panel and only for an administrator: the phone
  * itself never sees any of this. */
 
-import * as auth from "./auth.js?v=0.3.0b8";
-import { t, relativeDay, isoDay } from "./i18n.js?v=0.3.0b8";
-import { $, $$, esc, buzz, toast, openSheet, sheetHead, confirmDialog } from "./ui.js?v=0.3.0b8";
+import * as auth from "./auth.js?v=0.3.0b9";
+import { t, relativeDay, isoDay } from "./i18n.js?v=0.3.0b9";
+import { $, $$, esc, buzz, toast, openSheet, sheetHead, confirmDialog } from "./ui.js?v=0.3.0b9";
 
 const PERMS = ["view", "add", "edit"];
 const WELCOME_KEY = "car_costs_welcome";
@@ -13,7 +13,7 @@ const WELCOME_KEY = "car_costs_welcome";
 export async function fillQr(scope = document) {
   const boxes = $$("[data-qr]", scope);
   if (!boxes.length) return;
-  const { default: qrcode } = await import("./vendor/qrcode.js?v=0.3.0b8");
+  const { default: qrcode } = await import("./vendor/qrcode.js?v=0.3.0b9");
   for (const b of boxes) {
     const qr = qrcode(0, "M");
     qr.addData(b.dataset.qr); qr.make();

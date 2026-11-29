@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.0b9 (pre-release)
+
+- **Fix (panel flicker in Home Assistant):** Home Assistant gives the panel `hass` at every state change in the
+  house (dozens of times a minute) and the panel rewrote the iframe's theme every time, even with the same value.
+  Each write restyled the page and redrew the glass (`backdrop-filter`) panels, so the card shook. Now the theme
+  is written only when it really changes, and `set hass` does nothing else but keep the reference. The app in
+  the iframe reads `hass` only when it makes a request, so it never redraws on a `hass` change.
+- Test: 50 `set hass` with the same theme cause 0 mutations in the iframe; a real theme change still applies.
+
 ## 0.3.0b8 (pre-release)
 
 - **Fix (iPhone):** the second opening from the Home Screen icon showed "A link is needed – The link is not

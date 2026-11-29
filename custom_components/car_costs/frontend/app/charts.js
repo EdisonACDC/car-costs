@@ -1,6 +1,6 @@
 /* Small SVG charts (no libraries): bars, lines, donut. Colours come from CSS variables. */
 
-import { eur, num, monthLabel, dateLabel, parseDay } from "./i18n.js?v=0.3.0b8";
+import { eur, num, monthLabel, dateLabel, parseDay } from "./i18n.js?v=0.3.0b9";
 
 let uid = 0;
 const W = 320;

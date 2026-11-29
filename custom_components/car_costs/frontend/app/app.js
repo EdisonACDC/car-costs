@@ -1,15 +1,15 @@
 /* Car Costs web app: Overview, Log, Charts, Settings (+ the "＋" sheet in forms.js). */
 
-import * as auth from "./auth.js?v=0.3.0b8";
-import { LoginRequired, Unreachable, ApiError } from "./auth.js?v=0.3.0b8";
+import * as auth from "./auth.js?v=0.3.0b9";
+import { LoginRequired, Unreachable, ApiError } from "./auth.js?v=0.3.0b9";
 import {
   t, days, num, eur, signedEur, pct, dateLabel, relativeDay, monthLabel, parseDay,
   lang, LANGS, setLanguage, languagePreference,
-} from "./i18n.js?v=0.3.0b8";
-import { barsChart, lineChart, donut } from "./charts.js?v=0.3.0b8";
-import { $, $$, esc, buzz, toast, loadThumbs } from "./ui.js?v=0.3.0b8";
-import { phoneBox, mountPhones, maybeWelcome } from "./phones.js?v=0.3.0b8";
-import { initForms, openAdd, openDetail } from "./forms.js?v=0.3.0b8";
+} from "./i18n.js?v=0.3.0b9";
+import { barsChart, lineChart, donut } from "./charts.js?v=0.3.0b9";
+import { $, $$, esc, buzz, toast, loadThumbs } from "./ui.js?v=0.3.0b9";
+import { phoneBox, mountPhones, maybeWelcome } from "./phones.js?v=0.3.0b9";
+import { initForms, openAdd, openDetail } from "./forms.js?v=0.3.0b9";
 
 { const th = new URLSearchParams(location.search).get("theme"); if (th) document.documentElement.dataset.theme = th; }
 const CACHE_KEY = "car_costs_cache";
@@ -27,7 +27,7 @@ let loading = false;
 
 // The version of these files (the same as the ?v= of every import: tests keep them equal). If Home
 // Assistant has a newer one, the phone drops its caches and reloads once: nothing to clear by hand.
-const APP_VERSION = "0.3.0b8";
+const APP_VERSION = "0.3.0b9";
 document.documentElement.dataset.version = APP_VERSION;
 async function checkVersion() {
   try {

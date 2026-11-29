@@ -387,7 +387,7 @@ for (const scheme of ["light", "dark"]) {
   await context.close();
 }
 
-// updating: a phone that has 0.3.0b6 (cached by the browser) runs 0.3.0b8 when Home Assistant serves it
+// updating: a phone that has 0.3.0b6 (cached by the browser) runs 0.3.0b9 when Home Assistant serves it
 {
   fake.reset();
   const repo = path.resolve(here, "../..");
@@ -408,21 +408,21 @@ for (const scheme of ["light", "dark"]) {
     await page.reload(); await page.waitForSelector("#ask");
     ok(await page.evaluate(() => document.documentElement.dataset.version === undefined), "the phone runs 0.3.0b6 (installed, cached)");
     ok(await page.evaluate(() => !!navigator.serviceWorker.controller), "0.3.0b6 has its service worker");
-    fake.station.root = FRONTEND_DIR;   // Home Assistant is updated to 0.3.0b8
-    fake.station.version = "0.3.0b8";
+    fake.station.root = FRONTEND_DIR;   // Home Assistant is updated to 0.3.0b9
+    fake.station.version = "0.3.0b9";
     await page.reload();                 // the phone opens the app again, nothing is cleared by hand
-    await page.waitForFunction(() => document.documentElement.dataset.version === "0.3.0b8", null, { timeout: 15000 });
-    ok(true, "reopened: 0.3.0b8 runs");
+    await page.waitForFunction(() => document.documentElement.dataset.version === "0.3.0b9", null, { timeout: 15000 });
+    ok(true, "reopened: 0.3.0b9 runs");
     await page.waitForSelector("#ask");
-    await page.waitForFunction(async () => (await caches.keys()).join() === "car-costs-0.3.0b8", null, { timeout: 8000 });
+    await page.waitForFunction(async () => (await caches.keys()).join() === "car-costs-0.3.0b9", null, { timeout: 8000 });
     ok(true, "the old cache is gone, the new one is named after the version");
-    ok(await page.evaluate(() => [...document.scripts].every((s) => !s.src || s.src.includes("?v=0.3.0b8"))), "scripts are loaded by versioned addresses");
+    ok(await page.evaluate(() => [...document.scripts].every((s) => !s.src || s.src.includes("?v=0.3.0b9"))), "scripts are loaded by versioned addresses");
     await context.close();
     fs.rmSync(old, { recursive: true, force: true });
   }
   // a page that is out of date reloads once, never in a loop
   fake.reset();
-  fake.station.version = "0.3.0b9";
+  fake.station.version = "0.3.0b10";
   const { context, page } = await newPage("light");
   let loads = 0;
   page.on("request", (r) => { if (r.isNavigationRequest() && r.url().includes("/app/index.html")) loads++; });
@@ -551,6 +551,28 @@ for (const scheme of ["light", "dark"]) {
       // the phone's colour scheme is the opposite of Home Assistant's: the panel must follow Home Assistant
       const theme = await frame.locator("html").evaluate((e) => e.dataset.theme);
       ok(theme === scheme, `${tag}: follows Home Assistant's theme (${theme})`);
+      // Home Assistant sets `hass` at every state change in the house: with the same theme, the iframe
+      // must not be touched at all (no attribute, no node, no text mutation => no flicker)
+      const muts = await page.evaluate(async () => {
+        const doc = window.__panel.shadowRoot.querySelector("iframe").contentDocument;
+        let n = 0;
+        const mo = new MutationObserver((l) => { n += l.length; });
+        mo.observe(doc, { attributes: true, childList: true, subtree: true, characterData: true });
+        const el = window.__panel;
+        for (let i = 0; i < 50; i++) { el.hass = { ...el.hass }; await new Promise((r) => setTimeout(r, 5)); }
+        await new Promise((r) => setTimeout(r, 300));
+        n += mo.takeRecords().length; mo.disconnect();
+        return n;
+      });
+      ok(muts === 0, `${tag}: 50 "set hass" with the same theme change nothing in the iframe (${muts} mutations)`);
+      // ...and a real theme change still goes through
+      const flipped = await page.evaluate(async () => {
+        const el = window.__panel, dark = !el.hass.themes.darkMode;
+        el.hass = { ...el.hass, themes: { darkMode: dark } };
+        return window.__panel.shadowRoot.querySelector("iframe").contentDocument.documentElement.dataset.theme === (dark ? "dark" : "light");
+      });
+      ok(flipped, `${tag}: a real theme change is still applied`);
+      await page.evaluate(() => { const el = window.__panel; el.hass = { ...el.hass, themes: { darkMode: !el.hass.themes.darkMode } }; });
       const navBox = await frame.locator("#tabs").boundingBox();
       if (narrow) {
         ok(navBox.y > h - 120, `${tag}: bottom bar on the phone`);

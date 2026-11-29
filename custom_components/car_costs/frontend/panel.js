@@ -38,7 +38,9 @@ class CarCostsPanel extends HTMLElement {
     this._hass = hass;
     window.__carCostsHass = hass;           // read by the app inside the iframe (same origin)
     if (first) this._frame.src = `${APP}?embed=1&${this._params()}`;
-    this._applyTheme();
+    // Home Assistant sets `hass` on every state change in the house: only a changed theme is written
+    // (any write, even of the same value, restyles the iframe and makes the glass panels flicker).
+    else if (this._theme !== (this._dark() ? "dark" : "light")) this._applyTheme();
   }
   get hass() { return this._hass; }
 
@@ -52,9 +54,12 @@ class CarCostsPanel extends HTMLElement {
     return new URLSearchParams({ theme: this._dark() ? "dark" : "light", lang: this._hass?.language || "" }).toString();
   }
   _applyTheme() {
+    const theme = this._dark() ? "dark" : "light";
     try {
-      const doc = this._frame.contentDocument;
-      if (doc?.documentElement) doc.documentElement.dataset.theme = this._dark() ? "dark" : "light";
+      const root = this._frame.contentDocument?.documentElement;
+      if (!root) return;
+      if (root.dataset.theme !== theme) root.dataset.theme = theme;
+      this._theme = theme;
     } catch { /* not loaded yet */ }
   }
 }

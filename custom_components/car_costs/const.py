@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 DOMAIN = "car_costs"
-VERSION = "0.3.0b8"
+VERSION = "0.3.0b9"
 
 STORAGE_VERSION = 1
 
