@@ -204,6 +204,15 @@
       },
       "away_cost": {
         "name": "Náklad nabíjení mimo domov"
+      },
+      "days_until_insurance": {
+        "name": "Dny do pojištění"
+      },
+      "days_until_tax": {
+        "name": "Dny do silniční daně"
+      },
+      "days_until_service": {
+        "name": "Dny do servisu"
       }
     }
   },

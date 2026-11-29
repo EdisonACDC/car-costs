@@ -204,6 +204,15 @@
       },
       "away_cost": {
         "name": "Ladekosten unterwegs"
+      },
+      "days_until_insurance": {
+        "name": "Tage bis Versicherung"
+      },
+      "days_until_tax": {
+        "name": "Tage bis Kfz-Steuer"
+      },
+      "days_until_service": {
+        "name": "Tage bis Service"
       }
     }
   },

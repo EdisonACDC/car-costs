@@ -204,6 +204,15 @@
       },
       "away_cost": {
         "name": "Costo ricarica fuori casa"
+      },
+      "days_until_insurance": {
+        "name": "Giorni fino all'assicurazione"
+      },
+      "days_until_tax": {
+        "name": "Giorni fino alla tassa auto"
+      },
+      "days_until_service": {
+        "name": "Giorni fino al tagliando"
       }
     }
   },

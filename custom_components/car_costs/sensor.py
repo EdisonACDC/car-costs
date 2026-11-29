@@ -12,7 +12,7 @@ from homeassistant.components.sensor import (
     SensorEntityDescription,
     SensorStateClass,
 )
-from homeassistant.const import PERCENTAGE, UnitOfEnergy, UnitOfLength, UnitOfVolume
+from homeassistant.const import PERCENTAGE, EntityCategory, UnitOfEnergy, UnitOfLength, UnitOfVolume
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
@@ -40,6 +40,14 @@ def _money(key: str, value: Callable[[Summary], Any], icon: str, total: bool = F
         suggested_display_precision=2,
         icon=icon,
         value=value,
+        **(
+            {
+                "entity_category": EntityCategory.DIAGNOSTIC,
+                "entity_registry_enabled_default": False,
+            }
+            if diagnostic
+            else {}
+        ),
     )
 
 
@@ -127,6 +135,8 @@ SENSORS: tuple[CarCostSensorDescription, ...] = (
         translation_key="petrol_km",
         native_unit_of_measurement=UnitOfLength.KILOMETERS,
         device_class=SensorDeviceClass.DISTANCE,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
         value=lambda s: s.petrol_km,
     ),
     CarCostSensorDescription(
@@ -134,36 +144,48 @@ SENSORS: tuple[CarCostSensorDescription, ...] = (
         translation_key="ev_km",
         native_unit_of_measurement=UnitOfLength.KILOMETERS,
         device_class=SensorDeviceClass.DISTANCE,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
         value=lambda s: s.ev_km,
     ),
     CarCostSensorDescription(
         key="petrol_only_consumption",
         translation_key="petrol_only_consumption",
         native_unit_of_measurement="L/100 km",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
         value=lambda s: s.petrol_only_consumption,
     ),
     CarCostSensorDescription(
         key="ev_consumption",
         translation_key="ev_consumption",
         native_unit_of_measurement="kWh/100 km",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
         value=lambda s: s.ev_consumption,
     ),
     CarCostSensorDescription(
         key="ev_share_pct",
         translation_key="ev_share_pct",
         native_unit_of_measurement=PERCENTAGE,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
         value=lambda s: s.ev_share_pct,
     ),
     CarCostSensorDescription(
         key="fuel_cost_per_100km",
         translation_key="fuel_cost_per_100km",
         native_unit_of_measurement=f"{CURRENCY_PLACEHOLDER}/100 km",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
         value=lambda s: s.fuel_cost_per_100km,
     ),
     CarCostSensorDescription(
         key="electricity_cost_per_100km",
         translation_key="electricity_cost_per_100km",
         native_unit_of_measurement=f"{CURRENCY_PLACEHOLDER}/100 km",
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
         value=lambda s: s.electricity_cost_per_100km,
     ),
     CarCostSensorDescription(
@@ -171,9 +193,33 @@ SENSORS: tuple[CarCostSensorDescription, ...] = (
         translation_key="away_kwh",
         native_unit_of_measurement=UnitOfEnergy.KILO_WATT_HOUR,
         device_class=SensorDeviceClass.ENERGY,
+        entity_category=EntityCategory.DIAGNOSTIC,
+        entity_registry_enabled_default=False,
         value=lambda s: s.away_kwh,
     ),
-    _money("away_cost", lambda s: s.away_cost, "mdi:cash"),
+    _money("away_cost", lambda s: s.away_cost, "mdi:cash", diagnostic=True),
+
+    CarCostSensorDescription(
+        key="days_until_insurance",
+        translation_key="days_until_insurance",
+        native_unit_of_measurement="d",
+        icon="mdi:calendar-clock",
+        value=lambda s: s.days_until_insurance,
+    ),
+    CarCostSensorDescription(
+        key="days_until_tax",
+        translation_key="days_until_tax",
+        native_unit_of_measurement="d",
+        icon="mdi:calendar-clock",
+        value=lambda s: s.days_until_tax,
+    ),
+    CarCostSensorDescription(
+        key="days_until_service",
+        translation_key="days_until_service",
+        native_unit_of_measurement="d",
+        icon="mdi:calendar-clock",
+        value=lambda s: s.days_until_service,
+    ),
 
 )
 

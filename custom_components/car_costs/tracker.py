@@ -19,6 +19,8 @@ from homeassistant.helpers.event import (
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
+from homeassistant.components import persistent_notification
+
 from .const import (
     CONF_AWAY_PRICE,
     CONF_ELECTRICITY_PRICE,
@@ -105,6 +107,9 @@ class Summary:
     electricity_cost_per_100km: float | None = None
     away_kwh: float = 0.0
     away_cost: float = 0.0
+    days_until_insurance: int | None = None
+    days_until_tax: int | None = None
+    days_until_service: int | None = None
 
 
 def empty_data() -> dict[str, Any]:
@@ -228,6 +233,36 @@ class CarCostTracker:
             self._listeners.remove(update)
 
         return remove
+
+    def _next_anniversary(self, today):
+        start = self.start_date
+        if start is None:
+            return None
+        next_date = start
+        while next_date < today:
+            try:
+                next_date = next_date.replace(year=next_date.year + 1)
+            except ValueError:
+                next_date = next_date.replace(month=2, day=28, year=next_date.year + 1)
+        return (next_date - today).days
+
+    def _check_renewals(self):
+        from datetime import date
+        summary = self.summary(date.today())
+        labels = {
+            "days_until_insurance": "insurance",
+            "days_until_tax": "road tax",
+            "days_until_service": "service",
+        }
+        for key, label in labels.items():
+            days = getattr(summary, key)
+            if days is not None and 0 <= days <= 14:
+                persistent_notification.async_create(
+                    self.hass,
+                    f"{self.opt(CONF_NAME)}: {label} due in {days} day(s).",
+                    title="Car Costs renewal reminder",
+                    notification_id=f"car_costs_{key}_{self.entry.entry_id}",
+                )
 
     def _notify(self) -> None:
         for update in list(self._listeners):
@@ -469,6 +504,15 @@ class CarCostTracker:
         ev_share = _round(ev_km / km * 100 if ev_km and km >= 1 else None)
         fuel_per100 = _round(fuel_cost / km * 100 if km >= 1 else None)
         el_per100 = _round(el_cost / km * 100 if km >= 1 else None)
+        days_until_insurance = (
+            self._next_anniversary(today) if self._num(CONF_NEW_INSURANCE) > 0 else None
+        )
+        days_until_tax = (
+            self._next_anniversary(today) if self._num(CONF_NEW_TAX) > 0 else None
+        )
+        days_until_service = (
+            self._next_anniversary(today) if self._num(CONF_NEW_MAINTENANCE) > 0 else None
+        )
         return Summary(
             days=days,
             km_driven=round(km, 1),
@@ -499,7 +543,11 @@ class CarCostTracker:
             electricity_cost_per_100km=el_per100,
             away_kwh=away_kwh,
             away_cost=away_cost,
-        )
+        
+            days_until_insurance=days_until_insurance,
+            days_until_tax=days_until_tax,
+            days_until_service=days_until_service,
+)
 
     def recent(self, limit: int = 50) -> list[dict[str, Any]]:
         return list(reversed(self.data["log"]))[:limit]

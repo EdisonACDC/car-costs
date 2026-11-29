@@ -204,6 +204,15 @@
       },
       "away_cost": {
         "name": "Away charging cost"
+      },
+      "days_until_insurance": {
+        "name": "Days until insurance"
+      },
+      "days_until_tax": {
+        "name": "Days until road tax"
+      },
+      "days_until_service": {
+        "name": "Days until service"
       }
     }
   },

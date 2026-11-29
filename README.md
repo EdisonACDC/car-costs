@@ -54,3 +54,8 @@ Evento `car_costs_receipt_scanned` dopo ogni scontrino (utile per una notifica).
 - **Nuovi sensori** per ibridi: km elettrici, km a benzina, consumo benzina, consumo elettrico, quota EV, costo carburante/elettricità per 100 km, kWh e costo delle ricariche fuori casa.
 - **Ricariche casa/fuori casa**: il prezzo fuori casa è configurabile; se non indichi il costo di una ricarica pubblica viene usato quel prezzo, altrimenti quello di casa.
 - La card mostra i nuovi riquadri solo per veicoli `PHEV`/`EV`; per le auto `ICE` la visualizzazione resta quella di sempre.
+
+## Renewal reminders (0.2.3)
+- Days-until insurance / road tax / service sensors, based on the start date and annual cost fields.
+- A persistent notification is created at midnight when a renewal is within 14 days.
+- Hybrid technical sensors are diagnostic and disabled by default to keep the entity list clean.
