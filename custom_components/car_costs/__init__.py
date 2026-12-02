@@ -14,7 +14,7 @@ from aiohttp import BodyPartReader, web
 from homeassistant.components import frontend, websocket_api
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.components.websocket_api.connection import ActiveConnection
-from homeassistant.components.websocket_api.decorators import websocket_command
+from homeassistant.components.websocket_api.decorators import require_admin, websocket_command
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EVENT_CORE_CONFIG_UPDATE, Platform
 from homeassistant.core import (
@@ -29,7 +29,9 @@ from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.http import HomeAssistantView
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
+from homeassistant.util import dt as dt_util
 
+from . import vehicle
 from .const import (
     ATTR_AUTO_ADD,
     ATTR_CONFIG_ENTRY_ID,
@@ -37,8 +39,10 @@ from .const import (
     ATTR_ENTRY_ID,
     ATTR_IMAGE,
     ATTR_KWH,
+    ATTR_LATITUDE,
     ATTR_LITERS,
     ATTR_LOCATION,
+    ATTR_LONGITUDE,
     ATTR_NOTE,
     ATTR_ODOMETER,
     ATTR_STATION,
@@ -91,6 +95,8 @@ _COMMON: dict[Any, Any] = {
     vol.Optional(ATTR_STATION): cv.string,
     vol.Optional(ATTR_NOTE): cv.string,
     vol.Optional(ATTR_IMAGE): cv.string,
+    vol.Inclusive(ATTR_LATITUDE, "place"): cv.latitude,
+    vol.Inclusive(ATTR_LONGITUDE, "place"): cv.longitude,
 }
 REFUEL_SCHEMA = vol.Schema(
     {
@@ -145,12 +151,16 @@ SCAN_SCHEMA = vol.Schema(
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Register services, the upload endpoint and the card."""
+    from . import autocharge, car_api  # noqa: PLC0415
     from .devices import COMMANDS, async_setup_devices  # noqa: PLC0415
     from .phone_api import register_views  # noqa: PLC0415
 
     _register_services(hass)
     await async_setup_devices(hass)
     register_views(hass)
+    car_api.register(hass)
+    autocharge.listen_for_answers(hass)
+    websocket_api.async_register_command(hass, ws_reset_home)
     for command in COMMANDS:
         websocket_api.async_register_command(hass, command)
     websocket_api.async_register_command(hass, ws_entries)
@@ -179,6 +189,11 @@ async def async_setup_entry(hass: HomeAssistant, entry: CarCostsConfigEntry) -> 
     await tracker.async_load()
     entry.runtime_data = tracker
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
+    from .autocharge import ChargeWatcher  # noqa: PLC0415
+
+    watcher = ChargeWatcher(tracker)
+    watcher.async_start()
+    entry.async_on_unload(watcher.async_stop)
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))
     await async_sync_panel(hass)
     return True
@@ -210,6 +225,19 @@ async def async_unload_entry(hass: HomeAssistant, entry: CarCostsConfigEntry) ->
 
 
 # --------------------------------------------------------------------- helpers
+def _place_of(hass: HomeAssistant, tracker: CarCostTracker, data: Any) -> dict[str, Any]:
+    """Where an entry happened: as given, or where the car is if it is today and away from home."""
+    if ATTR_LATITUDE in data:
+        return {"latitude": data[ATTR_LATITUDE], "longitude": data[ATTR_LONGITUDE]}
+    today = dt_util.now().date().isoformat()
+    if not data.get(ATTR_STATION) or (parse_day(data.get(ATTR_DATE)) or today) != today:
+        return {}
+    where = vehicle.position(hass, vehicle.roles_of(tracker))
+    if not where or where["home"] or "lat" not in where:
+        return {}
+    return {"latitude": where["lat"], "longitude": where["lon"]}
+
+
 def get_tracker(hass: HomeAssistant, entry_id: str | None) -> CarCostTracker:
     entries = [
         e
@@ -269,7 +297,8 @@ async def async_scan(
 def _register_services(hass: HomeAssistant) -> None:
     async def add_refuel(call: ServiceCall) -> ServiceResponse:
         d = call.data
-        item = get_tracker(hass, d.get(ATTR_CONFIG_ENTRY_ID)).add_refuel(
+        tracker = get_tracker(hass, d.get(ATTR_CONFIG_ENTRY_ID))
+        item = tracker.add_refuel(
             d[ATTR_LITERS],
             d[ATTR_TOTAL_COST],
             odometer=d.get(ATTR_ODOMETER),
@@ -277,12 +306,14 @@ def _register_services(hass: HomeAssistant) -> None:
             station=d.get(ATTR_STATION),
             note=d.get(ATTR_NOTE),
             image=d.get(ATTR_IMAGE),
+            **_place_of(hass, tracker, d),
         )
         return {"entry": item}
 
     async def add_charge(call: ServiceCall) -> ServiceResponse:
         d = call.data
-        item = get_tracker(hass, d.get(ATTR_CONFIG_ENTRY_ID)).add_charge(
+        tracker = get_tracker(hass, d.get(ATTR_CONFIG_ENTRY_ID))
+        item = tracker.add_charge(
             d[ATTR_KWH],
             d.get(ATTR_TOTAL_COST),
             location=d[ATTR_LOCATION],
@@ -291,6 +322,7 @@ def _register_services(hass: HomeAssistant) -> None:
             station=d.get(ATTR_STATION),
             note=d.get(ATTR_NOTE),
             image=d.get(ATTR_IMAGE),
+            **_place_of(hass, tracker, d),
         )
         return {"entry": item}
 
@@ -350,6 +382,30 @@ def _register_services(hass: HomeAssistant) -> None:
 # ------------------------------------------------------------------ websocket
 @websocket_command(
     {
+        vol.Required("type"): "car_costs/reset_home",
+        vol.Required("config_entry_id"): str,
+        vol.Optional("from_date"): vol.Any(None, str),
+    }
+)
+@require_admin
+@callback
+def ws_reset_home(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
+    """Forget the home charging counted by the meter, all of it or from a day on (admins)."""
+    try:
+        tracker = get_tracker(hass, msg["config_entry_id"])
+    except ServiceValidationError:
+        connection.send_error(msg["id"], "not_found", text(hass, "car_not_found"))
+        return
+    raw = msg.get("from_date")
+    day = parse_day(raw)
+    if raw and day is None:
+        connection.send_error(msg["id"], "invalid", "invalid date")
+        return
+    connection.send_result(msg["id"], tracker.reset_home(day, connection.user.name or "?"))
+
+
+@websocket_command(
+    {
         vol.Required("type"): "car_costs/entries",
         vol.Optional("config_entry_id"): str,
         vol.Optional("limit", default=50): int,
@@ -398,6 +454,7 @@ def overview(tracker: CarCostTracker, limit: int = 50) -> dict[str, Any]:
         "has_repairs": bool(tracker.opt(CONF_REF_REPAIRS)),
         "has_depreciation": bool(tracker.opt(CONF_NEW_DEPRECIATION)),
         "has_home_meter": bool(tracker.opt("home_energy_entity")),
+        "has_car": vehicle.has_car(tracker),
         "ai_task_available": tracker.hass.services.has_service("ai_task", "generate_data"),
         "last_station": last_station,
         "summary": summary,
@@ -561,6 +618,8 @@ async def read_receipt_upload(
     media_id, mime = await async_save_image(
         hass, bytes(content), field.filename or "receipt.jpg", tracker.entry.entry_id
     )
+    if request.query.get("read") == "0":  # only attach it to an entry
+        return {"image": media_id}, 200
     try:
         result = await async_scan(hass, tracker, media_id, mime, auto_add)
     except HomeAssistantError as err:

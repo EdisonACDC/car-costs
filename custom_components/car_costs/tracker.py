@@ -57,6 +57,8 @@ from .const import (
     KIND_REFUEL,
     LOCATION_HOME,
     MIN_SPLIT_KM,
+    SOURCE_AUTO,
+    SOURCE_MANUAL,
     STORAGE_VERSION,
     TYPE_COMBUSTION,
     TYPE_ELECTRIC,
@@ -66,6 +68,7 @@ from .const import (
 from .receipt import image_path, media_dir
 
 ORPHAN_MAX_AGE = timedelta(days=1)
+ACTIVITY_KEPT = 100
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -128,6 +131,9 @@ def empty_data() -> dict[str, Any]:
         "history": [],
         "home_daily": {},
         "km_split": {},
+        "activity": [],
+        "car_photo": None,
+        "charge_session": None,
     }
 
 
@@ -142,6 +148,7 @@ class CarCostTracker:
         )
         self.data: dict[str, Any] = empty_data()
         self._listeners: list[Callable[[], None]] = []
+        self._activity_listeners: list[Callable[[], None]] = []
         self._unsubs: list[Callable[[], None]] = []
 
     # ------------------------------------------------------------------ config
@@ -255,6 +262,10 @@ class CarCostTracker:
         self._store.async_delay_save(lambda: self.data, 2)
 
     @callback
+    def save(self) -> None:
+        self._save()
+
+    @callback
     def async_add_listener(self, update: Callable[[], None]) -> Callable[[], None]:
         self._listeners.append(update)
 
@@ -267,6 +278,42 @@ class CarCostTracker:
         for update in list(self._listeners):
             update()
         self.hass.bus.async_fire(EVENT_UPDATED, {"config_entry_id": self.entry.entry_id})
+
+    # ---------------------------------------------------------------- activity
+    def record_activity(self, who: str, what: str, result: str, detail: str = "") -> None:
+        """Who did what with the car (commands, resets). Never a code or a password."""
+        entry = {
+            "at": dt_util.utcnow().isoformat(),
+            "who": who[:60],
+            "what": what,
+            "result": result,
+            "detail": detail[:120],
+        }
+        self.data["activity"] = [*self.data.get("activity", []), entry][-ACTIVITY_KEPT:]
+        _LOGGER.info("%s: %s by %s (%s)", self.entry.title, what, entry["who"], result)
+        self._save()
+        for update in list(self._activity_listeners):
+            update()
+
+    @callback
+    def async_add_activity_listener(self, update: Callable[[], None]) -> Callable[[], None]:
+        self._activity_listeners.append(update)
+
+        def remove() -> None:
+            if update in self._activity_listeners:
+                self._activity_listeners.remove(update)
+
+        return remove
+
+    def set_car_photo(self, media_id: str | None) -> None:
+        """The owner's own photo of the car (None: back to the integration's picture)."""
+        old = self.data.get("car_photo")
+        self.data["car_photo"] = media_id
+        if old and old != media_id:
+            self._remove_image(old)
+        self._save()
+        for update in list(self._activity_listeners):
+            update()
 
     # ------------------------------------------------------------ live sensors
     @callback
@@ -285,8 +332,9 @@ class CarCostTracker:
             if tracker is None:
                 # A car is not loaded: its photos are unknown, so delete nothing.
                 return
-            for item in tracker.data["log"]:
-                path = image_path(self.hass, item.get("image"))
+            photos = [item.get("image") for item in tracker.data["log"]]
+            for media_id in [*photos, tracker.data.get("car_photo")]:
+                path = image_path(self.hass, media_id)
                 if path is not None:
                     used.add(path)
         _, folder = media_dir(self.hass)
@@ -321,6 +369,11 @@ class CarCostTracker:
         self._accrue_reference()
 
     def _sync_home_energy(self) -> None:
+        entity = self.opt(CONF_HOME_ENERGY_ENTITY) or None
+        counted = self.data.get("energy_entity", entity)
+        self.data["energy_entity"] = entity
+        if counted != entity:
+            self.data["last_energy_reading"] = None  # another meter: a new starting point
         reading = self._entity_value(CONF_HOME_ENERGY_ENTITY)
         if reading is None:
             return
@@ -378,6 +431,43 @@ class CarCostTracker:
             return None
         part = min(1.0, max(0.0, float(one["last"] - one["base"]) / since))
         return part if ev else 1.0 - part
+
+    def reset_home(self, from_day: str | None, who: str) -> dict[str, float]:
+        """Forget the home charging counted by the meter (all of it, or from one day on).
+
+        For wrong counts, e.g. the washing machine's socket chosen by mistake. Charges entered by
+        hand stay. The meter goes on from its present reading.
+        """
+        daily: dict[str, dict[str, float]] = self.data.get("home_daily", {})
+        gone = {d: v for d, v in daily.items() if from_day is None or d >= from_day}
+        if from_day is None:
+            kwh, cost = self.data.get("home_kwh", 0.0), self.data.get("home_cost", 0.0)
+        else:
+            kwh = sum(v["kwh"] for v in gone.values())
+            cost = sum(v["cost"] for v in gone.values())
+        for point in self.data.get("history", []):
+            if from_day is None:
+                less_kwh, less_cost = point.get("home_kwh", 0.0), point.get("home_cost", 0.0)
+            elif point["date"] >= from_day:
+                until = [v for d, v in gone.items() if d <= point["date"]]
+                less_kwh = sum(v["kwh"] for v in until)
+                less_cost = sum(v["cost"] for v in until)
+            else:
+                continue
+            point["home_kwh"] = round(max(0.0, point.get("home_kwh", 0.0) - less_kwh), 2)
+            point["home_cost"] = round(max(0.0, point.get("home_cost", 0.0) - less_cost), 2)
+            point["energy_cost"] = round(point["energy_cost"] - less_cost, 2)
+            point["total_savings"] = round(point["total_savings"] + less_cost, 2)
+        for day in gone:
+            daily.pop(day)
+        self.data["home_kwh"] = max(0.0, self.data.get("home_kwh", 0.0) - kwh)
+        self.data["home_cost"] = max(0.0, self.data.get("home_cost", 0.0) - cost)
+        removed = {"kwh": round(kwh, 2), "cost": round(cost, 2)}
+        detail = f"{removed['kwh']:g} kWh, {removed['cost']:g} {self.currency}"
+        self.record_activity(who, "reset_home", "ok", f"{from_day or '*'}: {detail}")
+        self._save()
+        self._notify()
+        return removed
 
     # ------------------------------------------------------------- km / Passat
     def current_odometer(self) -> float | None:
@@ -438,11 +528,14 @@ class CarCostTracker:
         day: str | None = None,
         station: str | None = None,
         note: str | None = None,
-        source: str = "manual",
+        source: str = SOURCE_MANUAL,
         image: str | None = None,
+        latitude: float | None = None,
+        longitude: float | None = None,
     ) -> dict[str, Any]:
         return self._add(
             {
+                **_place(latitude, longitude),
                 "kind": KIND_REFUEL,
                 "liters": round(float(liters), 2),
                 "total_cost": round(float(total_cost), 2),
@@ -465,25 +558,85 @@ class CarCostTracker:
         day: str | None = None,
         station: str | None = None,
         note: str | None = None,
-        source: str = "manual",
+        source: str = SOURCE_MANUAL,
         image: str | None = None,
+        latitude: float | None = None,
+        longitude: float | None = None,
+        confirm: bool = False,
+        started: str | None = None,
     ) -> dict[str, Any]:
+        day = day or dt_util.now().date().isoformat()
+        paid = total_cost is not None  # an amount that was really paid, not our estimate
         if total_cost is None:
             total_cost = float(kwh) * self.charge_price(location)
-        return self._add(
-            {
-                "kind": KIND_CHARGE,
-                "kwh": round(float(kwh), 2),
-                "total_cost": round(float(total_cost), 2),
-                "location": location,
-                "odometer": odometer,
-                "date": day or dt_util.now().date().isoformat(),
-                "station": station,
-                "note": note,
-                "source": source,
-                "image": image,
-            }
+        fields: dict[str, Any] = {
+            **_place(latitude, longitude),
+            "kind": KIND_CHARGE,
+            "kwh": round(float(kwh), 2),
+            "total_cost": round(float(total_cost), 2),
+            "location": location,
+            "odometer": odometer,
+            "date": day,
+            "station": station,
+            "note": note,
+            "source": source,
+            "image": image,
+        }
+        if paid and source != SOURCE_AUTO:
+            fields["priced"] = True
+        if confirm:
+            fields["confirm"] = True
+        if started:
+            fields["start_date"] = started
+        if source != SOURCE_AUTO and (known := self._recognised(day, float(kwh))):
+            return self._merge(known, fields)
+        return self._add(fields)
+
+    def _recognised(self, day: str, kwh: float) -> dict[str, Any] | None:
+        """The automatically recognised charge that this one really is (same day, kWh ±10 %)."""
+        found = [
+            e
+            for e in self.data["log"]
+            if e["kind"] == KIND_CHARGE
+            and e.get("source") == SOURCE_AUTO
+            and day in (e.get("date"), e.get("start_date"))
+            and _same_energy(e["kwh"], kwh)
+        ]
+        return min(found, key=lambda e: abs(e["kwh"] - kwh)) if found else None
+
+    def _merge(self, item: dict[str, Any], fields: dict[str, Any]) -> dict[str, Any]:
+        """The entry by hand (or from the receipt) takes the place of the estimate."""
+        old_image = item.get("image")
+        item.update({k: v for k, v in fields.items() if v is not None})
+        item["merged"] = True
+        item.pop("confirm", None)
+        if old_image and old_image != item.get("image"):
+            self._remove_image(old_image, keep_for=item["id"])
+        self.data["log"].sort(key=lambda e: (e.get("date") or "", e["created"]))
+        self._accrue_reference()
+        self._save()
+        self._notify()
+        return item
+
+    def manual_charge_since(self, since: str, days: tuple[str, ...], kwh: float) -> bool:
+        return any(
+            e["kind"] == KIND_CHARGE
+            and e.get("source") != SOURCE_AUTO
+            and e["created"] >= since
+            and e.get("date") in days
+            and _same_energy(e["kwh"], kwh)
+            for e in self.data["log"]
         )
+
+    def confirm_entry(self, item_id: str) -> bool:
+        """ "That's fine" for a recognised charge."""
+        item = next((e for e in self.data["log"] if e["id"] == item_id), None)
+        if item is None:
+            return False
+        if item.pop("confirm", None):
+            self._save()
+            self._notify()
+        return True
 
     def update(self, item_id: str, fields: dict[str, Any]) -> dict[str, Any] | None:
         """Change an entry. Fields that do not fit its kind are ignored."""
@@ -496,6 +649,7 @@ class CarCostTracker:
             set(EDITABLE_REFUEL) if item["kind"] == KIND_REFUEL else set(EDITABLE_CHARGE)
         )
         old_image = item.get("image")
+        item.pop("confirm", None)  # looked at and saved: nothing left to confirm
         for key, value in fields.items():
             if key not in allowed:
                 continue
@@ -503,6 +657,8 @@ class CarCostTracker:
                 if value is None:
                     continue
                 value = round(float(value), 2)
+                if key == "total_cost" and value != item.get(key):
+                    item["priced"] = True
             elif key == "date":
                 value = parse_day(value) or item.get("date")
             item[key] = value
@@ -751,6 +907,16 @@ class CarCostTracker:
 EDITABLE_COMMON = ("total_cost", "odometer", "date", "station", "note", "image")
 EDITABLE_REFUEL = ("liters",)
 EDITABLE_CHARGE = ("kwh", "location")
+
+
+def _same_energy(a: float, b: float) -> bool:
+    return abs(a - b) <= 0.10 * max(a, b) + 1e-9
+
+
+def _place(latitude: float | None, longitude: float | None) -> dict[str, float]:
+    if latitude is None or longitude is None:
+        return {}
+    return {"latitude": round(float(latitude), 5), "longitude": round(float(longitude), 5)}
 
 
 def _unlink(path: Path) -> None:

@@ -55,6 +55,45 @@
           "ref_repairs": "Expected repairs of the old car per year (optional)",
           "new_depreciation": "Value loss of the new car per year (optional)"
         }
+      },
+      "vehicle": {
+        "title": "My car",
+        "description": "Optional. Choose your car's device (from any car integration): Car Costs finds its entities, shows the “Car” tab and recognises charges. The battery capacity is the usable one, used to estimate the energy of a recognised charge. The keys are only needed for map data.",
+        "data": {
+          "car_device": "Car device",
+          "battery_capacity": "Usable battery capacity",
+          "ocm_key": "Open Charge Map API key (optional, chargers outside Germany)",
+          "tankerkoenig_key": "Tankerkönig API key (optional, fuel prices without the Tankerkönig integration)"
+        }
+      },
+      "roles": {
+        "title": "What was found on the car",
+        "description": "Found on the device:\n\n{found}\n\nCheck each role: change it, or empty it to switch it off. If no odometer sensor was set, the found one is proposed.",
+        "data": {
+          "odometer_entity": "Odometer sensor (e.g. MySkoda)",
+          "image": "Picture",
+          "location": "Position",
+          "battery": "Battery",
+          "charge_state": "Charging state",
+          "charge_power": "Charging power",
+          "charge_time": "Time left to charge",
+          "range_electric": "Electric range",
+          "range_fuel": "Fuel range",
+          "range_total": "Total range",
+          "fuel_level": "Fuel level",
+          "outside_temperature": "Outside temperature",
+          "climate": "Air conditioning",
+          "charge_switch": "Charging switch",
+          "window_heating": "Window heating",
+          "charge_limit": "Charge limit",
+          "lock": "Lock",
+          "honk_flash": "Horn and lights",
+          "flash": "Flash lights",
+          "refresh": "Refresh data",
+          "plug": "Charging cable",
+          "locked": "Locked",
+          "openings": "Doors and windows"
+        }
       }
     }
   },
@@ -113,6 +152,45 @@
           "ref_maintenance": "Old car: maintenance / year",
           "ref_repairs": "Expected repairs of the old car per year (optional)",
           "new_depreciation": "Value loss of the new car per year (optional)"
+        }
+      },
+      "vehicle": {
+        "title": "My car",
+        "description": "Optional. Choose your car's device (from any car integration): Car Costs finds its entities, shows the “Car” tab and recognises charges. The battery capacity is the usable one, used to estimate the energy of a recognised charge. The keys are only needed for map data.",
+        "data": {
+          "car_device": "Car device",
+          "battery_capacity": "Usable battery capacity",
+          "ocm_key": "Open Charge Map API key (optional, chargers outside Germany)",
+          "tankerkoenig_key": "Tankerkönig API key (optional, fuel prices without the Tankerkönig integration)"
+        }
+      },
+      "roles": {
+        "title": "What was found on the car",
+        "description": "Found on the device:\n\n{found}\n\nCheck each role: change it, or empty it to switch it off. If no odometer sensor was set, the found one is proposed.",
+        "data": {
+          "odometer_entity": "Odometer sensor (e.g. MySkoda)",
+          "image": "Picture",
+          "location": "Position",
+          "battery": "Battery",
+          "charge_state": "Charging state",
+          "charge_power": "Charging power",
+          "charge_time": "Time left to charge",
+          "range_electric": "Electric range",
+          "range_fuel": "Fuel range",
+          "range_total": "Total range",
+          "fuel_level": "Fuel level",
+          "outside_temperature": "Outside temperature",
+          "climate": "Air conditioning",
+          "charge_switch": "Charging switch",
+          "window_heating": "Window heating",
+          "charge_limit": "Charge limit",
+          "lock": "Lock",
+          "honk_flash": "Horn and lights",
+          "flash": "Flash lights",
+          "refresh": "Refresh data",
+          "plug": "Charging cable",
+          "locked": "Locked",
+          "openings": "Doors and windows"
         }
       }
     }
@@ -252,6 +330,14 @@
         "image": {
           "name": "Photo",
           "description": "Photo of the receipt."
+        },
+        "latitude": {
+          "name": "Latitude",
+          "description": "Where it happened (optional, for the map)."
+        },
+        "longitude": {
+          "name": "Longitude",
+          "description": "Where it happened (optional, for the map)."
         }
       }
     },
@@ -294,6 +380,14 @@
         "image": {
           "name": "Photo",
           "description": "Photo of the receipt."
+        },
+        "latitude": {
+          "name": "Latitude",
+          "description": "Where it happened (optional, for the map)."
+        },
+        "longitude": {
+          "name": "Longitude",
+          "description": "Where it happened (optional, for the map)."
         }
       }
     },

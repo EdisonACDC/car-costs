@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 DOMAIN = "car_costs"
-VERSION = "0.3.0b10"
+VERSION = "0.4.0b1"
 
 STORAGE_VERSION = 1
 
@@ -28,6 +28,13 @@ CONF_CURRENCY = "currency"
 CONF_AWAY_PRICE = "away_price"
 CONF_EV_KM_ENTITY = "ev_km_entity"
 CONF_PETROL_KM_ENTITY = "petrol_km_entity"
+
+# --- the car as Home Assistant knows it, and the map ----------------------
+CONF_CAR_DEVICE = "car_device"
+CONF_CAR_OVERRIDES = "car_overrides"  # {role: entity} only where it differs from what is found
+CONF_BATTERY_CAPACITY = "battery_capacity"  # usable kWh
+CONF_OCM_KEY = "ocm_key"
+CONF_TANKERKOENIG_KEY = "tankerkoenig_key"
 
 # --- reference (old) car -------------------------------------------------
 CONF_REF_NAME = "ref_name"
@@ -82,6 +89,7 @@ DEFAULTS = {
     CONF_REF_MAINTENANCE: 0.0,
     CONF_VEHICLE_TYPE: TYPE_PHEV,
     CONF_CURRENCY: DEFAULT_CURRENCY,
+    CONF_BATTERY_CAPACITY: 19.7,
 }
 
 # --- log entries ---------------------------------------------------------
@@ -91,6 +99,7 @@ LOCATION_HOME = "home"
 LOCATION_PUBLIC = "public"
 SOURCE_MANUAL = "manual"
 SOURCE_RECEIPT = "receipt"
+SOURCE_AUTO = "auto"  # recognised from the car's charging state
 
 # --- services ------------------------------------------------------------
 SERVICE_ADD_REFUEL = "add_refuel"
@@ -111,6 +120,8 @@ ATTR_LOCATION = "location"
 ATTR_ENTRY_ID = "entry_id"
 ATTR_IMAGE = "image"
 ATTR_AUTO_ADD = "auto_add"
+ATTR_LATITUDE = "latitude"
+ATTR_LONGITUDE = "longitude"
 
 EVENT_UPDATED = f"{DOMAIN}_updated"
 EVENT_RECEIPT_SCANNED = f"{DOMAIN}_receipt_scanned"

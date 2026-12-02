@@ -1,6 +1,7 @@
 """Generate strings.json and translations/*.json for Car Costs."""
 
 import json
+import runpy
 from pathlib import Path
 
 OUT = Path(__file__).resolve().parents[1] / "custom_components" / "car_costs"
@@ -245,15 +246,141 @@ T = {
 
 T["cs"] = CS
 
+# "My car" and the roles of its entities (labels shared with lang.py, which Python uses too)
+_LANG = runpy.run_path(str(OUT / "lang.py"))["TEXTS"]
+NEW = {
+ "en": [
+  [
+   "My car",
+   "Optional. Choose your car's device (from any car integration): Car Costs finds its entities, shows the “Car” tab and recognises charges. The battery capacity is the usable one, used to estimate the energy of a recognised charge. The keys are only needed for map data."
+  ],
+  [
+   "What was found on the car",
+   "Found on the device:\n\n{found}\n\nCheck each role: change it, or empty it to switch it off. If no odometer sensor was set, the found one is proposed."
+  ],
+  [
+   "Car device",
+   "Usable battery capacity",
+   "Open Charge Map API key (optional, chargers outside Germany)",
+   "Tankerkönig API key (optional, fuel prices without the Tankerkönig integration)"
+  ],
+  [
+   [
+    "Latitude",
+    "Where it happened (optional, for the map)."
+   ],
+   [
+    "Longitude",
+    "Where it happened (optional, for the map)."
+   ]
+  ]
+ ],
+ "it": [
+  [
+   "La mia auto",
+   "Facoltativo. Scegli il dispositivo della tua auto (di qualsiasi integrazione auto): Costi Auto trova le sue entità, mostra la scheda «Auto» e riconosce le ricariche. La capacità è quella utile della batteria, serve a stimare l'energia di una ricarica riconosciuta. Le chiavi servono solo per i dati della mappa."
+  ],
+  [
+   "Cosa è stato trovato sull'auto",
+   "Trovato sul dispositivo:\n\n{found}\n\nControlla ogni ruolo: puoi cambiarlo, o svuotarlo per spegnerlo. Se il contachilometri non era impostato, viene proposto quello trovato."
+  ],
+  [
+   "Dispositivo dell'auto",
+   "Capacità utile della batteria",
+   "Chiave API Open Charge Map (facoltativa, colonnine fuori dalla Germania)",
+   "Chiave API Tankerkönig (facoltativa, prezzi carburante senza l'integrazione Tankerkönig)"
+  ],
+  [
+   [
+    "Latitudine",
+    "Dove è avvenuto (facoltativo, per la mappa)."
+   ],
+   [
+    "Longitudine",
+    "Dove è avvenuto (facoltativo, per la mappa)."
+   ]
+  ]
+ ],
+ "de": [
+  [
+   "Mein Auto",
+   "Optional. Wähle das Gerät deines Autos (aus einer beliebigen Auto-Integration): Car Costs findet seine Entitäten, zeigt den Reiter „Auto“ und erkennt Ladevorgänge. Die Kapazität ist die nutzbare, damit wird die Energie eines erkannten Ladevorgangs geschätzt. Die Schlüssel braucht nur die Karte."
+  ],
+  [
+   "Was am Auto gefunden wurde",
+   "Am Gerät gefunden:\n\n{found}\n\nPrüfe jede Rolle: ändern, oder leeren zum Abschalten. War kein Kilometerzähler gesetzt, wird der gefundene vorgeschlagen."
+  ],
+  [
+   "Gerät des Autos",
+   "Nutzbare Batteriekapazität",
+   "API-Schlüssel Open Charge Map (optional, Ladesäulen außerhalb Deutschlands)",
+   "API-Schlüssel Tankerkönig (optional, Spritpreise ohne Tankerkönig-Integration)"
+  ],
+  [
+   [
+    "Breitengrad",
+    "Wo es war (optional, für die Karte)."
+   ],
+   [
+    "Längengrad",
+    "Wo es war (optional, für die Karte)."
+   ]
+  ]
+ ],
+ "cs": [
+  [
+   "Moje auto",
+   "Volitelné. Vyberte zařízení svého auta (z libovolné integrace): Car Costs najde jeho entity, zobrazí kartu „Auto“ a rozpozná nabíjení. Kapacita je využitelná kapacita baterie pro odhad energie rozpoznaného nabíjení. Klíče jsou potřeba jen pro mapu."
+  ],
+  [
+   "Co bylo na autě nalezeno",
+   "Nalezeno na zařízení:\n\n{found}\n\nZkontrolujte každou roli: změňte ji, nebo ji vyprázdněte pro vypnutí. Pokud nebylo nastaveno počítadlo kilometrů, navrhne se nalezené."
+  ],
+  [
+   "Zařízení auta",
+   "Využitelná kapacita baterie",
+   "Klíč API Open Charge Map (volitelný, nabíječky mimo Německo)",
+   "Klíč API Tankerkönig (volitelný, ceny paliv bez integrace Tankerkönig)"
+  ],
+  [
+   [
+    "Zeměpisná šířka",
+    "Kde to bylo (volitelné, pro mapu)."
+   ],
+   [
+    "Zeměpisná délka",
+    "Kde to bylo (volitelné, pro mapu)."
+   ]
+  ]
+ ]
+}
+VEHICLE_FIELDS = ["car_device", "battery_capacity", "ocm_key", "tankerkoenig_key"]
+ROLE_FIELDS = [
+    "odometer_entity", "image", "location", "battery", "charge_state", "charge_power", "charge_time",
+    "range_electric", "range_fuel", "range_total", "fuel_level", "outside_temperature", "climate",
+    "charge_switch", "window_heating", "charge_limit", "lock", "honk_flash", "flash", "refresh",
+    "plug", "locked", "openings",
+]
+for _code, (_vehicle, _roles, _fields, _places) in NEW.items():
+    T[_code]["steps"]["vehicle"] = tuple(_vehicle)
+    T[_code]["steps"]["roles"] = tuple(_roles)
+    T[_code]["fields"].update(zip(VEHICLE_FIELDS, _fields))
+    for _role in ROLE_FIELDS[1:]:
+        T[_code]["fields"][_role] = _LANG[_code][f"role_{_role}"]
+    T[_code]["sfields"]["latitude"] = tuple(_places[0])
+    T[_code]["sfields"]["longitude"] = tuple(_places[1])
+
 FIELDS_BY_STEP = {
     "user": ["name", "vehicle_type", "currency", "purchase_price", "extra_investment", "start_date", "start_odometer", "odometer_entity", "show_panel"],
     "energy": ["electricity_price", "electricity_price_entity", "home_energy_entity", "away_price", "ev_consumption", "ev_km_entity", "petrol_km_entity", "ai_task_entity"],
     "reference": ["ref_name", "ref_fuel", "ref_consumption", "ref_fuel_price", "ref_fuel_price_entity", "old_car_sale_price"],
     "fixed": ["new_tax", "new_insurance", "new_maintenance", "ref_tax", "ref_insurance", "ref_maintenance", "ref_repairs", "new_depreciation"],
+    "vehicle": VEHICLE_FIELDS,
+    "roles": ROLE_FIELDS,
 }
 SERVICE_FIELDS = {
-    "add_refuel": ["config_entry_id", "liters", "total_cost", "odometer", "date", "station", "note", "image"],
-    "add_charge": ["config_entry_id", "kwh", "total_cost", "location", "odometer", "date", "station", "note", "image"],
+    "add_refuel": ["config_entry_id", "liters", "total_cost", "odometer", "date", "station", "note", "image", "latitude", "longitude"],
+    "add_charge": ["config_entry_id", "kwh", "total_cost", "location", "odometer", "date", "station", "note", "image", "latitude", "longitude"],
     "delete_entry": ["config_entry_id", "entry_id"],
     "update_entry": ["config_entry_id", "entry_id", "liters", "kwh", "total_cost", "location", "odometer", "date", "station", "note", "image"],
     "scan_receipt": ["config_entry_id", "image", "auto_add"],

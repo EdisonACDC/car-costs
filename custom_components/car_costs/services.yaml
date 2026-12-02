@@ -27,6 +27,12 @@ add_refuel:
     image:
       selector:
         text:
+    latitude:
+      selector:
+        number: {min: -90, max: 90, step: any, mode: box}
+    longitude:
+      selector:
+        number: {min: -180, max: 180, step: any, mode: box}
 
 add_charge:
   fields:
@@ -62,6 +68,12 @@ add_charge:
     image:
       selector:
         text:
+    latitude:
+      selector:
+        number: {min: -90, max: 90, step: any, mode: box}
+    longitude:
+      selector:
+        number: {min: -180, max: 180, step: any, mode: box}
 
 delete_entry:
   fields:

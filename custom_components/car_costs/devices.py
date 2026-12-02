@@ -80,6 +80,7 @@ _NOT_TEXT = re.compile(r"[<>\[\]()`*_#|\\]")
 
 HUB_KEY = f"{DOMAIN}_devices"
 DEVICE_FIELDS = ("id", "name", "label", "activated_at", "last_seen", "entries", "permission")
+# "control" (command the car) is separate from the permission, and off unless an admin gives it.
 
 
 class PhoneError(Exception):
@@ -227,6 +228,7 @@ class DeviceHub:
         self.devices: dict[str, dict[str, Any]] = {}
         self.read_limit = RateLimiter(60)
         self.write_limit = RateLimiter(10)
+        self.tile_limit = RateLimiter(600)  # a map is many small pictures
         self.activation = ActivationGuard()
         self.request_limit = RateLimiter(REQUESTS_PER_HOUR, 3600.0)
         self.requests: dict[str, dict[str, Any]] = {}
@@ -275,7 +277,12 @@ class DeviceHub:
 
     # ----- links (admin) -----------------------------------------------------
     async def async_create_invite(
-        self, name: str, entries: list[str], permission: str, replaces: str | None = None
+        self,
+        name: str,
+        entries: list[str],
+        permission: str,
+        replaces: str | None = None,
+        control: bool = False,
     ) -> tuple[dict[str, Any], str]:
         """A new link. Returns it and its token: the token is shown once and never kept."""
         if permission not in PERMISSIONS:
@@ -292,6 +299,7 @@ class DeviceHub:
             "name": clean_name(name),
             "entries": list(dict.fromkeys(entries)),
             "permission": permission,
+            "control": control,
             "created_at": _iso(now),
             "expires_at": _iso(now + timedelta(hours=INVITE_HOURS)),
             "status": OPEN,
@@ -342,7 +350,11 @@ class DeviceHub:
             raise PhoneError("invite_invalid", 403)
         now = _now()
         device, device_token = self._new_device(
-            invite["name"], user_agent, invite["entries"], invite["permission"]
+            invite["name"],
+            user_agent,
+            invite["entries"],
+            invite["permission"],
+            bool(invite.get("control")),
         )
         old = invite.get("replaces")
         if isinstance(old, str):
@@ -354,7 +366,7 @@ class DeviceHub:
         return device, device_token
 
     def _new_device(
-        self, name: str, user_agent: str, entries: list[str], permission: str
+        self, name: str, user_agent: str, entries: list[str], permission: str, control: bool = False
     ) -> tuple[dict[str, Any], str]:
         device_token = new_token()
         now = _now()
@@ -370,6 +382,7 @@ class DeviceHub:
             "prev_until": None,
             "entries": list(entries),
             "permission": permission,
+            "control": control,
         }
         return device, device_token
 
@@ -474,6 +487,7 @@ class DeviceHub:
         approve: bool,
         permission: str = ADD,
         entries: list[str] | None = None,
+        control: bool = False,
     ) -> dict[str, Any]:
         """An administrator accepts or rejects a request that is still waiting."""
         request = self.requests.get(request_id)
@@ -484,7 +498,7 @@ class DeviceHub:
             if permission not in PERMISSIONS:
                 raise PhoneError("invalid", 422)
             device, token = self._new_device(
-                request["name"], request["user_agent"], entries or [], permission
+                request["name"], request["user_agent"], entries or [], permission, control
             )
             request["status"] = APPROVED
             request["token"] = token
@@ -603,6 +617,8 @@ class DeviceHub:
             device["permission"] = changes["permission"]
         if "entries" in changes:
             device["entries"] = list(dict.fromkeys(changes["entries"]))
+        if "control" in changes:
+            device["control"] = changes["control"] is True
         await self.async_save()
 
     async def async_remove_device(self, device_id: str) -> None:
@@ -614,22 +630,15 @@ class DeviceHub:
     def listing(self) -> dict[str, Any]:
         """What the panel shows: never a hash."""
         devices = [
-            {
-                k: d[k]
-                for k in (
-                    "id",
-                    "name",
-                    "label",
-                    "activated_at",
-                    "last_seen",
-                    "entries",
-                    "permission",
-                )
-            }
+            {**{k: d[k] for k in DEVICE_FIELDS}, "control": bool(d.get("control"))}
             for d in self.devices.values()
         ]
         invites = [
-            {k: i[k] for k in ("id", "name", "entries", "permission", "expires_at", "replaces")}
+            {
+                **{k: i[k] for k in ("id", "name", "entries", "permission", "expires_at")},
+                "replaces": i["replaces"],
+                "control": bool(i.get("control")),
+            }
             for i in self.invites.values()
             if self._invite_open(i)
         ]
@@ -709,6 +718,7 @@ def ws_phones(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, 
         vol.Required("entries"): [str],
         vol.Required("permission"): vol.In(PERMISSIONS),
         vol.Optional("replaces"): str,
+        vol.Optional("control", default=False): bool,
     }
 )
 @require_admin
@@ -722,7 +732,7 @@ async def ws_phone_link(
     try:
         entries = _valid_entries(hass, msg["entries"])
         invite, token = await hub_of(hass).async_create_invite(
-            msg["name"], entries, msg["permission"], msg.get("replaces")
+            msg["name"], entries, msg["permission"], msg.get("replaces"), msg["control"]
         )
     except PhoneError as err:
         _fail(connection, msg, err)
@@ -750,6 +760,7 @@ async def ws_phone_link(
         vol.Optional("name"): str,
         vol.Optional("permission"): vol.In(PERMISSIONS),
         vol.Optional("entries"): [str],
+        vol.Optional("control"): bool,
     }
 )
 @require_admin
@@ -758,7 +769,8 @@ async def ws_phone_update(
     hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
 ) -> None:
     try:
-        changes: dict[str, Any] = {k: msg[k] for k in ("name", "permission", "entries") if k in msg}
+        keys = ("name", "permission", "entries", "control")
+        changes: dict[str, Any] = {k: msg[k] for k in keys if k in msg}
         if "entries" in changes:
             _valid_entries(hass, changes["entries"])
         await hub_of(hass).async_update_device(msg["device_id"], changes)
@@ -822,6 +834,7 @@ async def ws_requests(
         vol.Required("request_id"): str,
         vol.Required("approve"): bool,
         vol.Optional("permission", default=ADD): vol.In(PERMISSIONS),
+        vol.Optional("control", default=False): bool,
         vol.Optional("cars"): [str],
     }
 )
@@ -836,7 +849,7 @@ async def ws_request_decide(
             _valid_entries(hass, msg["cars"]) if "cars" in msg else [c["id"] for c in _cars(hass)]
         )
         await hub_of(hass).async_decide(
-            msg["request_id"], msg["approve"], msg["permission"], entries
+            msg["request_id"], msg["approve"], msg["permission"], entries, msg["control"]
         )
     except PhoneError as err:
         _fail(connection, msg, err)

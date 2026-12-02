@@ -92,6 +92,8 @@ async def test_config_flow(hass: HomeAssistant) -> None:
             "ref_maintenance": 0,
         },
     )
+    assert r["step_id"] == "vehicle"
+    r = await hass.config_entries.flow.async_configure(r["flow_id"], {})  # no car device
     assert r["type"] is FlowResultType.CREATE_ENTRY
     assert r["title"] == "Kodiaq"
     await hass.async_block_till_done()
@@ -129,6 +131,8 @@ async def test_options_flow_clears_and_updates(hass: HomeAssistant) -> None:
             )
         },
     )
+    assert r["step_id"] == "vehicle"
+    r = await hass.config_entries.options.async_configure(r["flow_id"], {})
     assert r["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     assert entry.title == "Kodiaq iV"

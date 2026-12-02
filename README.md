@@ -50,6 +50,8 @@
 - **Petrol/diesel, plug-in hybrid or electric:** share of electric kilometres (from your km sensors, or
   estimated from the electric consumption) and consumption and cost per 100 km.
 - **Phone app** (linked with a QR code, no Home Assistant account; installable, works offline with the last summary) and the Lovelace card `car-costs-card`.
+- **Your car** (beta): battery, charging, climate, lock and position from your car integration, charges
+  recognised by themselves, a **map** of chargers and petrol stations with prices.
 - **EUR, CZK or GBP.** English, Italian, German and Czech, following Home Assistant's language.
 
 ## Installation
@@ -57,7 +59,7 @@
 1. **Install the integration.** In HACS, open **⋮ → Custom repositories**, add
    `https://github.com/EdisonACDC/car-costs` as an **Integration**, install **Car Costs**, then restart
    Home Assistant.
-2. **Add it.** Go to **Settings → Devices & services → Add integration → Car Costs** and follow the four steps.
+2. **Add it.** Go to **Settings → Devices & services → Add integration → Car Costs** and follow the steps.
 3. **Open "Car Costs"** from the side menu. The panel appears by itself.
 
 > **Mind the name in the Marketplace.** If other projects called "Car Costs" show up, choose the one of
@@ -65,7 +67,7 @@
 
 ## Configuration
 
-The setup has four short steps; everything can be changed later from **Settings → Devices & services → Car Costs → Configure**.
+The setup has a few short steps; everything can be changed later from **Settings → Devices & services → Car Costs → Configure**.
 
 1. **Car**: name, type (petrol/diesel, plug-in hybrid, electric), currency, purchase price, extra costs
    (wallbox, registration…), delivery date, odometer at delivery, odometer sensor (optional) and whether to
@@ -76,6 +78,8 @@ The setup has four short steps; everything can be changed later from **Settings 
 3. **Car to compare with**: the old car, its fuel, consumption, fuel price (or a sensor) and sale price.
 4. **Yearly costs**: tax, insurance and maintenance of both cars; optionally the expected repairs of the old
    car and the value loss of the new one.
+5. **My car** (optional): the car's device, the usable battery capacity and the two optional map keys. With a
+   device, a sixth step shows the entities found, to check or correct.
 
 With several cars, add the integration once per car; the panel and the app offer a car selector.
 
@@ -90,6 +94,46 @@ With several cars, add the integration once per car; the panel and the app offer
   petrol/diesel car.
 - **Public charging price:** used for a public charge entered (or read from a receipt) without an amount.
 - **Currency** (EUR, CZK, GBP) changes units and labels only. Amounts already saved are **not converted**.
+
+## Your car and the map (0.4 beta)
+
+<p align="center">
+  <img src="docs/images/car-map.png" alt="Car tab and Map tab, light and dark (invented data on a drawn test map)">
+</p>
+
+- **Link your car.** In the step *My car* choose the car's device, from any car integration. Car Costs finds
+  its entities by domain and device class (battery, charging state, power, ranges, fuel level, position,
+  climate, charging switch, charge limit, lock, horn and lights, doors and windows, picture). The next step lists
+  what it found; every role can be changed or emptied. Without a device nothing new appears.
+- **Car tab:** picture, battery ring with the charge limit, charging start/stop and limit, ranges, climate and
+  window defrosting, lock state and open doors or windows, lock/unlock, horn and lights, position. In the panel
+  it updates live; on the phone every 30 seconds. Starting or stopping a charge, unlocking and the horn ask first.
+  If the lock needs a code (S-PIN) there is a field for it: the code is passed to the car and **never saved**.
+- **Phones** can only read it, unless you give them **Command the car** (off by default). A phone can only send
+  the commands of a fixed list, never a Home Assistant service. The activity list says who did what.
+- **Charges recognised by themselves** (needs charging state and battery level): kWh ≈ (end % − start %) ×
+  usable battery capacity (default 19.7 kWh; set yours). At home with a meter on the home socket nothing is
+  added, the meter already counts it. At home without a meter it is a home charge. Elsewhere it is a public
+  charge **to confirm**, priced at your public price (0 if you gave none). A notification offers *Add receipt* /
+  *That's fine*, to the phones chosen under *Notify requests to*. Entering the same charge by hand or from a
+  receipt (same day, kWh within 10 %) completes it instead of adding a second one. It is an estimate: charging
+  losses are not in it.
+- **Map tab:** chargers and petrol stations within 5, 10 or 25 km of the car or home, cheapest highlighted,
+  *Navigate* (Apple or Google Maps) and *Record here*.
+  - Chargers: in Germany the AFIR data redistributed by [MobiData BW](https://www.mobidata-bw.de/) (no key);
+    elsewhere, or if that finds nothing, [Open Charge Map](https://openchargemap.org/) with your free API key.
+    A price is shown only when published. The Mobilithek is not queried directly: it needs a registration and a
+    machine certificate.
+  - Petrol stations: the ones of Home Assistant's **Tankerkönig** integration, and/or around you with your
+    Tankerkönig API key.
+  - **Prices I saw:** what you paid at a public charger, with the date.
+- **Receipt photo** in the refuel and charge forms (it fills only the empty fields); add, change or remove the
+  photo of a saved entry.
+- **Reset home charging** (Settings in the panel, administrators): forgets the kWh and cost counted by the home
+  meter, all or from a date. Entries made by hand stay.
+- **What leaves your home** when you open these tabs: the area's coordinates rounded to about 1 km and the
+  radius (to the charger and fuel services), and the map tiles being looked at (to OpenStreetMap, fetched by
+  Home Assistant, not by the phone). No names, car data or amounts. Tapping *Navigate* opens Apple or Google Maps.
 
 ## What goes into the payback
 
@@ -146,7 +190,7 @@ The phone does **not** need a Home Assistant account and never sees a Home Assis
 
 | Service | Fields |
 |---|---|
-| `car_costs.add_refuel` | `liters`, `total_cost`, `odometer`, `date`, `station`, `note` |
+| `car_costs.add_refuel` | `liters`, `total_cost`, `odometer`, `date`, `station`, `note`, `latitude` + `longitude` |
 | `car_costs.add_charge` | `kwh`, `total_cost` (empty = home price, or the public price for a public charge), `location` home/public |
 | `car_costs.scan_receipt` | `image` (media or file path), `auto_add` |
 | `car_costs.update_entry` | `entry_id` + the fields to change |
@@ -176,7 +220,8 @@ they are counted automatically, so by hand you only enter charges away from home
 **Do I need an add-on?** No. No Supervisor is needed either.
 
 **Where is my data kept?** In Home Assistant's own storage (one file per car) and, for photos, in
-`/media/car_costs`. Nothing leaves your home except the receipt photo you send to the AI you chose.
+`/media/car_costs`. What leaves your home: the receipt photo you send to the AI you chose and, if you open the
+Car or Map tab, what is listed under *Your car and the map*.
 
 **What happens to the history?** Every night a snapshot of the totals is saved (up to 5 years): the charts use it.
 
@@ -189,6 +234,9 @@ others see English.
   browser against a **simulated** Home Assistant. Still to check on a real installation: the panel inside
   Home Assistant's own frontend (menu button, theme, language), the camera and the AI reading real
   receipts on a phone, and how the numbers behave over several weeks.
+- The Car tab, the commands and recognised charges were tested with a made-up car that looks like MySkoda, not
+  with a real car. MobiData BW was tried once with real data; Open Charge Map and Tankerkönig with a key only
+  against sample answers.
 - In the first weeks the figures move a lot: the new car's petrol is counted when you fill up, the old
   car's cost per kilometre driven.
 - The cars, stations and amounts in the screenshots are invented.

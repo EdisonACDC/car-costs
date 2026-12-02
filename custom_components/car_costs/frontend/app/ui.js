@@ -1,7 +1,7 @@
 /* Shared UI helpers: escaping, toast, haptics, bottom sheets, dialogs, receipt images. */
 
-import { api } from "./auth.js?v=0.3.0b10";
-import { t } from "./i18n.js?v=0.3.0b10";
+import { api } from "./auth.js?v=0.4.0b1";
+import { t } from "./i18n.js?v=0.4.0b1";
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];

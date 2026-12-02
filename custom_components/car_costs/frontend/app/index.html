@@ -19,7 +19,7 @@
   <link rel="apple-touch-startup-image" href="splash/splash-1179x2556.png" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
   <link rel="apple-touch-startup-image" href="splash/splash-1284x2778.png" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
   <link rel="apple-touch-startup-image" href="splash/splash-1290x2796.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
-  <link rel="stylesheet" href="app.css?v=0.3.0b10">
+  <link rel="stylesheet" href="app.css?v=0.4.0b1">
 </head>
 <body>
   <div id="splash" aria-hidden="true"><div class="logo">🚙</div><b>Car Costs</b></div>
@@ -27,14 +27,16 @@
   <main id="app" class="app"></main>
   <nav id="tabs" class="tabs glass" aria-label="Menu" hidden>
     <button data-tab="overview" class="on"><span aria-hidden="true">◉</span><i data-l="nav_overview"></i></button>
+    <button data-tab="car" hidden><span aria-hidden="true">🚙</span><i data-l="nav_car"></i></button>
     <button data-tab="log"><span aria-hidden="true">☰</span><i data-l="nav_log"></i></button>
     <button id="fab" class="fab" aria-label="＋">＋</button>
+    <button data-tab="map"><span aria-hidden="true">⌖</span><i data-l="nav_map"></i></button>
     <button data-tab="charts"><span aria-hidden="true">▤</span><i data-l="nav_charts"></i></button>
     <button data-tab="settings"><span aria-hidden="true">⚙︎</span><i data-l="nav_settings"></i></button>
   </nav>
   <div id="layer"></div>
   <div id="toast" role="status" aria-live="polite"></div>
   <noscript>Car Costs needs JavaScript.</noscript>
-  <script type="module" src="app.js?v=0.3.0b10"></script>
+  <script type="module" src="app.js?v=0.4.0b1"></script>
 </body>
 </html>

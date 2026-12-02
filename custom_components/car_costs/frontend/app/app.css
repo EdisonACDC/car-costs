@@ -228,3 +228,105 @@ a.btn{text-decoration:none}
 .included summary{cursor:pointer;font-weight:600}
 .included ul{margin:10px 0 0;padding-left:18px;font-size:13px;line-height:1.45;opacity:.85}
 .included li{margin:4px 0}
+
+/* seven places in the bar: only the chosen one keeps its name where there is little room */
+nav.tabs button{min-width:0;flex:1}
+nav.tabs .fab{flex:none}
+@media (max-width:859px){
+  nav.tabs{width:min(420px,calc(100% - 20px));padding:8px 6px;gap:2px}
+  nav.tabs button:not(.fab){min-height:40px;justify-content:center}
+  nav.tabs button:not(.fab):not(.on) i{font-size:0}
+  nav.tabs button.on{flex:1.9}
+  nav.tabs .fab{width:52px;height:52px;min-width:52px;font-size:27px}
+}
+
+/* the car */
+.carview .card,.car-head{margin-top:14px;padding:16px 18px}
+.car-head{margin-top:0}
+.car-picture{height:150px;display:grid;place-items:center;font-size:76px;overflow:hidden}
+.car-picture img{max-width:100%;max-height:150px;object-fit:contain;border-radius:16px}
+.car-title{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:8px}
+.car-title h1{margin:0;font-size:26px;letter-spacing:-.02em}
+.car-title .avatar span{display:block}
+.turning span{animation:spin 1s linear infinite}
+.photo-chip{position:relative;cursor:pointer;font-size:13px;padding:6px 12px;margin-top:10px}
+.carview>.chips{margin:0}
+.readonly{margin-top:14px}
+.battery{display:grid;grid-template-columns:140px 1fr;gap:16px;align-items:center;margin:12px 0}
+.gauge{position:relative;width:140px;height:140px}
+.gauge .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.gauge .c b{font-size:30px;letter-spacing:-.02em}
+.gauge .level{transition:stroke-dashoffset 1s cubic-bezier(.2,.8,.2,1)}
+.bolt{font-size:18px;animation:pulse 1.2s ease-in-out infinite}
+.charging .level{animation:glow 1.8s ease-in-out infinite}
+@keyframes pulse{50%{opacity:.25;transform:translateY(-2px)}}
+@keyframes glow{50%{filter:drop-shadow(0 0 7px var(--pos));opacity:.75}}
+.state{font-size:18px;font-weight:700;margin-bottom:6px}
+.s-charging{color:var(--pos)}.s-ready{color:var(--acc)}.s-unplugged{color:var(--t2)}.s-interrupted{color:var(--neg)}
+.facts{min-width:0}
+.facts>div:not(.state){display:flex;justify-content:space-between;gap:10px;font-size:14px;padding:3px 0}
+.facts span{color:var(--t2)}.facts b{font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+.facts.wide{margin:10px 0}
+.card .btns{margin-top:10px}
+.card .btn{padding:12px;font-size:15px}
+.btn.busy{animation:pulse-soft 1.2s ease-in-out infinite}
+@keyframes pulse-soft{50%{opacity:.35}}
+.limit{display:block;margin-top:14px;font-size:14px;color:var(--t2)}
+.limit b{color:var(--t1)}
+.limit input{width:100%;margin-top:8px;accent-color:var(--pos);height:28px}
+.ranges{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:10px;margin-top:10px;text-align:center}
+.ranges b{display:block;font-size:20px;font-variant-numeric:tabular-nums}.ranges span{font-size:12px;color:var(--t2)}
+.fuelbar{display:grid;grid-template-columns:1fr auto;gap:6px;margin-top:14px;font-size:14px}
+.fuelbar span{color:var(--t2)}.fuelbar .bar{grid-column:1/-1}
+.lockstate{display:flex;align-items:center;gap:14px;margin:12px 0;padding:16px;border-radius:20px;border:2px solid}
+.lockstate span{font-size:36px}.lockstate b{font-size:24px}
+.lockstate.locked{border-color:var(--pos);color:var(--pos);background:rgba(94,240,160,.14)}
+.lockstate.unlocked{border-color:var(--neg);color:var(--neg);background:rgba(255,138,128,.16)}
+.openlist{list-style:none;margin:8px 0;padding:0;font-size:14px;line-height:1.7;color:var(--neg)}
+.allshut{margin:8px 0}
+#card-security .field{margin-top:10px}
+#card-position{padding-bottom:6px}
+.wherebtn{padding:12px 0 8px}.wherebtn .t,.wherebtn .d{display:block}
+.minimap{margin-top:10px;cursor:pointer}
+
+/* the map */
+.mapbox{position:relative;z-index:0;isolation:isolate;height:320px;width:100%;border-radius:20px;overflow:hidden;background:var(--glass)}
+.mapbox.mini{height:150px;pointer-events:auto}
+#mapslot{margin-top:10px;padding:6px;border-radius:26px}
+:root[data-theme=dark] .leaflet-tile-pane{filter:brightness(.82) saturate(.85)}
+@media (prefers-color-scheme:dark){:root:not([data-theme]) .leaflet-tile-pane{filter:brightness(.82) saturate(.85)}}
+.leaflet-container{font:inherit}
+.leaflet-container .leaflet-control-attribution{font-size:10px;color:#333;padding:1px 14px 3px 7px;border-radius:8px 0 0 0}
+.pinwrap{background:none;border:0}
+.pin{position:absolute;transform:translate(-50%,-50%);white-space:nowrap;padding:3px 8px;border-radius:999px;background:#fff;color:#0e1a16;border:2px solid #0b7fa8;font-size:12px;font-weight:650;box-shadow:0 3px 8px rgba(0,0,0,.35);cursor:pointer}
+.pin.fuel{border-color:#b7791f}.pin.mine{border-color:#7b4fd6}.pin.busy{opacity:.65}
+.pin.best{background:#119a5b;border-color:#fff;color:#fff;font-size:13px}
+.pin.car,.pin.home{font-size:18px;padding:3px 6px;border-color:#119a5b}
+#maplist .note{margin-top:12px}
+.row.place .p{text-align:right;font-size:15px}
+.row.place .p small{display:block;font-size:10px;color:var(--pos);text-transform:uppercase;letter-spacing:.06em}
+.row.place.best{background:rgba(94,240,160,.14)}
+.navlbl{margin:0 2px 6px}
+.sheet .btns+.btns{margin-top:10px}
+#maplist .spin{margin-bottom:10px}
+
+.banner{display:block;width:100%;text-align:left;margin-bottom:14px}
+.reset .row{justify-content:space-between;gap:12px}
+.reset input{background:var(--field);border:1px solid var(--stroke);border-radius:12px;padding:8px 10px}
+.opt small{display:block;font-size:12px;color:var(--t2)}
+
+@media (min-width:860px){
+  .v-car,.v-map{max-width:1120px}
+  .carview{columns:2 380px;column-gap:20px}
+  .carview>*{break-inside:avoid;margin:0 0 16px!important}
+  .car-head{column-span:none}
+  #mapview .mapbox{height:460px}
+  nav.tabs button{flex:none}
+  nav.tabs{max-height:calc(100vh - 20px)}
+}
+
+/* receipt photo in the forms and entries */
+label.btn{position:relative;cursor:pointer;text-align:center}
+.btn.photo{border:1px dashed var(--stroke)}
+.spin.small{width:18px;height:18px;border-width:2px;margin:0}
+.herePrice{text-align:center;margin-top:-4px}

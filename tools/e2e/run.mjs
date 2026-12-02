@@ -330,7 +330,7 @@ for (const scheme of ["light", "dark"]) {
   await settle(page);
   const big = await page.locator(".big").innerText();
   ok(/1\.052\s€/.test(big), `German amounts (${big.replace(/\s+/g, " ")})`);
-  const date = await page.evaluate(async () => (await import("/car_costs_static/app/i18n.js?v=0.3.0b10")).dateLabel("2026-12-01"));
+  const date = await page.evaluate(async () => (await import("/car_costs_static/app/i18n.js?v=0.4.0b1")).dateLabel("2026-12-01"));
   ok(date === "01.12.2026", `German date (${date})`);
   const inc = page.locator("#included");
   ok((await inc.locator("summary").innerText()).includes("Was ist enthalten") && !(await inc.evaluate((e) => e.open)), "overview: \"what is included\", closed");
@@ -448,7 +448,7 @@ for (const scheme of ["light", "dark"]) {
   await context.close();
 }
 
-// updating: a phone that has 0.3.0b6 (cached by the browser) runs 0.3.0b10 when Home Assistant serves it
+// updating: a phone that has 0.3.0b6 (cached by the browser) runs 0.4.0b1 when Home Assistant serves it
 {
   fake.reset();
   const repo = path.resolve(here, "../..");
@@ -469,21 +469,21 @@ for (const scheme of ["light", "dark"]) {
     await page.reload(); await page.waitForSelector("#ask");
     ok(await page.evaluate(() => document.documentElement.dataset.version === undefined), "the phone runs 0.3.0b6 (installed, cached)");
     ok(await page.evaluate(() => !!navigator.serviceWorker.controller), "0.3.0b6 has its service worker");
-    fake.station.root = FRONTEND_DIR;   // Home Assistant is updated to 0.3.0b10
-    fake.station.version = "0.3.0b10";
+    fake.station.root = FRONTEND_DIR;   // Home Assistant is updated to 0.4.0b1
+    fake.station.version = "0.4.0b1";
     await page.reload();                 // the phone opens the app again, nothing is cleared by hand
-    await page.waitForFunction(() => document.documentElement.dataset.version === "0.3.0b10", null, { timeout: 15000 });
-    ok(true, "reopened: 0.3.0b10 runs");
+    await page.waitForFunction(() => document.documentElement.dataset.version === "0.4.0b1", null, { timeout: 15000 });
+    ok(true, "reopened: 0.4.0b1 runs");
     await page.waitForSelector("#ask");
-    await page.waitForFunction(async () => (await caches.keys()).join() === "car-costs-0.3.0b10", null, { timeout: 8000 });
+    await page.waitForFunction(async () => (await caches.keys()).join() === "car-costs-0.4.0b1", null, { timeout: 8000 });
     ok(true, "the old cache is gone, the new one is named after the version");
-    ok(await page.evaluate(() => [...document.scripts].every((s) => !s.src || s.src.includes("?v=0.3.0b10"))), "scripts are loaded by versioned addresses");
+    ok(await page.evaluate(() => [...document.scripts].every((s) => !s.src || s.src.includes("?v=0.4.0b1"))), "scripts are loaded by versioned addresses");
     await context.close();
     fs.rmSync(old, { recursive: true, force: true });
   }
   // a page that is out of date reloads once, never in a loop
   fake.reset();
-  fake.station.version = "0.3.0b11";
+  fake.station.version = "0.4.0b2";
   const { context, page } = await newPage("light");
   let loads = 0;
   page.on("request", (r) => { if (r.isNavigationRequest() && r.url().includes("/app/index.html")) loads++; });
@@ -791,6 +791,268 @@ for (const scheme of ["light", "dark"]) {
   await context.close();
   fake.reset();
 }
+
+// --------------------------------------------- the Car tab, the Map tab, receipt photos (phone)
+const go = (page, tab) => page.click(`#tabs [data-tab="${tab}"]`);
+const yes = async (page) => { await page.locator(".dialog.in [data-r='1']").click(); await page.locator(".dialog").waitFor({ state: "detached" }); };
+const closed = (page) => page.waitForSelector(".sheet", { state: "detached" });
+const commands = () => fake.calls.filter((c) => c.action === "command").map((c) => c.body);
+const toastSays = (page, text) => page.waitForFunction((x) => document.querySelector("#toast.in")?.textContent.includes(x), text, { timeout: 6000 });
+
+for (const scheme of ["light", "dark"]) {
+  console.log(`\n== car and map, ${scheme} ==`);
+  fake.reset();
+  const { context, page, errors } = await newPage(scheme);
+  const S = (n) => `${scheme}-${n}`;
+  const receipt = await receiptJpeg(context);
+  const outside = [];
+  page.on("request", (r) => { if (!r.url().startsWith(fake.url) && !/^(data|blob):/.test(r.url())) outside.push(r.url()); });
+
+  // no car device chosen: no new tab
+  fake.station.hasCar = false;
+  await openApp(page);
+  ok(await page.locator('#tabs [data-tab="car"]').isHidden(), "without a car device there is no Car tab");
+  fake.station.hasCar = true;
+  await page.reload(); await page.waitForSelector(".hero");
+
+  // read only without the permission
+  await go(page, "car");
+  await page.waitForSelector("#card-battery");
+  await settle(page, 900);
+  ok(await page.locator(".note.readonly").count() === 1 && await page.locator("#carview [data-cmd]").count() === 0 && await page.locator("#car-limit").count() === 0, "no permission: the Car tab is read only");
+  ok(await page.locator("#car-picture img").count() === 1, "the car's picture is shown");
+  const battery = await page.locator("#card-battery").innerText();
+  ok(battery.includes("62%") && battery.includes("Pronta") && battery.includes("34 km") && battery.includes("80 %"), "battery: level, state, electric range, limit");
+  ok((await page.locator("#card-range").innerText()).includes("574 km") && (await page.locator("#card-security").innerText()).includes("Finestrino"), "range and the open window");
+  ok((await page.locator("#card-position").innerText()).includes("2,3"), "distance from home");
+  ok(await page.locator("#car-photo").count() === 0, "a phone can not change the car's photo");
+  await shot(page, S("20-car-readonly"));
+
+  // with the permission
+  fake.station.control = true;
+  await page.reload(); await page.waitForSelector("#tabs"); await go(page, "car");
+  await page.waitForSelector('[data-cmd="charge_start"]');
+  await settle(page, 900);
+  await shot(page, S("20-car"));
+  await shot(page, S("20-car-full"), { fullPage: true });
+  await page.click('[data-cmd="charge_start"]');
+  await page.locator(".dialog.in").waitFor(); await wait(300);
+  await shot(page, S("21-car-confirm"));
+  await page.locator(".dialog.in [data-r='0']").click(); await page.locator(".dialog").waitFor({ state: "detached" });
+  ok(commands().length === 0, "starting a charge asks first; cancel sends nothing");
+  await page.click('[data-cmd="charge_start"]'); await yes(page);
+  await page.locator('[data-cmd="charge_start"].busy').waitFor({ timeout: 2000 });
+  ok((await page.locator('[data-cmd="charge_start"]').innerText()).includes("corso") && await page.locator('[data-cmd="charge_stop"]').isDisabled(), "\"in progress\" until the car changes");
+  await page.locator("#card-battery .s-charging").waitFor({ timeout: 9000 });
+  ok(await page.locator("#card-battery.charging").count() === 1 && await page.locator('[data-cmd="charge_start"].busy').count() === 0, "charging: animation, the button is free again");
+  const sent = commands()[0];
+  ok(sent.command === "charge_start" && Object.keys(sent).sort().join() === "command,config_entry_id", "only the command and the car are sent");
+  ok((await page.locator("#card-battery").innerText()).includes("3,6 kW") && (await page.locator("#card-battery").innerText()).includes("2 h 15 min"), "power and time left");
+  await wait(600); await shot(page, S("22-car-charging"));
+
+  // the slider
+  await page.locator("#car-limit").evaluate((e) => { e.value = "90"; e.dispatchEvent(new Event("input", { bubbles: true })); e.dispatchEvent(new Event("change", { bubbles: true })); });
+  await page.waitForFunction(() => document.querySelector("#car-limit")?.value === "90" && !document.querySelector("#car-limit").disabled, null, { timeout: 9000 });
+  ok(commands().some((c) => c.command === "charge_limit" && c.value === 90), "charge limit set with the slider");
+
+  // climate needs no question
+  await page.click('[data-cmd="climate_on"]');
+  await wait(300);
+  ok(await page.locator(".dialog").count() === 0 && commands().some((c) => c.command === "climate_on"), "climate: no question");
+
+  // unlock: the code, always a question, never kept
+  const before = commands().length;
+  await page.click('[data-cmd="unlock"]');
+  await toastSays(page, "codice");
+  ok(commands().length === before, "unlocking without the code sends nothing");
+  await page.fill("#car-code", "9999");
+  await page.click('[data-cmd="unlock"]'); await yes(page);
+  await toastSays(page, "codice errato");
+  ok(await page.locator("#car-code").inputValue() === "", "a wrong code: clear message, the field is emptied");
+  await page.fill("#car-code", "1234");
+  await page.click('[data-cmd="unlock"]'); await yes(page);
+  await page.locator(".lockstate.unlocked").waitFor({ timeout: 9000 });
+  ok(commands().at(-1).code === "1234", "unlocked with the code");
+  ok(await page.evaluate(() => !JSON.stringify([{ ...localStorage }, { ...sessionStorage }]).includes("1234") && !document.body.innerHTML.includes('value="1234"')), "the code is not stored anywhere");
+  await page.locator("#card-security").scrollIntoViewIfNeeded(); await wait(300);
+  await shot(page, S("23-car-security"));
+
+  // the position opens the map
+  await page.locator("#card-position [data-where]").click();
+  await page.waitForSelector("#list-chargers .row.place");
+  await page.locator(".mapbox img.leaflet-tile-loaded").first().waitFor({ timeout: 8000 });
+  await settle(page, 900);
+  await shot(page, S("30-map"));
+  await shot(page, S("30-map-full"), { fullPage: true });
+  ok(await page.locator("#list-chargers .row.place").count() === 5 && await page.locator("#list-fuel .row.place").count() === 3, "chargers and petrol stations listed (10 km)");
+  ok((await page.locator("#list-chargers .row.best").innerText()).includes("Ladepark") && (await page.locator("#list-fuel .row.best").innerText()).includes("Shell"), "the cheapest is marked (a closed station does not count)");
+  ok((await page.locator("#list-chargers").innerText()).includes("non pubblicato") && (await page.locator("#list-chargers").innerText()).includes("pagato"), "no price published / the price I paid");
+  ok(await page.locator("#list-mine .row").count() === 1 && await page.locator(".leaflet-control-attribution").innerText().then((x) => x.includes("OpenStreetMap")), "my prices and the map's attribution");
+  ok(await page.locator(".mapbox .pin").count() >= 8, "points on the map");
+  await page.click('[data-grade="diesel"]');
+  ok((await page.locator("#list-fuel .row.best .p").innerText()).includes("1,609"), "diesel prices on request");
+  await page.click('[data-grade="e10"]');
+  await page.click('[data-layer="fuel"]');
+  ok(await page.locator("#list-fuel").count() === 0 && await page.locator(".mapbox .pin.fuel").count() === 0, "filter: petrol stations off");
+  await page.click('[data-layer="fuel"]');
+  await page.click('[data-radius="5"]');
+  await page.waitForFunction(() => document.querySelectorAll("#list-chargers .row.place").length === 4);
+  ok(fake.calls.some((c) => c.action === "map" && c.query.includes("radius=5")), "radius 5 km");
+  await page.click('[data-center="home"]'); await wait(400);
+  ok(fake.calls.some((c) => c.action === "map" && c.query.includes("center=home")), "centred on home on request");
+
+  // a point: navigate, record here with a receipt photo
+  await page.locator('#list-chargers [data-place="mb1"]').click();
+  await page.locator(".sheet.in #record").waitFor(); await wait(400);
+  await shot(page, S("31-map-point"));
+  ok((await page.locator("#nav-apple").getAttribute("href")).startsWith("https://maps.apple.com/?daddr=49.6") && (await page.locator("#nav-google").getAttribute("href")).includes("google.com/maps/dir"), "navigate with Apple or Google Maps");
+  await page.click("#record");
+  await page.waitForSelector("#f_qty");
+  ok((await page.locator("#f_station").inputValue()).startsWith("EnBW Lauda"), "record here: the station is filled in");
+  await page.fill("#f_qty", "10");
+  ok(await page.locator("#f_total").inputValue() === "5.90", "record here: the total follows the price");
+  await page.setInputFiles("#f_photo", receipt);
+  await toastSays(page, "Foto");
+  await page.waitForSelector("#save"); await wait(500);
+  ok(await page.locator("#f_qty").inputValue() === "10", "a photo does not overwrite what was typed");
+  await shot(page, S("32-record-here"));
+  await page.click("#save"); await page.waitForSelector("#toast.in"); await wait(500);
+  const rec = fake.calls.findLast((c) => c.service === "add_charge").data;
+  ok(rec.location === "public" && rec.image && rec.latitude > 49 && rec.longitude > 9 && rec.total_cost === 5.9, "saved with photo, place and amount");
+  ok(await page.locator("#tabs").isVisible(), "back in the app");
+
+  // photo in a form by hand: only empty fields are filled
+  await closed(page).catch(() => {});
+  await go(page, "overview");
+  await page.click("#fab"); await page.waitForSelector(".choice");
+  await page.click('[data-kind="refuel"]'); await page.waitForSelector("#f_photo", { state: "attached" });
+  await page.fill("#f_total", "50");
+  await page.setInputFiles("#f_photo", receipt);
+  await page.waitForFunction(() => document.querySelector("#f_qty")?.value.includes("38"), null, { timeout: 9000 });
+  ok(await page.locator("#f_total").inputValue() === "50" && (await page.locator("#f_station").inputValue()).includes("Tauberbischofsheim"), "photo: empty fields filled, the typed amount stays");
+  await wait(400); await shot(page, S("33-form-photo"));
+  await page.locator(".sheet.in .x").click(); await closed(page);
+
+  // an entry already saved: add and remove its photo
+  await go(page, "log");
+  await page.locator('[data-open="e2"]').click(); await page.waitForSelector("#d_photo", { state: "attached" });
+  await page.setInputFiles("#d_photo", receipt);
+  await closed(page);
+  const added = fake.calls.findLast((c) => c.service === "update_entry").data;
+  ok(added.entry_id === "e2" && added.image.includes("photo.jpg") && Object.keys(added).length === 3 && fake.calls.some((c) => c.read === false), "add a photo to a saved entry (not read again)");
+  await settle(page, 400);
+  await page.locator('[data-open="e2"]').click(); await page.waitForSelector("#d_nophoto"); await wait(600);
+  await shot(page, S("34-detail-photo"));
+  await page.click("#d_nophoto"); await yes(page); await closed(page);
+  ok(fake.calls.findLast((c) => c.service === "update_entry").data.image === null, "remove the photo");
+
+  // a recognised charge waiting to be confirmed
+  fake.addConfirm();
+  await page.reload(); await page.waitForSelector(".hero"); await settle(page, 600);
+  ok((await page.locator(".banner").innerText()).includes("12,4 kWh"), "a charge to confirm is shown on the overview");
+  await shot(page, S("35-confirm-banner"));
+  await page.click(".banner"); await page.waitForSelector("#fine"); await wait(500);
+  await shot(page, S("35-confirm-detail"));
+  await page.click("#fine"); await closed(page); await wait(400);
+  const fine = fake.calls.findLast((c) => c.service === "update_entry").data;
+  ok(fine.entry_id === "a0f1e2d3c4" && Object.keys(fine).length === 2 && await page.locator(".banner").count() === 0, "\"that's fine\" confirms it");
+  fake.reset(); fake.addConfirm(); fake.station.control = true;
+  fake.station.aiResult = { kind: "charge", kwh: 12.6, total_cost: 7.1, date: null, station: "EnBW Lauda", image: "media-source://media_source/local/car_costs/r.jpg", complete: true };
+  await page.reload(); await page.waitForSelector(".banner"); await page.click(".banner");
+  await page.waitForSelector("#d_photo", { state: "attached" });
+  await page.setInputFiles("#d_photo", receipt);
+  await page.waitForSelector("#f_total", { timeout: 9000 });
+  ok(await page.locator("#f_total").inputValue() === "7.1" && await page.locator("#f_qty").inputValue() === "12.6", "add the receipt: its numbers, to be checked");
+  await page.click("#save"); await closed(page);
+  const merged = fake.calls.findLast((c) => c.service === "update_entry").data;
+  ok(merged.entry_id === "a0f1e2d3c4" && merged.image.includes("r.jpg") && merged.total_cost === 7.1 && !fake.calls.some((c) => c.service === "add_charge"), "the same entry is completed, no duplicate");
+
+  ok(outside.length === 0, `the phone talks only to Home Assistant${outside.length ? " " + outside.slice(0, 3).join(" ") : ""}`);
+  const bad = errors.filter((e) => !/Failed to load resource/.test(e));
+  ok(bad.length === 0, `no console errors${bad.length ? " " + bad.join(" | ") : ""}`);
+  await context.close();
+}
+
+// ------------------------------------------------- the same in Home Assistant's panel: live, reset
+for (const [name, w, h, narrow] of [["phone", 390, 844, 1], ["tablet", 1180, 820, 0]]) {
+  for (const scheme of ["light", "dark"]) {
+    const tag = `panel-car-${name}-${scheme}`;
+    console.log(`\n== ${tag} ==`);
+    fake.reset();
+    const context = await browser.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: name === "phone" ? 2 : 1, isMobile: name === "phone", hasTouch: true, colorScheme: scheme, locale: "it-IT" });
+    const page = await context.newPage();
+    const errors = [];
+    page.on("console", (m) => { if (["error", "warning"].includes(m.type())) errors.push(m.text()); });
+    page.on("pageerror", (e) => errors.push(e.message));
+    await page.addInitScript(() => localStorage.setItem("car_costs_welcome", "1"));
+    await page.goto(`${fake.url}/host?dark=${scheme === "dark" ? 1 : 0}&narrow=${narrow}`);
+    const frame = page.frameLocator("iframe");
+    await frame.locator(".hero").waitFor({ timeout: 10000 });
+    await frame.locator('#tabs [data-tab="car"]').click();
+    await frame.locator('[data-cmd="charge_start"]').waitFor();
+    await wait(1300);
+    ok(await page.evaluate(() => window.__subs.active) === 1, `${tag}: subscribed to the car`);
+    await shot(page, `${tag}`);
+    fake.vehicle().car.battery.level = 77; fake.vehicle().version++;
+    await frame.locator("#card-battery .gauge b", { hasText: "77%" }).waitFor({ timeout: 2000 });
+    ok(true, `${tag}: a change in Home Assistant arrives by itself`);
+    if (name === "phone" && scheme === "light") {
+      await frame.locator('[data-cmd="lock"]').scrollIntoViewIfNeeded();
+      await frame.locator("#car-code").fill("1234");
+      await frame.locator('[data-cmd="unlock"]').click();
+      await frame.locator(".dialog [data-r='1']").click();
+      await frame.locator(".lockstate.unlocked").waitFor({ timeout: 5000 });
+      await frame.locator("#activity summary").click();
+      ok((await frame.locator("#activity").innerText()).includes("Marius"), `${tag}: the activity says who did what`);
+      const receipt = await receiptJpeg(context);
+      await frame.locator("#car-photo").setInputFiles(receipt);
+      await frame.locator('[data-photo="remove"]').waitFor({ timeout: 5000 });
+      ok(fake.calls.some((c) => c.action === "photo POST"), `${tag}: an own photo of the car`);
+    }
+    await frame.locator('#tabs [data-tab="map"]').click();
+    await frame.locator("#list-chargers .row.place").first().waitFor();
+    await frame.locator(".mapbox img.leaflet-tile-loaded").first().waitFor({ timeout: 8000 });
+    ok(await page.evaluate(() => window.__subs.active) === 0, `${tag}: leaving the tab ends the subscription`);
+    await wait(1300); await shot(page, `panel-map-${name}-${scheme}`);
+    await frame.locator('#tabs [data-tab="car"]').click();
+    await frame.locator("#card-battery").waitFor(); await wait(300);
+    ok(await page.evaluate(() => window.__subs.active) === 1 && await frame.locator(".mapbox.mini").count() === 1, `${tag}: back on the car: one subscription, one small map`);
+
+    if (name === "phone" && scheme === "light") {
+      await frame.locator('#tabs [data-tab="settings"]').click();
+      await frame.locator("#reset").scrollIntoViewIfNeeded(); await wait(500);
+      await shot(page, "panel-reset");
+      await frame.locator("#reset-go").click();
+      await frame.locator(".dialog.in [data-r='0']").click(); await wait(500);
+      ok(!fake.calls.some((c) => c.ws === "car_costs/reset_home"), "reset home charging: cancel does nothing");
+      const from = await page.evaluate(() => { const d = new Date(); d.setDate(d.getDate() - 10); return d.toISOString().slice(0, 10); });
+      await frame.locator("#reset-from").fill(from);
+      await frame.locator("#reset-go").click();
+      await frame.locator(".dialog.in [data-r='1']").click();
+      await frame.locator("#toast.in").waitFor();
+      const reset = fake.calls.find((c) => c.ws === "car_costs/reset_home");
+      ok(reset && reset.msg.from_date === from && reset.msg.config_entry_id === "car1", "reset home charging from a date");
+      // the phone permission "Command the car", off unless chosen
+      await frame.locator("#phones summary").first().click();
+      await frame.locator('[data-ph="connect"]').click();
+      await frame.locator("#ph-name").fill("iPad");
+      ok(!(await frame.locator("#ph-control").isChecked()), "\"Command the car\" is off by default");
+      await frame.locator("#ph-control").check();
+      await frame.locator(".sheet.in").screenshot({ path: path.join(OUT, "panel-phone-control.png") });
+      await frame.locator("#ph-go").click(); await frame.locator(".sheet .qr svg").waitFor();
+      ok(fake.calls.find((c) => c.ws === "car_costs/phone_link").msg.control === true, "the permission goes with the link");
+      // the notice "charge finished" opens its entry
+      fake.addConfirm();
+      await page.goto(`${fake.url}/host?dark=0&narrow=1&receipt=a0f1e2d3c4`);
+      await page.frameLocator("iframe").locator("#fine").waitFor({ timeout: 10000 });
+      ok(!page.url().includes("receipt"), "the notice opens the charge, ready for its receipt");
+    }
+    const bad = errors.filter((e) => !/Failed to load resource/.test(e));
+    ok(bad.length === 0, `${tag}: no console errors${bad.length ? " " + bad.join(" | ") : ""}`);
+    await context.close();
+  }
+}
+fake.reset();
 
 await browser.close();
 await fake.close();

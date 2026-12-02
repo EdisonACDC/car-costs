@@ -1,15 +1,17 @@
-/* Car Costs web app: Overview, Log, Charts, Settings (+ the "＋" sheet in forms.js). */
+/* Car Costs web app: Overview, Car, Log, Map, Charts, Settings (+ the "＋" sheet in forms.js). */
 
-import * as auth from "./auth.js?v=0.3.0b10";
-import { LoginRequired, Unreachable, ApiError } from "./auth.js?v=0.3.0b10";
+import * as auth from "./auth.js?v=0.4.0b1";
+import { LoginRequired, Unreachable, ApiError } from "./auth.js?v=0.4.0b1";
 import {
   t, days, num, eur, signedEur, pct, dateLabel, relativeDay, monthLabel, parseDay,
   lang, LANGS, LANG_NAMES, setLanguage, languagePreference, setHaLanguage, knowsHaLanguage, setCurrency,
-} from "./i18n.js?v=0.3.0b10";
-import { barsChart, lineChart, donut } from "./charts.js?v=0.3.0b10";
-import { $, $$, esc, buzz, toast, loadThumbs } from "./ui.js?v=0.3.0b10";
-import { phoneBox, mountPhones, maybeWelcome } from "./phones.js?v=0.3.0b10";
-import { initForms, openAdd, openDetail } from "./forms.js?v=0.3.0b10";
+} from "./i18n.js?v=0.4.0b1";
+import { barsChart, lineChart, donut } from "./charts.js?v=0.4.0b1";
+import { $, $$, esc, buzz, toast, loadThumbs, confirmDialog, errorText } from "./ui.js?v=0.4.0b1";
+import { phoneBox, mountPhones, maybeWelcome } from "./phones.js?v=0.4.0b1";
+import { initForms, openAdd, openDetail, openAt } from "./forms.js?v=0.4.0b1";
+import { initCar, carHtml, mountCar, leaveCar } from "./car.js?v=0.4.0b1";
+import { initMap, mapHtml, mountMap, setCenter } from "./map.js?v=0.4.0b1";
 
 { const th = new URLSearchParams(location.search).get("theme"); if (th) document.documentElement.dataset.theme = th; }
 const CACHE_KEY = "car_costs_cache";
@@ -21,13 +23,14 @@ const state = {
   cars: [], ov: null, hist: null,
   tab: "overview", filter: "all", q: "", range: 12,
   offline: false, perm: "edit",
+  receipt: new URLSearchParams(location.search).get("receipt") || "",   // opened from the "charge finished" notice
 };
 const root = $("#app");
 let loading = false;
 
 // The version of these files (the same as the ?v= of every import: tests keep them equal). If Home
 // Assistant has a newer one, the phone drops its caches and reloads once: nothing to clear by hand.
-const APP_VERSION = "0.3.0b10";
+const APP_VERSION = "0.4.0b1";
 document.documentElement.dataset.version = APP_VERSION;
 async function checkVersion() {
   try {
@@ -58,7 +61,7 @@ function speak(language) {
 if (auth.EMBEDDED) window.__carCostsLanguage = speak;
 
 // ---------------------------------------------------------------- screens
-function setScreen(html) { root.innerHTML = html; $("#tabs").hidden = true; }
+function setScreen(html) { leaveCar(); root.innerHTML = html; $("#tabs").hidden = true; }
 
 const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 // index.html has no manifest: Safari reads it while loading, so it can not be taken out later. Only
@@ -231,6 +234,7 @@ async function refresh({ quiet = false } = {}) {
     await fetchAll();
     render();
     maybeWelcome();
+    showReceipt();
     return true;
   } catch (e) {
     if (e instanceof LoginRequired) { localStorage.removeItem(CACHE_KEY); state.ov = null; showRequest("off"); return false; }
@@ -246,6 +250,18 @@ async function refresh({ quiet = false } = {}) {
 }
 const relogin = () => { showRequest("off"); };
 initForms({ state, refresh, relogin });
+initCar({ state, relogin, go: (tab, options) => go(tab, options) });
+initMap({ state, relogin, record: (entry) => openAt(entry) });
+
+/** The "charge finished" notice: show that entry, ready for its receipt. */
+function showReceipt() {
+  if (!state.receipt || !state.ov) return;
+  const m = movements().find((x) => x.id === state.receipt);
+  state.receipt = "";
+  if (m) openDetail(m);
+}
+// The panel calls this when the notice is opened while the app is already there.
+if (auth.EMBEDDED) window.__carCostsOpen = (id) => { state.receipt = id; refresh({ quiet: true }).then((ok) => ok || showReceipt()); };
 
 // ------------------------------------------------------------------ model
 function movements() {
@@ -264,7 +280,7 @@ function rowHtml(m) {
   const title = refuel ? m.station || t("refuel") : m.home ? t("charge_home") : m.station || t("charge");
   const qty = refuel ? m.liters : m.kwh;
   const unit = qty ? `${num(qty, 1)} ${refuel ? "L" : "kWh"} · ${eur(m.cost / qty, 3)}/${refuel ? "L" : "kWh"}` : "";
-  const sub = [relativeDay(m.date), unit, m.meter ? t("from_meter") : ""].filter(Boolean).join(" · ");
+  const sub = [m.entry?.confirm ? `❗ ${t("to_confirm")}` : "", relativeDay(m.date), unit, m.meter ? t("from_meter") : ""].filter(Boolean).join(" · ");
   const icon = refuel ? "⛽" : m.home ? "🏠" : "🔌";
   const lead = m.hasImage ? `<div class="thumb" data-img="${esc(m.id)}">🧾</div>` : `<div class="badge">${icon}</div>`;
   const body = `${lead}<div class="m"><div class="t">${esc(title)}</div><div class="d">${esc(sub)}</div></div><div class="p">${eur(m.cost, 2)}</div>`;
@@ -303,8 +319,11 @@ function overviewHtml() {
   const months = hist.months.slice(-3);
   const moves = movements().slice(0, 3);
   const cls = (n) => (n == null ? "" : n < 0 ? "neg" : "pos");
+  const waiting = movements().filter((m) => m.entry?.confirm).slice(0, 3);
+  const banner = waiting.map((m) => `<button class="note warn banner" data-open="${esc(m.id)}"><b>🔌 ${esc(t("confirm_banner", { kwh: num(m.kwh, 1) }))}</b>${esc(relativeDay(m.date))} · ${eur(m.cost, 2)}</button>`).join("");
   return `<header class="top"><div><h1>${esc(ov.title)}${state.offline ? `<span class="offline-badge">${esc(t("offline"))}</span>` : ""}</h1>
       <div class="sub">vs ${esc(ov.ref_name)} · ${esc(t("since", { date: dateLabel(ov.start_date) }))} · ${esc(days(s.days))}</div></div><div class="avatar glass">🚙</div></header>
+    ${banner}
     <section class="hero glass">
       <div class="ring"><svg width="132" height="132" viewBox="0 0 132 132"><defs><linearGradient id="rg" x1="0" x2="1"><stop offset="0" stop-color="#5ef0a0"/><stop offset="1" stop-color="#7ee8fa"/></linearGradient></defs>
         <circle cx="66" cy="66" r="56" fill="none" class="ring-track" stroke-width="14"/>
@@ -418,6 +437,10 @@ function settingsHtml() {
       ${auth.EMBEDDED ? `<a class="row" href="${auth.BASE}/config/integrations/integration/car_costs" target="_blank" rel="noopener"><span>${esc(t("s_edit_ha"))}</span><span>↗</span></a>` : ""}
       <div class="footnote">${esc(t("s_prices_note"))}</div></section>
     ${phoneBox()}
+    ${auth.EMBEDDED && auth.isAdmin() ? `<section class="group glass reset" id="reset"><h3>${esc(t("reset_title"))}</h3>
+      <div class="footnote">${esc(t("reset_text"))}</div>
+      <div class="row"><span class="k">${esc(t("reset_from"))}</span><input id="reset-from" type="date"></div>
+      <div class="row"><button class="btn danger" id="reset-go">${esc(t("reset_btn"))}</button></div></section>` : ""}
     <section class="group glass"><div class="row"><span class="k">${esc(t("s_language"))}</span>
       <select id="lang"><option value="auto" ${pref === "auto" ? "selected" : ""}>${esc(t("s_auto_lang"))}</option>
       ${LANGS.map((l) => `<option value="${l}" ${pref === l ? "selected" : ""}>${LANG_NAMES[l]}</option>`).join("")}</select></div></section>
@@ -426,7 +449,8 @@ function settingsHtml() {
 }
 
 // ------------------------------------------------------------------ render
-const VIEWS = { overview: overviewHtml, log: logHtml, charts: chartsHtml, settings: settingsHtml };
+const VIEWS = { overview: overviewHtml, car: carHtml, log: logHtml, map: mapHtml, charts: chartsHtml, settings: settingsHtml };
+const LIVE = ["car", "map"];   // these keep their screen and only update what is in it
 
 function labelTabs() {
   $$("[data-l]").forEach((el) => (el.textContent = t(el.dataset.l)));
@@ -442,7 +466,13 @@ function render() {
   setCurrency(state.ov.currency || "EUR");
   labelTabs();
   const y = window.scrollY;
-  root.innerHTML = `<div class="view v-${state.tab}">${VIEWS[state.tab]()}</div>`;
+  if (state.tab === "car" && !state.ov.has_car) state.tab = "overview";
+  $('#tabs [data-tab="car"]').hidden = !state.ov.has_car;
+  const screen = `${state.tab}|${state.entry}|${lang}`;
+  if (!LIVE.includes(state.tab) || root.firstElementChild?.dataset.screen !== screen) {
+    root.innerHTML = `<div class="view v-${state.tab}" data-screen="${esc(screen)}">${VIEWS[state.tab]()}</div>`;
+  }
+  if (state.tab !== "car") leaveCar();
   $("#tabs").hidden = false;
   $$("#tabs [data-tab]").forEach((b) => b.classList.toggle("on", b.dataset.tab === state.tab));
   requestAnimationFrame(() => requestAnimationFrame(() => {
@@ -453,18 +483,33 @@ function render() {
   const inc = $("#included");
   if (inc) inc.ontoggle = () => { includedOpen = inc.open; };
   if (state.tab === "settings") mountPhones();
+  if (state.tab === "car") mountCar();
+  if (state.tab === "map") mountMap();
   $("#fab").style.visibility = state.perm === "view" ? "hidden" : "";
   window.scrollTo(0, y);
   hideSplash();
 }
 
-function go(tab) {
+function go(tab, options = {}) {
+  if (tab === "map" && options.center) setCenter(options.center);
   if (tab === state.tab) { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
   buzz(5);
   if (tab === "log") { state.filter = "all"; state.q = ""; }   // the log always opens on "All"
   state.tab = tab;
   render();
   window.scrollTo(0, 0);
+}
+
+/** Forget the home charging the socket meter counted (administrators, in the panel). */
+async function resetHome() {
+  const from = $("#reset-from").value || null;
+  const yes = await confirmDialog({ title: t("reset_q"), text: from ? t("reset_qt_from", { date: dateLabel(from) }) : t("reset_qt_all"), ok: t("reset_btn") });
+  if (!yes) return;
+  try {
+    const removed = await auth.callWS({ type: "car_costs/reset_home", config_entry_id: state.entry, from_date: from });
+    toast(t("reset_done", { kwh: num(removed.kwh, 1), cost: eur(removed.cost, 2) }));
+  } catch (e) { return toast(t("save_error", { msg: errorText(e?.message || e?.code || "") })); }
+  await refresh({ quiet: true });
 }
 
 // ------------------------------------------------------------------ events
@@ -487,6 +532,7 @@ document.addEventListener("click", (e) => {
   if (range) { state.range = Number(range.dataset.range); buzz(4); return render(); }
   const tip = el.closest("[data-tip]");
   if (tip) { const r = tip.closest(".chart")?.querySelector("[data-readout]"); if (r) r.textContent = tip.dataset.tip; return; }
+  if (el.closest("#reset-go")) return resetHome();
   if (el.closest("#logout")) {
     auth.forget(); state.ov = null; state.hist = null; localStorage.removeItem(CACHE_KEY); showRequest();
   }

@@ -2,9 +2,9 @@
  * may do, unlink. Only inside Home Assistant's panel and only for an administrator: the phone
  * itself never sees any of this. */
 
-import * as auth from "./auth.js?v=0.3.0b10";
-import { t, relativeDay, isoDay } from "./i18n.js?v=0.3.0b10";
-import { $, $$, esc, buzz, toast, openSheet, sheetHead, confirmDialog, errorText } from "./ui.js?v=0.3.0b10";
+import * as auth from "./auth.js?v=0.4.0b1";
+import { t, relativeDay, isoDay } from "./i18n.js?v=0.4.0b1";
+import { $, $$, esc, buzz, toast, openSheet, sheetHead, confirmDialog, errorText } from "./ui.js?v=0.4.0b1";
 
 const PERMS = ["view", "add", "edit"];
 const WELCOME_KEY = "car_costs_welcome";
@@ -13,7 +13,7 @@ const WELCOME_KEY = "car_costs_welcome";
 export async function fillQr(scope = document) {
   const boxes = $$("[data-qr]", scope);
   if (!boxes.length) return;
-  const { default: qrcode } = await import("./vendor/qrcode.js?v=0.3.0b10");
+  const { default: qrcode } = await import("./vendor/qrcode.js?v=0.4.0b1");
   for (const b of boxes) {
     const qr = qrcode(0, "M");
     qr.addData(b.dataset.qr); qr.make();
@@ -78,7 +78,7 @@ export async function mountPhones(box = $("#phones")) {
         <button class="chip" data-ph="reject" data-id="${esc(r.id)}">${esc(t("ph_reject"))}</button></div>`).join("")}` : ""}
     <h3 style="padding:18px 0 4px">${esc(t("ph_list"))}</h3>
     ${devices.length ? devices.map((d) => `<button class="row dev" data-ph="device" data-id="${esc(d.id)}">
-        <span class="m"><b>${esc(d.name)}</b><small>${esc([d.label, t(`ph_${d.permission}`), `${t("ph_last")} ${when(d.last_seen)}`].join(" · "))}</small></span><span>›</span></button>`).join("")
+        <span class="m"><b>${esc(d.name)}</b><small>${esc([d.label, t(`ph_${d.permission}`), d.control ? t("ph_controls") : "", `${t("ph_last")} ${when(d.last_seen)}`].filter(Boolean).join(" · "))}</small></span><span>›</span></button>`).join("")
       : `<div class="footnote" style="padding:6px 0">${esc(t("ph_none"))}</div>`}
     <h3 style="padding:18px 0 4px">${esc(t("ph_notify"))}</h3>
     ${asks.notify_options.length ? asks.notify_options.map((s) => `<label class="opt"><input type="checkbox" data-notify="${esc(s)}" ${asks.notify.includes(s) ? "checked" : ""}><span>${esc(s.replace(/^mobile_app_/, ""))}</span></label>`).join("")
@@ -130,8 +130,9 @@ function decideSheet(request, cars) {
   $("#ph-ok", sheet.el).onclick = async () => {
     const entries = $$('input[name="ph-car"]:checked', sheet.el).map((i) => i.value);
     const permission = $('input[name="ph-perm"]:checked', sheet.el)?.value || "add";
+    const control = $("#ph-control", sheet.el).checked;
     if (!entries.length) return toast(t("ph_need_car"));
-    try { await auth.callWS({ type: "car_costs/request_decide", request_id: request.id, approve: true, permission, cars: entries }); }
+    try { await auth.callWS({ type: "car_costs/request_decide", request_id: request.id, approve: true, permission, control, cars: entries }); }
     catch (e) { return toast(wsError(e)); }
     buzz([10, 40, 10]); sheet.close(); toast(t("ph_accepted")); refresh();
   };
@@ -139,14 +140,15 @@ function decideSheet(request, cars) {
 const refresh = () => mountPhones();
 
 // -------------------------------------------------------------------- forms
-function fields({ name = "", entries, permission = "add" }, cars) {
+function fields({ name = "", entries, permission = "add", control = false }, cars) {
   const picked = entries || (cars.length === 1 ? [cars[0].id] : cars.map((c) => c.id));
   return `<div class="field"><label for="ph-name">${esc(t("ph_name"))}</label>
       <input id="ph-name" maxlength="40" autocomplete="off" placeholder="${esc(t("ph_name_ph"))}" value="${esc(name)}"></div>
     <div class="optgroup"><div class="lbl">${esc(t("ph_cars"))}</div>
       ${cars.map((c) => `<label class="opt"><input type="checkbox" name="ph-car" value="${esc(c.id)}" ${picked.includes(c.id) ? "checked" : ""}><span>${esc(c.title)}</span></label>`).join("")}</div>
     <div class="optgroup"><div class="lbl">${esc(t("ph_perm"))}</div>
-      ${PERMS.map((p) => `<label class="opt"><input type="radio" name="ph-perm" value="${p}" ${p === permission ? "checked" : ""}><span>${esc(t(`ph_${p}`))}</span></label>`).join("")}</div>`;
+      ${PERMS.map((p) => `<label class="opt"><input type="radio" name="ph-perm" value="${p}" ${p === permission ? "checked" : ""}><span>${esc(t(`ph_${p}`))}</span></label>`).join("")}</div>
+    <div class="optgroup"><label class="opt"><input type="checkbox" id="ph-control" ${control ? "checked" : ""}><span>🚙 ${esc(t("ph_control"))}<small>${esc(t("ph_control_hint"))}</small></span></label></div>`;
 }
 
 function readFields(sheet) {
@@ -155,7 +157,7 @@ function readFields(sheet) {
   const permission = $('input[name="ph-perm"]:checked', sheet.el)?.value || "view";
   if (!name) { toast(t("ph_need_name")); $("#ph-name", sheet.el).focus(); return null; }
   if (!entries.length) { toast(t("ph_need_car")); return null; }
-  return { name, entries, permission };
+  return { name, entries, permission, control: $("#ph-control", sheet.el).checked };
 }
 
 // ------------------------------------------------------- link a (new) phone
@@ -193,7 +195,7 @@ async function relink(invite) {
   if (!invite) return;
   const sheet = openSheet(`<h2>${esc(t("ph_scan_title"))}</h2>`);
   try {
-    const res = await auth.callWS({ type: "car_costs/phone_link", name: invite.name, entries: invite.entries, permission: invite.permission, ...(invite.replaces ? { replaces: invite.replaces } : {}) });
+    const res = await auth.callWS({ type: "car_costs/phone_link", name: invite.name, entries: invite.entries, permission: invite.permission, control: !!invite.control, ...(invite.replaces ? { replaces: invite.replaces } : {}) });
     await auth.callWS({ type: "car_costs/phone_remove", invite_id: invite.id });
     showLink(sheet, res);
     refresh();

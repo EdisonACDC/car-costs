@@ -1,0 +1,89 @@
+// The car and the map of the fake Home Assistant: the same shapes as vehicle.py and places.py.
+import zlib from "node:zlib";
+
+export const LOCK_CODE = "1234";   // the fake lock's S-PIN
+
+const ALL = ["charge_start", "charge_stop", "charge_limit", "climate_on", "climate_off", "window_heating_on", "window_heating_off", "lock", "unlock", "honk_flash", "flash", "refresh"];
+
+export function newCar() {
+  return {
+    config_entry_id: "car1", name: "Kodiaq iV", device: "Skoda Kodiaq iV", updated: new Date(Date.now() - 5 * 60000).toISOString(),
+    has_image: true, image_version: "1", has_photo: false,
+    battery: { level: 62, limit: { value: 80, min: 50, max: 100, step: 10 }, state: "ready", raw: "ready_for_charging", plugged: true, power_kw: null, remaining_min: null, end: null, switch: false },
+    range: { electric: { value: 34, unit: "km" }, fuel: { value: 540, unit: "km" }, total: { value: 574, unit: "km" }, fuel_level: 70 },
+    climate: { on: false, mode: "off", target: 21, current: 12 },
+    outside_temperature: { value: 4.5, unit: "°C" }, window_heating: false,
+    security: { locked: true, lock_state: "locked", needs_code: true, openings: 6, open: ["Finestrino anteriore sinistro"] },
+    location: { state: "not_home", home: false, lat: 49.621, lon: 9.662, km_home: 2.3 },
+    commands: [...ALL],
+  };
+}
+
+function apply(car, command, value) {
+  const b = car.battery;
+  if (command === "charge_start") Object.assign(b, { switch: true, state: "charging", raw: "charging", power_kw: 3.6, remaining_min: 135, end: new Date(Date.now() + 135 * 60000).toISOString() });
+  if (command === "charge_stop") Object.assign(b, { switch: false, state: "ready", raw: "ready_for_charging", power_kw: null, remaining_min: null, end: null });
+  if (command === "charge_limit") b.limit.value = value;
+  if (command === "climate_on" || command === "climate_off") Object.assign(car.climate, { on: command === "climate_on", mode: command === "climate_on" ? "heat_cool" : "off" });
+  if (command.startsWith("window_heating_")) car.window_heating = command.endsWith("_on");
+  if (command === "lock" || command === "unlock") Object.assign(car.security, { locked: command === "lock", lock_state: command === "lock" ? "locked" : "unlocked" });
+  car.updated = new Date().toISOString();
+}
+
+/** One command. Returns {status, body}; the car changes a moment later, like a real one. */
+export function command(state, body, who) {
+  const { command: name, value, code } = body || {};
+  const fail = (status, error, message = error) => ({ status, body: { error, message } });
+  if (!ALL.includes(name)) return fail(404, "unknown_command");
+  if (name === "charge_limit" && !(value >= 50 && value <= 100)) return fail(422, "invalid");
+  const log = (result) => state.activity.unshift({ at: new Date().toISOString(), who, what: name, result, detail: name === "charge_limit" ? `${value} %` : "" });
+  if ((name === "lock" || name === "unlock") && code !== LOCK_CODE) { log("failed"); return fail(422, "wrong_code", "Wrong code"); }
+  state.version++;
+  if (state.silent) { log("sent"); return { status: 200, body: { status: "sent" } }; }
+  setTimeout(() => { apply(state.car, name, value); log("ok"); state.version++; }, state.delay);
+  return { status: 200, body: { status: "ok" } };
+}
+
+export const newVehicle = () => ({ car: newCar(), activity: [], version: 0, delay: 700, silent: false });
+
+export const PICTURE = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300"><path d="M60 210 Q70 160 140 150 L215 90 Q240 72 280 72 L430 72 Q470 74 500 105 L545 150 Q600 158 600 195 L600 215 Q598 228 580 228 L80 228 Q60 228 60 210 Z" fill="#5b7f9e"/><path d="M228 98 L172 150 L320 150 L320 90 L262 90 Q242 90 228 98 Z M340 90 L340 150 L500 150 L468 108 Q452 90 424 90 Z" fill="#cfe6f5"/><g fill="#1c242c"><circle cx="175" cy="228" r="45"/><circle cx="475" cy="228" r="45"/></g><g fill="#c9d1d8"><circle cx="175" cy="228" r="20"/><circle cx="475" cy="228" r="20"/></g></svg>`;
+
+// ------------------------------------------------------------------- the map
+export function mapData(url, log) {
+  const radius = Number(url.searchParams.get("radius") || 10);
+  const kind = url.searchParams.get("center") === "home" ? "home" : "car";
+  const home = { lat: 49.623, lon: 9.69 }, car = { lat: 49.621, lon: 9.662 };
+  const charger = (id, name, dlat, dlon, o) => ({ id, name, operator: name.split(" ")[0], address: "Hauptstraße 12, Lauda", lat: car.lat + dlat, lon: car.lon + dlon, total: 2, free: 1, price: null, extra_fees: false, price_text: null, source: "mobidata", ac_kw: 22, dc_kw: null, plugs: [{ type: "Type 2", kw: 22, dc: false, count: 2 }], mine: null, km: 1, ...o });
+  const paid = log.find((e) => e.station === "EnBW Lauda");
+  const mine = paid ? { price: Math.round((paid.total_cost / paid.kwh) * 1000) / 1000, date: paid.date } : null;
+  const chargers = [
+    charger("mb1", "EnBW Lauda", 0.004, 0.006, { km: 0.6, price: 0.59, dc_kw: 150, ac_kw: null, total: 4, free: 3, plugs: [{ type: "CCS", kw: 150, dc: true, count: 4 }], mine }),
+    charger("mb2", "Stadtwerk Tauberfranken", -0.012, 0.011, { km: 1.6, price: 0.49 }),
+    charger("mb3", "Ladepark Königshofen", 0.021, -0.019, { km: 2.7, free: 0, price: 0.45, extra_fees: true }),
+    charger("mb4", "Autohaus Beispiel", -0.028, -0.024, { km: 3.6, free: null, total: 1 }),
+    charger("mb5", "Fern Ladestation", 0.06, 0.07, { km: 8.4, price: 0.69 }),
+  ].filter((c) => c.km <= radius);
+  const pump = (id, name, dlat, dlon, km, e10, open = true) => ({ id, name, address: "Tauberstraße 3, Lauda", lat: car.lat + dlat, lon: car.lon + dlon, km, open, prices: { e10, e5: e10 == null ? null : e10 + 0.06, diesel: e10 == null ? null : e10 - 0.09 }, source: "tankerkoenig" });
+  const fuel = [pump("tk1", "ARAL", 0.009, -0.007, 1.1, 1.769), pump("tk2", "Shell", -0.006, 0.018, 1.5, 1.699), pump("tk3", "Esso", 0.018, 0.024, 2.7, 1.649, false)].filter((f) => f.km <= radius);
+  return {
+    center: { ...(kind === "car" ? car : home), kind }, car, home, radius, chargers, fuel,
+    mine: mine ? [{ name: "EnBW Lauda", lat: car.lat + 0.004, lon: car.lon + 0.006, km: 0.6, ...mine }] : [],
+    sources: ["mobidata", "tankerkoenig"], errors: [],
+  };
+}
+
+// A drawn map tile (no real map is fetched in tests): pale ground, a few streets, a river.
+function png(size, pixel) {
+  const raw = Buffer.alloc(size * (size * 3 + 1));
+  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) raw.set(pixel(x, y), y * (size * 3 + 1) + 1 + x * 3);
+  const crc = (buf) => { let c = ~0; for (const b of buf) { c ^= b; for (let k = 0; k < 8; k++) c = (c >>> 1) ^ (0xedb88320 & -(c & 1)); } return ~c >>> 0; };
+  const chunk = (type, data) => { const out = Buffer.alloc(data.length + 12); out.writeUInt32BE(data.length); out.write(type, 4); data.copy(out, 8); out.writeUInt32BE(crc(out.subarray(4, data.length + 8)), data.length + 8); return out; };
+  const head = Buffer.alloc(13); head.writeUInt32BE(size); head.writeUInt32BE(size, 4); head.set([8, 2, 0, 0, 0], 8);
+  return Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), chunk("IHDR", head), chunk("IDAT", zlib.deflateSync(raw)), chunk("IEND", Buffer.alloc(0))]);
+}
+export const TILE = png(256, (x, y) => {
+  if (Math.abs(y - (180 + 30 * Math.sin(x / 40.8))) < 7) return [170, 205, 232];
+  if (Math.abs((x + y) % 256 - 128) < 4) return [255, 214, 120];
+  if (x % 85 < 3 || y % 64 < 3) return [255, 255, 255];
+  return [232, 232, 224];
+});

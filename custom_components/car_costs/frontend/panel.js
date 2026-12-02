@@ -41,7 +41,11 @@ class CarCostsPanel extends HTMLElement {
     const language = this._language();
     const spoke = this._lang !== language;
     if (spoke) { this._lang = language; this._name(); }
-    if (first) this._frame.src = `${APP}?embed=1&${this._params()}`;
+    if (first) {
+      this._followNotice();
+      this._frame.src = `${APP}?embed=1&${this._params()}${this._receipt ? `&receipt=${this._receipt}` : ""}`;
+      this._receipt = null;
+    }
     // Home Assistant sets `hass` on every state change in the house: only a changed theme is written
     // (any write, even of the same value, restyles the iframe and makes the glass panels flicker).
     else {
@@ -54,7 +58,16 @@ class CarCostsPanel extends HTMLElement {
   set narrow(value) { this._narrow = !!value; this.toggleAttribute("narrow", this._narrow); }
   get narrow() { return this._narrow; }
   set panel(_) {}
-  set route(_) {}
+  set route(_) { this._followNotice(); }
+
+  /** /costi-auto?receipt=<id>: the "charge finished" notice was tapped. */
+  _followNotice() {
+    const id = new URLSearchParams(window.location.search).get("receipt");
+    if (!id || !/^[0-9a-f]{6,32}$/.test(id)) return;
+    try { history.replaceState(history.state, "", window.location.pathname); } catch { /* not allowed */ }
+    if (this._frame.contentWindow?.__carCostsOpen) this._frame.contentWindow.__carCostsOpen(id);
+    else this._receipt = id;
+  }
 
   _dark() { return !!this._hass?.themes?.darkMode; }
   _language() { return this._hass?.locale?.language || this._hass?.language || ""; }

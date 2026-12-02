@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.4.0b1 (pre-release)
+
+### English
+
+- **Link your car's device** (any car integration): its entities are found by domain and device class, each role
+  can be corrected. No entity name is built in.
+- **Car tab** (panel and phone app): picture, battery and charging with limit, ranges, climate and window
+  defrosting, lock, doors and windows, horn and lights, position, activity list. Live in the panel, every 30 s on
+  the phone. The lock's code is never saved.
+- **Phone permission "Command the car"** (off by default); only a fixed list of commands.
+- **Map tab:** chargers (MobiData BW / AFIR in Germany, Open Charge Map with a key), petrol stations
+  (Tankerkönig integration or key), the prices you paid, navigate, record here. The Mobilithek is not queried
+  directly (it needs a machine certificate).
+- **Receipt photo** in the forms and on saved entries; the charge form starts on "public charger".
+- **Reset home charging** (administrators).
+- **Charges recognised from the car**, to confirm with a receipt; entering the same one again completes it.
+- Services `add_refuel` and `add_charge` accept `latitude` and `longitude`.
+
+### Italiano
+
+- **Collega il dispositivo dell'auto** (qualsiasi integrazione auto): le entità si trovano per dominio e classe,
+  ogni ruolo si può correggere. Nessun nome di entità è scritto nel codice.
+- **Scheda Auto** (pannello e app): immagine, batteria e ricarica con limite, autonomie, clima e sbrinamento,
+  serratura, porte e finestrini, clacson e luci, posizione, registro attività. In diretta nel pannello, ogni 30 s
+  sul telefono. Il codice della serratura non viene mai salvato.
+- **Permesso "Comandare l'auto"** per i telefoni (spento di partenza); solo una lista fissa di comandi.
+- **Scheda Mappa:** colonnine (MobiData BW / AFIR in Germania, Open Charge Map con chiave), distributori
+  (integrazione Tankerkönig o chiave), i prezzi pagati, naviga, registra qui. La Mobilithek non è interrogata
+  direttamente (richiede un certificato macchina).
+- **Foto scontrino** nei moduli e sulle voci salvate; il modulo ricarica parte da "colonnina".
+- **Azzera ricariche di casa** (amministratori).
+- **Ricariche riconosciute dall'auto**, da confermare con lo scontrino; reinserire la stessa la completa.
+- I servizi `add_refuel` e `add_charge` accettano `latitude` e `longitude`.
+
 ## 0.3.0b10 (pre-release)
 
 Vehicle type, currency and Czech ideas from @ziat007 ([PR #1](https://github.com/EdisonACDC/car-costs/pull/1)),

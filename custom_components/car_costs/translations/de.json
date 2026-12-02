@@ -55,6 +55,45 @@
           "ref_repairs": "Erwartete Reparaturen des alten Autos pro Jahr (optional)",
           "new_depreciation": "Wertverlust des neuen Autos pro Jahr (optional)"
         }
+      },
+      "vehicle": {
+        "title": "Mein Auto",
+        "description": "Optional. Wähle das Gerät deines Autos (aus einer beliebigen Auto-Integration): Car Costs findet seine Entitäten, zeigt den Reiter „Auto“ und erkennt Ladevorgänge. Die Kapazität ist die nutzbare, damit wird die Energie eines erkannten Ladevorgangs geschätzt. Die Schlüssel braucht nur die Karte.",
+        "data": {
+          "car_device": "Gerät des Autos",
+          "battery_capacity": "Nutzbare Batteriekapazität",
+          "ocm_key": "API-Schlüssel Open Charge Map (optional, Ladesäulen außerhalb Deutschlands)",
+          "tankerkoenig_key": "API-Schlüssel Tankerkönig (optional, Spritpreise ohne Tankerkönig-Integration)"
+        }
+      },
+      "roles": {
+        "title": "Was am Auto gefunden wurde",
+        "description": "Am Gerät gefunden:\n\n{found}\n\nPrüfe jede Rolle: ändern, oder leeren zum Abschalten. War kein Kilometerzähler gesetzt, wird der gefundene vorgeschlagen.",
+        "data": {
+          "odometer_entity": "Kilometerstand-Sensor (z. B. MySkoda)",
+          "image": "Bild",
+          "location": "Position",
+          "battery": "Batterie",
+          "charge_state": "Ladestatus",
+          "charge_power": "Ladeleistung",
+          "charge_time": "Restliche Ladezeit",
+          "range_electric": "Elektrische Reichweite",
+          "range_fuel": "Reichweite Kraftstoff",
+          "range_total": "Gesamtreichweite",
+          "fuel_level": "Tankstand",
+          "outside_temperature": "Außentemperatur",
+          "climate": "Klimaanlage",
+          "charge_switch": "Ladeschalter",
+          "window_heating": "Scheibenheizung",
+          "charge_limit": "Ladegrenze",
+          "lock": "Schloss",
+          "honk_flash": "Hupe und Licht",
+          "flash": "Lichthupe",
+          "refresh": "Daten aktualisieren",
+          "plug": "Ladekabel",
+          "locked": "Verriegelt",
+          "openings": "Türen und Fenster"
+        }
       }
     }
   },
@@ -113,6 +152,45 @@
           "ref_maintenance": "Altes Auto: Wartung / Jahr",
           "ref_repairs": "Erwartete Reparaturen des alten Autos pro Jahr (optional)",
           "new_depreciation": "Wertverlust des neuen Autos pro Jahr (optional)"
+        }
+      },
+      "vehicle": {
+        "title": "Mein Auto",
+        "description": "Optional. Wähle das Gerät deines Autos (aus einer beliebigen Auto-Integration): Car Costs findet seine Entitäten, zeigt den Reiter „Auto“ und erkennt Ladevorgänge. Die Kapazität ist die nutzbare, damit wird die Energie eines erkannten Ladevorgangs geschätzt. Die Schlüssel braucht nur die Karte.",
+        "data": {
+          "car_device": "Gerät des Autos",
+          "battery_capacity": "Nutzbare Batteriekapazität",
+          "ocm_key": "API-Schlüssel Open Charge Map (optional, Ladesäulen außerhalb Deutschlands)",
+          "tankerkoenig_key": "API-Schlüssel Tankerkönig (optional, Spritpreise ohne Tankerkönig-Integration)"
+        }
+      },
+      "roles": {
+        "title": "Was am Auto gefunden wurde",
+        "description": "Am Gerät gefunden:\n\n{found}\n\nPrüfe jede Rolle: ändern, oder leeren zum Abschalten. War kein Kilometerzähler gesetzt, wird der gefundene vorgeschlagen.",
+        "data": {
+          "odometer_entity": "Kilometerstand-Sensor (z. B. MySkoda)",
+          "image": "Bild",
+          "location": "Position",
+          "battery": "Batterie",
+          "charge_state": "Ladestatus",
+          "charge_power": "Ladeleistung",
+          "charge_time": "Restliche Ladezeit",
+          "range_electric": "Elektrische Reichweite",
+          "range_fuel": "Reichweite Kraftstoff",
+          "range_total": "Gesamtreichweite",
+          "fuel_level": "Tankstand",
+          "outside_temperature": "Außentemperatur",
+          "climate": "Klimaanlage",
+          "charge_switch": "Ladeschalter",
+          "window_heating": "Scheibenheizung",
+          "charge_limit": "Ladegrenze",
+          "lock": "Schloss",
+          "honk_flash": "Hupe und Licht",
+          "flash": "Lichthupe",
+          "refresh": "Daten aktualisieren",
+          "plug": "Ladekabel",
+          "locked": "Verriegelt",
+          "openings": "Türen und Fenster"
         }
       }
     }
@@ -252,6 +330,14 @@
         "image": {
           "name": "Foto",
           "description": "Foto des Belegs."
+        },
+        "latitude": {
+          "name": "Breitengrad",
+          "description": "Wo es war (optional, für die Karte)."
+        },
+        "longitude": {
+          "name": "Längengrad",
+          "description": "Wo es war (optional, für die Karte)."
         }
       }
     },
@@ -294,6 +380,14 @@
         "image": {
           "name": "Foto",
           "description": "Foto des Belegs."
+        },
+        "latitude": {
+          "name": "Breitengrad",
+          "description": "Wo es war (optional, für die Karte)."
+        },
+        "longitude": {
+          "name": "Längengrad",
+          "description": "Wo es war (optional, für die Karte)."
         }
       }
     },

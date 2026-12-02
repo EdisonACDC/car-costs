@@ -80,6 +80,26 @@ await wait(500);
 await cp.screenshot({ path: path.join(IMAGES, "screenshots.png"), fullPage: true });
 console.log("wrote screenshots.png");
 
+// ------------------------------------------------------------ the car and the map
+{
+  const open = (tab) => async (f) => {
+    await f.locator(`#tabs [data-tab="${tab}"]`).click();
+    await f.locator(tab === "car" ? "#card-battery" : "#list-chargers .row").first().waitFor();
+    await wait(1600);
+  };
+  const security = async (f) => { await open("car")(f); await f.locator("#card-security").evaluate((e) => e.scrollIntoView({ block: "start" })); await wait(700); };
+  await phone("car-light", false, open("car"));
+  await phone("car-dark", true, security);
+  await phone("map-light", false, open("map"));
+  await phone("map-dark", true, open("map"));
+  const row = `<body style="margin:0;padding:40px;width:1300px;background:linear-gradient(135deg,#0c3b2e,#1f6f8b)"><div style="display:flex;gap:28px;justify-content:center">${["car-light", "car-dark", "map-light", "map-dark"].map((k) => img(k, 290)).join("")}</div></body>`;
+  const page = await (await browser.newContext({ viewport: { width: 1380, height: 600 } })).newPage();
+  await page.setContent(row);
+  await wait(500);
+  await page.screenshot({ path: path.join(IMAGES, "car-map.png"), fullPage: true });
+  console.log("wrote car-map.png");
+}
+
 // ------------------------------------------------------------------- demo gif
 {
   const { context, page, frame } = await panel({ w: 390, h: 844, dark: true, narrow: true, scale: 0.77 });

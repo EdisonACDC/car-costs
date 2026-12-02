@@ -55,6 +55,45 @@
           "ref_repairs": "Očekávané opravy starého auta za rok (volitelné)",
           "new_depreciation": "Ztráta hodnoty nového auta za rok (volitelné)"
         }
+      },
+      "vehicle": {
+        "title": "Moje auto",
+        "description": "Volitelné. Vyberte zařízení svého auta (z libovolné integrace): Car Costs najde jeho entity, zobrazí kartu „Auto“ a rozpozná nabíjení. Kapacita je využitelná kapacita baterie pro odhad energie rozpoznaného nabíjení. Klíče jsou potřeba jen pro mapu.",
+        "data": {
+          "car_device": "Zařízení auta",
+          "battery_capacity": "Využitelná kapacita baterie",
+          "ocm_key": "Klíč API Open Charge Map (volitelný, nabíječky mimo Německo)",
+          "tankerkoenig_key": "Klíč API Tankerkönig (volitelný, ceny paliv bez integrace Tankerkönig)"
+        }
+      },
+      "roles": {
+        "title": "Co bylo na autě nalezeno",
+        "description": "Nalezeno na zařízení:\n\n{found}\n\nZkontrolujte každou roli: změňte ji, nebo ji vyprázdněte pro vypnutí. Pokud nebylo nastaveno počítadlo kilometrů, navrhne se nalezené.",
+        "data": {
+          "odometer_entity": "Senzor stavu kilometrů (např. MySkoda)",
+          "image": "Obrázek",
+          "location": "Poloha",
+          "battery": "Baterie",
+          "charge_state": "Stav nabíjení",
+          "charge_power": "Nabíjecí výkon",
+          "charge_time": "Zbývající čas nabíjení",
+          "range_electric": "Elektrický dojezd",
+          "range_fuel": "Dojezd na palivo",
+          "range_total": "Celkový dojezd",
+          "fuel_level": "Stav paliva",
+          "outside_temperature": "Venkovní teplota",
+          "climate": "Klimatizace",
+          "charge_switch": "Spínač nabíjení",
+          "window_heating": "Vyhřívání oken",
+          "charge_limit": "Limit nabití",
+          "lock": "Zámek",
+          "honk_flash": "Klakson a světla",
+          "flash": "Bliknutí světly",
+          "refresh": "Aktualizovat data",
+          "plug": "Nabíjecí kabel",
+          "locked": "Zamčeno",
+          "openings": "Dveře a okna"
+        }
       }
     }
   },
@@ -113,6 +152,45 @@
           "ref_maintenance": "Staré auto: údržba / rok",
           "ref_repairs": "Očekávané opravy starého auta za rok (volitelné)",
           "new_depreciation": "Ztráta hodnoty nového auta za rok (volitelné)"
+        }
+      },
+      "vehicle": {
+        "title": "Moje auto",
+        "description": "Volitelné. Vyberte zařízení svého auta (z libovolné integrace): Car Costs najde jeho entity, zobrazí kartu „Auto“ a rozpozná nabíjení. Kapacita je využitelná kapacita baterie pro odhad energie rozpoznaného nabíjení. Klíče jsou potřeba jen pro mapu.",
+        "data": {
+          "car_device": "Zařízení auta",
+          "battery_capacity": "Využitelná kapacita baterie",
+          "ocm_key": "Klíč API Open Charge Map (volitelný, nabíječky mimo Německo)",
+          "tankerkoenig_key": "Klíč API Tankerkönig (volitelný, ceny paliv bez integrace Tankerkönig)"
+        }
+      },
+      "roles": {
+        "title": "Co bylo na autě nalezeno",
+        "description": "Nalezeno na zařízení:\n\n{found}\n\nZkontrolujte každou roli: změňte ji, nebo ji vyprázdněte pro vypnutí. Pokud nebylo nastaveno počítadlo kilometrů, navrhne se nalezené.",
+        "data": {
+          "odometer_entity": "Senzor stavu kilometrů (např. MySkoda)",
+          "image": "Obrázek",
+          "location": "Poloha",
+          "battery": "Baterie",
+          "charge_state": "Stav nabíjení",
+          "charge_power": "Nabíjecí výkon",
+          "charge_time": "Zbývající čas nabíjení",
+          "range_electric": "Elektrický dojezd",
+          "range_fuel": "Dojezd na palivo",
+          "range_total": "Celkový dojezd",
+          "fuel_level": "Stav paliva",
+          "outside_temperature": "Venkovní teplota",
+          "climate": "Klimatizace",
+          "charge_switch": "Spínač nabíjení",
+          "window_heating": "Vyhřívání oken",
+          "charge_limit": "Limit nabití",
+          "lock": "Zámek",
+          "honk_flash": "Klakson a světla",
+          "flash": "Bliknutí světly",
+          "refresh": "Aktualizovat data",
+          "plug": "Nabíjecí kabel",
+          "locked": "Zamčeno",
+          "openings": "Dveře a okna"
         }
       }
     }
@@ -252,6 +330,14 @@
         "image": {
           "name": "Fotka",
           "description": "Fotka účtenky."
+        },
+        "latitude": {
+          "name": "Zeměpisná šířka",
+          "description": "Kde to bylo (volitelné, pro mapu)."
+        },
+        "longitude": {
+          "name": "Zeměpisná délka",
+          "description": "Kde to bylo (volitelné, pro mapu)."
         }
       }
     },
@@ -294,6 +380,14 @@
         "image": {
           "name": "Fotka",
           "description": "Fotka účtenky."
+        },
+        "latitude": {
+          "name": "Zeměpisná šířka",
+          "description": "Kde to bylo (volitelné, pro mapu)."
+        },
+        "longitude": {
+          "name": "Zeměpisná délka",
+          "description": "Kde to bylo (volitelné, pro mapu)."
         }
       }
     },

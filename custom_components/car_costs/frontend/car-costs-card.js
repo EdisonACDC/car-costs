@@ -1,5 +1,5 @@
 /* Car Costs card — served by the car_costs integration. */
-const CC_VERSION = "0.3.0b10";
+const CC_VERSION = "0.4.0b1";
 const SYMBOLS = { EUR: "€", CZK: "Kč", GBP: "£" };
 const LOCALES = { it: "it-IT", de: "de-DE", en: "en-GB", cs: "cs-CZ" };
 
@@ -265,7 +265,7 @@ class CarCostsCard extends HTMLElement {
     const iso = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
     if (act === "refuel" || act === "charge") {
       this._mode = act; this._msg = "";
-      this._form = { date: iso, location: act === "charge" ? (this._data.has_home_meter ? "public" : "home") : undefined };
+      this._form = { date: iso, location: act === "charge" ? "public" : undefined };
       this._render();
     } else if (act === "receipt") {
       this.shadowRoot.querySelector("input[type=file]").click();

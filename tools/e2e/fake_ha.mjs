@@ -3,6 +3,7 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import { newVehicle, command, mapData, PICTURE, TILE } from "./fake_car.mjs";
 
 const FRONTEND = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../custom_components/car_costs/frontend");
 export const FRONTEND_DIR = FRONTEND;
@@ -41,7 +42,9 @@ export const DEVICE_TOKEN = "dev-token-for-tests";
 export function startFake({ port = 0, ai = true, aiResult = null } = {}) {
   let db = seed();
   const calls = [];
-  const station = { ai, aiResult, app: { url: "https://demo.ui.nabu.casa/car-costs", external: true }, perm: "edit", revoked: false, strictLinks: false, notify: [], limited: false, language: "it", currency: "EUR", awayPrice: null, root: FRONTEND, version: "0.3.0b10" };
+  const station = { ai, aiResult, app: { url: "https://demo.ui.nabu.casa/car-costs", external: true }, perm: "edit", revoked: false, strictLinks: false, notify: [], limited: false, language: "it", currency: "EUR", awayPrice: null, root: FRONTEND, version: "0.4.0b1", control: false, hasCar: true };
+  let vehicle = newVehicle();
+  const panelState = () => ({ ...vehicle.car, can_control: true, activity: vehicle.activity.slice(0, 15) });
   const usedLinks = new Set();
   const requests = new Map();   // id -> { id, name, code, status, delivered }
   let requestCount = 0;
@@ -70,7 +73,7 @@ export function startFake({ port = 0, ai = true, aiResult = null } = {}) {
     }
     if (msg.type === "car_costs/phone_link") {
       if (!station.app.url) return fail("no_url");
-      const invite = { id: `i${phones.invites.length + 1}`, name: msg.name, entries: msg.entries, permission: msg.permission, expires_at: new Date(Date.now() + 864e5).toISOString(), replaces: msg.replaces || null };
+      const invite = { id: `i${phones.invites.length + 1}`, name: msg.name, entries: msg.entries, permission: msg.permission, control: !!msg.control, expires_at: new Date(Date.now() + 864e5).toISOString(), replaces: msg.replaces || null };
       phones.invites.push(invite);
       calls.push({ ws: msg.type, msg });
       return { body: { link: `${station.app.url}#c=${LINK_CODE}`, external: station.app.external, expires_at: invite.expires_at, invite_id: invite.id } };
@@ -78,9 +81,15 @@ export function startFake({ port = 0, ai = true, aiResult = null } = {}) {
     if (msg.type === "car_costs/phone_update") {
       const d = phones.devices.find((x) => x.id === msg.device_id);
       if (!d) return fail("not_found");
-      for (const k of ["name", "permission", "entries"]) if (k in msg) d[k] = msg[k];
+      for (const k of ["name", "permission", "entries", "control"]) if (k in msg) d[k] = msg[k];
       calls.push({ ws: msg.type, msg });
       return { body: phones };
+    }
+    if (msg.type === "car_costs/reset_home") {
+      const gone = db.homeDaily.filter((d) => !msg.from_date || d.date >= msg.from_date);
+      db.homeDaily = db.homeDaily.filter((d) => !gone.includes(d));
+      calls.push({ ws: msg.type, msg });
+      return { body: { kwh: r2(gone.reduce((a, d) => a + d.kwh, 0)), cost: r2(gone.reduce((a, d) => a + d.cost, 0)) } };
     }
     if (msg.type === "car_costs/phone_remove") {
       if (msg.device_id) phones.devices = phones.devices.filter((x) => x.id !== msg.device_id);
@@ -104,8 +113,8 @@ export function startFake({ port = 0, ai = true, aiResult = null } = {}) {
     };
   };
   const overview = () => ({
-    config_entry_id: "car1", title: "Kodiaq iV", version: "0.3.0b10", app: station.app, start_date: iso(ago(92)), ref_name: "VW Passat B8", ref_fuel: "diesel", ref_consumption: 5.8,
-    electricity_price: 0.32, ref_fuel_price: 1.65, ev_consumption: 22, vehicle_type: "phev", currency: station.currency, away_price: station.awayPrice, language: station.language, has_repairs: false, has_depreciation: false, has_home_meter: true, ai_task_available: station.ai,
+    config_entry_id: "car1", title: "Kodiaq iV", version: "0.4.0b1", app: station.app, start_date: iso(ago(92)), ref_name: "VW Passat B8", ref_fuel: "diesel", ref_consumption: 5.8,
+    electricity_price: 0.32, ref_fuel_price: 1.65, ev_consumption: 22, vehicle_type: "phev", currency: station.currency, away_price: station.awayPrice, language: station.language, has_repairs: false, has_depreciation: false, has_home_meter: true, has_car: station.hasCar, ai_task_available: station.ai,
     last_station: db.log.filter((e) => e.kind === "refuel" && e.station).sort((a, b) => b.date.localeCompare(a.date))[0]?.station || null,
     summary: summary(), entries: [...db.log].sort((a, b) => (b.date + b.created).localeCompare(a.date + a.created)),
   });
@@ -138,6 +147,7 @@ export function startFake({ port = 0, ai = true, aiResult = null } = {}) {
       const out = ws(JSON.parse((await readBody(req)).toString()));
       return send(res, out.status || 200, out.body);
     }
+    if (p === "/__vehicle") return send(res, 200, { version: `${vehicle.version}/${vehicle.activity.length}`, state: panelState() });
     if (p === "/host") {   // stands in for Home Assistant's frontend: it mounts the panel and gives it `hass`
       const dark = url.searchParams.get("dark") === "1", narrow = url.searchParams.get("narrow") === "1", lang = url.searchParams.get("lang") || "it";
       return send(res, 200, `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;background:${dark ? "#111" : "#fafafa"}}car-costs-panel{display:block}</style>
@@ -148,7 +158,15 @@ export function startFake({ port = 0, ai = true, aiResult = null } = {}) {
         el.addEventListener("hass-toggle-menu", () => {});
         document.body.append(el); window.__panel = el;
         el.narrow = ${narrow};
-        el.hass = { language: "${lang}", themes: { darkMode: ${dark} }, user: { is_admin: true }, callWS: async (msg) => { const r = await fetch("/__ws", { method: "POST", body: JSON.stringify(msg) }); const j = await r.json(); if (!r.ok) throw j.error; return j; }, fetchWithAuth: (path, init = {}) => { window.__fetches = (window.__fetches || 0) + 1; return fetch(path, { ...init, headers: { ...(init.headers || {}), Authorization: "Bearer tok" } }); } };
+        // the websocket of the panel: a subscription gets the car's state now and after every change
+        window.__subs = { active: 0, opened: 0 };
+        const connection = { subscribeMessage: async (callback, msg) => {
+          let seen = null;
+          const look = async () => { const j = await (await fetch("/__vehicle")).json(); if (j.version !== seen) { seen = j.version; callback(j.state); } };
+          await look(); const timer = setInterval(look, 150); window.__subs.active++; window.__subs.opened++;
+          return () => { clearInterval(timer); window.__subs.active--; };
+        } };
+        el.hass = { connection, language: "${lang}", themes: { darkMode: ${dark} }, user: { is_admin: true }, callWS: async (msg) => { const r = await fetch("/__ws", { method: "POST", body: JSON.stringify(msg) }); const j = await r.json(); if (!r.ok) throw j.error; return j; }, fetchWithAuth: (path, init = {}) => { window.__fetches = (window.__fetches || 0) + 1; return fetch(path, { ...init, headers: { ...(init.headers || {}), Authorization: "Bearer tok" } }); } };
         </script>`, "text/html");
     }
     if (p.startsWith("/auth/")) { calls.push({ path: p, action: "oauth" }); return send(res, 404, "not found", "text/plain"); }
@@ -194,7 +212,16 @@ export function startFake({ port = 0, ai = true, aiResult = null } = {}) {
         return send(res, 200, { token: DEVICE_TOKEN });
       }
       if (req.headers.authorization !== `Bearer ${DEVICE_TOKEN}` || station.revoked) return send(res, 401, { error: "unknown", message: "unknown" });
-      if (rest === "me") return send(res, 200, { name: "iPhone Marius", language: station.language, permission: station.perm, cars: station.noCars ? [] : [{ config_entry_id: "car1", title: "Kodiaq iV" }] });
+      if (rest === "me") return send(res, 200, { name: "iPhone Marius", language: station.language, permission: station.perm, control: station.control, cars: station.noCars ? [] : [{ config_entry_id: "car1", title: "Kodiaq iV" }] });
+      if (rest === "vehicle") { calls.push({ path: p, action: "vehicle" }); return send(res, 200, { ...vehicle.car, can_control: station.control }); }
+      if (rest === "vehicle/command" && req.method === "POST") {
+        const body = JSON.parse((await readBody(req)).toString() || "{}");
+        calls.push({ path: p, action: "command", body });
+        if (!station.control) return send(res, 403, { error: "forbidden", message: "forbidden" });
+        const out = command(vehicle, body, "iPhone Marius");
+        return send(res, out.status, out.status === 200 ? out.body : { error: out.body.error, message: out.body.error });
+      }
+      if (rest.startsWith("vehicle/photo")) return send(res, 404, { error: "not_found", message: "not_found" });
       p = rest.startsWith("service/") ? `/api/services/car_costs/${rest.slice(8)}` : `/api/car_costs/${rest}`;
       phone = true;
     }
@@ -203,13 +230,31 @@ export function startFake({ port = 0, ai = true, aiResult = null } = {}) {
       if (p === "/api/car_costs/cars") return send(res, 200, station.noCars ? [] : [{ config_entry_id: "car1", title: "Kodiaq iV" }]);
       if (p === "/api/car_costs/overview") return send(res, 200, overview());
       if (p === "/api/car_costs/history") return send(res, 200, history());
+      if (p === "/api/car_costs/vehicle") return send(res, 200, panelState());
+      if (p === "/api/car_costs/vehicle/command" && req.method === "POST") {
+        const body = JSON.parse((await readBody(req)).toString() || "{}");
+        calls.push({ path: p, action: "command", body });
+        const out = command(vehicle, body, "Marius");
+        return send(res, out.status, out.body);
+      }
+      if (p === "/api/car_costs/vehicle/image") return send(res, 200, PICTURE, "image/svg+xml");
+      if (p.startsWith("/api/car_costs/vehicle/photo/")) {
+        await readBody(req);
+        vehicle.car.has_photo = req.method === "POST"; vehicle.car.image_version = `p${++vehicle.version}`;
+        calls.push({ path: p, action: `photo ${req.method}` });
+        return send(res, 200, { status: "ok" });
+      }
+      if (p === "/api/car_costs/map") { calls.push({ path: p, action: "map", query: url.search }); return send(res, 200, mapData(url, db.log)); }
+      if (p.startsWith("/api/car_costs/tile/")) { calls.push({ path: p, action: "tile" }); return send(res, 200, TILE, "image/png"); }
       if (p.startsWith("/api/car_costs/image/")) {
         const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="420"><rect width="300" height="420" fill="#fafafa"/><g font-family="monospace" font-size="15" fill="#222"><text x="20" y="40" font-size="20" font-weight="bold">ARAL Tauberbischofsheim</text><text x="20" y="90">Super E10 ........ 38,21 L</text><text x="20" y="115">Preis/L ........... 1,767</text><text x="20" y="160" font-weight="bold">GESAMT EUR ........ 67,50</text><text x="20" y="200">Datum 25.11.2026</text></g></svg>`;
         return send(res, 200, svg, "image/svg+xml");
       }
       if (p.startsWith("/api/car_costs/receipt/") && req.method === "POST") {
         await readBody(req);
-        calls.push({ path: p });
+        const only = url.searchParams.get("read") === "0";
+        calls.push({ path: p, read: !only });
+        if (only) return send(res, 200, { image: "media-source://media_source/local/car_costs/photo.jpg" });
         await new Promise((r) => setTimeout(r, 900));
         if (!station.ai) return send(res, 422, { error: "AI Task is not set up. Add an AI integration", image: "media-source://media_source/local/car_costs/x.jpg" });
         const result = station.aiResult || { kind: "refuel", liters: 38.21, total_cost: 67.5, price_per_unit: 1.767, date: iso(new Date()), station: "Aral Tauberbischofsheim", fuel: "Super E10", image: "media-source://media_source/local/car_costs/x.jpg", complete: true };
@@ -222,11 +267,12 @@ export function startFake({ port = 0, ai = true, aiResult = null } = {}) {
         if (m[1] === "add_refuel" || m[1] === "add_charge") {
           const kind = m[1] === "add_refuel" ? "refuel" : "charge";
           const total = data.total_cost ?? r2(data.kwh * 0.32);
-          db.log.push({ id: `n${db.log.length + 1}`, kind, date: data.date, created: new Date().toISOString(), liters: data.liters, kwh: data.kwh, total_cost: total, location: data.location, station: data.station || null, odometer: data.odometer || null, note: data.note || null, source: "manual", image: data.image || null, has_image: !!data.image });
+          db.log.push({ id: `n${db.log.length + 1}`, kind, date: data.date, created: new Date().toISOString(), liters: data.liters, kwh: data.kwh, total_cost: total, location: data.location, station: data.station || null, odometer: data.odometer || null, note: data.note || null, source: "manual", image: data.image || null, has_image: !!data.image, latitude: data.latitude, longitude: data.longitude });
         } else if (m[1] === "update_entry") {
           const e = db.log.find((x) => x.id === data.entry_id);
           if (!e) return send(res, 400, { message: "Car Costs: log entry not found." });
-          const { entry_id, config_entry_id, ...rest } = data; Object.assign(e, rest);
+          const { entry_id, config_entry_id, ...rest } = data; Object.assign(e, rest); delete e.confirm;
+          if ("image" in data) e.has_image = !!data.image;
         } else if (m[1] === "delete_entry") db.log = db.log.filter((x) => x.id !== data.entry_id);
         return send(res, 200, []);
       }
@@ -235,7 +281,7 @@ export function startFake({ port = 0, ai = true, aiResult = null } = {}) {
     send(res, 404, "not found", "text/plain");
   });
   return new Promise((resolve) => server.listen(port, "127.0.0.1", () => {
-    resolve({ url: `http://127.0.0.1:${server.address().port}`, calls, station, decide: (status) => { for (const r of requests.values()) if (r.status === "pending") r.status = status; }, reset: () => { db = seed(); phones = newPhones(); station.app = { url: "https://demo.ui.nabu.casa/car-costs", external: true }; usedLinks.clear(); requests.clear(); station.notify = []; station.limited = false; station.root = FRONTEND; station.version = "0.3.0b10"; calls.length = 0; station.perm = "edit"; station.revoked = false; station.strictLinks = false; station.ai = true; station.aiResult = null; station.noCars = false; station.language = "it"; station.currency = "EUR"; station.awayPrice = null; }, close: () => new Promise((r) => server.close(r)) });
+    resolve({ url: `http://127.0.0.1:${server.address().port}`, calls, station, decide: (status) => { for (const r of requests.values()) if (r.status === "pending") r.status = status; }, addConfirm: () => db.log.push({ id: "a0f1e2d3c4", kind: "charge", date: iso(new Date()), created: new Date().toISOString(), kwh: 12.4, total_cost: 6.82, location: "public", station: null, odometer: null, note: null, source: "auto", confirm: true, image: null, has_image: false }), entry: (id) => db.log.find((e) => e.id === id), vehicle: () => vehicle, reset: () => { db = seed(); vehicle = newVehicle(); station.control = false; station.hasCar = true; phones = newPhones(); station.app = { url: "https://demo.ui.nabu.casa/car-costs", external: true }; usedLinks.clear(); requests.clear(); station.notify = []; station.limited = false; station.root = FRONTEND; station.version = "0.4.0b1"; calls.length = 0; station.perm = "edit"; station.revoked = false; station.strictLinks = false; station.ai = true; station.aiResult = null; station.noCars = false; station.language = "it"; station.currency = "EUR"; station.awayPrice = null; }, close: () => new Promise((r) => server.close(r)) });
   }));
 }
 

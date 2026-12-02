@@ -21,6 +21,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.http import HomeAssistantView
 
+from . import places, vehicle
+from .car_api import TILE_HEADERS, car_picture, map_query, parse_command
 from .const import DOMAIN, VERSION
 from .devices import ADD, EDIT, REQUEST_MINUTES, VIEW, DeviceHub, PhoneError, allows, hub_of
 from .lang import language
@@ -217,6 +219,7 @@ class MeView(_PhoneView):
         body: dict[str, Any] = {
             "name": device["name"],
             "permission": device["permission"],
+            "control": bool(device.get("control")),
             "language": language(hass),
             "cars": [
                 {"config_entry_id": e.entry_id, "title": e.title} for e in self._cars(hass, device)
@@ -351,7 +354,8 @@ class ServiceView(_PhoneView):
         except PhoneError as err:
             return _fail(err)
         data = {**data, "config_entry_id": tracker.entry.entry_id}
-        if "image" in data and image_path(hass, data["image"]) is None:
+        remove = service == "update_entry" and data.get("image", "") is None
+        if "image" in data and not remove and image_path(hass, data["image"]) is None:
             data.pop("image")  # only a photo that is in <media>/car_costs
         try:
             result = await hass.services.async_call(
@@ -364,6 +368,114 @@ class ServiceView(_PhoneView):
         except HomeAssistantError:
             return _fail(PhoneError("invalid", 422))
         return _json({"service_response": result})
+
+
+class VehicleView(_PhoneView):
+    """GET the car's state. Without "Command the car" it is read only."""
+
+    url = f"{BASE}/vehicle"
+    name = "api:car_costs:app:vehicle"
+
+    async def get(self, request: web.Request) -> web.Response:
+        hass: HomeAssistant = request.app["hass"]
+        try:
+            _hub, device = self._device(request)
+            tracker = self._tracker(hass, device, request.query.get("config_entry_id"))
+        except PhoneError as err:
+            return _fail(err)
+        return _json({**vehicle.vehicle_state(tracker), "can_control": bool(device.get("control"))})
+
+
+class VehicleCommandView(_PhoneView):
+    """POST one command of the fixed list: never a service, never an entity."""
+
+    url = f"{BASE}/vehicle/command"
+    name = "api:car_costs:app:vehicle:command"
+
+    async def post(self, request: web.Request) -> web.Response:
+        hass: HomeAssistant = request.app["hass"]
+        try:
+            _hub, device = self._device(request, write=True)
+            if not device.get("control"):
+                raise PhoneError("forbidden", 403)
+            data = await _body(request)
+            if not isinstance(data, dict):
+                raise PhoneError("invalid", 422)
+            tracker = self._tracker(hass, device, data.get("config_entry_id"))
+            command, value, code = parse_command(data)
+            result = await vehicle.async_command(
+                tracker, command, who=device["name"], value=value, code=code
+            )
+        except PhoneError as err:
+            return _fail(err)
+        except vehicle.CommandError as err:
+            return _fail(PhoneError(err.code, err.status))  # never the car's own message
+        return _json(result)
+
+
+class VehicleImageView(_PhoneView):
+    url = f"{BASE}/vehicle/image"
+    name = "api:car_costs:app:vehicle:image"
+
+    async def get(self, request: web.Request) -> web.Response:
+        hass: HomeAssistant = request.app["hass"]
+        try:
+            _hub, device = self._device(request)
+            tracker = self._tracker(hass, device, request.query.get("config_entry_id"))
+        except PhoneError as err:
+            return _fail(err)
+        picture = await car_picture(hass, tracker)
+        if picture is None:
+            return _fail(PhoneError("not_found", 404))
+        return web.Response(
+            body=picture[0],
+            content_type=picture[1],
+            headers={**SECURITY_HEADERS, "Cache-Control": "private, no-cache"},
+        )
+
+
+class MapView(_PhoneView):
+    """GET chargers, petrol stations and paid prices around the car or home."""
+
+    url = f"{BASE}/map"
+    name = "api:car_costs:app:map"
+
+    async def get(self, request: web.Request) -> web.Response:
+        hass: HomeAssistant = request.app["hass"]
+        try:
+            _hub, device = self._device(request)
+            tracker = self._tracker(hass, device, request.query.get("config_entry_id"))
+        except PhoneError as err:
+            return _fail(err)
+        return _json(await places.map_data(tracker, *map_query(request)))
+
+
+class TileView(_PhoneView):
+    """GET one map tile (its own, wider rate limit)."""
+
+    url = f"{BASE}/tile/{{z}}/{{x}}/{{y}}"
+    name = "api:car_costs:app:tile"
+
+    async def get(self, request: web.Request, z: str, x: str, y: str) -> web.Response:
+        hass: HomeAssistant = request.app["hass"]
+        try:
+            hub = self._hub(request)
+            if not hub.tile_limit.allow(f"ip:{_address(request)}"):
+                raise PhoneError("slow_down", HTTPStatus.TOO_MANY_REQUESTS)
+            if hub.device_for(_bearer(request)) is None:
+                raise PhoneError("unknown", 401)
+            body = None
+            if z.isdigit() and x.isdigit() and y.isdigit() and len(z + x + y) < 20:
+                body = await places.tile(hass, int(z), int(x), int(y))
+            if body is None:
+                raise PhoneError("not_found", 404)
+        except PhoneError as err:
+            return _fail(err)
+        return web.Response(
+            body=body,
+            content_type="image/png",
+            headers={**SECURITY_HEADERS, **TILE_HEADERS},
+        )
 
 
 class RequestView(_PhoneView):
@@ -436,5 +548,10 @@ def register_views(hass: HomeAssistant) -> None:
         ImageView,
         ReceiptView,
         ServiceView,
+        VehicleView,
+        VehicleCommandView,
+        VehicleImageView,
+        MapView,
+        TileView,
     ):
         hass.http.register_view(view())

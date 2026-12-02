@@ -155,3 +155,8 @@ export function callWS(message) {
   return hass.callWS(message);
 }
 export const isAdmin = () => !!hassOf()?.user?.is_admin;
+/** Live updates over the panel's websocket; null where there is none (a phone asks now and then). */
+export async function subscribe(message, callback) {
+  const connection = EMBEDDED ? hassOf()?.connection : null;
+  return connection?.subscribeMessage ? connection.subscribeMessage(callback, message) : null;
+}

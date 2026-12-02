@@ -1,8 +1,8 @@
 /* "＋" sheet, receipt scan flow, entry forms and entry details. */
 
-import { api, apiJson, ApiError, LoginRequired } from "./auth.js?v=0.3.0b10";
-import { t, num, eur, dateLabel, todayIso, symbol } from "./i18n.js?v=0.3.0b10";
-import { $, $$, esc, buzz, toast, openSheet, sheetHead, closeAllSheets, errorText, confirmDialog, receiptUrl, forgetReceipt, viewImage, shrinkImage } from "./ui.js?v=0.3.0b10";
+import { api, apiJson, ApiError, LoginRequired } from "./auth.js?v=0.4.0b1";
+import { t, num, eur, dateLabel, todayIso, symbol } from "./i18n.js?v=0.4.0b1";
+import { $, $$, esc, buzz, toast, openSheet, sheetHead, closeAllSheets, errorText, confirmDialog, receiptUrl, forgetReceipt, viewImage, shrinkImage } from "./ui.js?v=0.4.0b1";
 
 let ctx; // { state, refresh }
 export function initForms(c) { ctx = c; }
@@ -36,6 +36,31 @@ export function openAdd() {
     const b = e.target.closest("[data-kind]");
     if (b) openForm(sheet, { mode: "add", kind: b.dataset.kind });
   };
+}
+
+/** A form already filled with a place of the map: station, price and position. */
+export function openAt(spot) {
+  openForm(openSheet(""), {
+    mode: "add", kind: spot.kind, location: "public", unitPrice: spot.price || 0,
+    place: spot.lat != null ? { latitude: spot.lat, longitude: spot.lon } : null,
+    values: { station: spot.station, note: spot.note || "" },
+  });
+}
+
+/** Send a photo to <media>/car_costs; with `read` the AI also reads it. */
+async function uploadPhoto(file, read) {
+  const fd = new FormData();
+  fd.append("file", await shrinkImage(file), "receipt.jpg");
+  const res = await api(`/api/car_costs/receipt/${ctx.state.entry}${read ? "" : "?read=0"}`, { method: "POST", body: fd });
+  const body = await res.json().catch(() => ({}));
+  if (res.status === 422 && body.image) return { image: body.image, result: null };   // saved, not read
+  if (!res.ok) throw new ApiError(body.message || body.error || `HTTP ${res.status}`, res.status, body);
+  return { image: body.image || body.result.image, result: body.result || null };
+}
+
+function photoFailed(e) {
+  if (e instanceof LoginRequired) return ctx.relogin();
+  toast(t("photo_failed", { msg: errorText(e.message) }));
 }
 
 // ------------------------------------------------------------------- receipt
@@ -124,7 +149,10 @@ function formHtml(f) {
       ${field({ id: "km", label: t("f_km"), value: v.km ?? "", mode: "numeric" })}
     </div>
     ${home ? "" : field({ id: "station", label: t("f_station"), value: v.station, list: "stations", cls: flag("station") })}
+    ${f.unitPrice > 0 && !home ? `<div class="muted herePrice">${esc(t("price_here", { price: `${num(f.unitPrice, 3)} ${symbol()}/${refuel ? "L" : "kWh"}` }))}</div>` : ""}
     <datalist id="stations">${stationList().map((s) => `<option value="${esc(s)}">`).join("")}</datalist>
+    ${f.mode === "add" && !f.scan ? `<label class="btn ghost photo" id="photo">${f.photoBusy ? `<span class="spin small"></span>${esc(t("photo_reading"))}` : f.image ? `✓ ${esc(t("photo_attached"))} · ${esc(t("photo_change"))}` : `📷 ${esc(t("photo_receipt"))}`}
+      <input class="vh" id="f_photo" type="file" accept="image/*" aria-label="${esc(t("photo_receipt"))}"></label>` : ""}
     <div class="muted" id="priceLine" style="min-height:20px;text-align:center"></div>
     <div class="btns"><button class="btn" type="submit" id="save">${esc(t("save"))}</button></div>
   </form>`;
@@ -137,13 +165,30 @@ function collect(sheet, f) {
   }
 }
 
+/** Values read from a receipt go only where nothing was entered. Returns how many. */
+function fillEmpty(f, r) {
+  const v = f.values;
+  let filled = 0;
+  const put = (key, value) => { v[key] = value; f.read.add(key); f.missing.delete(key); filled++; };
+  const qty = f.kind === "refuel" ? r.liters : r.kwh;
+  if (r.kind === f.kind && !v.qty && qty) put("qty", qty);
+  if (r.kind === f.kind && (!v.total || (!f.totalTyped && f.unitPrice > 0)) && r.total_cost != null) { put("total", r.total_cost); f.totalTyped = true; }
+  if ((!v.station || v.station === f.suggested) && r.station) put("station", r.station);
+  if (!f.dateTyped && v.date === todayIso() && r.date && r.date !== v.date) put("date", r.date);
+  if (!v.note && r.fuel) v.note = r.fuel;
+  return filled;
+}
+
 function openForm(sheet, init) {
   const f = {
     mode: "add", kind: "refuel", location: "public", read: new Set(), missing: new Set(), image: null, scan: false, allowKind: false,
     ...init,
     values: { date: todayIso(), qty: "", total: "", km: "", station: "", note: "", ...(init.values || {}) },
   };
-  if (f.mode === "add" && !f.values.station && !init.values?.station) f.values.station = lastStation(f.kind);
+  if (f.mode === "add" && !f.values.station && !init.values?.station) {
+    f.values.station = lastStation(f.kind);
+    f.suggested = f.values.station;   // only a proposal: a photo may replace it
+  }
   const render = () => {
     setSheet(sheet, formHtml(f));
     const form = $("form", sheet.el);
@@ -151,10 +196,21 @@ function openForm(sheet, init) {
       const q = parseNum($("#f_qty", sheet.el).value), c = parseNum($("#f_total", sheet.el).value);
       $("#priceLine", sheet.el).textContent = q > 0 && c > 0 ? t(f.kind === "refuel" ? "price_l" : "price_kwh", { p: num(c / q, 3) }) : "";
     };
+    const total = () => {   // a price from the map: the total follows the quantity until typed over
+      if (!(f.unitPrice > 0) || f.totalTyped || f.location === "home") return;
+      const q = parseNum($("#f_qty", sheet.el).value);
+      $("#f_total", sheet.el).value = q > 0 ? (Math.round(q * f.unitPrice * 100) / 100).toFixed(2) : "";
+    };
     form.addEventListener("input", (e) => {
+      if (e.target.id === "f_photo") return;
       e.target.closest(".field")?.classList.remove("read", "missing", "bad");
+      if (e.target.id === "f_total") f.totalTyped = e.target.value !== "";
+      if (e.target.id === "f_date") f.dateTyped = true;
+      if (e.target.id === "f_qty") total();
       priceLine();
     });
+    const photo = $("#f_photo", sheet.el);
+    if (photo) photo.onchange = () => { if (photo.files[0]) takePhoto(photo.files[0]); };
     priceLine();
     sheet.el.querySelectorAll("[data-seg] button").forEach((b) => (b.onclick = () => {
       collect(sheet, f);
@@ -166,7 +222,21 @@ function openForm(sheet, init) {
       } else f.location = b.dataset.v;
       buzz(6); render();
     }));
-    form.onsubmit = (e) => { e.preventDefault(); submit(sheet, f); };
+    form.onsubmit = (e) => { e.preventDefault(); if (!f.photoBusy) submit(sheet, f); };
+  };
+  /** "Receipt photo": attach it, and fill in what is still empty with what can be read. */
+  const takePhoto = async (file) => {
+    collect(sheet, f);
+    f.photoBusy = true; render(); buzz(8);
+    try {
+      const { image, result } = await uploadPhoto(file, true);
+      collect(sheet, f);
+      f.image = image;
+      const filled = result ? fillEmpty(f, result) : 0;
+      toast(t(filled ? "photo_read" : "photo_attached"));
+    } catch (e) { photoFailed(e); }
+    f.photoBusy = false;
+    if (sheet.el.isConnected) render();
   };
   render();
 }
@@ -195,12 +265,15 @@ async function submit(sheet, f) {
   try {
     if (f.mode === "edit") {
       if (optional && !Number.isFinite(total)) data.total_cost = Math.round(qty * price * 100) / 100;
+      if (f.newImage) data.image = f.newImage;
       await service("update_entry", { entry_id: f.id, ...data });
+      if (f.newImage) forgetReceipt(f.id);
     } else {
       if (f.image) data.image = f.image;
       if (v.note && refuel) data.note = v.note;
       if (station === null) delete data.station;
       if (odometer === null) delete data.odometer;
+      if (f.place && !home) Object.assign(data, f.place);
       await service(refuel ? "add_refuel" : "add_charge", data);
     }
   } catch (e) {
@@ -230,13 +303,16 @@ export function openDetail(m) {
     !refuel && [t("f_place"), home ? t("place_home") : t("place_public")],
     e.odometer && [t("f_km"), `${num(e.odometer, 0)} km`],
     e.note && [refuel ? t("f_fuel_name") : t("f_note"), esc(e.note)],
-    [" ", e.source === "receipt" ? `🧾 ${t("source_receipt")}` : t("source_manual")],
+    [" ", e.source === "receipt" ? `🧾 ${t("source_receipt")}` : e.source === "auto" ? `🚙 ${t("source_auto")}${e.confirm ? ` · ${t("to_confirm")}` : ""}` : t("source_manual")],
   ].filter(Boolean);
   const sheet = openSheet(`<h2>${esc(title)}</h2>
     <div class="detail-amount">${eur(e.total_cost, 2)}</div>
     <div id="receipt"></div>
     <div class="kv">${rows.map(([k, val]) => `<div><span>${k}</span><span>${val}</span></div>`).join("")}</div>
-    ${ctx.state.perm === "edit" ? `<div class="btns two"><button class="btn ghost" id="edit">✏️ ${esc(t("edit"))}</button><button class="btn danger" id="del">🗑️ ${esc(t("delete"))}</button></div>` : ""}`);
+    ${ctx.state.perm === "edit" ? `${e.confirm ? `<div class="btns two"><label class="btn" id="receipt-add">📷 ${esc(t("add_receipt"))}<input class="vh" id="d_photo" type="file" accept="image/*" aria-label="${esc(t("add_receipt"))}"></label>
+      <button class="btn ghost" id="fine">${esc(t("confirm_ok"))}</button></div>`
+      : `<div class="btns ${e.has_image ? "two" : ""}"><label class="btn ghost">📷 ${esc(t(e.has_image ? "photo_change" : "photo_add"))}<input class="vh" id="d_photo" type="file" accept="image/*" aria-label="${esc(t(e.has_image ? "photo_change" : "photo_add"))}"></label>
+      ${e.has_image ? `<button class="btn ghost" id="d_nophoto">${esc(t("photo_remove"))}</button>` : ""}</div>`}<div class="btns two"><button class="btn ghost" id="edit">✏️ ${esc(t("edit"))}</button><button class="btn danger" id="del">🗑️ ${esc(t("delete"))}</button></div>` : ""}`);
   if (e.has_image) {
     receiptUrl(e.id).then((url) => {
       if (!url) return;
@@ -245,10 +321,40 @@ export function openDetail(m) {
     });
   }
   if (ctx.state.perm === "edit") {
-  $("#edit", sheet.el).onclick = () => openForm(sheet, {
-    mode: "edit", id: e.id, kind: e.kind, location: e.location || "public", image: e.image,
-    values: { date: e.date, qty: refuel ? e.liters : e.kwh, total: e.total_cost, km: e.odometer ?? "", station: e.station || "", note: e.note || "" },
-  });
+  const current = () => ({ date: e.date, qty: refuel ? e.liters : e.kwh, total: e.total_cost, km: e.odometer ?? "", station: e.station || "", note: e.note || "" });
+  const edit = (extra = {}) => openForm(sheet, { mode: "edit", id: e.id, kind: e.kind, location: e.location || "public", image: e.image, values: current(), ...extra });
+  $("#edit", sheet.el).onclick = () => edit();
+  const change = async (data, message) => {
+    try { await service("update_entry", { entry_id: e.id, ...data }); }
+    catch (err) { if (err instanceof LoginRequired) return ctx.relogin(); toast(t("save_error", { msg: errorText(err.message) })); return; }
+    if ("image" in data) forgetReceipt(e.id);
+    buzz([10, 30, 10]);
+    sheet.close();
+    toast(message);
+    await ctx.refresh();
+  };
+  const fine = $("#fine", sheet.el);
+  if (fine) fine.onclick = () => change({}, t("saved_toast"));
+  $("#d_photo", sheet.el).onchange = async (ev) => {
+    const file = ev.target.files[0];
+    if (!file) return;
+    toast(t("photo_reading"));
+    let photo;
+    try { photo = await uploadPhoto(file, !!e.confirm); }
+    catch (err) { return photoFailed(err); }
+    if (!e.confirm) return change({ image: photo.image }, t("photo_attached"));
+    // a recognised charge is an estimate: the receipt's numbers take its place, to be checked
+    const r = photo.result?.kind === e.kind ? photo.result : null;
+    const values = current();
+    const read = new Set();
+    for (const [key, value] of [["qty", r?.kwh], ["total", r?.total_cost], ["station", r?.station]]) if (value != null && value !== "") { values[key] = value; read.add(key); }
+    edit({ values, read, newImage: photo.image });
+  };
+  const noPhoto = $("#d_nophoto", sheet.el);
+  if (noPhoto) noPhoto.onclick = async () => {
+    const yes = await confirmDialog({ title: t("photo_remove_q"), text: t("photo_remove_text"), ok: t("photo_remove") });
+    if (yes) change({ image: null }, t("saved_toast"));
+  };
   $("#del", sheet.el).onclick = async () => {
     const yes = await confirmDialog({ title: t("confirm_delete"), text: t("confirm_delete_text"), ok: t("delete") });
     if (!yes) return;

@@ -50,6 +50,8 @@
 - **Benzina/diesel, ibrida plug-in o elettrica:** quota di km in elettrico (dai tuoi sensori dei km, oppure
   stimata dal consumo elettrico), consumi e costi per 100 km.
 - **Web app per il telefono** (installabile, funziona offline con l'ultimo riepilogo) e la card Lovelace `car-costs-card`.
+- **La tua auto** (beta): batteria, ricarica, clima, serratura e posizione dalla tua integrazione auto,
+  ricariche riconosciute da sole, una **mappa** di colonnine e distributori con i prezzi.
 - **EUR, CZK o GBP.** Italiano, tedesco, inglese e ceco, secondo la lingua di Home Assistant.
 
 ## Installazione
@@ -58,7 +60,7 @@
    `https://github.com/EdisonACDC/car-costs` come **Integrazione**, installa **Car Costs** e riavvia
    Home Assistant.
 2. **Aggiungila.** Vai in **Impostazioni → Dispositivi e servizi → Aggiungi integrazione → Car Costs** e
-   segui i quattro passi.
+   segui i passi.
 3. **Apri "Costi Auto"** dal menu laterale. Il pannello compare da solo.
 
 > **Occhio al nome nel Marketplace.** Se compaiono altri progetti chiamati "Car Costs", scegli quello di
@@ -66,7 +68,7 @@
 
 ## Configurazione
 
-Il setup ha quattro passi brevi; tutto si può cambiare dopo da **Impostazioni → Dispositivi e servizi → Car Costs → Configura**.
+Il setup ha pochi passi brevi; tutto si può cambiare dopo da **Impostazioni → Dispositivi e servizi → Car Costs → Configura**.
 
 1. **Auto**: nome, tipo (benzina/diesel, ibrida plug-in, elettrica), valuta, prezzo d'acquisto, spese extra
    (wallbox, immatricolazione…), data di consegna, km alla consegna, sensore dei km (facoltativo) e se
@@ -77,6 +79,9 @@ Il setup ha quattro passi brevi; tutto si può cambiare dopo da **Impostazioni �
 3. **Auto con cui confrontare**: la vecchia auto, il suo carburante, consumo, prezzo del carburante (o un sensore) e prezzo di vendita.
 4. **Costi annuali**: bollo, assicurazione e manutenzione di entrambe; se vuoi, le riparazioni previste della
    vecchia auto e la perdita di valore della nuova.
+5. **La mia auto** (facoltativo): il dispositivo dell'auto, la capacità utile della batteria e le due chiavi
+   facoltative per la mappa. Con un dispositivo, un sesto passo mostra le entità trovate, da controllare o
+   correggere.
 
 Con più auto aggiungi l'integrazione una volta per auto; il pannello e l'app offrono il selettore dell'auto.
 
@@ -91,6 +96,49 @@ Con più auto aggiungi l'integrazione una volta per auto; il pannello e l'app of
   elettrici nascono disattivati.
 - **Prezzo colonnina:** usato per una ricarica pubblica inserita (o letta dallo scontrino) senza importo.
 - **Valuta** (EUR, CZK, GBP): cambia solo unità ed etichette. Gli importi già salvati **non vengono convertiti**.
+
+## La tua auto e la mappa (beta 0.4)
+
+<p align="center">
+  <img src="docs/images/car-map.png" alt="Schede Auto e Mappa, chiaro e scuro (dati inventati su una mappa di prova disegnata)">
+</p>
+
+- **Collega l'auto.** Nel passo *La mia auto* scegli il dispositivo dell'auto, di qualsiasi integrazione auto.
+  Costi Auto trova le sue entità per dominio e classe (batteria, stato di carica, potenza, autonomie, carburante,
+  posizione, clima, interruttore di ricarica, limite di carica, serratura, clacson e luci, porte e finestrini,
+  immagine). Il passo dopo elenca ciò che ha trovato; ogni ruolo si può cambiare o svuotare. Senza dispositivo non
+  compare nulla di nuovo.
+- **Scheda Auto:** immagine, anello della batteria con il limite, avvio/stop e limite di ricarica, autonomie,
+  clima e sbrinamento finestrini, serratura e porte o finestrini aperti, blocca/sblocca, clacson e luci,
+  posizione. Nel pannello si aggiorna in diretta; sul telefono ogni 30 secondi. Avviare o fermare la ricarica,
+  sbloccare e suonare chiedono conferma. Se la serratura vuole un codice (S-PIN) c'è il campo: il codice va
+  all'auto e **non viene mai salvato**.
+- **I telefoni** la possono solo leggere, a meno che non dai il permesso **Comandare l'auto** (spento di
+  partenza). Un telefono può mandare solo i comandi di una lista fissa, mai un servizio di Home Assistant. Il
+  registro attività dice chi ha fatto cosa.
+- **Ricariche riconosciute da sole** (servono stato di carica e % batteria): kWh ≈ (% finale − % iniziale) ×
+  capacità utile (predefinita 19,7 kWh; metti la tua). A casa, con il sensore sulla presa, non si aggiunge nulla:
+  la conta già il sensore. A casa senza sensore è una ricarica di casa. Altrove è una ricarica pubblica **da
+  confermare**, al tuo prezzo colonnina (0 se non l'hai indicato). Una notifica propone *Aggiungi scontrino* /
+  *Va bene così*, ai telefoni scelti in *Notifica le richieste a*. Se inserisci la stessa ricarica a mano o dallo
+  scontrino (stesso giorno, kWh entro il 10 %) la completa invece di aggiungerne una seconda. È una stima: le
+  perdite di ricarica non ci sono.
+- **Scheda Mappa:** colonnine e distributori entro 5, 10 o 25 km dall'auto o da casa, il più economico
+  evidenziato, *Naviga* (Apple o Google Maps) e *Registra qui*.
+  - Colonnine: in Germania i dati AFIR ridistribuiti da [MobiData BW](https://www.mobidata-bw.de/) (senza
+    chiave); altrove, o se non trova nulla, [Open Charge Map](https://openchargemap.org/) con la tua chiave API
+    gratuita. Il prezzo compare solo se pubblicato. La Mobilithek non è interrogata direttamente: richiede
+    registrazione e un certificato macchina.
+  - Distributori: quelli dell'integrazione **Tankerkönig** di Home Assistant, e/o quelli intorno a te con la tua
+    chiave API Tankerkönig.
+  - **Prezzi visti da me:** quanto hai pagato a una colonnina, con la data.
+- **Foto scontrino** nei moduli di rifornimento e ricarica (compila solo i campi vuoti); aggiungi, cambia o togli
+  la foto di una voce salvata.
+- **Azzera ricariche di casa** (Impostazioni nel pannello, amministratori): cancella kWh e costo contati dal
+  sensore di casa, tutto o da una data. Le voci inserite a mano restano.
+- **Cosa esce da casa** quando apri queste schede: le coordinate dell'area arrotondate a circa 1 km e il raggio
+  (ai servizi di colonnine e carburante) e le tessere di mappa guardate (a OpenStreetMap, scaricate da Home
+  Assistant, non dal telefono). Nessun nome, dato dell'auto o importo. *Naviga* apre Apple o Google Maps.
 
 ## Cosa entra nell'ammortamento
 
@@ -147,7 +195,7 @@ Il telefono **non** ha bisogno di un account di Home Assistant e non vede mai il
 
 | Servizio | Campi |
 |---|---|
-| `car_costs.add_refuel` | `liters`, `total_cost`, `odometer`, `date`, `station`, `note` |
+| `car_costs.add_refuel` | `liters`, `total_cost`, `odometer`, `date`, `station`, `note`, `latitude` + `longitude` |
 | `car_costs.add_charge` | `kwh`, `total_cost` (vuoto = prezzo di casa, o prezzo colonnina per una ricarica pubblica), `location` home/public |
 | `car_costs.scan_receipt` | `image` (media o percorso file), `auto_add` |
 | `car_costs.update_entry` | `entry_id` + i campi da cambiare |
@@ -177,7 +225,8 @@ kWh sono contate da sole, quindi a mano inserisci solo quelle fuori casa.
 **Serve un add-on?** No. Non serve nemmeno il Supervisor.
 
 **Dove sono i miei dati?** Nell'archivio di Home Assistant (un file per auto) e, per le foto, in
-`/media/car_costs`. Nulla esce da casa tua, tranne la foto dello scontrino che mandi all'AI scelta.
+`/media/car_costs`. Da casa tua escono: la foto dello scontrino che mandi all'AI scelta e, se apri la scheda
+Auto o Mappa, quanto elencato in *La tua auto e la mappa*.
 
 **E lo storico?** Ogni notte si salva uno snapshot dei totali (fino a 5 anni): servono ai grafici.
 
@@ -190,6 +239,9 @@ altre vedono l'inglese.
   contro un Home Assistant **simulato**. Da verificare su un'installazione vera: il pannello dentro il
   frontend di Home Assistant (pulsante menu, tema, lingua), la fotocamera e l'AI che legge scontrini
   veri da telefono, e come si comportano i numeri dopo qualche settimana.
+- La scheda Auto, i comandi e le ricariche riconosciute sono provati con un'auto finta che somiglia a MySkoda,
+  non con un'auto vera. MobiData BW è stato provato una volta con dati veri; Open Charge Map e Tankerkönig con
+  chiave solo con risposte di esempio.
 - Nelle prime settimane i numeri oscillano: la benzina della nuova auto è contata quando fai il pieno, il
   costo della vecchia per km percorso.
 - Auto, distributori e importi negli screenshot sono inventati.

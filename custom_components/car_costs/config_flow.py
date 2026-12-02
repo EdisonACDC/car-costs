@@ -6,13 +6,17 @@ from typing import Any
 
 import voluptuous as vol
 from homeassistant.config_entries import ConfigEntry, ConfigFlow, ConfigFlowResult, OptionsFlow
-from homeassistant.core import callback
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import selector
 from homeassistant.util import dt as dt_util
 
+from . import lang, vehicle
 from .const import (
     CONF_AI_TASK_ENTITY,
     CONF_AWAY_PRICE,
+    CONF_BATTERY_CAPACITY,
+    CONF_CAR_DEVICE,
+    CONF_CAR_OVERRIDES,
     CONF_CURRENCY,
     CONF_ELECTRICITY_PRICE,
     CONF_ELECTRICITY_PRICE_ENTITY,
@@ -25,6 +29,7 @@ from .const import (
     CONF_NEW_INSURANCE,
     CONF_NEW_MAINTENANCE,
     CONF_NEW_TAX,
+    CONF_OCM_KEY,
     CONF_ODOMETER_ENTITY,
     CONF_OLD_CAR_SALE_PRICE,
     CONF_PETROL_KM_ENTITY,
@@ -41,6 +46,7 @@ from .const import (
     CONF_SHOW_PANEL,
     CONF_START_DATE,
     CONF_START_ODOMETER,
+    CONF_TANKERKOENIG_KEY,
     CONF_VEHICLE_TYPE,
     CURRENCIES,
     CURRENCY_SYMBOLS,
@@ -156,8 +162,82 @@ def fixed_schema(v: dict[str, Any]) -> dict[Any, Any]:
     return schema
 
 
+def _secret() -> selector.TextSelector:
+    return selector.TextSelector(
+        selector.TextSelectorConfig(type=selector.TextSelectorType.PASSWORD)
+    )
+
+
+def vehicle_schema(v: dict[str, Any]) -> dict[Any, Any]:
+    """ "My car": the car's device in Home Assistant, its battery and the optional map keys."""
+    return {
+        _opt(CONF_CAR_DEVICE, v): selector.DeviceSelector(),
+        _opt(CONF_BATTERY_CAPACITY, v)
+        if v.get(CONF_BATTERY_CAPACITY)
+        else vol.Optional(
+            CONF_BATTERY_CAPACITY,
+            description={"suggested_value": DEFAULTS[CONF_BATTERY_CAPACITY]},
+        ): _number("kWh", 300, 0.1),
+        _opt(CONF_OCM_KEY, v): _secret(),
+        _opt(CONF_TANKERKOENIG_KEY, v): _secret(),
+    }
+
+
+_ROLE_DOMAINS = {name: list(role.domains) for name, role in vehicle.ROLES.items()}
+
+
+def roles_schema(roles: dict[str, Any], odometer: Any) -> dict[Any, Any]:
+    """One optional entity per role, pre-filled with what was found; empty switches it off."""
+    schema: dict[Any, Any] = {
+        _opt(CONF_ODOMETER_ENTITY, {CONF_ODOMETER_ENTITY: odometer}): _sensor()
+    }
+    for name, domains in _ROLE_DOMAINS.items():
+        if name != "odometer":
+            schema[_opt(name, roles)] = selector.EntitySelector(
+                selector.EntitySelectorConfig(domain=domains)
+            )
+    schema[_opt(vehicle.OPENINGS, roles)] = selector.EntitySelector(
+        selector.EntitySelectorConfig(domain="binary_sensor", multiple=True)
+    )
+    return schema
+
+
+def _found_list(hass: HomeAssistant, found: dict[str, Any]) -> str:
+    """The found entities, one line each, in Home Assistant's language."""
+    lines = []
+    for role, value in found.items():
+        names = []
+        for entity_id in value if isinstance(value, list) else [value]:
+            state = hass.states.get(entity_id)
+            names.append(
+                str(state.attributes.get("friendly_name", entity_id)) if state else entity_id
+            )
+        lines.append(f"- {lang.text(hass, 'role_' + role)}: {', '.join(names)}")
+    return "\n".join(lines) or lang.text(hass, "nothing_found")
+
+
+def _roles_form(
+    hass: HomeAssistant, values: dict[str, Any], stored: dict[str, Any]
+) -> tuple[dict[Any, Any], dict[str, Any], dict[str, Any]]:
+    """Schema of the roles step, what was found and the placeholders of its description."""
+    found = vehicle.discover(hass, values.get(CONF_CAR_DEVICE))
+    roles = vehicle.apply_overrides(found, stored)
+    odometer = values.get(CONF_ODOMETER_ENTITY) or found.get("odometer")
+    return roles_schema(roles, odometer), found, {"found": _found_list(hass, found)}
+
+
+def _roles_result(found: dict[str, Any], user_input: dict[str, Any]) -> dict[str, Any]:
+    chosen = {name: user_input.get(name) for name in vehicle.ALL_ROLES if name != "odometer"}
+    odometer = user_input.get(CONF_ODOMETER_ENTITY)
+    chosen["odometer"] = odometer
+    return {
+        CONF_ODOMETER_ENTITY: odometer,
+        CONF_CAR_OVERRIDES: vehicle.overrides_from(found, chosen),
+    }
+
+
 class CarCostsConfigFlow(ConfigFlow, domain=DOMAIN):
-    """Four short steps: car, energy, old car, yearly costs."""
+    """Short steps: car, energy, old car, yearly costs, and the car's device if there is one."""
 
     VERSION = 1
 
@@ -194,10 +274,35 @@ class CarCostsConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_fixed(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:
             self._data.update(user_input)
-            return self.async_create_entry(title=self._data[CONF_NAME], data=self._data)
+            return await self.async_step_vehicle()
         return self.async_show_form(
             step_id="fixed", data_schema=vol.Schema(fixed_schema(self._data))
         )
+
+    async def async_step_vehicle(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        if user_input is not None:
+            self._data.update(user_input)
+            if self._data.get(CONF_CAR_DEVICE):
+                return await self.async_step_roles()
+            return self._create()
+        return self.async_show_form(
+            step_id="vehicle", data_schema=vol.Schema(vehicle_schema(self._data))
+        )
+
+    async def async_step_roles(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        schema, found, placeholders = _roles_form(self.hass, self._data, {})
+        if user_input is not None:
+            self._data.update(_roles_result(found, user_input))
+            return self._create()
+        return self.async_show_form(
+            step_id="roles", data_schema=vol.Schema(schema), description_placeholders=placeholders
+        )
+
+    def _create(self) -> ConfigFlowResult:
+        data = {k: v for k, v in self._data.items() if v is not None}
+        return self.async_create_entry(title=data[CONF_NAME], data=data)
 
     @staticmethod
     @callback
@@ -206,7 +311,7 @@ class CarCostsConfigFlow(ConfigFlow, domain=DOMAIN):
 
 
 class CarCostsOptionsFlow(OptionsFlow):
-    """Same four steps, pre-filled; empty optional fields clear the value."""
+    """Same steps, pre-filled; empty optional fields clear the value."""
 
     def __init__(self) -> None:
         self._data: dict[str, Any] = {}
@@ -246,5 +351,34 @@ class CarCostsOptionsFlow(OptionsFlow):
         schema = fixed_schema(self._current())
         if user_input is not None:
             self._store(user_input, schema)
-            return self.async_create_entry(data={**self.config_entry.options, **self._data})
+            return await self.async_step_vehicle()
         return self.async_show_form(step_id="fixed", data_schema=vol.Schema(schema))
+
+    async def async_step_vehicle(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        schema = vehicle_schema(self._current())
+        if user_input is not None:
+            before = self._current().get(CONF_CAR_DEVICE)
+            self._store(user_input, schema)
+            if self._data.get(CONF_CAR_DEVICE) != before:
+                self._data[CONF_CAR_OVERRIDES] = {}  # another car: nothing to carry over
+            if self._data.get(CONF_CAR_DEVICE):
+                return await self.async_step_roles()
+            return self._save()
+        return self.async_show_form(step_id="vehicle", data_schema=vol.Schema(schema))
+
+    async def async_step_roles(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
+        current = self._current()
+        schema, found, placeholders = _roles_form(
+            self.hass, current, current.get(CONF_CAR_OVERRIDES) or {}
+        )
+        if user_input is not None:
+            self._data.update(_roles_result(found, user_input))
+            return self._save()
+        return self.async_show_form(
+            step_id="roles", data_schema=vol.Schema(schema), description_placeholders=placeholders
+        )
+
+    def _save(self) -> ConfigFlowResult:
+        return self.async_create_entry(data={**self.config_entry.options, **self._data})
