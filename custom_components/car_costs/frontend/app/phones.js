@@ -2,9 +2,9 @@
  * may do, unlink. Only inside Home Assistant's panel and only for an administrator: the phone
  * itself never sees any of this. */
 
-import * as auth from "./auth.js?v=0.3.0b9";
-import { t, relativeDay, isoDay } from "./i18n.js?v=0.3.0b9";
-import { $, $$, esc, buzz, toast, openSheet, sheetHead, confirmDialog } from "./ui.js?v=0.3.0b9";
+import * as auth from "./auth.js?v=0.3.0b10";
+import { t, relativeDay, isoDay } from "./i18n.js?v=0.3.0b10";
+import { $, $$, esc, buzz, toast, openSheet, sheetHead, confirmDialog, errorText } from "./ui.js?v=0.3.0b10";
 
 const PERMS = ["view", "add", "edit"];
 const WELCOME_KEY = "car_costs_welcome";
@@ -13,7 +13,7 @@ const WELCOME_KEY = "car_costs_welcome";
 export async function fillQr(scope = document) {
   const boxes = $$("[data-qr]", scope);
   if (!boxes.length) return;
-  const { default: qrcode } = await import("./vendor/qrcode.js?v=0.3.0b9");
+  const { default: qrcode } = await import("./vendor/qrcode.js?v=0.3.0b10");
   for (const b of boxes) {
     const qr = qrcode(0, "M");
     qr.addData(b.dataset.qr); qr.make();
@@ -42,7 +42,7 @@ function when(iso) {
   return `${relativeDay(isoDay(d))} ${hm}`;
 }
 const carNames = (ids, cars) => ids.map((id) => cars.find((c) => c.id === id)?.title).filter(Boolean).join(", ");
-const wsError = (e) => (e?.code === "no_url" ? t("ph_no_url") : t("save_error", { msg: e?.message || e?.code || "" }));
+const wsError = (e) => (e?.code === "no_url" ? t("ph_no_url") : t("save_error", { msg: errorText(e?.message || e?.code || "") }));
 
 // --------------------------------------------------------------- the section
 /** The box in Settings. Fills itself from Home Assistant. */
@@ -100,7 +100,7 @@ export async function mountPhones(box = $("#phones")) {
     const act = b.dataset.ph;
     if (act === "connect") connect(cars);
     else if (act === "copy") copyText(app.url);
-    else if (act === "share") navigator.share({ title: "Costi Auto", url: app.url }).catch(() => {});
+    else if (act === "share") navigator.share({ title: t("app_name"), url: app.url }).catch(() => {});
     else if (act === "device") deviceSheet(devices.find((d) => d.id === b.dataset.id), cars);
     else if (act === "show") relink(invites.find((i) => i.id === b.dataset.id));
     else if (act === "accept") decideSheet(asks.requests.find((r) => r.id === b.dataset.id), cars);
@@ -184,7 +184,7 @@ function showLink(sheet, res) {
     <button class="btn ghost" data-close style="margin-top:12px">${esc(t("ph_done"))}</button>`);
   $("#ph-copy", sheet.el).onclick = () => copyText(res.link);
   const share = $("#ph-share", sheet.el);
-  if (share) share.onclick = () => navigator.share({ title: "Costi Auto", url: res.link }).catch(() => {});
+  if (share) share.onclick = () => navigator.share({ title: t("app_name"), url: res.link }).catch(() => {});
   fillQr(sheet.el);
 }
 

@@ -1,0 +1,394 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Vaše nové auto",
+        "description": "Údaje o koupi. Investice ke splacení je kupní cena + vedlejší náklady − co dostanete za staré auto.",
+        "data": {
+          "name": "Název nového auta",
+          "vehicle_type": "Typ nového auta",
+          "currency": "Měna (jen jednotky a popisky: uložené částky se nepřepočítávají)",
+          "purchase_price": "Kupní cena",
+          "extra_investment": "Vedlejší náklady (wallbox, registrace…)",
+          "start_date": "Datum začátku (převzetí)",
+          "start_odometer": "Stav km při převzetí (0 = první hodnota senzoru)",
+          "odometer_entity": "Senzor stavu kilometrů (např. MySkoda)",
+          "show_panel": "Zobrazit Náklady na auto v bočním menu"
+        }
+      },
+      "energy": {
+        "title": "Elektřina a účtenky",
+        "description": "Volitelné: senzor energie zásuvky/wallboxu, kterým nabíjíte doma, a entita AI Task, která čte fotky účtenek.",
+        "data": {
+          "electricity_price": "Cena elektřiny doma",
+          "electricity_price_entity": "Senzor ceny elektřiny (volitelný, nahrazuje cenu)",
+          "home_energy_entity": "Senzor energie domácího nabíjení (kWh)",
+          "away_price": "Cena veřejného nabíjení za kWh (volitelné, pro nabíjení bez částky)",
+          "ev_consumption": "Spotřeba elektřiny (kWh/100 km) – pro odhad elektrických km, volitelné",
+          "ev_km_entity": "Senzor elektrických km (volitelný, např. MySkoda)",
+          "petrol_km_entity": "Senzor km na benzin/naftu (volitelný)",
+          "ai_task_entity": "AI Task pro fotky účtenek"
+        }
+      },
+      "reference": {
+        "title": "Auto pro srovnání",
+        "description": "Staré auto: za každý ujetý km Car Costs spočítá, kolik by stálo palivo.",
+        "data": {
+          "ref_name": "Název starého auta",
+          "ref_fuel": "Palivo",
+          "ref_consumption": "Skutečná spotřeba",
+          "ref_fuel_price": "Cena paliva",
+          "ref_fuel_price_entity": "Senzor ceny paliva (volitelný)",
+          "old_car_sale_price": "Prodejní cena starého auta"
+        }
+      },
+      "fixed": {
+        "title": "Roční pevné náklady",
+        "description": "Daň, pojištění a údržba za rok pro obě auta. Nechte 0, pokud je nechcete srovnávat.",
+        "data": {
+          "new_tax": "Nové auto: daň / rok",
+          "new_insurance": "Nové auto: pojištění / rok",
+          "new_maintenance": "Nové auto: údržba / rok",
+          "ref_tax": "Staré auto: daň / rok",
+          "ref_insurance": "Staré auto: pojištění / rok",
+          "ref_maintenance": "Staré auto: údržba / rok",
+          "ref_repairs": "Očekávané opravy starého auta za rok (volitelné)",
+          "new_depreciation": "Ztráta hodnoty nového auta za rok (volitelné)"
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Vaše nové auto",
+        "description": "Údaje o koupi. Investice ke splacení je kupní cena + vedlejší náklady − co dostanete za staré auto.",
+        "data": {
+          "name": "Název nového auta",
+          "vehicle_type": "Typ nového auta",
+          "currency": "Měna (jen jednotky a popisky: uložené částky se nepřepočítávají)",
+          "purchase_price": "Kupní cena",
+          "extra_investment": "Vedlejší náklady (wallbox, registrace…)",
+          "start_date": "Datum začátku (převzetí)",
+          "start_odometer": "Stav km při převzetí (0 = první hodnota senzoru)",
+          "odometer_entity": "Senzor stavu kilometrů (např. MySkoda)",
+          "show_panel": "Zobrazit Náklady na auto v bočním menu"
+        }
+      },
+      "energy": {
+        "title": "Elektřina a účtenky",
+        "description": "Volitelné: senzor energie zásuvky/wallboxu, kterým nabíjíte doma, a entita AI Task, která čte fotky účtenek.",
+        "data": {
+          "electricity_price": "Cena elektřiny doma",
+          "electricity_price_entity": "Senzor ceny elektřiny (volitelný, nahrazuje cenu)",
+          "home_energy_entity": "Senzor energie domácího nabíjení (kWh)",
+          "away_price": "Cena veřejného nabíjení za kWh (volitelné, pro nabíjení bez částky)",
+          "ev_consumption": "Spotřeba elektřiny (kWh/100 km) – pro odhad elektrických km, volitelné",
+          "ev_km_entity": "Senzor elektrických km (volitelný, např. MySkoda)",
+          "petrol_km_entity": "Senzor km na benzin/naftu (volitelný)",
+          "ai_task_entity": "AI Task pro fotky účtenek"
+        }
+      },
+      "reference": {
+        "title": "Auto pro srovnání",
+        "description": "Staré auto: za každý ujetý km Car Costs spočítá, kolik by stálo palivo.",
+        "data": {
+          "ref_name": "Název starého auta",
+          "ref_fuel": "Palivo",
+          "ref_consumption": "Skutečná spotřeba",
+          "ref_fuel_price": "Cena paliva",
+          "ref_fuel_price_entity": "Senzor ceny paliva (volitelný)",
+          "old_car_sale_price": "Prodejní cena starého auta"
+        }
+      },
+      "fixed": {
+        "title": "Roční pevné náklady",
+        "description": "Daň, pojištění a údržba za rok pro obě auta. Nechte 0, pokud je nechcete srovnávat.",
+        "data": {
+          "new_tax": "Nové auto: daň / rok",
+          "new_insurance": "Nové auto: pojištění / rok",
+          "new_maintenance": "Nové auto: údržba / rok",
+          "ref_tax": "Staré auto: daň / rok",
+          "ref_insurance": "Staré auto: pojištění / rok",
+          "ref_maintenance": "Staré auto: údržba / rok",
+          "ref_repairs": "Očekávané opravy starého auta za rok (volitelné)",
+          "new_depreciation": "Ztráta hodnoty nového auta za rok (volitelné)"
+        }
+      }
+    }
+  },
+  "selector": {
+    "fuel": {
+      "options": {
+        "diesel": "Nafta",
+        "petrol": "Benzin",
+        "lpg": "LPG",
+        "cng": "CNG"
+      }
+    },
+    "vehicle_type": {
+      "options": {
+        "combustion": "Benzin / nafta",
+        "phev": "Plug-in hybrid (PHEV)",
+        "electric": "Elektromobil"
+      }
+    },
+    "location": {
+      "options": {
+        "home": "Doma",
+        "public": "Veřejné / účtenka"
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "km_driven": {
+        "name": "Ujeté km"
+      },
+      "fuel_liters": {
+        "name": "Litry paliva"
+      },
+      "electricity_kwh": {
+        "name": "Elektřina kWh"
+      },
+      "fuel_cost": {
+        "name": "Náklady na palivo"
+      },
+      "electricity_cost": {
+        "name": "Náklady na elektřinu"
+      },
+      "energy_cost": {
+        "name": "Náklady na energii"
+      },
+      "reference_cost": {
+        "name": "Palivo starého auta (stejné km)"
+      },
+      "energy_savings": {
+        "name": "Úspora na energii"
+      },
+      "fixed_cost_savings": {
+        "name": "Úspora na pevných nákladech"
+      },
+      "total_savings": {
+        "name": "Celková úspora"
+      },
+      "savings_per_month": {
+        "name": "Úspora za měsíc"
+      },
+      "investment": {
+        "name": "Investice"
+      },
+      "cost_per_100km": {
+        "name": "Náklady na 100 km"
+      },
+      "reference_cost_per_100km": {
+        "name": "Staré auto na 100 km"
+      },
+      "avg_fuel_consumption": {
+        "name": "Průměrná spotřeba paliva"
+      },
+      "amortization": {
+        "name": "Splaceno"
+      },
+      "break_even_date": {
+        "name": "Datum návratnosti"
+      },
+      "ev_km": {
+        "name": "Elektrické km"
+      },
+      "petrol_km": {
+        "name": "Km na palivo"
+      },
+      "petrol_consumption": {
+        "name": "Spotřeba na km na palivo"
+      },
+      "electric_consumption": {
+        "name": "Spotřeba elektřiny"
+      },
+      "ev_share": {
+        "name": "Podíl elektřiny"
+      },
+      "fuel_cost_per_100km": {
+        "name": "Palivo na 100 km na palivo"
+      },
+      "electricity_cost_per_100km": {
+        "name": "Elektřina na 100 elektrických km"
+      }
+    }
+  },
+  "services": {
+    "add_refuel": {
+      "name": "Přidat tankování",
+      "description": "Zaznamená tankování nového auta.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Potřeba jen při sledování více aut."
+        },
+        "liters": {
+          "name": "Litry",
+          "description": "Litry paliva."
+        },
+        "total_cost": {
+          "name": "Celková cena",
+          "description": "Zaplacená částka v měně auta."
+        },
+        "odometer": {
+          "name": "Stav km",
+          "description": "Stav tachometru (volitelné)."
+        },
+        "date": {
+          "name": "Datum",
+          "description": "Datum (výchozí dnes)."
+        },
+        "station": {
+          "name": "Stanice",
+          "description": "Čerpací stanice nebo provozovatel."
+        },
+        "note": {
+          "name": "Poznámka",
+          "description": "Volný text."
+        },
+        "image": {
+          "name": "Fotka",
+          "description": "Fotka účtenky."
+        }
+      }
+    },
+    "add_charge": {
+      "name": "Přidat nabíjení",
+      "description": "Zaznamená nabíjení. Bez částky platí doma domácí cena a venku cena veřejného nabíjení, je-li nastavena.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Potřeba jen při sledování více aut."
+        },
+        "kwh": {
+          "name": "kWh",
+          "description": "Nabitá energie."
+        },
+        "total_cost": {
+          "name": "Celková cena",
+          "description": "Zaplacená částka v měně auta."
+        },
+        "location": {
+          "name": "Místo",
+          "description": "Kde jste nabíjeli."
+        },
+        "odometer": {
+          "name": "Stav km",
+          "description": "Stav tachometru (volitelné)."
+        },
+        "date": {
+          "name": "Datum",
+          "description": "Datum (výchozí dnes)."
+        },
+        "station": {
+          "name": "Stanice",
+          "description": "Čerpací stanice nebo provozovatel."
+        },
+        "note": {
+          "name": "Poznámka",
+          "description": "Volný text."
+        },
+        "image": {
+          "name": "Fotka",
+          "description": "Fotka účtenky."
+        }
+      }
+    },
+    "delete_entry": {
+      "name": "Smazat záznam",
+      "description": "Smaže záznam z deníku (i fotku účtenky).",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Potřeba jen při sledování více aut."
+        },
+        "entry_id": {
+          "name": "ID záznamu",
+          "description": "ID záznamu v deníku."
+        }
+      }
+    },
+    "update_entry": {
+      "name": "Upravit záznam",
+      "description": "Změní pole záznamu v deníku.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Potřeba jen při sledování více aut."
+        },
+        "entry_id": {
+          "name": "ID záznamu",
+          "description": "ID záznamu v deníku."
+        },
+        "liters": {
+          "name": "Litry",
+          "description": "Litry paliva."
+        },
+        "kwh": {
+          "name": "kWh",
+          "description": "Nabitá energie."
+        },
+        "total_cost": {
+          "name": "Celková cena",
+          "description": "Zaplacená částka v měně auta."
+        },
+        "location": {
+          "name": "Místo",
+          "description": "Kde jste nabíjeli."
+        },
+        "odometer": {
+          "name": "Stav km",
+          "description": "Stav tachometru (volitelné)."
+        },
+        "date": {
+          "name": "Datum",
+          "description": "Datum (výchozí dnes)."
+        },
+        "station": {
+          "name": "Stanice",
+          "description": "Čerpací stanice nebo provozovatel."
+        },
+        "note": {
+          "name": "Poznámka",
+          "description": "Volný text."
+        },
+        "image": {
+          "name": "Fotka",
+          "description": "Fotka účtenky."
+        }
+      }
+    },
+    "scan_receipt": {
+      "name": "Načíst účtenku",
+      "description": "Přečte účtenku za palivo nebo nabíjení z fotky pomocí AI Task.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Potřeba jen při sledování více aut."
+        },
+        "image": {
+          "name": "Fotka",
+          "description": "Fotka účtenky."
+        },
+        "auto_add": {
+          "name": "Přidat automaticky",
+          "description": "Přidá záznam, pokud byla účtenka přečtena celá."
+        }
+      }
+    }
+  },
+  "exceptions": {
+    "entry_not_found": {
+      "message": "Náklady na auto: auto nenalezeno."
+    },
+    "entry_required": {
+      "message": "Náklady na auto: je nastaveno více aut, vyberte jedno."
+    },
+    "log_entry_not_found": {
+      "message": "Náklady na auto: záznam nenalezen."
+    }
+  }
+}

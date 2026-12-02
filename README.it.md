@@ -47,9 +47,10 @@
 - **Costi fissi** annuali (bollo, assicurazione, manutenzione) di entrambe, ripartiti per giorno.
 - **Ammortamento**: investimento = prezzo + spese extra − vendita della vecchia auto; % recuperata e data di pareggio prevista.
 - **Grafici**: spesa al mese, risparmio cumulato, €/100 km, benzina e corrente.
-- **Quota di km in elettrico** (stima), se indichi il consumo elettrico.
+- **Benzina/diesel, ibrida plug-in o elettrica:** quota di km in elettrico (dai tuoi sensori dei km, oppure
+  stimata dal consumo elettrico), consumi e costi per 100 km.
 - **Web app per il telefono** (installabile, funziona offline con l'ultimo riepilogo) e la card Lovelace `car-costs-card`.
-- Italiano, tedesco e inglese, dalla lingua di Home Assistant.
+- **EUR, CZK o GBP.** Italiano, tedesco, inglese e ceco, secondo la lingua di Home Assistant.
 
 ## Installazione
 
@@ -67,14 +68,49 @@
 
 Il setup ha quattro passi brevi; tutto si può cambiare dopo da **Impostazioni → Dispositivi e servizi → Car Costs → Configura**.
 
-1. **Auto**: nome, prezzo d'acquisto, spese extra (wallbox, immatricolazione…), data di consegna, km alla
-   consegna, sensore dei km (facoltativo) e se **mostrare "Costi Auto" nel menu laterale**.
+1. **Auto**: nome, tipo (benzina/diesel, ibrida plug-in, elettrica), valuta, prezzo d'acquisto, spese extra
+   (wallbox, immatricolazione…), data di consegna, km alla consegna, sensore dei km (facoltativo) e se
+   **mostrare "Costi Auto" nel menu laterale**.
 2. **Corrente e scontrini**: prezzo di casa (o un sensore del prezzo), il sensore kWh della presa o della
-   wallbox, il consumo elettrico (kWh/100 km, facoltativo) e l'entità **AI Task** che legge gli scontrini.
+   wallbox, il prezzo colonnina per kWh (facoltativo), il consumo elettrico (kWh/100 km, facoltativo), i
+   sensori km elettrici e km a benzina (facoltativi) e l'entità **AI Task** che legge gli scontrini.
 3. **Auto con cui confrontare**: la vecchia auto, il suo carburante, consumo, prezzo del carburante (o un sensore) e prezzo di vendita.
-4. **Costi annuali**: bollo, assicurazione e manutenzione di entrambe.
+4. **Costi annuali**: bollo, assicurazione e manutenzione di entrambe; se vuoi, le riparazioni previste della
+   vecchia auto e la perdita di valore della nuova.
 
 Con più auto aggiungi l'integrazione una volta per auto; il pannello e l'app offrono il selettore dell'auto.
+
+## Tipo di auto, km elettrici, valuta
+
+- **Quota elettrica.** Con i sensori facoltativi *km elettrici* e/o *km a benzina* (per esempio da MySkoda) la
+  quota usa i km reali. Il primo valore letto è il punto di partenza (serve il sensore dei km o i km dai
+  rifornimenti) e i sensori contano dopo 50 km. Senza, è una stima dal consumo elettrico indicato; un'auto
+  elettrica conta come 100 %.
+- **Sensori:** km elettrici, km a benzina/diesel, consumo sui km a benzina, consumo elettrico, quota elettrica,
+  costo benzina per 100 km a benzina, costo corrente per 100 km elettrici. Per un'auto a benzina/diesel quelli
+  elettrici nascono disattivati.
+- **Prezzo colonnina:** usato per una ricarica pubblica inserita (o letta dallo scontrino) senza importo.
+- **Valuta** (EUR, CZK, GBP): cambia solo unità ed etichette. Gli importi già salvati **non vengono convertiti**.
+
+## Cosa entra nell'ammortamento
+
+| Incluso | Non incluso |
+|---|---|
+| Rifornimenti e ricariche registrati, più la ricarica a casa letta dalla presa | Interessi di un prestito |
+| Per gli stessi km: il carburante che avrebbe usato la vecchia auto | Parcheggi, pedaggi, multe |
+| Bollo, assicurazione e manutenzione annuali di entrambe, per giorno | Gomme o guasti che non sono nei costi annuali |
+| Facoltativi: riparazioni previste della vecchia, perdita di valore della nuova | La svalutazione della vecchia dopo che l'hai venduta |
+| Investimento = prezzo d'acquisto + spese extra − vendita della vecchia | |
+
+I campi facoltativi sono vuoti di partenza e valgono 0. La Panoramica lo riassume in *Cosa è incluso*.
+
+## Lingua
+
+Car Costs usa la lingua di Home Assistant, senza scegliere nulla. Pannello e card seguono la lingua del profilo
+dell'utente e cambiano subito. L'app sul telefono (senza account), le notifiche e il menu laterale seguono
+**Impostazioni → Sistema → Generale → Lingua**; il telefono prende il cambio al successivo contatto con Home
+Assistant. Date, numeri e valuta seguono la stessa lingua. Le altre lingue vedono l'inglese. Nelle impostazioni
+dell'app puoi comunque forzare una lingua su un dispositivo.
 
 ## AI per gli scontrini
 
@@ -112,7 +148,7 @@ Il telefono **non** ha bisogno di un account di Home Assistant e non vede mai il
 | Servizio | Campi |
 |---|---|
 | `car_costs.add_refuel` | `liters`, `total_cost`, `odometer`, `date`, `station`, `note` |
-| `car_costs.add_charge` | `kwh`, `total_cost` (vuoto a casa = prezzo di casa), `location` home/public |
+| `car_costs.add_charge` | `kwh`, `total_cost` (vuoto = prezzo di casa, o prezzo colonnina per una ricarica pubblica), `location` home/public |
 | `car_costs.scan_receipt` | `image` (media o percorso file), `auto_add` |
 | `car_costs.update_entry` | `entry_id` + i campi da cambiare |
 | `car_costs.delete_entry` | `entry_id` (cancella anche la foto) |
@@ -145,7 +181,8 @@ kWh sono contate da sole, quindi a mano inserisci solo quelle fuori casa.
 
 **E lo storico?** Ogni notte si salva uno snapshot dei totali (fino a 5 anni): servono ai grafici.
 
-**Funziona in altre lingue?** Italiano, tedesco e inglese, dalla lingua di Home Assistant.
+**Funziona in altre lingue?** Italiano, tedesco, inglese e ceco, secondo la lingua di Home Assistant; le
+altre vedono l'inglese.
 
 ## Stato e limiti
 
@@ -156,6 +193,11 @@ kWh sono contate da sole, quindi a mano inserisci solo quelle fuori casa.
 - Nelle prime settimane i numeri oscillano: la benzina della nuova auto è contata quando fai il pieno, il
   costo della vecchia per km percorso.
 - Auto, distributori e importi negli screenshot sono inventati.
+
+## Ringraziamenti
+
+Idee di tipo auto, km elettrici/benzina, prezzo colonnina, valute e ceco da
+[@ziat007](https://github.com/ziat007) ([PR #1](https://github.com/EdisonACDC/car-costs/pull/1)).
 
 ## Sostienimi
 

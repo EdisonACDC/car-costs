@@ -302,17 +302,78 @@ for (const scheme of ["light", "dark"]) {
   await context.close();
   ok(errors.filter((e) => !/Failed to load resource|net::ERR/.test(e)).length === 0, "no console errors offline/online" + errors.join(" | "));
 
-  for (const [loc, expect] of [["de-DE", "Übersicht"], ["en-GB", "Overview"]]) {
+  // the phone speaks Home Assistant's language, whatever the phone's own is
+  for (const [ha, loc, expect] of [["de", "it-IT", "Übersicht"], ["en", "de-DE", "Overview"], ["fr", "it-IT", "Overview"], ["cs", "it-IT", "Přehled"]]) {
+    fake.reset(); fake.station.language = ha;
     const p = await newPage("light", loc);
     await p.page.goto(`${fake.url}/car-costs#c=${LINK_CODE}`);
     await p.page.waitForSelector(".hero, #install-go");
     if (await p.page.locator("#install-go").count()) await p.page.click("#install-go");
     await p.page.waitForSelector(".hero");
     await settle(p.page);
-    await shot(p.page, `light-16-${loc}`);
-    ok((await p.page.locator('[data-tab="overview"]').innerText()).includes(expect), `${loc}: tab label "${expect}"`);
+    await shot(p.page, `light-16-ha-${ha}`);
+    ok((await p.page.locator('[data-tab="overview"]').innerText()).includes(expect), `Home Assistant in "${ha}", phone in ${loc}: tab label "${expect}"`);
     await p.context.close();
   }
+}
+
+// ------------------------------- Home Assistant's language, "what is included", currency, public price
+{
+  console.log("\n== language of Home Assistant / currency / public price ==");
+  fake.reset(); fake.station.language = "de";
+  const { context, page, errors } = await newPage("light", "it-IT");
+  await page.goto(`${fake.url}/car-costs`);
+  await page.waitForSelector("#ask");
+  await shot(page, "light-17-de-request");
+  ok(await page.locator(".center h1").innerText() === "Zugriff anfragen", "German from the very first screen (the phone is Italian)");
+  await openApp(page);
+  await settle(page);
+  const big = await page.locator(".big").innerText();
+  ok(/1\.052\s€/.test(big), `German amounts (${big.replace(/\s+/g, " ")})`);
+  const date = await page.evaluate(async () => (await import("/car_costs_static/app/i18n.js?v=0.3.0b10")).dateLabel("2026-12-01"));
+  ok(date === "01.12.2026", `German date (${date})`);
+  const inc = page.locator("#included");
+  ok((await inc.locator("summary").innerText()).includes("Was ist enthalten") && !(await inc.evaluate((e) => e.open)), "overview: \"what is included\", closed");
+  await inc.locator("summary").click();
+  ok((await inc.innerText()).includes("VW Passat B8"), "the note names the old car");
+  await shot(page, "light-17-de-included", { fullPage: true });
+  await page.click('[data-tab="log"]'); await page.click('[data-tab="overview"]'); await wait(200);
+  ok(await page.locator("#included").evaluate((e) => e.open), "the note stays open after coming back");
+
+  // a choice made by hand wins on this device; "automatic" goes back to Home Assistant's
+  await page.click('[data-tab="settings"]');
+  ok((await page.locator("#lang option:checked").innerText()) === "Automatisch (Sprache von Home Assistant)", "settings: the language is automatic by default");
+  await page.selectOption("#lang", "it");
+  await page.reload(); await page.waitForSelector("#tabs"); await settle(page, 500);
+  ok((await page.locator('[data-tab="overview"]').innerText()).includes("Panoramica"), "chosen by hand: kept on this phone");
+  await page.click('[data-tab="settings"]');
+  await page.selectOption("#lang", "auto");
+  ok((await page.locator('[data-tab="overview"]').innerText()).includes("Übersicht"), "back to automatic: German again");
+  // Home Assistant changes language: the phone follows at the next start
+  fake.station.language = "en";
+  await page.reload(); await page.waitForSelector("#tabs"); await settle(page, 800);
+  ok((await page.locator('[data-tab="overview"]').innerText()).includes("Overview"), "Home Assistant switched to English: the phone follows");
+
+  // currency and public charging price
+  fake.station.currency = "CZK"; fake.station.awayPrice = 15;
+  await page.reload(); await page.waitForSelector("#tabs"); await settle(page, 800);
+  await page.click('[data-tab="overview"]'); await page.waitForSelector(".big");
+  const czk = await page.locator(".big").innerText();
+  ok(/CZK|Kč/.test(czk) && !czk.includes("€"), `amounts in the car's currency, not converted (${czk.replace(/\s+/g, " ")})`);
+  await shot(page, "light-17-czk");
+  await page.click("#fab"); await page.waitForSelector(".choice");
+  await page.click('[data-kind="charge"]'); await page.waitForSelector("#f_qty");
+  await page.click('[data-seg="location"] [data-v="public"]');
+  const hint = await page.locator('[data-f="total"]').innerText();
+  ok(hint.includes("Kč") && hint.includes("15.000"), `public charge: the amount is optional, the public price is used (${hint.replace(/\s+/g, " ")})`);
+  await shot(page, "light-17-away-price");
+  await page.fill("#f_qty", "10");
+  await page.click("#save"); await page.waitForSelector("#toast.in");
+  const away = fake.calls.findLast((x) => x.service === "add_charge");
+  ok(away.data.location === "public" && !("total_cost" in away.data), "the integration gets the charge without an amount");
+  await context.close();
+  ok(errors.filter((e) => !/Failed to load resource/.test(e)).length === 0, `no console errors${errors.length ? " " + errors.join(" | ") : ""}`);
+  fake.reset();
 }
 
 // "Esci" forgets the token on the phone; a revoked phone is sent back to the link screen
@@ -387,7 +448,7 @@ for (const scheme of ["light", "dark"]) {
   await context.close();
 }
 
-// updating: a phone that has 0.3.0b6 (cached by the browser) runs 0.3.0b9 when Home Assistant serves it
+// updating: a phone that has 0.3.0b6 (cached by the browser) runs 0.3.0b10 when Home Assistant serves it
 {
   fake.reset();
   const repo = path.resolve(here, "../..");
@@ -408,21 +469,21 @@ for (const scheme of ["light", "dark"]) {
     await page.reload(); await page.waitForSelector("#ask");
     ok(await page.evaluate(() => document.documentElement.dataset.version === undefined), "the phone runs 0.3.0b6 (installed, cached)");
     ok(await page.evaluate(() => !!navigator.serviceWorker.controller), "0.3.0b6 has its service worker");
-    fake.station.root = FRONTEND_DIR;   // Home Assistant is updated to 0.3.0b9
-    fake.station.version = "0.3.0b9";
+    fake.station.root = FRONTEND_DIR;   // Home Assistant is updated to 0.3.0b10
+    fake.station.version = "0.3.0b10";
     await page.reload();                 // the phone opens the app again, nothing is cleared by hand
-    await page.waitForFunction(() => document.documentElement.dataset.version === "0.3.0b9", null, { timeout: 15000 });
-    ok(true, "reopened: 0.3.0b9 runs");
+    await page.waitForFunction(() => document.documentElement.dataset.version === "0.3.0b10", null, { timeout: 15000 });
+    ok(true, "reopened: 0.3.0b10 runs");
     await page.waitForSelector("#ask");
-    await page.waitForFunction(async () => (await caches.keys()).join() === "car-costs-0.3.0b9", null, { timeout: 8000 });
+    await page.waitForFunction(async () => (await caches.keys()).join() === "car-costs-0.3.0b10", null, { timeout: 8000 });
     ok(true, "the old cache is gone, the new one is named after the version");
-    ok(await page.evaluate(() => [...document.scripts].every((s) => !s.src || s.src.includes("?v=0.3.0b9"))), "scripts are loaded by versioned addresses");
+    ok(await page.evaluate(() => [...document.scripts].every((s) => !s.src || s.src.includes("?v=0.3.0b10"))), "scripts are loaded by versioned addresses");
     await context.close();
     fs.rmSync(old, { recursive: true, force: true });
   }
   // a page that is out of date reloads once, never in a loop
   fake.reset();
-  fake.station.version = "0.3.0b10";
+  fake.station.version = "0.3.0b11";
   const { context, page } = await newPage("light");
   let loads = 0;
   page.on("request", (r) => { if (r.isNavigationRequest() && r.url().includes("/app/index.html")) loads++; });
@@ -573,6 +634,17 @@ for (const scheme of ["light", "dark"]) {
       });
       ok(flipped, `${tag}: a real theme change is still applied`);
       await page.evaluate(() => { const el = window.__panel; el.hass = { ...el.hass, themes: { darkMode: !el.hass.themes.darkMode } }; });
+      // the user changes the profile language: the panel redraws itself, without reloading
+      await page.evaluate(() => { window.__panel.shadowRoot.querySelector("iframe").contentWindow.__same = true; });
+      const speak = (language) => page.evaluate((l) => { const el = window.__panel; el.hass = { ...el.hass, language: l }; }, language);
+      const label = () => frame.locator('[data-tab="overview"]').innerText();
+      await speak("de"); await wait(200);
+      ok((await label()).includes("Übersicht"), `${tag}: profile language changed to German`);
+      if (narrow) ok(await page.locator("car-costs-panel .bar b").innerText() === "Autokosten", `${tag}: the panel's title follows`);
+      await speak("fr"); await wait(200);
+      ok((await label()).includes("Overview"), `${tag}: a language that is not translated shows English`);
+      await speak("it"); await wait(200);
+      ok((await label()).includes("Panoramica") && await page.evaluate(() => window.__panel.shadowRoot.querySelector("iframe").contentWindow.__same === true), `${tag}: back to Italian, never reloaded`);
       const navBox = await frame.locator("#tabs").boundingBox();
       if (narrow) {
         ok(navBox.y > h - 120, `${tag}: bottom bar on the phone`);

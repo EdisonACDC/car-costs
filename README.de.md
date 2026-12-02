@@ -37,7 +37,7 @@
 
 ## Funktionen
 
-- **Costi Auto im Seitenmenü** von Home Assistant: eine App im „Glas"-Stil für Handy, Tablet und PC, im
+- **Autokosten im Seitenmenü** von Home Assistant: eine App im „Glas"-Stil für Handy, Tablet und PC, im
   hellen oder dunklen Design von Home Assistant. Kein zweiter Login, kein Add-on.
 - **Kilometer** aus dem Kilometerzähler (zum Beispiel die Integration **MySkoda**) oder aus den Tankungen.
 - **Haushaltsstrom** vom kWh-Sensor deiner Steckdose oder Wallbox, zum Preis bei dir zu Hause.
@@ -47,9 +47,10 @@
 - **Jährliche Fixkosten** (Steuer, Versicherung, Wartung) beider Autos, auf Tage verteilt.
 - **Amortisation**: Investition = Preis + Zusatzkosten − Verkauf des alten Autos; zurückgeholter Anteil und voraussichtliches Datum des Break-even.
 - **Diagramme**: Ausgaben pro Monat, kumulierte Ersparnis, €/100 km, Benzin und Strom.
-- **Anteil elektrisch gefahrener Kilometer** (Schätzung), wenn du den Stromverbrauch angibst.
+- **Benzin/Diesel, Plug-in-Hybrid oder Elektro:** Anteil elektrisch gefahrener Kilometer (aus deinen
+  km-Sensoren oder aus dem Stromverbrauch geschätzt), Verbrauch und Kosten pro 100 km.
 - **Handy-App** (mit QR-Code verbunden, ohne Home-Assistant-Konto; installierbar, offline mit der letzten Übersicht) und die Lovelace-Karte `car-costs-card`.
-- Italienisch, Deutsch und Englisch, nach der Sprache von Home Assistant.
+- **EUR, CZK oder GBP.** Deutsch, Englisch, Italienisch und Tschechisch, nach der Sprache von Home Assistant.
 
 ## Installation
 
@@ -58,7 +59,7 @@
    Home Assistant neu.
 2. **Hinzufügen.** Gehe zu **Einstellungen → Geräte & Dienste → Integration hinzufügen → Car Costs** und
    folge den vier Schritten.
-3. **„Costi Auto" öffnen**, im Seitenmenü. Das Panel erscheint von selbst.
+3. **„Autokosten" öffnen**, im Seitenmenü. Das Panel erscheint von selbst.
 
 > **Achte auf den Namen im Marketplace.** Wenn weitere Projekte namens „Car Costs" auftauchen, wähle das
 > vom Typ **Integration**, von **EdisonACDC**.
@@ -67,14 +68,50 @@
 
 Die Einrichtung hat vier kurze Schritte; alles lässt sich später unter **Einstellungen → Geräte & Dienste → Car Costs → Konfigurieren** ändern.
 
-1. **Auto**: Name, Kaufpreis, Zusatzkosten (Wallbox, Zulassung …), Lieferdatum, Kilometerstand bei Lieferung,
-   Kilometer-Sensor (optional) und ob **„Costi Auto" im Seitenmenü angezeigt** wird.
+1. **Auto**: Name, Art (Benzin/Diesel, Plug-in-Hybrid, Elektro), Währung, Kaufpreis, Zusatzkosten (Wallbox,
+   Zulassung …), Lieferdatum, Kilometerstand bei Lieferung, Kilometer-Sensor (optional) und ob **„Autokosten" im Seitenmenü angezeigt** wird.
 2. **Strom und Bons**: Strompreis zu Hause (oder ein Preis-Sensor), der kWh-Sensor der Steckdose oder
-   Wallbox, der Stromverbrauch (kWh/100 km, optional) und die **AI-Task**-Entität, die Bons liest.
+   Wallbox, der Ladesäulenpreis pro kWh (optional), der Stromverbrauch (kWh/100 km, optional), die Sensoren
+   für elektrische km und Benzin-km (optional) und die **AI-Task**-Entität, die Bons liest.
 3. **Vergleichsauto**: das alte Auto, sein Kraftstoff, Verbrauch, Kraftstoffpreis (oder ein Sensor) und Verkaufspreis.
-4. **Jahreskosten**: Steuer, Versicherung und Wartung beider Autos.
+4. **Jahreskosten**: Steuer, Versicherung und Wartung beider Autos; optional die erwarteten Reparaturen des
+   alten Autos und der Wertverlust des neuen.
 
 Bei mehreren Autos fügst du die Integration einmal pro Auto hinzu; Panel und App bieten eine Auto-Auswahl.
+
+## Fahrzeugart, elektrische km, Währung
+
+- **Elektrischer Anteil.** Mit den optionalen Sensoren *elektrische km* und/oder *Benzin-km* (zum Beispiel aus
+  MySkoda) zählen echte Kilometer. Der erste gelesene Wert ist der Ausgangspunkt (nötig ist der
+  Kilometer-Sensor oder km aus den Tankungen), und die Sensoren zählen ab 50 km. Ohne sie ist es eine Schätzung
+  aus dem angegebenen Stromverbrauch; ein Elektroauto zählt als 100 %.
+- **Sensoren:** elektrische km, Benzin-km, Verbrauch auf Benzin-km, Stromverbrauch, elektrischer Anteil,
+  Kraftstoffkosten pro 100 Benzin-km, Stromkosten pro 100 elektrische km. Bei einem Benzin-/Dieselauto sind die
+  elektrischen zunächst deaktiviert.
+- **Ladesäulenpreis:** für eine öffentliche Ladung ohne Betrag (von Hand oder vom Beleg).
+- **Währung** (EUR, CZK, GBP): ändert nur Einheiten und Beschriftungen. Gespeicherte Beträge werden **nicht
+  umgerechnet**.
+
+## Was in die Amortisation eingeht
+
+| Enthalten | Nicht enthalten |
+|---|---|
+| Erfasste Tank- und Ladevorgänge, dazu das Laden zu Hause laut Steckdose | Kreditzinsen |
+| Für dieselben km: der Kraftstoff, den das alte Auto gebraucht hätte | Parken, Maut, Bußgelder |
+| Steuer, Versicherung und Wartung pro Jahr für beide Autos, tageweise | Reifen oder Defekte, die nicht in den Jahreskosten stehen |
+| Optional: erwartete Reparaturen des alten, Wertverlust des neuen Autos | Der Wertverlust des alten Autos nach dem Verkauf |
+| Investition = Kaufpreis + Zusatzkosten − Verkauf des alten Autos | |
+
+Die optionalen Felder sind anfangs leer und zählen als 0. Die Übersicht fasst das unter *Was ist enthalten*
+zusammen.
+
+## Sprache
+
+Car Costs nutzt die Sprache von Home Assistant, ohne Auswahl. Panel und Karte folgen der Sprache im
+Benutzerprofil und wechseln sofort. Die Handy-App (ohne Konto), Benachrichtigungen und Seitenmenü folgen
+**Einstellungen → System → Allgemein → Sprache**; das Handy übernimmt eine Änderung beim nächsten Kontakt mit
+Home Assistant. Datum, Zahlen und Währung folgen derselben Sprache. Andere Sprachen sehen Englisch. In den
+Einstellungen der App kannst du auf einem Gerät trotzdem eine Sprache festlegen.
 
 ## KI für Kassenbons
 
@@ -94,7 +131,7 @@ Felder sind rot, und drückst **Speichern**.
 
 Das Handy braucht **kein** Home-Assistant-Konto und sieht nie einen Home-Assistant-Login. Es fragt den Zugriff an und du bestätigst, wie die Bestätigung der Eltern in Family Hub:
 
-1. In **Costi Auto → Einstellungen → App auf dem Handy** steht ein **QR-Code** mit der Adresse der App (kein Geheimnis darin). Scanne ihn mit dem Handy.
+1. In **Autokosten → Einstellungen → App auf dem Handy** steht ein **QR-Code** mit der Adresse der App (kein Geheimnis darin). Scanne ihn mit dem Handy.
 2. **iPhone:** In Safari Teilen → *Zum Home-Bildschirm*, dann das Symbol öffnen. **Android / PC:** Die App kann sofort anfragen (und bietet *App installieren* an).
 3. Die App zeigt **Zugriff anfragen** mit dem Namen des Handys. Tippe darauf: Das Handy zeigt „Bestätige auf dem Handy von Home Assistant – Code **4821**“.
 4. Home Assistant sendet eine **Benachrichtigung** mit *Annehmen* / *Ablehnen* (an die Handys unter *Anfragen melden an*), eine dauerhafte Benachrichtigung und zeigt die Anfrage im Panel (**Offene Anfragen**) mit demselben Code. Prüfe, ob der Code der auf dem Handy ist, dann nimm an. Aus der Benachrichtigung: *Ansehen und hinzufügen*, alle Autos. Im Panel wählst du Rechte (*Nur ansehen*, *Ansehen und hinzufügen*, *Ansehen, hinzufügen und ändern*) und Autos.
@@ -112,7 +149,7 @@ Das Handy braucht **kein** Home-Assistant-Konto und sieht nie einen Home-Assista
 | Dienst | Felder |
 |---|---|
 | `car_costs.add_refuel` | `liters`, `total_cost`, `odometer`, `date`, `station`, `note` |
-| `car_costs.add_charge` | `kwh`, `total_cost` (leer zu Hause = Hauspreis), `location` home/public |
+| `car_costs.add_charge` | `kwh`, `total_cost` (leer = Hauspreis, bei öffentlicher Ladung der Ladesäulenpreis), `location` home/public |
 | `car_costs.scan_receipt` | `image` (Medien oder Dateipfad), `auto_add` |
 | `car_costs.update_entry` | `entry_id` + die zu ändernden Felder |
 | `car_costs.delete_entry` | `entry_id` (löscht auch das Foto) |
@@ -146,7 +183,8 @@ außer Haus ein.
 
 **Und der Verlauf?** Jede Nacht wird eine Momentaufnahme der Summen gespeichert (bis zu 5 Jahre): Die Diagramme brauchen sie.
 
-**Funktioniert es in anderen Sprachen?** Italienisch, Deutsch und Englisch, nach der Sprache von Home Assistant.
+**Funktioniert es in anderen Sprachen?** Deutsch, Englisch, Italienisch und Tschechisch, nach der Sprache von
+Home Assistant; andere sehen Englisch.
 
 ## Stand und Grenzen
 
@@ -157,6 +195,11 @@ außer Haus ein.
 - In den ersten Wochen schwanken die Zahlen: Das Benzin des neuen Autos wird beim Tanken gezählt, die
   Kosten des alten pro gefahrenem Kilometer.
 - Autos, Tankstellen und Beträge in den Screenshots sind erfunden.
+
+## Dank
+
+Ideen zu Fahrzeugart, elektrischen/Benzin-km, Ladesäulenpreis, Währungen und Tschechisch von
+[@ziat007](https://github.com/ziat007) ([PR #1](https://github.com/EdisonACDC/car-costs/pull/1)).
 
 ## Unterstützung
 

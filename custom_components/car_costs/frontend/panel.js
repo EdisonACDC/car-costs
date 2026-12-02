@@ -1,10 +1,11 @@
-/* "Costi Auto" panel for Home Assistant's side menu.
+/* Car Costs panel for Home Assistant's side menu.
  *
  * Home Assistant gives this element `hass`. The glass app runs in a same-origin iframe and uses
  * `hass.fetchWithAuth` through this window, so there is no second login. The iframe follows
- * Home Assistant's light/dark theme and language. */
+ * Home Assistant's light/dark theme and the language of the user's profile. */
 
 const APP = "/car_costs_static/app/index.html";
+const NAMES = { it: "Costi Auto", de: "Autokosten", en: "Car Costs", cs: "Náklady na auto" };
 
 class CarCostsPanel extends HTMLElement {
   constructor() {
@@ -24,23 +25,29 @@ class CarCostsPanel extends HTMLElement {
         iframe{flex:1;min-height:0;width:100%;height:100%;border:0;display:block;background:transparent;color-scheme:normal}
       </style>
       <div class="wrap">
-        <div class="bar"><button aria-label="Menu" id="menu">☰</button><b>Costi Auto</b></div>
-        <iframe title="Costi Auto" allow="camera; clipboard-write"></iframe>
+        <div class="bar"><button aria-label="Menu" id="menu">☰</button><b></b></div>
+        <iframe title="Car Costs" allow="camera; clipboard-write"></iframe>
       </div>`;
     this.shadowRoot.getElementById("menu").addEventListener("click", () =>
       this.dispatchEvent(new Event("hass-toggle-menu", { bubbles: true, composed: true })));
     this._frame = this.shadowRoot.querySelector("iframe");
-    this._frame.addEventListener("load", () => this._applyTheme());
+    this._frame.addEventListener("load", () => { this._applyTheme(); this._tellLanguage(); });
   }
 
   set hass(hass) {
     const first = !this._hass;
     this._hass = hass;
     window.__carCostsHass = hass;           // read by the app inside the iframe (same origin)
+    const language = this._language();
+    const spoke = this._lang !== language;
+    if (spoke) { this._lang = language; this._name(); }
     if (first) this._frame.src = `${APP}?embed=1&${this._params()}`;
     // Home Assistant sets `hass` on every state change in the house: only a changed theme is written
     // (any write, even of the same value, restyles the iframe and makes the glass panels flicker).
-    else if (this._theme !== (this._dark() ? "dark" : "light")) this._applyTheme();
+    else {
+      if (this._theme !== (this._dark() ? "dark" : "light")) this._applyTheme();
+      if (spoke) this._tellLanguage();     // the app redraws itself, no reload
+    }
   }
   get hass() { return this._hass; }
 
@@ -50,8 +57,17 @@ class CarCostsPanel extends HTMLElement {
   set route(_) {}
 
   _dark() { return !!this._hass?.themes?.darkMode; }
+  _language() { return this._hass?.locale?.language || this._hass?.language || ""; }
   _params() {
-    return new URLSearchParams({ theme: this._dark() ? "dark" : "light", lang: this._hass?.language || "" }).toString();
+    return new URLSearchParams({ theme: this._dark() ? "dark" : "light", lang: this._language() }).toString();
+  }
+  _name() {
+    const name = NAMES[this._lang.slice(0, 2)] || NAMES.en;
+    this.shadowRoot.querySelector(".bar b").textContent = name;
+    this._frame.title = name;
+  }
+  _tellLanguage() {
+    try { this._frame.contentWindow?.__carCostsLanguage?.(this._lang); } catch { /* not loaded yet */ }
   }
   _applyTheme() {
     const theme = this._dark() ? "dark" : "light";

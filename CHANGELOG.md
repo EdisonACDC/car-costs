@@ -1,5 +1,62 @@
 # Changelog
 
+## 0.3.0b10 (pre-release)
+
+Vehicle type, currency and Czech ideas from @ziat007 ([PR #1](https://github.com/EdisonACDC/car-costs/pull/1)),
+rewritten on the 0.3 code. Existing installations do not change: plug-in hybrid, euro, same figures.
+
+### English
+
+- **Vehicle type** (petrol/diesel, plug-in hybrid, electric) and optional **electric km** and **petrol km**
+  sensors (for example from MySkoda): with them the electric share uses real km instead of the estimate.
+  Their first reading is the starting point; they are trusted after 50 km.
+- **New sensors:** electric km, petrol/diesel km, consumption on petrol km (L/100), electric consumption
+  (kWh/100), electric share, fuel and electricity cost per 100 km.
+- **Public charging price per kWh**, used for a public charge without an amount.
+- **Currency** EUR (default), CZK or GBP: units and labels only, saved amounts are not converted.
+- **Czech** translation of the integration, panel, phone app and card.
+- **The language is Home Assistant's:** panel and card follow the user's profile (a change applies at once),
+  the phone app, notifications and the sidebar follow Home Assistant's language. Dates, numbers and money are
+  written accordingly. A language that is not translated shows English. A choice made by hand stays on that
+  device. In English the side menu entry is now called "Car Costs".
+- **Payback:** optional "expected repairs of the old car per year" and "value loss of the new car per year";
+  the overview has a note "What is included".
+
+### Italiano
+
+- **Tipo di auto** (benzina/diesel, ibrida plug-in, elettrica) e sensori facoltativi **km elettrici** e
+  **km a benzina** (per esempio da MySkoda): se ci sono, la quota elettrica usa i km reali invece della stima.
+  La prima lettura è il punto di partenza; contano dopo 50 km.
+- **Nuovi sensori:** km elettrici, km a benzina/diesel, consumo sui km a benzina (L/100), consumo elettrico
+  (kWh/100), quota elettrica, costo benzina e costo corrente per 100 km.
+- **Prezzo colonnina per kWh**, usato per una ricarica pubblica senza importo.
+- **Valuta** EUR (predefinita), CZK o GBP: solo unità ed etichette, gli importi salvati non vengono convertiti.
+- Traduzione **ceca** di integrazione, pannello, app sul telefono e card.
+- **La lingua è quella di Home Assistant:** pannello e card seguono il profilo dell'utente (il cambio si vede
+  subito), app sul telefono, notifiche e menu laterale seguono la lingua di Home Assistant, con date, numeri e
+  valuta nello stesso formato. Per una lingua non tradotta si usa l'inglese. Una scelta fatta a mano resta su
+  quel dispositivo. In inglese la voce del menu laterale ora si chiama "Car Costs".
+- **Ammortamento:** campi facoltativi "riparazioni previste della vecchia auto all'anno" e "perdita di valore
+  della nuova auto all'anno"; nella Panoramica c'è la nota "Cosa è incluso".
+
+### Deutsch
+
+- **Fahrzeugart** (Benzin/Diesel, Plug-in-Hybrid, Elektro) und optionale Sensoren für **elektrische km** und
+  **Benzin-km** (zum Beispiel aus MySkoda): Damit nutzt der elektrische Anteil echte km statt der Schätzung.
+  Der erste Wert ist der Ausgangspunkt; gezählt wird ab 50 km.
+- **Neue Sensoren:** elektrische km, Benzin-/Diesel-km, Verbrauch auf Benzin-km (L/100), Stromverbrauch
+  (kWh/100), elektrischer Anteil, Kraftstoff- und Stromkosten pro 100 km.
+- **Ladesäulenpreis pro kWh** für öffentliche Ladungen ohne Betrag.
+- **Währung** EUR (Standard), CZK oder GBP: nur Einheiten und Beschriftungen, gespeicherte Beträge werden
+  nicht umgerechnet.
+- **Tschechische** Übersetzung von Integration, Panel, Handy-App und Karte.
+- **Es gilt die Sprache von Home Assistant:** Panel und Karte folgen dem Benutzerprofil (eine Änderung wirkt
+  sofort), Handy-App, Benachrichtigungen und Seitenmenü der Sprache von Home Assistant, mit passenden Formaten
+  für Datum, Zahlen und Währung. Nicht übersetzte Sprachen zeigen Englisch. Eine Wahl von Hand bleibt auf
+  diesem Gerät. Auf Englisch heißt der Eintrag im Seitenmenü jetzt „Car Costs“.
+- **Amortisation:** optional „erwartete Reparaturen des alten Autos pro Jahr“ und „Wertverlust des neuen
+  Autos pro Jahr“; die Übersicht hat den Hinweis „Was ist enthalten“.
+
 ## 0.3.0b9 (pre-release)
 
 - **Fix (panel flicker in Home Assistant):** Home Assistant gives the panel `hass` at every state change in the

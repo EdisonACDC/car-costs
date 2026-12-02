@@ -42,6 +42,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN, PANEL_URL_PATH
+from .lang import text
 
 LOGGER = logging.getLogger(__name__)
 
@@ -76,27 +77,6 @@ REJECTED = "rejected"
 ACTION = re.compile(r"^CAR_COSTS_(ACCEPT|REJECT)_([A-Za-z0-9_-]{8,64})$")
 EVENT_REQUEST = f"{DOMAIN}_phone_request"
 _NOT_TEXT = re.compile(r"[<>\[\]()`*_#|\\]")
-
-TEXTS = {
-    "it": (
-        "Nuovo telefono «{name}» vuole accedere – codice {code}",
-        "Accetta",
-        "Rifiuta",
-        "Apri il pannello Costi Auto",
-    ),
-    "de": (
-        "Neues Handy „{name}“ möchte zugreifen – Code {code}",
-        "Annehmen",
-        "Ablehnen",
-        "Panel Costi Auto öffnen",
-    ),
-    "en": (
-        "New phone “{name}” wants access – code {code}",
-        "Accept",
-        "Reject",
-        "Open the Costi Auto panel",
-    ),
-}
 
 HUB_KEY = f"{DOMAIN}_devices"
 DEVICE_FIELDS = ("id", "name", "label", "activated_at", "last_seen", "entries", "permission")
@@ -398,8 +378,8 @@ class DeviceHub:
         await self.async_save()
         persistent_notification.async_create(
             self.hass,
-            f"{device['name']} ({device['label']})",
-            title="Car Costs",
+            text(self.hass, "phone_linked", name=device["name"], label=device["label"]),
+            title=text(self.hass, "app_name"),
             notification_id=f"{DOMAIN}_phone_{device['id']}",
         )
 
@@ -434,11 +414,11 @@ class DeviceHub:
             raise PhoneError("slow_down", 429)
         if sum(r["status"] == PENDING for r in self.requests.values()) >= MAX_PENDING:
             raise PhoneError("too_many", 429)
-        text = _NOT_TEXT.sub("", _NAME_CLEAN.sub(" ", str(name or ""))).strip()[:MAX_NAME]
+        wanted = _NOT_TEXT.sub("", _NAME_CLEAN.sub(" ", str(name or ""))).strip()[:MAX_NAME]
         now = _now()
         request: dict[str, Any] = {
             "id": secrets.token_urlsafe(16),  # 128 bits
-            "name": text or "Telefono",
+            "name": wanted or text(self.hass, "phone"),
             "code": f"{secrets.randbelow(10000):04d}",
             "label": describe_device(user_agent)[:60],
             "user_agent": user_agent[:200],
@@ -520,20 +500,18 @@ class DeviceHub:
         )
         return request
 
-    def _texts(self) -> tuple[str, str, str, str]:
-        return TEXTS.get(self.hass.config.language[:2], TEXTS["en"])
-
     async def _announce(self, request: dict[str, Any]) -> None:
-        text, accept, reject, open_panel = self._texts()
-        message = text.format(name=request["name"], code=request["code"])
+        title = text(self.hass, "app_name")
+        message = text(self.hass, "request", name=request["name"], code=request["code"])
+        accept, reject = text(self.hass, "accept"), text(self.hass, "reject")
         persistent_notification.async_create(
             self.hass,
-            f"{message}\n\n[{open_panel}](/{PANEL_URL_PATH})",
-            title="Costi Auto",
+            f"{message}\n\n[{text(self.hass, 'open_panel')}](/{PANEL_URL_PATH})",
+            title=title,
             notification_id=f"{DOMAIN}_request_{request['id']}",
         )
         data = {
-            "title": "Costi Auto",
+            "title": title,
             "message": message,
             "data": {
                 "tag": request["id"],

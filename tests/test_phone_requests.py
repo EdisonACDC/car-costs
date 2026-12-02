@@ -95,7 +95,7 @@ async def test_accept_and_reject_from_the_notification(hass: HomeAssistant, hass
     rid = body["request_id"]
     await hass.async_block_till_done()
     first = sent[0].data
-    assert body["code"] in first["message"] and first["title"] == "Costi Auto"
+    assert body["code"] in first["message"] and first["title"] == "Car Costs"
     assert first["data"]["tag"] == rid
     assert [a["action"] for a in first["data"]["actions"]] == [
         f"CAR_COSTS_ACCEPT_{rid}",

@@ -41,7 +41,7 @@ export const DEVICE_TOKEN = "dev-token-for-tests";
 export function startFake({ port = 0, ai = true, aiResult = null } = {}) {
   let db = seed();
   const calls = [];
-  const station = { ai, aiResult, app: { url: "https://demo.ui.nabu.casa/car-costs", external: true }, perm: "edit", revoked: false, strictLinks: false, notify: [], limited: false, root: FRONTEND, version: "0.3.0b9" };
+  const station = { ai, aiResult, app: { url: "https://demo.ui.nabu.casa/car-costs", external: true }, perm: "edit", revoked: false, strictLinks: false, notify: [], limited: false, language: "it", currency: "EUR", awayPrice: null, root: FRONTEND, version: "0.3.0b10" };
   const usedLinks = new Set();
   const requests = new Map();   // id -> { id, name, code, status, delivered }
   let requestCount = 0;
@@ -104,8 +104,8 @@ export function startFake({ port = 0, ai = true, aiResult = null } = {}) {
     };
   };
   const overview = () => ({
-    config_entry_id: "car1", title: "Kodiaq iV", version: "0.3.0b9", app: station.app, start_date: iso(ago(92)), ref_name: "VW Passat B8", ref_fuel: "diesel", ref_consumption: 5.8,
-    electricity_price: 0.32, ref_fuel_price: 1.65, ev_consumption: 22, has_home_meter: true, ai_task_available: station.ai,
+    config_entry_id: "car1", title: "Kodiaq iV", version: "0.3.0b10", app: station.app, start_date: iso(ago(92)), ref_name: "VW Passat B8", ref_fuel: "diesel", ref_consumption: 5.8,
+    electricity_price: 0.32, ref_fuel_price: 1.65, ev_consumption: 22, vehicle_type: "phev", currency: station.currency, away_price: station.awayPrice, language: station.language, has_repairs: false, has_depreciation: false, has_home_meter: true, ai_task_available: station.ai,
     last_station: db.log.filter((e) => e.kind === "refuel" && e.station).sort((a, b) => b.date.localeCompare(a.date))[0]?.station || null,
     summary: summary(), entries: [...db.log].sort((a, b) => (b.date + b.created).localeCompare(a.date + a.created)),
   });
@@ -167,7 +167,7 @@ export function startFake({ port = 0, ai = true, aiResult = null } = {}) {
     if (p.startsWith("/config/")) return send(res, 200, "<h1>Home Assistant</h1>", "text/html");
     if (p.startsWith("/api/car_costs/app/")) {
       const rest = p.slice("/api/car_costs/app/".length);
-      if (rest === "version") return send(res, 200, { version: station.version });
+      if (rest === "version") return send(res, 200, { version: station.version, language: station.language });
       if (rest === "request" && req.method === "POST") {
         const body = JSON.parse((await readBody(req)).toString() || "{}");
         calls.push({ path: p, action: "request", name: body.name, auth: !!req.headers.authorization });
@@ -194,7 +194,7 @@ export function startFake({ port = 0, ai = true, aiResult = null } = {}) {
         return send(res, 200, { token: DEVICE_TOKEN });
       }
       if (req.headers.authorization !== `Bearer ${DEVICE_TOKEN}` || station.revoked) return send(res, 401, { error: "unknown", message: "unknown" });
-      if (rest === "me") return send(res, 200, { name: "iPhone Marius", permission: station.perm, cars: station.noCars ? [] : [{ config_entry_id: "car1", title: "Kodiaq iV" }] });
+      if (rest === "me") return send(res, 200, { name: "iPhone Marius", language: station.language, permission: station.perm, cars: station.noCars ? [] : [{ config_entry_id: "car1", title: "Kodiaq iV" }] });
       p = rest.startsWith("service/") ? `/api/services/car_costs/${rest.slice(8)}` : `/api/car_costs/${rest}`;
       phone = true;
     }
@@ -235,7 +235,7 @@ export function startFake({ port = 0, ai = true, aiResult = null } = {}) {
     send(res, 404, "not found", "text/plain");
   });
   return new Promise((resolve) => server.listen(port, "127.0.0.1", () => {
-    resolve({ url: `http://127.0.0.1:${server.address().port}`, calls, station, decide: (status) => { for (const r of requests.values()) if (r.status === "pending") r.status = status; }, reset: () => { db = seed(); phones = newPhones(); station.app = { url: "https://demo.ui.nabu.casa/car-costs", external: true }; usedLinks.clear(); requests.clear(); station.notify = []; station.limited = false; station.root = FRONTEND; station.version = "0.3.0b9"; calls.length = 0; station.perm = "edit"; station.revoked = false; station.strictLinks = false; station.ai = true; station.aiResult = null; station.noCars = false; }, close: () => new Promise((r) => server.close(r)) });
+    resolve({ url: `http://127.0.0.1:${server.address().port}`, calls, station, decide: (status) => { for (const r of requests.values()) if (r.status === "pending") r.status = status; }, reset: () => { db = seed(); phones = newPhones(); station.app = { url: "https://demo.ui.nabu.casa/car-costs", external: true }; usedLinks.clear(); requests.clear(); station.notify = []; station.limited = false; station.root = FRONTEND; station.version = "0.3.0b10"; calls.length = 0; station.perm = "edit"; station.revoked = false; station.strictLinks = false; station.ai = true; station.aiResult = null; station.noCars = false; station.language = "it"; station.currency = "EUR"; station.awayPrice = null; }, close: () => new Promise((r) => server.close(r)) });
   }));
 }
 

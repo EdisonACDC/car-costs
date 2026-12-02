@@ -21,25 +21,34 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    CONF_AWAY_PRICE,
+    CONF_CURRENCY,
     CONF_ELECTRICITY_PRICE,
     CONF_ELECTRICITY_PRICE_ENTITY,
     CONF_EV_CONSUMPTION,
+    CONF_EV_KM_ENTITY,
     CONF_EXTRA_INVESTMENT,
     CONF_HOME_ENERGY_ENTITY,
+    CONF_NEW_DEPRECIATION,
     CONF_NEW_INSURANCE,
     CONF_NEW_MAINTENANCE,
     CONF_NEW_TAX,
     CONF_ODOMETER_ENTITY,
     CONF_OLD_CAR_SALE_PRICE,
+    CONF_PETROL_KM_ENTITY,
     CONF_PURCHASE_PRICE,
     CONF_REF_CONSUMPTION,
     CONF_REF_FUEL_PRICE,
     CONF_REF_FUEL_PRICE_ENTITY,
     CONF_REF_INSURANCE,
     CONF_REF_MAINTENANCE,
+    CONF_REF_REPAIRS,
     CONF_REF_TAX,
     CONF_START_DATE,
     CONF_START_ODOMETER,
+    CONF_VEHICLE_TYPE,
+    CURRENCIES,
+    DEFAULT_CURRENCY,
     DEFAULTS,
     DOMAIN,
     EVENT_UPDATED,
@@ -47,7 +56,12 @@ from .const import (
     KIND_CHARGE,
     KIND_REFUEL,
     LOCATION_HOME,
+    MIN_SPLIT_KM,
     STORAGE_VERSION,
+    TYPE_COMBUSTION,
+    TYPE_ELECTRIC,
+    TYPE_PHEV,
+    VEHICLE_TYPES,
 )
 from .receipt import image_path, media_dir
 
@@ -91,7 +105,15 @@ class Summary:
     amortization: float | None
     break_even_date: date | None
     savings_per_month: float | None
+    vehicle_type: str = TYPE_PHEV
     ev_share_pct: float | None = None
+    ev_share_measured: bool = False  # from the km sensors, not estimated
+    ev_km: float | None = None
+    petrol_km: float | None = None
+    petrol_consumption: float | None = None  # L/100 km on the petrol km only
+    electric_consumption: float | None = None  # kWh/100 km on the electric km only
+    fuel_cost_per_100km: float | None = None
+    electricity_cost_per_100km: float | None = None
 
 
 def empty_data() -> dict[str, Any]:
@@ -105,6 +127,7 @@ def empty_data() -> dict[str, Any]:
         "ref_cost": 0.0,
         "history": [],
         "home_daily": {},
+        "km_split": {},
     }
 
 
@@ -151,6 +174,27 @@ class CarCostTracker:
         return value if value is not None else self._num(CONF_REF_FUEL_PRICE)
 
     @property
+    def currency(self) -> str:
+        value = self.opt(CONF_CURRENCY)
+        return str(value) if value in CURRENCIES else DEFAULT_CURRENCY
+
+    @property
+    def vehicle_type(self) -> str:
+        value = self.opt(CONF_VEHICLE_TYPE)
+        return str(value) if value in VEHICLE_TYPES else TYPE_PHEV
+
+    @property
+    def away_price(self) -> float:
+        """Price per kWh at public chargers (0 = not set)."""
+        return self._num(CONF_AWAY_PRICE)
+
+    def charge_price(self, location: str) -> float:
+        """Price per kWh of a charge entered without an amount."""
+        if location != LOCATION_HOME and self.away_price > 0:
+            return self.away_price
+        return self.electricity_price
+
+    @property
     def start_date(self) -> date:
         raw = self.opt(CONF_START_DATE)
         parsed = dt_util.parse_date(raw) if isinstance(raw, str) else raw
@@ -182,6 +226,7 @@ class CarCostTracker:
         # Pick up values that changed while HA was down.
         self._sync_odometer()
         self._sync_home_energy()
+        self._sync_km_split()
         if not self.data.get("history"):
             self.snapshot()  # first start: the first point of the series
         self._save()
@@ -194,6 +239,8 @@ class CarCostTracker:
                 self.opt(CONF_HOME_ENERGY_ENTITY),
                 self.opt(CONF_ELECTRICITY_PRICE_ENTITY),
                 self.opt(CONF_REF_FUEL_PRICE_ENTITY),
+                self.opt(CONF_EV_KM_ENTITY),
+                self.opt(CONF_PETROL_KM_ENTITY),
             )
             if e
         ]
@@ -253,6 +300,12 @@ class CarCostTracker:
             self._sync_odometer()
         elif entity_id == self.opt(CONF_HOME_ENERGY_ENTITY):
             self._sync_home_energy()
+        if entity_id in (
+            self.opt(CONF_ODOMETER_ENTITY),
+            self.opt(CONF_EV_KM_ENTITY),
+            self.opt(CONF_PETROL_KM_ENTITY),
+        ):
+            self._sync_km_split()
         self._save()
         self._notify()
 
@@ -286,6 +339,45 @@ class CarCostTracker:
         )
         day["kwh"] = round(day["kwh"] + delta, 4)
         day["cost"] = round(day["cost"] + cost, 4)
+
+    def _sync_km_split(self) -> None:
+        """Follow the optional "electric km" and "petrol km" counters.
+
+        Their first reading is the starting point (with the car's km at that moment), so a counter
+        that already shows thousands of km does not distort anything.
+        """
+        entities = [self.opt(CONF_EV_KM_ENTITY) or "", self.opt(CONF_PETROL_KM_ENTITY) or ""]
+        split = self.data.get("km_split") or {}
+        if split.get("entities") != entities:
+            split = {"entities": entities}
+        self.data["km_split"] = split
+        if self.current_odometer() is None:
+            return  # without the car's km there is no starting point yet
+        for kind, key in (("ev", CONF_EV_KM_ENTITY), ("petrol", CONF_PETROL_KM_ENTITY)):
+            value = self._entity_value(key)
+            if value is None or value < 0:
+                continue
+            seen = split.get(kind)
+            if seen is None or value < seen["last"]:  # first reading, or the counter restarted
+                split[kind] = {"base": value, "base_km": self.km_driven(), "last": value}
+            else:
+                seen["last"] = value
+
+    def measured_ev_share(self) -> float | None:
+        """Electric share of the km (0–1) from the sensors, once they have seen enough km."""
+        split = self.data.get("km_split") or {}
+        ev, petrol = split.get("ev"), split.get("petrol")
+        if ev and petrol:
+            e, p = float(ev["last"] - ev["base"]), float(petrol["last"] - petrol["base"])
+            return e / (e + p) if e + p >= MIN_SPLIT_KM else None
+        one = ev or petrol
+        if not one:
+            return None
+        since = self.km_driven() - float(one["base_km"])
+        if since < MIN_SPLIT_KM:
+            return None
+        part = min(1.0, max(0.0, float(one["last"] - one["base"]) / since))
+        return part if ev else 1.0 - part
 
     # ------------------------------------------------------------- km / Passat
     def current_odometer(self) -> float | None:
@@ -377,7 +469,7 @@ class CarCostTracker:
         image: str | None = None,
     ) -> dict[str, Any]:
         if total_cost is None:
-            total_cost = float(kwh) * self.electricity_price
+            total_cost = float(kwh) * self.charge_price(location)
         return self._add(
             {
                 "kind": KIND_CHARGE,
@@ -463,12 +555,10 @@ class CarCostTracker:
         energy_cost = fuel_cost + el_cost
         ref_cost = self.data.get("ref_cost", 0.0)
 
-        new_fixed = sum(
-            self._num(k) for k in (CONF_NEW_TAX, CONF_NEW_INSURANCE, CONF_NEW_MAINTENANCE)
-        )
-        ref_fixed = sum(
-            self._num(k) for k in (CONF_REF_TAX, CONF_REF_INSURANCE, CONF_REF_MAINTENANCE)
-        )
+        new_keys = (CONF_NEW_TAX, CONF_NEW_INSURANCE, CONF_NEW_MAINTENANCE, CONF_NEW_DEPRECIATION)
+        ref_keys = (CONF_REF_TAX, CONF_REF_INSURANCE, CONF_REF_MAINTENANCE, CONF_REF_REPAIRS)
+        new_fixed = sum(self._num(k) for k in new_keys)  # empty optional values count as 0
+        ref_fixed = sum(self._num(k) for k in ref_keys)
         fixed_savings = (ref_fixed - new_fixed) * days / 365
 
         energy_savings = ref_cost - energy_cost
@@ -493,13 +583,32 @@ class CarCostTracker:
                 if days_left < 365 * 100:
                     break_even = today + timedelta(days=round(days_left))
 
-        ev_share: float | None = None
-        ev_consumption = _to_float(self.opt(CONF_EV_CONSUMPTION))
-        if ev_consumption and ev_consumption > 0 and km >= 1:
-            ev_share = min(100.0, el_kwh / ev_consumption * 100 / km * 100)
+        # Electric share of the km: real from the sensors, else estimated from the kWh.
+        kind = self.vehicle_type
+        share: float | None = None
+        measured = False
+        if kind != TYPE_COMBUSTION:
+            share = self.measured_ev_share()
+            measured = share is not None
+            if share is None and kind == TYPE_ELECTRIC:
+                share = 1.0
+            ev_consumption = _to_float(self.opt(CONF_EV_CONSUMPTION))
+            if share is None and ev_consumption and ev_consumption > 0 and km >= 1:
+                share = min(1.0, el_kwh / ev_consumption * 100 / km)
+        ev_km = None if share is None else km * share
+        petrol_km: float | None = km
+        if kind != TYPE_COMBUSTION:
+            petrol_km = None if ev_km is None else km - ev_km
+        # With an estimated share the electric figures would only repeat the configured consumption.
+        real_ev_km = ev_km if measured or kind == TYPE_ELECTRIC else None
 
         def per100(cost: float) -> float | None:
             return cost / km * 100 if km >= 1 else None
+
+        def per100_of(value: float, distance: float | None) -> float | None:
+            if distance is None or distance < MIN_SPLIT_KM:
+                return None
+            return _round(value / distance * 100)
 
         return Summary(
             days=days,
@@ -521,7 +630,15 @@ class CarCostTracker:
             amortization=_round(amortization),
             break_even_date=break_even,
             savings_per_month=_round(per_month),
-            ev_share_pct=_round(ev_share, 1),
+            vehicle_type=kind,
+            ev_share_pct=None if share is None else round(share * 100, 1),
+            ev_share_measured=measured,
+            ev_km=_round(ev_km, 1),
+            petrol_km=_round(petrol_km, 1),
+            petrol_consumption=per100_of(fuel_liters, petrol_km),
+            electric_consumption=per100_of(el_kwh, real_ev_km),
+            fuel_cost_per_100km=per100_of(fuel_cost, petrol_km),
+            electricity_cost_per_100km=per100_of(el_cost, real_ev_km),
         )
 
     def recent(self, limit: int = 50) -> list[dict[str, Any]]:

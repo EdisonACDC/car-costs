@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import logging
 from pathlib import Path
 from typing import Any
@@ -15,8 +16,9 @@ from homeassistant.components.http import StaticPathConfig
 from homeassistant.components.websocket_api.connection import ActiveConnection
 from homeassistant.components.websocket_api.decorators import websocket_command
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import Platform
+from homeassistant.const import EVENT_CORE_CONFIG_UPDATE, Platform
 from homeassistant.core import (
+    Event,
     HomeAssistant,
     ServiceCall,
     ServiceResponse,
@@ -44,9 +46,12 @@ from .const import (
     CARD_FILENAME,
     CONF_AI_TASK_ENTITY,
     CONF_EV_CONSUMPTION,
+    CONF_NEW_DEPRECIATION,
+    CONF_REF_REPAIRS,
     DOMAIN,
     EVENT_RECEIPT_SCANNED,
     FRONTEND_URL,
+    KIND_CHARGE,
     KIND_REFUEL,
     LOCATION_HOME,
     LOCATION_PUBLIC,
@@ -59,9 +64,16 @@ from .const import (
     STORAGE_VERSION,
     VERSION,
 )
+from .lang import language, text
 from .network import app_link
 from .panel import async_sync_panel
-from .receipt import MIME_BY_SUFFIX, async_read_receipt, async_save_image, image_path
+from .receipt import (
+    MIME_BY_SUFFIX,
+    AiMissing,
+    async_read_receipt,
+    async_save_image,
+    image_path,
+)
 from .tracker import CarCostTracker, parse_day
 
 _LOGGER = logging.getLogger(__name__)
@@ -149,10 +161,16 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     hass.http.register_view(ImageView())
     hass.http.register_view(AppRedirectView())
     hass.http.register_view(AppPageView())  # before the static files: it wins for index.html
+    hass.http.register_view(ManifestView())  # same: the app's name in Home Assistant's language
     await hass.http.async_register_static_paths(
         [StaticPathConfig(FRONTEND_URL, str(Path(__file__).parent / "frontend"), False)]
     )
     frontend.add_extra_js_url(hass, f"{FRONTEND_URL}/{CARD_FILENAME}?v={VERSION}")
+
+    async def _core_changed(_event: Event) -> None:
+        await async_sync_panel(hass)  # Home Assistant's language may have changed
+
+    hass.bus.async_listen(EVENT_CORE_CONFIG_UPDATE, _core_changed)
     return True
 
 
@@ -214,10 +232,12 @@ async def async_scan(
     auto_add: bool,
 ) -> dict[str, Any]:
     result = await async_read_receipt(
-        hass, media_id, mime, tracker.opt(CONF_AI_TASK_ENTITY) or None
+        hass, media_id, mime, tracker.opt(CONF_AI_TASK_ENTITY) or None, tracker.currency
     )
     added = None
-    if auto_add and result["complete"]:
+    # A public charge without an amount is complete enough when its price per kWh is set.
+    priced = result["kind"] == KIND_CHARGE and bool(result.get("kwh")) and tracker.away_price > 0
+    if auto_add and (result["complete"] or priced):
         if result["kind"] == KIND_REFUEL:
             added = tracker.add_refuel(
                 result["liters"],
@@ -305,7 +325,7 @@ def _register_services(hass: HomeAssistant) -> None:
             path = Path(media_id)
             is_file = await hass.async_add_executor_job(path.is_file)
             if not hass.config.is_allowed_path(str(path)) or not is_file:
-                raise ServiceValidationError(f"File not allowed or missing: {media_id}")
+                raise ServiceValidationError(text(hass, "file_not_allowed", path=media_id))
             content = await hass.async_add_executor_job(path.read_bytes)
             media_id, mime = await async_save_image(
                 hass, content, path.name, tracker.entry.entry_id
@@ -341,7 +361,7 @@ def ws_entries(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str,
     try:
         tracker = get_tracker(hass, msg.get("config_entry_id"))
     except ServiceValidationError:
-        connection.send_error(msg["id"], "not_found", "Car Costs entry not found")
+        connection.send_error(msg["id"], "not_found", text(hass, "car_not_found"))
         return
     connection.send_result(msg["id"], overview(tracker, msg["limit"]))
 
@@ -371,6 +391,12 @@ def overview(tracker: CarCostTracker, limit: int = 50) -> dict[str, Any]:
         "electricity_price": tracker.electricity_price,
         "ref_fuel_price": tracker.ref_fuel_price,
         "ev_consumption": tracker.opt(CONF_EV_CONSUMPTION),
+        "vehicle_type": tracker.vehicle_type,
+        "currency": tracker.currency,
+        "away_price": tracker.away_price,
+        "language": language(tracker.hass),
+        "has_repairs": bool(tracker.opt(CONF_REF_REPAIRS)),
+        "has_depreciation": bool(tracker.opt(CONF_NEW_DEPRECIATION)),
         "has_home_meter": bool(tracker.opt("home_energy_entity")),
         "ai_task_available": tracker.hass.services.has_service("ai_task", "generate_data"),
         "last_station": last_station,
@@ -391,7 +417,7 @@ class SummaryView(HomeAssistantView):
         try:
             tracker = get_tracker(hass, request.query.get("config_entry_id"))
         except ServiceValidationError:
-            return self.json_message("Car Costs entry not found", 404)
+            return self.json_message(text(hass, "car_not_found"), 404)
         try:
             limit = max(1, min(200, int(request.query.get("limit", 15))))
         except ValueError:
@@ -428,7 +454,7 @@ class HistoryView(HomeAssistantView):
         try:
             tracker = get_tracker(hass, request.query.get("config_entry_id"))
         except ServiceValidationError:
-            return self.json_message("Car Costs entry not found", 404)
+            return self.json_message(text(hass, "car_not_found"), 404)
         try:
             months = max(0, min(120, int(request.query.get("months", 0))))
         except ValueError:
@@ -497,6 +523,26 @@ class AppPageView(HomeAssistantView):
         )
 
 
+class ManifestView(HomeAssistantView):
+    """The web app's manifest, with the app's name in Home Assistant's language."""
+
+    url = f"{FRONTEND_URL}/app/manifest.webmanifest"
+    name = "car_costs:app_manifest"
+    requires_auth = False
+
+    async def get(self, request: web.Request) -> web.Response:
+        hass: HomeAssistant = request.app["hass"]
+        path = Path(__file__).parent / "frontend" / "app" / "manifest.webmanifest"
+        manifest = json.loads(await hass.async_add_executor_job(path.read_text, "utf-8"))
+        manifest["name"] = manifest["short_name"] = text(hass, "app_name")
+        manifest["lang"] = language(hass)
+        return web.Response(
+            text=json.dumps(manifest, ensure_ascii=False),
+            content_type="application/manifest+json",
+            headers={"Cache-Control": "no-cache"},
+        )
+
+
 # ----------------------------------------------------------------- upload view
 async def read_receipt_upload(
     hass: HomeAssistant, request: web.Request, tracker: CarCostTracker
@@ -505,12 +551,12 @@ async def read_receipt_upload(
     reader = await request.multipart()
     field = await reader.next()
     if not isinstance(field, BodyPartReader) or field.name != "file":
-        return {"message": "Missing file"}, 400
+        return {"message": text(hass, "missing_file")}, 400
     content = bytearray()
     while chunk := await field.read_chunk():
         content.extend(chunk)
         if len(content) > MAX_UPLOAD:
-            return {"message": "File too large"}, 413
+            return {"message": text(hass, "file_too_large")}, 413
     auto_add = request.query.get("auto_add") == "1"
     media_id, mime = await async_save_image(
         hass, bytes(content), field.filename or "receipt.jpg", tracker.entry.entry_id
@@ -518,7 +564,8 @@ async def read_receipt_upload(
     try:
         result = await async_scan(hass, tracker, media_id, mime, auto_add)
     except HomeAssistantError as err:
-        return {"error": str(err), "image": media_id}, 422
+        code = "no_ai" if isinstance(err, AiMissing) else "ai_failed"
+        return {"error": str(err), "code": code, "image": media_id}, 422
     return result, 200
 
 
@@ -534,6 +581,6 @@ class ReceiptUploadView(HomeAssistantView):
         try:
             tracker = get_tracker(hass, entry_id)
         except ServiceValidationError:
-            return self.json_message("Car Costs entry not found", 404)
+            return self.json_message(text(hass, "car_not_found"), 404)
         body, status = await read_receipt_upload(hass, request, tracker)
         return self.json(body, status)

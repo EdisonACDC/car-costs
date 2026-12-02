@@ -23,6 +23,7 @@ from homeassistant.helpers.http import HomeAssistantView
 
 from .const import DOMAIN, VERSION
 from .devices import ADD, EDIT, REQUEST_MINUTES, VIEW, DeviceHub, PhoneError, allows, hub_of
+from .lang import language
 from .receipt import MIME_BY_SUFFIX, image_path
 from .tracker import CarCostTracker
 
@@ -156,13 +157,14 @@ class _PhoneView(HomeAssistantView):
 
 
 class VersionView(_PhoneView):
-    """GET the version of the files Home Assistant serves: an old copy on a phone reloads itself."""
+    """GET the version of the served files (an old copy on a phone reloads itself) and Home
+    Assistant's language, which the app speaks even before the phone is linked."""
 
     url = f"{BASE}/version"
     name = "api:car_costs:app:version"
 
     async def get(self, request: web.Request) -> web.Response:
-        return _json({"version": VERSION})
+        return _json({"version": VERSION, "language": language(request.app["hass"])})
 
 
 class ActivateView(_PhoneView):
@@ -215,6 +217,7 @@ class MeView(_PhoneView):
         body: dict[str, Any] = {
             "name": device["name"],
             "permission": device["permission"],
+            "language": language(hass),
             "cars": [
                 {"config_entry_id": e.entry_id, "title": e.title} for e in self._cars(hass, device)
             ],

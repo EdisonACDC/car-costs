@@ -1,8 +1,8 @@
 /* "＋" sheet, receipt scan flow, entry forms and entry details. */
 
-import { api, apiJson, ApiError, LoginRequired } from "./auth.js?v=0.3.0b9";
-import { t, num, eur, dateLabel, todayIso } from "./i18n.js?v=0.3.0b9";
-import { $, $$, esc, buzz, toast, openSheet, sheetHead, closeAllSheets, confirmDialog, receiptUrl, forgetReceipt, viewImage, shrinkImage } from "./ui.js?v=0.3.0b9";
+import { api, apiJson, ApiError, LoginRequired } from "./auth.js?v=0.3.0b10";
+import { t, num, eur, dateLabel, todayIso, symbol } from "./i18n.js?v=0.3.0b10";
+import { $, $$, esc, buzz, toast, openSheet, sheetHead, closeAllSheets, errorText, confirmDialog, receiptUrl, forgetReceipt, viewImage, shrinkImage } from "./ui.js?v=0.3.0b10";
 
 let ctx; // { state, refresh }
 export function initForms(c) { ctx = c; }
@@ -53,7 +53,7 @@ async function scanFlow(sheet, file) {
     const body = await res.json().catch(() => ({}));
     if (res.status === 422) {
       image = body.image || null;
-      return scanFailed(sheet, body.error || "", image);
+      return scanFailed(sheet, body.error || "", image, body.code === "no_ai");
     }
     if (!res.ok) throw new ApiError(body.message || `HTTP ${res.status}`, res.status, body);
     const r = body.result;
@@ -75,8 +75,7 @@ async function scanFlow(sheet, file) {
   }
 }
 
-function scanFailed(sheet, message, image) {
-  const noAi = /AI Task is not set up/i.test(message);
+function scanFailed(sheet, message, image, noAi = false) {
   setSheet(sheet, `<h2>${esc(noAi ? t("no_ai_title") : t("ai_failed"))}</h2>
     <div class="note warn"><b>${esc(noAi ? t("no_ai_title") : t("ai_failed"))}</b>${esc(noAi ? t("no_ai_text") : message)}</div>
     <div class="btns"><button class="btn" id="manual">${esc(t("enter_manual"))}</button></div>`);
@@ -100,13 +99,17 @@ function field({ id, label, value = "", type = "text", cls = "", hint = "", list
     ${hint ? `<div class="hint">${esc(hint)}</div>` : ""}</div>`;
 }
 
+/** Price per kWh of a charge saved without an amount (0 = an amount is needed). */
+const emptyPrice = (home) => (home ? ctx.state.ov.electricity_price : ctx.state.ov.away_price || 0);
+
 function formHtml(f) {
   const refuel = f.kind === "refuel";
   const home = !refuel && f.location === "home";
   const v = f.values;
   const flag = (k) => (f.read.has(k) ? "read" : f.missing.has(k) ? "missing" : "");
   const title = f.mode === "edit" ? t("edit") : f.scan ? t("scan_check") : refuel ? t("add_refuel") : t("add_charge");
-  const price = ctx.state.ov.electricity_price;
+  const price = refuel ? 0 : emptyPrice(home);
+  const optional = home || price > 0;
   return `<h2>${esc(title)}</h2>
   ${f.scan ? `<p class="muted" style="margin:-6px 2px 12px">${esc(f.missing.size ? t("scan_missing") : "✓ " + t("scan_hint_read"))}</p>` : ""}
   <form class="form" novalidate>
@@ -117,7 +120,7 @@ function formHtml(f) {
       ${field({ id: "qty", label: refuel ? t("f_liters") : t("f_kwh"), value: v.qty, mode: "decimal", cls: flag("qty") })}
     </div>
     <div class="two">
-      ${field({ id: "total", label: home ? t("f_total_opt") : t("f_total"), value: v.total, mode: "decimal", cls: flag("total"), hint: home ? t("home_cost_hint", { price: num(price, 3) }) : "" })}
+      ${field({ id: "total", label: optional ? t("f_total_opt") : t("f_total"), value: v.total, mode: "decimal", cls: flag("total"), hint: optional ? t(home ? "home_cost_hint" : "away_cost_hint", { price: num(price, 3) }) : "" })}
       ${field({ id: "km", label: t("f_km"), value: v.km ?? "", mode: "numeric" })}
     </div>
     ${home ? "" : field({ id: "station", label: t("f_station"), value: v.station, list: "stations", cls: flag("station") })}
@@ -172,10 +175,12 @@ async function submit(sheet, f) {
   collect(sheet, f);
   const v = f.values, refuel = f.kind === "refuel", home = !refuel && f.location === "home";
   const qty = parseNum(v.qty), total = parseNum(v.total), km = parseNum(v.km);
+  const price = refuel ? 0 : emptyPrice(home);
+  const optional = home || price > 0;
   const bad = [];
   if (!(qty > 0)) bad.push("qty");
-  if (!home && !(total > 0)) bad.push("total");
-  if (home && v.total !== "" && !(total >= 0)) bad.push("total");
+  if (!optional && !(total > 0)) bad.push("total");
+  if (optional && v.total !== "" && !(total >= 0)) bad.push("total");
   if (!v.date) bad.push("date");
   $$(".field", sheet.el).forEach((el) => el.classList.toggle("bad", bad.includes(el.dataset.f)));
   if (bad.length) { buzz([20, 30, 20]); sheet.el.classList.remove("shake"); void sheet.el.offsetWidth; $("form", sheet.el).classList.add("shake"); toast(t("err_required")); return; }
@@ -183,13 +188,13 @@ async function submit(sheet, f) {
   const station = home ? null : (v.station || "").trim() || null;
   const odometer = Number.isFinite(km) && km > 0 ? km : null;
   const data = { [refuel ? "liters" : "kwh"]: qty, date: v.date, station, odometer };
-  if (!home || Number.isFinite(total)) data.total_cost = total;
+  if (!optional || Number.isFinite(total)) data.total_cost = total;
   if (!refuel) data.location = f.location;
   const btn = $("#save", sheet.el);
   btn.disabled = true;
   try {
     if (f.mode === "edit") {
-      if (home && !Number.isFinite(total)) data.total_cost = Math.round(qty * ctx.state.ov.electricity_price * 100) / 100;
+      if (optional && !Number.isFinite(total)) data.total_cost = Math.round(qty * price * 100) / 100;
       await service("update_entry", { entry_id: f.id, ...data });
     } else {
       if (f.image) data.image = f.image;
@@ -201,7 +206,7 @@ async function submit(sheet, f) {
   } catch (e) {
     btn.disabled = false;
     if (e instanceof LoginRequired) return ctx.relogin();
-    toast(t("save_error", { msg: e.message }));
+    toast(t("save_error", { msg: errorText(e.message) }));
     return;
   }
   buzz([12, 40, 12]);
@@ -221,7 +226,7 @@ export function openDetail(m) {
     [t("f_date"), dateLabel(e.date)],
     e.station && [t("f_station"), esc(e.station)],
     [refuel ? t("f_liters") : t("f_kwh"), qty],
-    [refuel ? "€/L" : "€/kWh", unit],
+    [`${symbol()}/${refuel ? "L" : "kWh"}`, unit],
     !refuel && [t("f_place"), home ? t("place_home") : t("place_public")],
     e.odometer && [t("f_km"), `${num(e.odometer, 0)} km`],
     e.note && [refuel ? t("f_fuel_name") : t("f_note"), esc(e.note)],
@@ -248,7 +253,7 @@ export function openDetail(m) {
     const yes = await confirmDialog({ title: t("confirm_delete"), text: t("confirm_delete_text"), ok: t("delete") });
     if (!yes) return;
     try { await service("delete_entry", { entry_id: e.id }); }
-    catch (err) { if (err instanceof LoginRequired) return ctx.relogin(); toast(t("save_error", { msg: err.message })); return; }
+    catch (err) { if (err instanceof LoginRequired) return ctx.relogin(); toast(t("save_error", { msg: errorText(err.message) })); return; }
     forgetReceipt(e.id);
     buzz([10, 30, 10]);
     sheet.close();

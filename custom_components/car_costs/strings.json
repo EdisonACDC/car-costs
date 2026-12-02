@@ -6,12 +6,14 @@
         "description": "Purchase data. The investment to pay back is purchase price + extra costs − what you get for the old car.",
         "data": {
           "name": "Name of the new car",
+          "vehicle_type": "Type of the new car",
+          "currency": "Currency (units and labels only: saved amounts are not converted)",
           "purchase_price": "Purchase price",
           "extra_investment": "Extra costs (wallbox, registration…)",
           "start_date": "Start date (delivery)",
           "start_odometer": "Odometer at delivery (0 = first reading of the sensor)",
           "odometer_entity": "Odometer sensor (e.g. MySkoda)",
-          "show_panel": "Show \"Costi Auto\" in the side menu"
+          "show_panel": "Show Car Costs in the side menu"
         }
       },
       "energy": {
@@ -21,7 +23,10 @@
           "electricity_price": "Electricity price at home",
           "electricity_price_entity": "Electricity price sensor (optional, overrides the price)",
           "home_energy_entity": "Home charging energy sensor (kWh)",
+          "away_price": "Public charging price per kWh (optional, for charges without an amount)",
           "ev_consumption": "Electric consumption (kWh/100 km) – for the estimate of electric km, optional",
+          "ev_km_entity": "Electric km sensor (optional, e.g. MySkoda)",
+          "petrol_km_entity": "Petrol/diesel km sensor (optional)",
           "ai_task_entity": "AI Task for receipt photos"
         }
       },
@@ -46,7 +51,9 @@
           "new_maintenance": "New car: maintenance / year",
           "ref_tax": "Old car: road tax / year",
           "ref_insurance": "Old car: insurance / year",
-          "ref_maintenance": "Old car: maintenance / year"
+          "ref_maintenance": "Old car: maintenance / year",
+          "ref_repairs": "Expected repairs of the old car per year (optional)",
+          "new_depreciation": "Value loss of the new car per year (optional)"
         }
       }
     }
@@ -58,12 +65,14 @@
         "description": "Purchase data. The investment to pay back is purchase price + extra costs − what you get for the old car.",
         "data": {
           "name": "Name of the new car",
+          "vehicle_type": "Type of the new car",
+          "currency": "Currency (units and labels only: saved amounts are not converted)",
           "purchase_price": "Purchase price",
           "extra_investment": "Extra costs (wallbox, registration…)",
           "start_date": "Start date (delivery)",
           "start_odometer": "Odometer at delivery (0 = first reading of the sensor)",
           "odometer_entity": "Odometer sensor (e.g. MySkoda)",
-          "show_panel": "Show \"Costi Auto\" in the side menu"
+          "show_panel": "Show Car Costs in the side menu"
         }
       },
       "energy": {
@@ -73,7 +82,10 @@
           "electricity_price": "Electricity price at home",
           "electricity_price_entity": "Electricity price sensor (optional, overrides the price)",
           "home_energy_entity": "Home charging energy sensor (kWh)",
+          "away_price": "Public charging price per kWh (optional, for charges without an amount)",
           "ev_consumption": "Electric consumption (kWh/100 km) – for the estimate of electric km, optional",
+          "ev_km_entity": "Electric km sensor (optional, e.g. MySkoda)",
+          "petrol_km_entity": "Petrol/diesel km sensor (optional)",
           "ai_task_entity": "AI Task for receipt photos"
         }
       },
@@ -98,7 +110,9 @@
           "new_maintenance": "New car: maintenance / year",
           "ref_tax": "Old car: road tax / year",
           "ref_insurance": "Old car: insurance / year",
-          "ref_maintenance": "Old car: maintenance / year"
+          "ref_maintenance": "Old car: maintenance / year",
+          "ref_repairs": "Expected repairs of the old car per year (optional)",
+          "new_depreciation": "Value loss of the new car per year (optional)"
         }
       }
     }
@@ -112,6 +126,13 @@
         "cng": "CNG"
       }
     },
+    "vehicle_type": {
+      "options": {
+        "combustion": "Petrol / diesel",
+        "phev": "Plug-in hybrid (PHEV)",
+        "electric": "Electric"
+      }
+    },
     "location": {
       "options": {
         "home": "Home",
@@ -121,6 +142,27 @@
   },
   "entity": {
     "sensor": {
+      "ev_km": {
+        "name": "Electric km"
+      },
+      "petrol_km": {
+        "name": "Petrol/diesel km"
+      },
+      "petrol_consumption": {
+        "name": "Consumption on petrol km"
+      },
+      "electric_consumption": {
+        "name": "Electric consumption"
+      },
+      "ev_share": {
+        "name": "Electric share"
+      },
+      "fuel_cost_per_100km": {
+        "name": "Fuel cost per 100 petrol km"
+      },
+      "electricity_cost_per_100km": {
+        "name": "Electricity cost per 100 electric km"
+      },
       "km_driven": {
         "name": "Km driven"
       },
@@ -189,7 +231,7 @@
         },
         "total_cost": {
           "name": "Total cost",
-          "description": "Amount paid in euro."
+          "description": "Amount paid, in the car's currency."
         },
         "odometer": {
           "name": "Odometer",
@@ -215,7 +257,7 @@
     },
     "add_charge": {
       "name": "Add charge",
-      "description": "Log a charge. Without a cost, home charges use the home electricity price.",
+      "description": "Log a charge. Without a cost, home charges use the home electricity price and public ones the public charging price, if set.",
       "fields": {
         "config_entry_id": {
           "name": "Car",
@@ -227,7 +269,7 @@
         },
         "total_cost": {
           "name": "Total cost",
-          "description": "Amount paid in euro."
+          "description": "Amount paid, in the car's currency."
         },
         "location": {
           "name": "Location",
@@ -291,7 +333,7 @@
         },
         "total_cost": {
           "name": "Total cost",
-          "description": "Amount paid in euro."
+          "description": "Amount paid, in the car's currency."
         },
         "location": {
           "name": "Location",

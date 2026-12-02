@@ -32,6 +32,8 @@ def test_every_file_url_carries_the_version() -> None:
     assert 'rel="manifest"' not in html
     assert f'const APP_VERSION = "{VERSION}";' in (APP_DIR / "app.js").read_text(encoding="utf8")
     assert f'const CACHE = "car-costs-{VERSION}";' in (APP_DIR / "sw.js").read_text(encoding="utf8")
+    card = APP_DIR.parent / "car-costs-card.js"
+    assert f'const CC_VERSION = "{VERSION}";' in card.read_text(encoding="utf8")
 
 
 async def test_page_is_not_cached_and_version_is_public(
@@ -50,7 +52,8 @@ async def test_page_is_not_cached_and_version_is_public(
     assert redirect.headers["Location"].endswith("/app/index.html?x=1")
 
     version = await client.get("/api/car_costs/app/version")
-    assert version.status == 200 and await version.json() == {"version": VERSION}
+    assert version.status == 200
+    assert await version.json() == {"version": VERSION, "language": "en"}
 
     # the other files are still served by the static path
     assert (await client.get("/car_costs_static/app/app.js")).status == 200

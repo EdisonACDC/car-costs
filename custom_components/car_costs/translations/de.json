@@ -6,12 +6,14 @@
         "description": "Kaufdaten. Die Investition ist Kaufpreis + Nebenkosten − Verkaufserlös des alten Autos.",
         "data": {
           "name": "Name des neuen Autos",
+          "vehicle_type": "Art des neuen Autos",
+          "currency": "Währung (nur Einheiten und Beschriftungen: gespeicherte Beträge werden nicht umgerechnet)",
           "purchase_price": "Kaufpreis",
           "extra_investment": "Nebenkosten (Wallbox, Zulassung…)",
           "start_date": "Startdatum (Übergabe)",
           "start_odometer": "Km-Stand bei Übergabe (0 = erster Sensorwert)",
           "odometer_entity": "Kilometerstand-Sensor (z. B. MySkoda)",
-          "show_panel": "\"Costi Auto\" im Seitenmenü anzeigen"
+          "show_panel": "Autokosten im Seitenmenü anzeigen"
         }
       },
       "energy": {
@@ -21,7 +23,10 @@
           "electricity_price": "Strompreis zu Hause",
           "electricity_price_entity": "Strompreis-Sensor (optional, ersetzt den Preis)",
           "home_energy_entity": "Energiesensor Laden zu Hause (kWh)",
+          "away_price": "Ladesäulenpreis pro kWh (optional, für Ladungen ohne Betrag)",
           "ev_consumption": "Stromverbrauch (kWh/100 km) – für die Schätzung der elektrischen km, optional",
+          "ev_km_entity": "Sensor elektrische km (optional, z. B. MySkoda)",
+          "petrol_km_entity": "Sensor Benzin-/Diesel-km (optional)",
           "ai_task_entity": "AI Task für Belegfotos"
         }
       },
@@ -46,7 +51,9 @@
           "new_maintenance": "Neues Auto: Wartung / Jahr",
           "ref_tax": "Altes Auto: Kfz-Steuer / Jahr",
           "ref_insurance": "Altes Auto: Versicherung / Jahr",
-          "ref_maintenance": "Altes Auto: Wartung / Jahr"
+          "ref_maintenance": "Altes Auto: Wartung / Jahr",
+          "ref_repairs": "Erwartete Reparaturen des alten Autos pro Jahr (optional)",
+          "new_depreciation": "Wertverlust des neuen Autos pro Jahr (optional)"
         }
       }
     }
@@ -58,12 +65,14 @@
         "description": "Kaufdaten. Die Investition ist Kaufpreis + Nebenkosten − Verkaufserlös des alten Autos.",
         "data": {
           "name": "Name des neuen Autos",
+          "vehicle_type": "Art des neuen Autos",
+          "currency": "Währung (nur Einheiten und Beschriftungen: gespeicherte Beträge werden nicht umgerechnet)",
           "purchase_price": "Kaufpreis",
           "extra_investment": "Nebenkosten (Wallbox, Zulassung…)",
           "start_date": "Startdatum (Übergabe)",
           "start_odometer": "Km-Stand bei Übergabe (0 = erster Sensorwert)",
           "odometer_entity": "Kilometerstand-Sensor (z. B. MySkoda)",
-          "show_panel": "\"Costi Auto\" im Seitenmenü anzeigen"
+          "show_panel": "Autokosten im Seitenmenü anzeigen"
         }
       },
       "energy": {
@@ -73,7 +82,10 @@
           "electricity_price": "Strompreis zu Hause",
           "electricity_price_entity": "Strompreis-Sensor (optional, ersetzt den Preis)",
           "home_energy_entity": "Energiesensor Laden zu Hause (kWh)",
+          "away_price": "Ladesäulenpreis pro kWh (optional, für Ladungen ohne Betrag)",
           "ev_consumption": "Stromverbrauch (kWh/100 km) – für die Schätzung der elektrischen km, optional",
+          "ev_km_entity": "Sensor elektrische km (optional, z. B. MySkoda)",
+          "petrol_km_entity": "Sensor Benzin-/Diesel-km (optional)",
           "ai_task_entity": "AI Task für Belegfotos"
         }
       },
@@ -98,7 +110,9 @@
           "new_maintenance": "Neues Auto: Wartung / Jahr",
           "ref_tax": "Altes Auto: Kfz-Steuer / Jahr",
           "ref_insurance": "Altes Auto: Versicherung / Jahr",
-          "ref_maintenance": "Altes Auto: Wartung / Jahr"
+          "ref_maintenance": "Altes Auto: Wartung / Jahr",
+          "ref_repairs": "Erwartete Reparaturen des alten Autos pro Jahr (optional)",
+          "new_depreciation": "Wertverlust des neuen Autos pro Jahr (optional)"
         }
       }
     }
@@ -112,6 +126,13 @@
         "cng": "Erdgas"
       }
     },
+    "vehicle_type": {
+      "options": {
+        "combustion": "Benzin / Diesel",
+        "phev": "Plug-in-Hybrid (PHEV)",
+        "electric": "Elektrisch"
+      }
+    },
     "location": {
       "options": {
         "home": "Zu Hause",
@@ -121,6 +142,27 @@
   },
   "entity": {
     "sensor": {
+      "ev_km": {
+        "name": "Elektrische km"
+      },
+      "petrol_km": {
+        "name": "Benzin-km"
+      },
+      "petrol_consumption": {
+        "name": "Verbrauch auf Benzin-km"
+      },
+      "electric_consumption": {
+        "name": "Stromverbrauch"
+      },
+      "ev_share": {
+        "name": "Elektrischer Anteil"
+      },
+      "fuel_cost_per_100km": {
+        "name": "Kraftstoffkosten pro 100 Benzin-km"
+      },
+      "electricity_cost_per_100km": {
+        "name": "Stromkosten pro 100 elektrische km"
+      },
       "km_driven": {
         "name": "Gefahrene km"
       },
@@ -189,7 +231,7 @@
         },
         "total_cost": {
           "name": "Gesamtkosten",
-          "description": "Bezahlter Betrag in Euro."
+          "description": "Bezahlter Betrag in der Währung des Autos."
         },
         "odometer": {
           "name": "Km-Stand",
@@ -215,7 +257,7 @@
     },
     "add_charge": {
       "name": "Ladevorgang hinzufügen",
-      "description": "Einen Ladevorgang erfassen. Ohne Kosten wird zu Hause der Strompreis verwendet.",
+      "description": "Einen Ladevorgang erfassen. Ohne Kosten gilt zu Hause der Strompreis, unterwegs der Ladesäulenpreis, falls gesetzt.",
       "fields": {
         "config_entry_id": {
           "name": "Auto",
@@ -227,7 +269,7 @@
         },
         "total_cost": {
           "name": "Gesamtkosten",
-          "description": "Bezahlter Betrag in Euro."
+          "description": "Bezahlter Betrag in der Währung des Autos."
         },
         "location": {
           "name": "Ort",
@@ -291,7 +333,7 @@
         },
         "total_cost": {
           "name": "Gesamtkosten",
-          "description": "Bezahlter Betrag in Euro."
+          "description": "Bezahlter Betrag in der Währung des Autos."
         },
         "location": {
           "name": "Ort",

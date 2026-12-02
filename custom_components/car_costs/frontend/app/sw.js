@@ -1,6 +1,6 @@
 /* Car Costs web app service worker. The network comes first for every file of the app (and never the
  * browser's own HTTP cache), so a new version is used at once; the cache is only the offline reserve. */
-const CACHE = "car-costs-0.3.0b9";
+const CACHE = "car-costs-0.3.0b10";
 const SHELL = [
   "index.html", "app.css", "app.js", "auth.js", "i18n.js", "ui.js", "forms.js", "charts.js", "phones.js", "vendor/qrcode.js",
   "manifest.webmanifest", "icon-192.png", "icon-512.png", "apple-touch-icon.png",

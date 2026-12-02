@@ -6,6 +6,8 @@
         "description": "Dati d'acquisto. L'investimento da recuperare è prezzo + spese extra − quanto ricavi dalla vecchia auto.",
         "data": {
           "name": "Nome della nuova auto",
+          "vehicle_type": "Tipo della nuova auto",
+          "currency": "Valuta (solo unità ed etichette: gli importi salvati non vengono convertiti)",
           "purchase_price": "Prezzo d'acquisto",
           "extra_investment": "Spese extra (wallbox, immatricolazione…)",
           "start_date": "Data di inizio (consegna)",
@@ -21,7 +23,10 @@
           "electricity_price": "Prezzo corrente di casa",
           "electricity_price_entity": "Sensore prezzo corrente (facoltativo, sostituisce il prezzo)",
           "home_energy_entity": "Sensore energia ricarica a casa (kWh)",
+          "away_price": "Prezzo colonnina per kWh (facoltativo, per le ricariche senza importo)",
           "ev_consumption": "Consumo elettrico (kWh/100 km) – per stimare i km in elettrico, facoltativo",
+          "ev_km_entity": "Sensore km elettrici (facoltativo, es. MySkoda)",
+          "petrol_km_entity": "Sensore km a benzina/diesel (facoltativo)",
           "ai_task_entity": "AI Task per le foto degli scontrini"
         }
       },
@@ -46,7 +51,9 @@
           "new_maintenance": "Nuova auto: manutenzione / anno",
           "ref_tax": "Vecchia auto: bollo / anno",
           "ref_insurance": "Vecchia auto: assicurazione / anno",
-          "ref_maintenance": "Vecchia auto: manutenzione / anno"
+          "ref_maintenance": "Vecchia auto: manutenzione / anno",
+          "ref_repairs": "Riparazioni previste della vecchia auto all'anno (facoltativo)",
+          "new_depreciation": "Perdita di valore della nuova auto all'anno (facoltativo)"
         }
       }
     }
@@ -58,6 +65,8 @@
         "description": "Dati d'acquisto. L'investimento da recuperare è prezzo + spese extra − quanto ricavi dalla vecchia auto.",
         "data": {
           "name": "Nome della nuova auto",
+          "vehicle_type": "Tipo della nuova auto",
+          "currency": "Valuta (solo unità ed etichette: gli importi salvati non vengono convertiti)",
           "purchase_price": "Prezzo d'acquisto",
           "extra_investment": "Spese extra (wallbox, immatricolazione…)",
           "start_date": "Data di inizio (consegna)",
@@ -73,7 +82,10 @@
           "electricity_price": "Prezzo corrente di casa",
           "electricity_price_entity": "Sensore prezzo corrente (facoltativo, sostituisce il prezzo)",
           "home_energy_entity": "Sensore energia ricarica a casa (kWh)",
+          "away_price": "Prezzo colonnina per kWh (facoltativo, per le ricariche senza importo)",
           "ev_consumption": "Consumo elettrico (kWh/100 km) – per stimare i km in elettrico, facoltativo",
+          "ev_km_entity": "Sensore km elettrici (facoltativo, es. MySkoda)",
+          "petrol_km_entity": "Sensore km a benzina/diesel (facoltativo)",
           "ai_task_entity": "AI Task per le foto degli scontrini"
         }
       },
@@ -98,7 +110,9 @@
           "new_maintenance": "Nuova auto: manutenzione / anno",
           "ref_tax": "Vecchia auto: bollo / anno",
           "ref_insurance": "Vecchia auto: assicurazione / anno",
-          "ref_maintenance": "Vecchia auto: manutenzione / anno"
+          "ref_maintenance": "Vecchia auto: manutenzione / anno",
+          "ref_repairs": "Riparazioni previste della vecchia auto all'anno (facoltativo)",
+          "new_depreciation": "Perdita di valore della nuova auto all'anno (facoltativo)"
         }
       }
     }
@@ -112,6 +126,13 @@
         "cng": "Metano"
       }
     },
+    "vehicle_type": {
+      "options": {
+        "combustion": "Benzina / diesel",
+        "phev": "Ibrida plug-in (PHEV)",
+        "electric": "Elettrica"
+      }
+    },
     "location": {
       "options": {
         "home": "Casa",
@@ -121,6 +142,27 @@
   },
   "entity": {
     "sensor": {
+      "ev_km": {
+        "name": "Km elettrici"
+      },
+      "petrol_km": {
+        "name": "Km a benzina"
+      },
+      "petrol_consumption": {
+        "name": "Consumo sui km a benzina"
+      },
+      "electric_consumption": {
+        "name": "Consumo elettrico"
+      },
+      "ev_share": {
+        "name": "Quota elettrica"
+      },
+      "fuel_cost_per_100km": {
+        "name": "Costo benzina per 100 km a benzina"
+      },
+      "electricity_cost_per_100km": {
+        "name": "Costo corrente per 100 km elettrici"
+      },
       "km_driven": {
         "name": "Km percorsi"
       },
@@ -189,7 +231,7 @@
         },
         "total_cost": {
           "name": "Costo totale",
-          "description": "Importo pagato in euro."
+          "description": "Importo pagato, nella valuta dell'auto."
         },
         "odometer": {
           "name": "Km",
@@ -215,7 +257,7 @@
     },
     "add_charge": {
       "name": "Aggiungi ricarica",
-      "description": "Registra una ricarica. Senza costo, a casa usa il prezzo della corrente di casa.",
+      "description": "Registra una ricarica. Senza costo, a casa usa il prezzo di casa e fuori casa il prezzo colonnina, se impostato.",
       "fields": {
         "config_entry_id": {
           "name": "Auto",
@@ -227,7 +269,7 @@
         },
         "total_cost": {
           "name": "Costo totale",
-          "description": "Importo pagato in euro."
+          "description": "Importo pagato, nella valuta dell'auto."
         },
         "location": {
           "name": "Luogo",
@@ -291,7 +333,7 @@
         },
         "total_cost": {
           "name": "Costo totale",
-          "description": "Importo pagato in euro."
+          "description": "Importo pagato, nella valuta dell'auto."
         },
         "location": {
           "name": "Luogo",

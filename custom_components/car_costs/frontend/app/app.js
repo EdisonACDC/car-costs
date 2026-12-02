@@ -1,15 +1,15 @@
 /* Car Costs web app: Overview, Log, Charts, Settings (+ the "＋" sheet in forms.js). */
 
-import * as auth from "./auth.js?v=0.3.0b9";
-import { LoginRequired, Unreachable, ApiError } from "./auth.js?v=0.3.0b9";
+import * as auth from "./auth.js?v=0.3.0b10";
+import { LoginRequired, Unreachable, ApiError } from "./auth.js?v=0.3.0b10";
 import {
   t, days, num, eur, signedEur, pct, dateLabel, relativeDay, monthLabel, parseDay,
-  lang, LANGS, setLanguage, languagePreference,
-} from "./i18n.js?v=0.3.0b9";
-import { barsChart, lineChart, donut } from "./charts.js?v=0.3.0b9";
-import { $, $$, esc, buzz, toast, loadThumbs } from "./ui.js?v=0.3.0b9";
-import { phoneBox, mountPhones, maybeWelcome } from "./phones.js?v=0.3.0b9";
-import { initForms, openAdd, openDetail } from "./forms.js?v=0.3.0b9";
+  lang, LANGS, LANG_NAMES, setLanguage, languagePreference, setHaLanguage, knowsHaLanguage, setCurrency,
+} from "./i18n.js?v=0.3.0b10";
+import { barsChart, lineChart, donut } from "./charts.js?v=0.3.0b10";
+import { $, $$, esc, buzz, toast, loadThumbs } from "./ui.js?v=0.3.0b10";
+import { phoneBox, mountPhones, maybeWelcome } from "./phones.js?v=0.3.0b10";
+import { initForms, openAdd, openDetail } from "./forms.js?v=0.3.0b10";
 
 { const th = new URLSearchParams(location.search).get("theme"); if (th) document.documentElement.dataset.theme = th; }
 const CACHE_KEY = "car_costs_cache";
@@ -27,7 +27,7 @@ let loading = false;
 
 // The version of these files (the same as the ?v= of every import: tests keep them equal). If Home
 // Assistant has a newer one, the phone drops its caches and reloads once: nothing to clear by hand.
-const APP_VERSION = "0.3.0b9";
+const APP_VERSION = "0.3.0b10";
 document.documentElement.dataset.version = APP_VERSION;
 async function checkVersion() {
   try {
@@ -36,7 +36,8 @@ async function checkVersion() {
     const res = await fetch(`${auth.BASE}/api/car_costs/app/version`, { cache: "no-store", signal: ctl.signal });
     clearTimeout(timer);
     if (!res.ok) return;
-    const { version } = await res.json();
+    const { version, language } = await res.json();
+    if (!auth.EMBEDDED) speak(language);
     if (!version || version === APP_VERSION || sessionStorage.getItem("car_costs_reload") === version) return;
     sessionStorage.setItem("car_costs_reload", version);   // once per version: never a loop
     if ("caches" in window) await Promise.all((await caches.keys()).map((k) => caches.delete(k)));
@@ -45,6 +46,16 @@ async function checkVersion() {
     await new Promise(() => {});                           // nothing else runs while it reloads
   } catch { /* offline or blocked: carry on with what there is */ }
 }
+
+/** Home Assistant's language arrived (or changed): redraw what is on screen, without reloading. */
+function speak(language) {
+  if (!setHaLanguage(language)) return;
+  labelTabs();
+  if (state.ov) render();
+  else if ($("#ask")) showRequest();
+}
+// The panel calls this when the user's profile language changes.
+if (auth.EMBEDDED) window.__carCostsLanguage = speak;
 
 // ---------------------------------------------------------------- screens
 function setScreen(html) { root.innerHTML = html; $("#tabs").hidden = true; }
@@ -187,7 +198,9 @@ function hideSplash() {
 const q = () => new URLSearchParams({ config_entry_id: state.entry });
 
 async function fetchAll() {
-  state.perm = (await auth.me()).permission || "view";
+  const me = await auth.me();
+  state.perm = me.permission || "view";
+  if (!auth.EMBEDDED) setHaLanguage(me.language);
   if (!state.cars.length) state.cars = await auth.apiJson("/api/car_costs/cars");
   if (!state.cars.length) throw new ApiError("none", 404, {});
   if (!state.cars.some((c) => c.config_entry_id === state.entry)) state.entry = state.cars[0].config_entry_id;
@@ -195,6 +208,7 @@ async function fetchAll() {
     auth.apiJson(`/api/car_costs/overview?${q()}&limit=200`),
     auth.apiJson(`/api/car_costs/history?${q()}&months=0`),
   ]);
+  if (!auth.EMBEDDED) setHaLanguage(ov.language);
   state.ov = ov; state.hist = hist; state.offline = false;
   localStorage.setItem(ENTRY_KEY, state.entry);
   try { localStorage.setItem(CACHE_KEY, JSON.stringify({ cars: state.cars, entry: state.entry, ov, hist, perm: state.perm, at: Date.now() })); } catch { /* quota */ }
@@ -278,7 +292,12 @@ function overviewHtml() {
   const ringPct = Math.max(0, Math.min(100, s.amortization ?? 0));
   const max = Math.max(1, s.energy_cost, s.reference_cost);
   const w = (v) => (v <= 0 ? 0 : Math.max(3, (v / max) * 100));
-  const ev = s.ev_share_pct != null ? ` · ${t("ev_share", { pct: num(s.ev_share_pct, 0) })}` : "";
+  const ev = s.ev_share_pct != null ? ` · ${t(s.ev_share_measured ? "ev_share_real" : "ev_share", { pct: num(s.ev_share_pct, 0) })}` : "";
+  // Consumption on each kind of km, once the km sensors tell them apart.
+  const real = s.ev_share_measured ? [
+    s.petrol_consumption != null ? t("petrol_real", { c: num(s.petrol_consumption, 1) }) : "",
+    s.electric_consumption != null ? t("electric_real", { c: num(s.electric_consumption, 1) }) : "",
+  ].filter(Boolean).join(" · ") : "";
   const per100 = s.cost_per_100km != null && s.reference_cost_per_100km != null
     ? t("per100", { a: eur(s.cost_per_100km, 2), b: eur(s.reference_cost_per_100km, 2) }) : "";
   const months = hist.months.slice(-3);
@@ -298,7 +317,7 @@ function overviewHtml() {
     <section class="vs glass"><div class="lbl">${esc(t("same_km", { km: num(s.km_driven, 0) }))}</div>
       <div class="vsrow"><div>🚙 ${esc(shortName(ov.title))}</div><div class="bar"><i data-w="${w(s.energy_cost)}" style="background:linear-gradient(90deg,var(--pos),var(--acc))"></i></div><div class="n">${eur(s.energy_cost)}</div></div>
       <div class="vsrow"><div>🚗 ${esc(shortName(ov.ref_name))}</div><div class="bar"><i data-w="${w(s.reference_cost)}" style="background:linear-gradient(90deg,#ffb36b,var(--neg))"></i></div><div class="n">${eur(s.reference_cost)}</div></div>
-      <div class="muted">${esc(per100)}${esc(ev)}</div></section>
+      <div class="muted">${esc(per100)}${esc(ev)}</div>${real ? `<div class="muted">${esc(real)}</div>` : ""}</section>
     <div class="grid">
       <div class="tile glass"><div class="ic">⛽</div><div class="v">${eur(s.fuel_cost)}</div><div class="s">${esc(t("tile_fuel"))} · ${esc(t("tile_fuel_sub", { l: num(s.fuel_liters, 0), c: num(s.avg_fuel_consumption, 1) }))}</div></div>
       <div class="tile glass"><div class="ic">⚡</div><div class="v">${eur(s.electricity_cost)}</div><div class="s">${esc(t("tile_power"))} · ${esc(t("tile_power_sub", { kwh: num(s.electricity_kwh, 0) }))}<br>${esc(t("of_home", { kwh: num(s.home_kwh, 0) }))}</div></div>
@@ -309,7 +328,17 @@ function overviewHtml() {
       ${barsChart(months, { height: 100, a: { key: "reference_cost", label: ov.ref_name, fill: "rgba(255,138,128,.55)" }, b: { key: "energy_cost", label: ov.title, fill: "url(#new)" } })}
       <div class="readout" data-readout></div></section>` : ""}
     <div class="sec"><h2>${esc(t("last_moves"))}</h2><button data-goto="log">${esc(t("all"))}</button></div>
-    <section class="list glass">${moves.length ? moves.map(rowHtml).join("") : `<div class="empty">${esc(t("no_moves"))}</div>`}</section>`;
+    <section class="list glass">${moves.length ? moves.map(rowHtml).join("") : `<div class="empty">${esc(t("no_moves"))}</div>`}</section>
+    ${includedHtml(ov)}`;
+}
+
+let includedOpen = false;   // stays as the person left it, also across refreshes
+function includedHtml(ov) {
+  const extra = [ov.has_repairs && t("incl_repairs"), ov.has_depreciation && t("incl_depreciation")].filter(Boolean);
+  const lines = [t("incl_energy"), t("incl_ref", { ref: ov.ref_name }), t("incl_fixed"), t("incl_invest"), t("incl_not"),
+    extra.length ? t("incl_with", { list: extra.join(", ") }) : ""].filter(Boolean);
+  return `<details class="included glass" id="included" ${includedOpen ? "open" : ""}><summary>${esc(t("incl_title"))}</summary>
+    <ul>${lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul></details>`;
 }
 
 // ------------------------------------------------------------------ log tab
@@ -390,8 +419,8 @@ function settingsHtml() {
       <div class="footnote">${esc(t("s_prices_note"))}</div></section>
     ${phoneBox()}
     <section class="group glass"><div class="row"><span class="k">${esc(t("s_language"))}</span>
-      <select id="lang"><option value="auto" ${pref === "auto" ? "selected" : ""}>${esc(t("s_auto"))}</option>
-      ${LANGS.map((l) => `<option value="${l}" ${pref === l ? "selected" : ""}>${{ it: "Italiano", de: "Deutsch", en: "English" }[l]}</option>`).join("")}</select></div></section>
+      <select id="lang"><option value="auto" ${pref === "auto" ? "selected" : ""}>${esc(t("s_auto_lang"))}</option>
+      ${LANGS.map((l) => `<option value="${l}" ${pref === l ? "selected" : ""}>${LANG_NAMES[l]}</option>`).join("")}</select></div></section>
     <section class="group glass">${auth.EMBEDDED ? "" : `<button class="row" id="logout"><span class="neg">${esc(t("s_logout"))}</span></button>`}
       <div class="row"><span class="k">${esc(t("s_version"))}</span><span class="vv">${esc(ov.version)}</span></div></section>`;
 }
@@ -401,11 +430,16 @@ const VIEWS = { overview: overviewHtml, log: logHtml, charts: chartsHtml, settin
 
 function labelTabs() {
   $$("[data-l]").forEach((el) => (el.textContent = t(el.dataset.l)));
-  document.title = t("app_name");
+  const name = t("app_name");
+  document.title = name;
+  const splash = $("#splash b");
+  if (splash) splash.textContent = name;
+  document.querySelector('meta[name="apple-mobile-web-app-title"]')?.setAttribute("content", name);
 }
 
 function render() {
   if (!state.ov) return;
+  setCurrency(state.ov.currency || "EUR");
   labelTabs();
   const y = window.scrollY;
   root.innerHTML = `<div class="view v-${state.tab}">${VIEWS[state.tab]()}</div>`;
@@ -416,6 +450,8 @@ function render() {
     $$(".bar i").forEach((i) => (i.style.width = `${i.dataset.w}%`));
   }));
   loadThumbs(root);
+  const inc = $("#included");
+  if (inc) inc.ontoggle = () => { includedOpen = inc.open; };
   if (state.tab === "settings") mountPhones();
   $("#fab").style.visibility = state.perm === "view" ? "hidden" : "";
   window.scrollTo(0, y);
@@ -527,5 +563,8 @@ async function start() {
 
 if (auth.EMBEDDED) document.documentElement.classList.add("embed");
 if ("serviceWorker" in navigator && !auth.EMBEDDED) navigator.serviceWorker.register("sw.js").catch(() => {});
-checkVersion();   // in parallel: it only acts if the files are out of date
-start();
+// The version check (in parallel: it only acts if the files are out of date) also brings Home
+// Assistant's language: a phone that does not know it yet waits for it before the first screen.
+const checked = checkVersion();
+if (auth.EMBEDDED || knowsHaLanguage()) start();
+else checked.then(start);

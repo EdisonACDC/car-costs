@@ -1,13 +1,19 @@
 /* Shared UI helpers: escaping, toast, haptics, bottom sheets, dialogs, receipt images. */
 
-import { api } from "./auth.js?v=0.3.0b9";
-import { t } from "./i18n.js?v=0.3.0b9";
+import { api } from "./auth.js?v=0.3.0b10";
+import { t } from "./i18n.js?v=0.3.0b10";
 
 export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 export function buzz(ms = 8) { try { navigator.vibrate?.(ms); } catch { /* not supported */ } }
+
+/** A refusal of the phone API is a short code: say it in the app's language. */
+export function errorText(message) {
+  const known = t(`err_${message}`);
+  return known === `err_${message}` ? message : known;
+}
 
 let toastTimer;
 export function toast(msg) {

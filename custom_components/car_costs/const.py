@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 DOMAIN = "car_costs"
-VERSION = "0.3.0b9"
+VERSION = "0.3.0b10"
 
 STORAGE_VERSION = 1
 
@@ -23,6 +23,11 @@ CONF_ELECTRICITY_PRICE = "electricity_price"
 CONF_ELECTRICITY_PRICE_ENTITY = "electricity_price_entity"
 CONF_AI_TASK_ENTITY = "ai_task_entity"
 CONF_EV_CONSUMPTION = "ev_consumption"
+CONF_VEHICLE_TYPE = "vehicle_type"
+CONF_CURRENCY = "currency"
+CONF_AWAY_PRICE = "away_price"
+CONF_EV_KM_ENTITY = "ev_km_entity"
+CONF_PETROL_KM_ENTITY = "petrol_km_entity"
 
 # --- reference (old) car -------------------------------------------------
 CONF_REF_NAME = "ref_name"
@@ -39,8 +44,24 @@ CONF_NEW_MAINTENANCE = "new_maintenance"
 CONF_REF_TAX = "ref_tax"
 CONF_REF_INSURANCE = "ref_insurance"
 CONF_REF_MAINTENANCE = "ref_maintenance"
+CONF_REF_REPAIRS = "ref_repairs"
+CONF_NEW_DEPRECIATION = "new_depreciation"
 
 FUEL_TYPES = ["diesel", "petrol", "lpg", "cng"]
+
+# The new car's type. "phev" is the default: it is what every existing installation behaves like.
+TYPE_COMBUSTION = "combustion"
+TYPE_PHEV = "phev"
+TYPE_ELECTRIC = "electric"
+VEHICLE_TYPES = [TYPE_COMBUSTION, TYPE_PHEV, TYPE_ELECTRIC]
+
+# Only units and labels: saved amounts are never converted.
+CURRENCIES = ["EUR", "CZK", "GBP"]
+DEFAULT_CURRENCY = "EUR"
+CURRENCY_SYMBOLS = {"EUR": "€", "CZK": "Kč", "GBP": "£"}
+
+# Km needed before the km sensors are trusted for the electric share.
+MIN_SPLIT_KM = 50
 
 DEFAULTS = {
     CONF_NAME: "Skoda Kodiaq iV",
@@ -59,6 +80,8 @@ DEFAULTS = {
     CONF_REF_TAX: 0.0,
     CONF_REF_INSURANCE: 0.0,
     CONF_REF_MAINTENANCE: 0.0,
+    CONF_VEHICLE_TYPE: TYPE_PHEV,
+    CONF_CURRENCY: DEFAULT_CURRENCY,
 }
 
 # --- log entries ---------------------------------------------------------
@@ -96,5 +119,4 @@ MEDIA_SUBDIR = "car_costs"
 FRONTEND_URL = "/car_costs_static"
 CARD_FILENAME = "car-costs-card.js"
 PANEL_URL_PATH = "costi-auto"
-PANEL_TITLE = "Costi Auto"
 PANEL_ICON = "mdi:car-electric"

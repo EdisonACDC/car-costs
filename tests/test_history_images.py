@@ -372,7 +372,7 @@ async def test_overview_has_new_fields(hass: HomeAssistant, hass_client) -> None
     ).json()
     assert body["app"] == {"url": "https://ha.example.com/car-costs", "external": True}
     assert body["ev_consumption"] == 22 and body["last_station"] == "Aral"
-    assert body["ref_fuel"] == "diesel" and body["version"] == "0.3.0b9"
+    assert body["ref_fuel"] == "diesel" and body["version"] == "0.3.0b10"
     assert body["ai_task_available"] is False
     assert "ev_share_pct" in body["summary"]
 
@@ -465,7 +465,7 @@ def _panels(hass: HomeAssistant) -> dict:
 async def test_panel_in_side_menu_and_option_to_hide(hass: HomeAssistant) -> None:
     entry = await _setup(hass)
     panel = _panels(hass)["costi-auto"]
-    assert panel.sidebar_title == "Costi Auto"
+    assert panel.sidebar_title == "Car Costs"
     assert panel.sidebar_icon == "mdi:car-electric"
     assert panel.require_admin is False
 
