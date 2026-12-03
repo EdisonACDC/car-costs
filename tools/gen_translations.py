@@ -363,7 +363,7 @@ ROLE_FIELDS = [
     "odometer_entity", "image", "location", "battery", "charge_state", "charge_power", "charge_time",
     "range_electric", "range_fuel", "range_total", "fuel_level", "fuel_average", "trip_fuel_average", "electric_average", "outside_temperature", "climate",
     "charge_switch", "window_heating", "charge_limit", "lock", "honk_flash", "flash", "refresh",
-    "plug", "locked", "openings",
+    "plug", "locked", "last_update", "openings",
 ]
 for _code, (_vehicle, _roles, _fields, _places) in NEW.items():
     T[_code]["steps"]["vehicle"] = tuple(_vehicle)

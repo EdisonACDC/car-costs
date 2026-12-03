@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.4.0b6 (pre-release)
+
+### English
+
+- **The car's lock state says how old it is:** the Security card shows *data of HH:MM*; older than 15 minutes it warns that it may be out of date, with **↻ Update status** (at most one wake-up every 10 minutes, to spare the 12 V battery).
+- **An open boot, bonnet, door or window is named in red.**
+
+### Italiano
+
+- **Lo stato della serratura dice quanto è vecchio:** la card Sicurezza mostra *dati delle HH:MM*; oltre 15 minuti avvisa che potrebbe non essere aggiornato, con **↻ Aggiorna stato** (al massimo un risveglio ogni 10 minuti, per non scaricare la batteria 12 V).
+- **Bagagliaio, cofano, porta o finestrino aperto sono scritti in rosso con il nome.**
+
+### Deutsch
+
+- **Der Schließzustand zeigt sein Alter:** Die Karte Sicherheit zeigt *Daten von HH:MM*; älter als 15 Minuten warnt sie, mit **↻ Status aktualisieren** (höchstens ein Wecken alle 10 Minuten, um die 12-V-Batterie zu schonen).
+- **Offener Kofferraum, Motorhaube, Tür oder Fenster werden rot benannt.**
+
+### Čeština
+
+- **Stav zámku ukazuje své stáří:** karta Zabezpečení ukazuje *data z HH:MM*; po 15 minutách upozorní, s tlačítkem **↻ Aktualizovat stav** (nejvýše jedno probuzení za 10 minut kvůli 12V baterii).
+- **Otevřený kufr, kapota, dveře nebo okno jsou jmenovány červeně.**
+
 ## 0.4.0b5 (pre-release)
 
 ### English

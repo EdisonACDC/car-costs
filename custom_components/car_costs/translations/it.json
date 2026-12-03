@@ -109,6 +109,7 @@
           "refresh": "Aggiorna dati",
           "plug": "Cavo di ricarica",
           "locked": "Bloccata",
+          "last_update": "Ultimo aggiornamento dell'auto (orario)",
           "openings": "Porte e finestrini"
         }
       }
@@ -228,6 +229,7 @@
           "refresh": "Aggiorna dati",
           "plug": "Cavo di ricarica",
           "locked": "Bloccata",
+          "last_update": "Ultimo aggiornamento dell'auto (orario)",
           "openings": "Porte e finestrini"
         }
       }

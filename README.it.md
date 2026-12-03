@@ -153,6 +153,10 @@ Con più auto aggiungi l'integrazione una volta per auto; il pannello e l'app of
   come scritti nella voce** vanno a Nominatim (una volta, al massimo una richiesta al secondo). Nessun dato
   dell'auto, posizione o importo. *Naviga* apre Apple o Google Maps.
 
+- **Quanto è vecchio lo stato:** la card Sicurezza dice l'ora dei dati dell'auto (il sensore *ultimo
+  aggiornamento*). Oltre 15 minuti avvisa e offre **↻ Aggiorna stato**, che risveglia l'auto al massimo una volta
+  ogni 10 minuti. Bagagliaio, cofano, porta o finestrino aperto sono scritti in rosso.
+
 ### Tessere di ricarica
 
 - **Impostazioni → Tessere di ricarica** (app e pannello): nome, canone mensile, prezzo al kWh AC e DC sulla rete

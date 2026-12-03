@@ -109,6 +109,9 @@ With several cars, add the integration once per car; the panel and the app offer
   window defrosting, lock state and open doors or windows, lock/unlock, horn and lights, position. In the panel
   it updates live; on the phone every 30 seconds. Starting or stopping a charge, unlocking and the horn ask first.
   If the lock needs a code (S-PIN) there is a field for it: the code is passed to the car and **never saved**.
+- **How old it is:** the Security card says the time of the car's data (its *last update* sensor). Older than 15
+  minutes, it warns and offers **↻ Update status**, which wakes the car at most once every 10 minutes. An open
+  boot, bonnet, door or window is named in red.
 - **Phones** can only read it, unless you give them **Command the car** (off by default). A phone can only send
   the commands of a fixed list, never a Home Assistant service. The activity list says who did what.
 - **Charges recognised by themselves** (needs charging state and battery level): kWh ≈ (end % − start %) ×

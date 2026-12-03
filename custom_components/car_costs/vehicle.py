@@ -32,6 +32,9 @@ if TYPE_CHECKING:
 
 _LOGGER = logging.getLogger(__name__)
 
+# The car is woken from here at most this often: every wake-up costs its 12 V battery.
+REFRESH_EVERY = timedelta(minutes=10)
+
 # How long a command is waited for before it is reported as sent (the car may take longer).
 COMMAND_WAIT = 20.0
 
@@ -196,6 +199,13 @@ ROLES: dict[str, Role] = {
         keys=("doors_locked", "vehicle_locked", "locked"),
         # "the vehicle is locked" says more than "the doors are locked"
         prefer=r"(vehicle|car)_?(is_)?locked|(veicolo|auto)_(è_)?bloccat|(fahrzeug|auto)_verriegelt|vozidlo_zam|(^|_)locked_vehicle",
+    ),
+    "last_update": Role(
+        ("sensor",),
+        classes=("timestamp",),
+        words=r"last_?update|ultimo_aggiornamento|letzte_?aktualisierung|car_?captured|posledn.{0,3}aktualiz",
+        avoid=r"trip|service|inspection|charg|software|firmware",
+        keys=("last_update", "last_updated", "car_captured"),
     ),
 }
 ALL_ROLES = (*ROLES, OPENINGS)
@@ -465,6 +475,47 @@ def _preferred_mode(state: State) -> str | None:
     return next((m for m in modes if m != "off"), None)
 
 
+# what an open thing is, for the words said about it
+_KINDS = (
+    ("trunk", r"trunk|(^|_)boot|tailgate|bagagliaio|kofferraum|heckklappe|kufr"),
+    ("bonnet", r"bonnet|(^|_)hood|cofano|motorhaube|kapot"),
+    ("sunroof", r"sun_?roof|tettuccio|schiebedach|panoramadach|střeš|stres"),
+    ("window", r"window|finestr|fenster|ok[ée]?n"),
+    ("door", r"door|porta|portier|porte|tür|tuer|dveř|dver"),
+)
+
+
+def _opening(hass: HomeAssistant, entity_id: str, device_name: str) -> dict[str, str]:
+    name = _short_name(hass, entity_id, device_name)
+    entry = er.async_get(hass).async_get(entity_id)
+    state = hass.states.get(entity_id)
+    hay = f"{_haystack(entry) if entry else entity_id} {name}".lower()
+    kind = next((k for k, pattern in _KINDS if re.search(pattern, hay)), "")
+    if not kind and state is not None:
+        kind = str(state.attributes.get("device_class") or "")
+        kind = kind if kind in ("door", "window") else ""
+    return {"name": name, "kind": kind or "other"}
+
+
+def _data_at(hass: HomeAssistant, roles: dict[str, Any]) -> str | None:
+    """When the car last told anything: its own time stamp, else the newest change of what the
+    security card shows."""
+    state = _state(hass, roles.get("last_update"))
+    if state is not None and (stamp := dt_util.parse_datetime(state.state)) is not None:
+        return dt_util.as_utc(stamp).isoformat()
+    ids = [roles.get("lock"), roles.get("locked"), *roles.get(OPENINGS, [])]
+    stamps = [s.last_updated for e in ids if e and (s := _state(hass, e))]
+    return max(stamps).isoformat() if stamps else None
+
+
+def _refresh_at(tracker: CarCostTracker) -> str | None:
+    """From when the car may be woken again (None: now)."""
+    last = dt_util.parse_datetime(str(tracker.data.get("refreshed_at") or ""))
+    if last is None or dt_util.utcnow() >= last + REFRESH_EVERY:
+        return None
+    return (last + REFRESH_EVERY).isoformat()
+
+
 def commands_of(roles: dict[str, Any]) -> list[str]:
     """The commands this car offers."""
     return [name for name, (role, _s) in COMMANDS.items() if role in roles]
@@ -515,9 +566,7 @@ def vehicle_state(tracker: CarCostTracker) -> dict[str, Any]:
     elif (is_open := _on_off(_state(hass, roles.get("locked")))) is not None:
         locked = not is_open  # device class "lock": on means unlocked
     open_items = [
-        _short_name(hass, e, device_name)
-        for e in roles.get(OPENINGS, [])
-        if _on_off(_state(hass, e))
+        _opening(hass, e, device_name) for e in roles.get(OPENINGS, []) if _on_off(_state(hass, e))
     ]
 
     return {
@@ -553,7 +602,10 @@ def vehicle_state(tracker: CarCostTracker) -> dict[str, Any]:
             "lock_state": lock_state.state if lock_state else None,
             "needs_code": bool(code_format),
             "openings": sum(_state(hass, e) is not None for e in roles.get(OPENINGS, [])),
-            "open": open_items,
+            "open": [o["name"] for o in open_items],
+            "open_items": open_items,
+            "data_at": _data_at(hass, roles),
+            "refresh_at": _refresh_at(tracker),
         },
         "location": position(hass, roles),
         "commands": commands_of(roles),
@@ -642,6 +694,11 @@ async def async_command(
         raise CommandError("not_available", status=404)
     if _state(hass, entity_id) is None and COMMANDS[command][1] != "press":
         raise CommandError("car_unavailable")
+    if command == "refresh":
+        if _refresh_at(tracker):
+            raise CommandError("too_soon", status=429)
+        tracker.data["refreshed_at"] = dt_util.utcnow().isoformat()  # also while it is running
+        tracker.save()
     domain, service, data = _call_for(hass, str(entity_id), command, value, code)
     detail = f"{value:g} %" if command == "charge_limit" else ""
 
@@ -657,20 +714,29 @@ async def async_command(
     try:
         task.result()
     except Unauthorized as err:
+        _not_woken(tracker, command)
         tracker.record_activity(who, command, "failed", detail)
         raise CommandError("forbidden", status=403) from err
     except (HomeAssistantError, ServiceValidationError, ValueError, TimeoutError) as err:
+        _not_woken(tracker, command)
         tracker.record_activity(who, command, "failed", detail)
         message = _without(str(err), code)
         _LOGGER.warning("Command %s failed: %s", command, message)
         wrong_code = command in ("lock", "unlock") and "code" in message.lower()
         raise CommandError("wrong_code" if wrong_code else "command_failed", message) from err
     except Exception as err:  # noqa: BLE001 - another integration's failure, of any kind
+        _not_woken(tracker, command)
         tracker.record_activity(who, command, "failed", detail)
         _LOGGER.warning("Command %s failed: %s", command, type(err).__name__)
         raise CommandError("command_failed", _without(str(err), code)) from err
     tracker.record_activity(who, command, "ok", detail)
     return {"status": "ok"}
+
+
+def _not_woken(tracker: CarCostTracker, command: str) -> None:
+    """A wake-up that failed does not count: it may be tried again."""
+    if command == "refresh" and tracker.data.pop("refreshed_at", None):
+        tracker.save()
 
 
 def _without(message: str, code: str | None) -> str:

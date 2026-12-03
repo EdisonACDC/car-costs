@@ -109,6 +109,7 @@
           "refresh": "Daten aktualisieren",
           "plug": "Ladekabel",
           "locked": "Verriegelt",
+          "last_update": "Letzte Aktualisierung des Autos (Zeit)",
           "openings": "Türen und Fenster"
         }
       }
@@ -228,6 +229,7 @@
           "refresh": "Daten aktualisieren",
           "plug": "Ladekabel",
           "locked": "Verriegelt",
+          "last_update": "Letzte Aktualisierung des Autos (Zeit)",
           "openings": "Türen und Fenster"
         }
       }

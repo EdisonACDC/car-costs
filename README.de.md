@@ -150,6 +150,10 @@ Bei mehreren Autos fügst du die Integration einmal pro Auto hinzu; Panel und Ap
   hat, gehen **Name und Ort der Station, wie dort geschrieben**, an Nominatim (einmal, höchstens eine Anfrage pro
   Sekunde). Keine Fahrzeugdaten, Positionen oder Beträge. *Navigieren* öffnet Apple oder Google Maps.
 
+- **Wie alt der Stand ist:** Die Karte Sicherheit nennt die Zeit der Fahrzeugdaten (Sensor *letzte
+  Aktualisierung*). Älter als 15 Minuten warnt sie und bietet **↻ Status aktualisieren**, das das Auto höchstens
+  einmal in 10 Minuten weckt. Offener Kofferraum, Motorhaube, Tür oder Fenster stehen rot da.
+
 ### Ladekarten
 
 - **Einstellungen → Ladekarten** (App und Panel): Name, Grundgebühr pro Monat, Preis je kWh AC und DC im eigenen

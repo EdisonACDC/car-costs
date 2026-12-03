@@ -1,43 +1,19 @@
 {
- "version": "0.4.0b5",
+ "version": "0.4.0b6",
  "en": [
-  "Charging cards (new): your cards with monthly fee, AC/DC prices on their own network and elsewhere, optional blocking fee; a changeable *ADAC e-Charge* preset. Charges are priced by the card (a typed or receipt total wins), statistics per card, fees counted against the savings.",
-  "Map and cards: each station shows every card's price next to the public one and the list is ordered by the cheapest; where there is no public price, yours is shown.",
-  "Notices: *unplug* when a charge away from home has ended; ten minutes before and at the start of your card's blocking fee.",
-  "Chargers not answering are asked again by themselves, the last good answer is shown with its time, and a smaller radius needs no new download.",
-  "Your paid price goes to the right station: matched by its name before searching the town.",
-  "No more double count before the first reading (plug-in hybrid): the car's average fuel consumption already covers all those km, so no electricity is added for them; electricity is measured from the first battery reading. An electric car never \"uses\" more before it than was charged.",
-  "Electric km follow the energy used (kWh against litres) and read \"not measured\" when something needed is unknown. The Overview shows which average the estimate used.",
-  "☕ Buy me a coffee in the app's settings: ko-fi.com/edisonacdc."
+  "The car's lock state says how old it is: the Security card shows *data of HH:MM*; older than 15 minutes it warns that it may be out of date, with ↻ Update status (at most one wake-up every 10 minutes, to spare the 12 V battery).",
+  "An open boot, bonnet, door or window is named in red."
  ],
  "it": [
-  "Tessere di ricarica (novità): le tue tessere con canone, prezzi AC/DC sulla rete propria e altrove, penale di sosta facoltativa; modello *ADAC e-Charge* modificabile. Le ricariche si calcolano con la tessera (vince il totale scritto o dello scontrino), statistiche per tessera, canoni scalati dal risparmio.",
-  "Mappa e tessere: ogni colonnina mostra il prezzo di ogni tessera accanto a quello pubblico e l'elenco è ordinato per il più economico; dove non c'è un prezzo pubblico si vede il tuo.",
-  "Notifiche: *stacca l'auto* quando una ricarica fuori casa è finita; dieci minuti prima e all'inizio della penale della tua tessera.",
-  "Colonnine che non rispondono vengono richieste di nuovo da sole, si mostra l'ultima risposta buona con la sua ora, e un raggio più piccolo non scarica di nuovo.",
-  "Il tuo prezzo va sulla colonnina giusta: abbinata per nome prima di cercare la località.",
-  "Niente più doppio conteggio prima della prima lettura (ibrida plug-in): il consumo medio benzina dell'auto copre già tutti quei km, quindi non si aggiunge corrente; la corrente è misurata dalla prima lettura della batteria. Un'auto elettrica non «consuma» mai, prima di allora, più di quanto ha caricato.",
-  "I km elettrici seguono l'energia consumata (kWh contro litri) e risultano «non misurati» se manca un dato. La Panoramica mostra quale media ha usato la stima.",
-  "☕ Offrimi un caffè nelle impostazioni dell'app: ko-fi.com/edisonacdc."
+  "Lo stato della serratura dice quanto è vecchio: la card Sicurezza mostra *dati delle HH:MM*; oltre 15 minuti avvisa che potrebbe non essere aggiornato, con ↻ Aggiorna stato (al massimo un risveglio ogni 10 minuti, per non scaricare la batteria 12 V).",
+  "Bagagliaio, cofano, porta o finestrino aperto sono scritti in rosso con il nome."
  ],
  "de": [
-  "Ladekarten (neu): deine Karten mit Grundgebühr, AC/DC-Preisen im eigenen Netz und anderswo, freiwilliger Blockiergebühr; änderbare Vorlage *ADAC e-Charge*. Ladungen werden mit der Karte berechnet (eingetragener Betrag oder Beleg gewinnt), Statistik je Karte, Gebühren vom Ersparten abgezogen.",
-  "Karte und Ladekarten: jede Säule zeigt den Preis jeder Karte neben dem öffentlichen, sortiert nach dem günstigsten; ohne öffentlichen Preis erscheint deiner.",
-  "Hinweise: *bitte abstecken*, wenn eine Ladung unterwegs beendet ist; zehn Minuten vor und zum Beginn der Blockiergebühr deiner Karte.",
-  "Antworten die Ladesäulendaten nicht, wird von selbst erneut gefragt, die letzte gute Antwort mit Uhrzeit gezeigt, und ein kleinerer Umkreis lädt nicht neu.",
-  "Dein bezahlter Preis landet an der richtigen Säule: erst nach Namen, dann über den Ort.",
-  "Keine doppelte Zählung mehr vor dem ersten Messwert (Plug-in-Hybrid): Der Durchschnittsverbrauch Sprit deckt diese km schon ganz ab, Strom kommt nicht dazu; er wird ab dem ersten Ladestand gemessen. Ein Elektroauto „verbraucht“ davor nie mehr, als geladen wurde.",
-  "Elektrische km richten sich nach der verbrauchten Energie (kWh gegen Liter) und heißen „nicht gemessen“, wenn etwas fehlt. Die Übersicht zeigt, welcher Schnitt verwendet wurde.",
-  "☕ Spendier mir einen Kaffee in den Einstellungen der App: ko-fi.com/edisonacdc."
+  "Der Schließzustand zeigt sein Alter: Die Karte Sicherheit zeigt *Daten von HH:MM*; älter als 15 Minuten warnt sie, mit ↻ Status aktualisieren (höchstens ein Wecken alle 10 Minuten, um die 12-V-Batterie zu schonen).",
+  "Offener Kofferraum, Motorhaube, Tür oder Fenster werden rot benannt."
  ],
  "cs": [
-  "Nabíjecí karty (novinka): vaše karty s měsíčním poplatkem, cenami AC/DC ve vlastní síti i jinde a nepovinným poplatkem za blokování; upravitelný vzor *ADAC e-Charge*. Nabití se počítají podle karty (zadaná částka nebo účtenka vyhrává), statistiky po kartách.",
-  "Mapa a karty: každá stanice ukazuje cenu každé karty vedle veřejné a seznam je řazen od nejlevnější; bez veřejné ceny se ukáže vaše.",
-  "Upozornění: *odpojte auto*, když nabíjení mimo domov skončí; deset minut před a na začátku poplatku za blokování.",
-  "Když data o nabíječkách neodpovídají, ptá se znovu sama, ukáže poslední dobrou odpověď s časem a menší okruh se nestahuje znovu.",
-  "Vaše cena se přiřadí ke správné stanici: nejdřív podle názvu.",
-  "Konec dvojího započítání před prvním údajem (plug-in hybrid): průměrná spotřeba paliva už tyto km celé pokrývá, elektřina se nepřičítá; měří se od prvního stavu baterie. Elektromobil předtím nikdy „nespotřebuje“ víc, než bylo nabito.",
-  "Elektrické km se řídí spotřebovanou energií (kWh proti litrům) a jsou „neměřeny“, když něco chybí. Přehled ukazuje, který průměr odhad použil.",
-  "☕ Pozvěte mě na kávu v nastavení aplikace: ko-fi.com/edisonacdc."
+  "Stav zámku ukazuje své stáří: karta Zabezpečení ukazuje *data z HH:MM*; po 15 minutách upozorní, s tlačítkem ↻ Aktualizovat stav (nejvýše jedno probuzení za 10 minut kvůli 12V baterii).",
+  "Otevřený kufr, kapota, dveře nebo okno jsou jmenovány červeně."
  ]
 }

@@ -1532,3 +1532,57 @@ Object.assign(DICT.cs, {
   station_fee: "Poplatek za blokování u této stanice",
   station_fee_hint: "Nechte prázdné, platí poplatek karty.",
 });
+
+// how old the car's data is, and what is open
+Object.assign(DICT.it, {
+  car_data_at: "Dati delle {time}",
+  car_data_old: "Potrebbe non essere aggiornato: l'auto non ha più mandato dati.",
+  car_wake: "↻ Aggiorna stato",
+  car_wake_in: "↻ Aggiorna stato (tra {n} min)",
+  car_open_trunk: "Bagagliaio aperto",
+  car_open_bonnet: "Cofano aperto",
+  car_open_sunroof: "Tettuccio aperto",
+  car_open_window: "Finestrino aperto: {name}",
+  car_open_door: "Porta aperta: {name}",
+  car_open_other: "Aperto: {name}",
+  err_too_soon: "l'auto è stata appena interrogata: riprova tra qualche minuto",
+});
+Object.assign(DICT.de, {
+  car_data_at: "Daten von {time}",
+  car_data_old: "Vielleicht nicht mehr aktuell: Das Auto hat nichts Neues gesendet.",
+  car_wake: "↻ Status aktualisieren",
+  car_wake_in: "↻ Status aktualisieren (in {n} Min.)",
+  car_open_trunk: "Kofferraum offen",
+  car_open_bonnet: "Motorhaube offen",
+  car_open_sunroof: "Schiebedach offen",
+  car_open_window: "Fenster offen: {name}",
+  car_open_door: "Tür offen: {name}",
+  car_open_other: "Offen: {name}",
+  err_too_soon: "das Auto wurde gerade erst abgefragt: in ein paar Minuten erneut",
+});
+Object.assign(DICT.en, {
+  car_data_at: "Data of {time}",
+  car_data_old: "This may be out of date: the car has sent nothing newer.",
+  car_wake: "↻ Update status",
+  car_wake_in: "↻ Update status (in {n} min)",
+  car_open_trunk: "Boot open",
+  car_open_bonnet: "Bonnet open",
+  car_open_sunroof: "Sunroof open",
+  car_open_window: "Window open: {name}",
+  car_open_door: "Door open: {name}",
+  car_open_other: "Open: {name}",
+  err_too_soon: "the car was asked just now: try again in a few minutes",
+});
+Object.assign(DICT.cs, {
+  car_data_at: "Data z {time}",
+  car_data_old: "Údaje nemusí být aktuální: auto nic novějšího neposlalo.",
+  car_wake: "↻ Aktualizovat stav",
+  car_wake_in: "↻ Aktualizovat stav (za {n} min)",
+  car_open_trunk: "Kufr otevřený",
+  car_open_bonnet: "Kapota otevřená",
+  car_open_sunroof: "Střešní okno otevřené",
+  car_open_window: "Otevřené okno: {name}",
+  car_open_door: "Otevřené dveře: {name}",
+  car_open_other: "Otevřeno: {name}",
+  err_too_soon: "auto bylo dotázáno právě teď: zkuste to za pár minut",
+});

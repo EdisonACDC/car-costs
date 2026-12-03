@@ -409,3 +409,8 @@ details.override .hint{font-size:12px;color:var(--t3)}
 .cardstat>div{display:flex;justify-content:space-between;gap:12px}
 .cardstat small{color:var(--t2);font-size:13px}
 .monthlbl{margin-top:14px}
+
+/* old data of the car */
+#data-at{margin:8px 0 2px;font-size:13px}
+#data-old{margin-top:8px}#data-old .btns{margin-top:10px}
+.openlist li{font-weight:600}

@@ -330,7 +330,7 @@ for (const scheme of ["light", "dark"]) {
   await settle(page);
   const big = await page.locator(".big").innerText();
   ok(/1\.052\s€/.test(big), `German amounts (${big.replace(/\s+/g, " ")})`);
-  const date = await page.evaluate(async () => (await import("/car_costs_static/app/i18n.js?v=0.4.0b5")).dateLabel("2026-12-01"));
+  const date = await page.evaluate(async () => (await import("/car_costs_static/app/i18n.js?v=0.4.0b6")).dateLabel("2026-12-01"));
   ok(date === "01.12.2026", `German date (${date})`);
   const inc = page.locator("#included");
   ok((await inc.locator("summary").innerText()).includes("Was ist enthalten") && !(await inc.evaluate((e) => e.open)), "overview: \"what is included\", closed");
@@ -448,7 +448,7 @@ for (const scheme of ["light", "dark"]) {
   await context.close();
 }
 
-// updating: a phone that has 0.3.0b6 (cached by the browser) runs 0.4.0b5 when Home Assistant serves it
+// updating: a phone that has 0.3.0b6 (cached by the browser) runs 0.4.0b6 when Home Assistant serves it
 {
   fake.reset();
   const repo = path.resolve(here, "../..");
@@ -469,22 +469,22 @@ for (const scheme of ["light", "dark"]) {
     await page.reload(); await page.waitForSelector("#ask");
     ok(await page.evaluate(() => document.documentElement.dataset.version === undefined), "the phone runs 0.3.0b6 (installed, cached)");
     ok(await page.evaluate(() => !!navigator.serviceWorker.controller), "0.3.0b6 has its service worker");
-    fake.station.root = FRONTEND_DIR;   // Home Assistant is updated to 0.4.0b5
-    fake.station.version = "0.4.0b5";
+    fake.station.root = FRONTEND_DIR;   // Home Assistant is updated to 0.4.0b6
+    fake.station.version = "0.4.0b6";
     await page.reload();                 // the phone opens the app again, nothing is cleared by hand
-    await page.waitForFunction(() => document.documentElement.dataset.version === "0.4.0b5", null, { timeout: 15000 });
-    ok(true, "reopened: 0.4.0b5 runs");
+    await page.waitForFunction(() => document.documentElement.dataset.version === "0.4.0b6", null, { timeout: 15000 });
+    ok(true, "reopened: 0.4.0b6 runs");
     await page.waitForSelector("#ask");
-    await page.waitForFunction(async () => (await caches.keys()).join() === "car-costs-0.4.0b5", null, { timeout: 8000 });
+    await page.waitForFunction(async () => (await caches.keys()).join() === "car-costs-0.4.0b6", null, { timeout: 8000 });
     ok(true, "the old cache is gone, the new one is named after the version");
-    ok(await page.evaluate(() => [...document.scripts].every((s) => !s.src || s.src.includes("?v=0.4.0b5"))), "scripts are loaded by versioned addresses");
+    ok(await page.evaluate(() => [...document.scripts].every((s) => !s.src || s.src.includes("?v=0.4.0b6"))), "scripts are loaded by versioned addresses");
     await context.close();
     fs.rmSync(old, { recursive: true, force: true });
   }
   // a page that is out of date reloads once, never in a loop
   fake.reset();
-  fake.station.version = "0.4.0b6";
-  fake.station.files = "0.4.0b5";       // Home Assistant says newer, the files stay as they are
+  fake.station.version = "0.4.0b7";
+  fake.station.files = "0.4.0b6";       // Home Assistant says newer, the files stay as they are
   const { context, page } = await newPage("light");
   let loads = 0;
   page.on("request", (r) => { if (r.isNavigationRequest() && r.url().includes("/app/index.html")) loads++; });
@@ -507,7 +507,7 @@ for (const scheme of ["light", "dark"]) {
   const version = () => page.evaluate(() => document.documentElement.dataset.version);
   const wake = () => page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   const sheetGone = (p) => p.waitForSelector(".sheet", { state: "detached" });
-  ok(await version() === "0.4.0b5" && await page.locator(".news").count() === 0, "0.4.0b5 runs; a first installation is told nothing new");
+  ok(await version() === "0.4.0b6" && await page.locator(".news").count() === 0, "0.4.0b6 runs; a first installation is told nothing new");
 
   // (a) open in front: Home Assistant restarts with the next version
   fake.station.down = true;
@@ -515,56 +515,56 @@ for (const scheme of ["light", "dark"]) {
   ok((await page.locator("#ha-banner").innerText()).includes("si sta riavviando") && await page.locator(".hero").count() === 1 && await page.locator("#toast.in").count() === 0, "restarting: it says so, keeps what it shows, no error");
   await shot(page, "40-restarting");
   await wait(6000);
-  fake.station.version = "0.4.0b6";
+  fake.station.version = "0.4.0b7";
   fake.station.down = false;
   const back = Date.now();
-  await running("0.4.0b6", 30000);
+  await running("0.4.0b7", 30000);
   ok(Date.now() - back < 30000, `(a) open in front: the new version runs by itself after ${Math.round((Date.now() - back) / 1000)} s`);
   await page.waitForSelector(".sheet.in .news", { timeout: 10000 });
   await wait(500);
   await shot(page, "41-updated");
-  ok((await page.locator(".sheet h2").innerText()).includes("Aggiornata alla 0.4.0b6") && await page.locator(".news li").count() >= 3, "told once what is new");
+  ok((await page.locator(".sheet h2").innerText()).includes("Aggiornata alla 0.4.0b7") && await page.locator(".news li").count() >= 2, "told once what is new");
   ok(await page.locator("#ha-banner").count() === 0, "the notice of the restart is gone");
   await page.click(".sheet [data-close].btn");
   await sheetGone(page);
   await page.reload(); await page.waitForSelector(".hero"); await wait(1500);
   ok(await page.locator(".news").count() === 0, "only once");
-  await page.waitForFunction(async () => (await caches.keys()).join() === "car-costs-0.4.0b6", null, { timeout: 15000 });
+  await page.waitForFunction(async () => (await caches.keys()).join() === "car-costs-0.4.0b7", null, { timeout: 15000 });
   ok(true, "only the cache of the running version is left");
 
   // never while a form is being filled in
   await page.click("#fab");
   await page.click('.sheet [data-kind="refuel"]');
   await page.fill("#f_qty", "12,5");
-  fake.station.version = "0.4.0b7";
+  fake.station.version = "0.4.0b8";
   await wake(); await wait(3000);
-  ok(await version() === "0.4.0b6" && await page.locator("#f_qty").inputValue() === "12,5", "a form is open: the update waits");
+  ok(await version() === "0.4.0b7" && await page.locator("#f_qty").inputValue() === "12,5", "a form is open: the update waits");
   await page.click(".sheet .x");
-  await running("0.4.0b7", 15000);
+  await running("0.4.0b8", 15000);
   ok(true, "the form is closed: it updates");
   await page.waitForSelector(".sheet.in .news", { timeout: 10000 });
   await page.click(".sheet .x"); await sheetGone(page);
 
   // (b) in the background, then back to the front
   await page.evaluate(() => { Object.defineProperty(document, "hidden", { configurable: true, get: () => true }); document.dispatchEvent(new Event("visibilitychange")); });
-  fake.station.version = "0.4.0b8";
+  fake.station.version = "0.4.0b9";
   await wait(1500);
   await page.evaluate(() => { delete document.hidden; document.dispatchEvent(new Event("visibilitychange")); });
   const front = Date.now();
-  await running("0.4.0b8", 10000);
+  await running("0.4.0b9", 10000);
   ok(true, `(b) back to the front: updated at once (${Math.round((Date.now() - front) / 1000)} s)`);
-  await page.waitForFunction(async () => (await caches.keys()).join() === "car-costs-0.4.0b8", null, { timeout: 15000 });
+  await page.waitForFunction(async () => (await caches.keys()).join() === "car-costs-0.4.0b9", null, { timeout: 15000 });
 
   // (c) closed, and opened again from the home screen
   await page.close();
-  fake.station.version = "0.4.0b9";
+  fake.station.version = "0.4.0b10";
   const again = await context.newPage();
   const seen = [];
   await again.addInitScript(() => new MutationObserver(() => { const v = document.documentElement?.dataset.version; if (v) (window.__seen ||= new Set()).add(v); }).observe(document, { attributes: true, subtree: true, childList: true }));
   again.on("request", (r) => { if (r.url().includes("app.js?v=")) seen.push(r.url().split("?v=")[1]); });
   await again.goto(`${fake.url}/car-costs`);
-  await again.waitForFunction(() => document.documentElement.dataset.version === "0.4.0b9", null, { timeout: 15000 });
-  ok(await again.evaluate(() => [...window.__seen].join()) === "0.4.0b9", "(c) closed and opened again: never the old version from the cache");
+  await again.waitForFunction(() => document.documentElement.dataset.version === "0.4.0b10", null, { timeout: 15000 });
+  ok(await again.evaluate(() => [...window.__seen].join()) === "0.4.0b10", "(c) closed and opened again: never the old version from the cache");
 
   // closed while Home Assistant is away: the kept app opens
   fake.station.down = true;
@@ -588,12 +588,12 @@ for (const scheme of ["light", "dark"]) {
   await page.goto(`${fake.url}/host`);
   const frame = page.frameLocator("iframe");
   await frame.locator(".hero").waitFor({ timeout: 10000 });
-  ok((await page.evaluate(() => window.__panel.shadowRoot.querySelector("iframe").src)).includes("v=0.4.0b5"), "the panel opens the app with the version in its address");
-  fake.station.version = "0.4.0b6";
+  ok((await page.evaluate(() => window.__panel.shadowRoot.querySelector("iframe").src)).includes("v=0.4.0b6"), "the panel opens the app with the version in its address");
+  fake.station.version = "0.4.0b7";
   const inside = () => page.evaluate(() => window.__panel.shadowRoot.querySelector("iframe").contentDocument?.documentElement?.dataset.version);
   const t0 = Date.now();
-  while (await inside() !== "0.4.0b6" && Date.now() - t0 < 30000) await wait(500);
-  ok(await inside() === "0.4.0b6", "the panel's app updates itself");
+  while (await inside() !== "0.4.0b7" && Date.now() - t0 < 30000) await wait(500);
+  ok(await inside() === "0.4.0b7", "the panel's app updates itself");
   await context.close();
   fake.reset();
 }
@@ -1221,6 +1221,29 @@ for (const scheme of ["light", "dark"]) {
     await page.locator("#list-chargers .row.place").first().waitFor({ timeout: 80000 });
     ok(!fake.calls.filter((c) => c.action === "map").slice(asked).at(-1).query.includes("force"), "and asked again by itself after a minute");
   }
+  ok(errors.length === 0, `no errors ${errors.join(" | ")}`);
+  await context.close();
+  fake.reset();
+}
+
+// --------------------------------------------- 0.4.0b6: old data of the car, open boot
+for (const scheme of ["light", "dark"]) {
+  console.log(`\n== old car data, ${scheme} ==`);
+  fake.reset(); fake.station.control = true;
+  Object.assign(fake.vehicle().car.security, { locked: false, lock_state: "unlocked", data_at: new Date(Date.now() - 40 * 60000).toISOString(), open: ["Bagagliaio"], open_items: [{ name: "Bagagliaio", kind: "trunk" }] });
+  const { context, page, errors } = await newPage(scheme);
+  await openApp(page);
+  await page.click('#tabs [data-tab="car"]');
+  await page.locator("#data-old #wake").waitFor();
+  const card = await page.locator("#card-security").innerText();
+  ok(["Non bloccata", "Bagagliaio aperto", "Dati delle", "Potrebbe non essere aggiornato", "Aggiorna stato"].every((x) => card.includes(x)), `old data is said, the open boot too: ${card.replace(/\n/g, " ")}`);
+  await page.locator("#card-security").scrollIntoViewIfNeeded(); await wait(600);
+  await shot(page, `${scheme}-70-old-data`);
+  await page.click("#wake");
+  await page.locator("#data-old").waitFor({ state: "detached", timeout: 9000 });
+  ok(fake.calls.filter((c) => c.action === "command").map((c) => c.body.command).join() === "refresh", "one wake-up asked");
+  await page.locator("#card-security .lockstate.locked").waitFor({ timeout: 9000 });
+  ok(await page.locator("#data-at").count() === 1, "fresh data keeps its time, without the warning");
   ok(errors.length === 0, `no errors ${errors.join(" | ")}`);
   await context.close();
   fake.reset();

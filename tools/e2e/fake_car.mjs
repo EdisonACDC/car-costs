@@ -13,7 +13,7 @@ export function newCar() {
     range: { electric: { value: 34, unit: "km" }, fuel: { value: 540, unit: "km" }, total: { value: 574, unit: "km" }, fuel_level: 70 },
     climate: { on: false, mode: "off", target: 21, current: 12 },
     outside_temperature: { value: 4.5, unit: "°C" }, window_heating: false,
-    security: { locked: true, lock_state: "locked", needs_code: true, openings: 6, open: ["Finestrino anteriore sinistro"] },
+    security: { locked: true, lock_state: "locked", needs_code: true, openings: 6, open: ["Finestrino anteriore sinistro"], open_items: [{ name: "Finestrino anteriore sinistro", kind: "window" }], data_at: new Date().toISOString(), refresh_at: null },
     location: { state: "not_home", home: false, lat: 49.621, lon: 9.662, km_home: 2.3 },
     commands: [...ALL],
   };
@@ -27,6 +27,7 @@ function apply(car, command, value) {
   if (command === "climate_on" || command === "climate_off") Object.assign(car.climate, { on: command === "climate_on", mode: command === "climate_on" ? "heat_cool" : "off" });
   if (command.startsWith("window_heating_")) car.window_heating = command.endsWith("_on");
   if (command === "lock" || command === "unlock") Object.assign(car.security, { locked: command === "lock", lock_state: command === "lock" ? "locked" : "unlocked" });
+  if (command === "refresh") Object.assign(car.security, { data_at: new Date().toISOString(), locked: true, lock_state: "locked", open: [], open_items: [], refresh_at: new Date(Date.now() + 600000).toISOString() });
   car.updated = new Date().toISOString();
 }
 

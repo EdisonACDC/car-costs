@@ -109,6 +109,7 @@
           "refresh": "Aktualizovat data",
           "plug": "Nabíjecí kabel",
           "locked": "Zamčeno",
+          "last_update": "Poslední aktualizace auta (čas)",
           "openings": "Dveře a okna"
         }
       }
@@ -228,6 +229,7 @@
           "refresh": "Aktualizovat data",
           "plug": "Nabíjecí kabel",
           "locked": "Zamčeno",
+          "last_update": "Poslední aktualizace auta (čas)",
           "openings": "Dveře a okna"
         }
       }

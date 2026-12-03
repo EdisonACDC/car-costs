@@ -23,6 +23,7 @@ const GROUP = {
 };
 const INSTANT = ["honk", "flash", "refresh"];   // buttons: no entity tells when they are done
 const RING = 2 * Math.PI * 58;
+const OLD_AFTER = 15 * 60000;   // what the car last told may no longer be true
 
 let car = null, entry = "", failed = "", active = false, run = 0;
 let unsubscribe = null, poller = null;
@@ -183,15 +184,38 @@ function climateHtml() {
     ${window ? buttons(button("window_heating_off", t("car_window_off"))) : buttons(button("window_heating_on", t("car_window_on")))}</section>`;
 }
 
+const isOld = (iso) => !!iso && Date.now() - new Date(iso).getTime() > OLD_AFTER;
+/** Whole minutes until the car may be woken again. */
+const waitMinutes = (iso) => (iso ? Math.max(0, Math.ceil((new Date(iso).getTime() - Date.now()) / 60000)) : 0);
+const timeOf = (iso) => {
+  const d = new Date(iso), day = isoDay(d);
+  return day === isoDay(new Date()) ? clockLabel(iso) : `${clockLabel(iso)} · ${relativeDay(day)}`;
+};
+
+/** "Data of 09:59", and when that is old: say so, with the button that wakes the car. */
+function ageHtml(s) {
+  if (!s.data_at || (s.locked == null && !s.openings)) return "";
+  const at = `<div class="muted" id="data-at">${esc(t("car_data_at", { time: timeOf(s.data_at) }))}</div>`;
+  if (!isOld(s.data_at)) return at;
+  const wait = waitMinutes(s.refresh_at), p = pending.get("refresh");
+  const wake = has("refresh") ? `<button class="btn ghost" id="wake" data-cmd="refresh" ${wait || p ? "disabled" : ""}>${esc(p ? t("car_busy") : wait ? t("car_wake_in", { n: wait }) : t("car_wake"))}</button>` : "";
+  return `${at}<div class="note warn" id="data-old">${esc(t("car_data_old"))}${wake ? `<div class="btns">${wake}</div>` : ""}</div>`;
+}
+/** What of the card changes with time alone. */
+const aging = () => (car ? `${isOld(car.security.data_at)}|${waitMinutes(car.security.refresh_at)}` : "");
+let aged = "";
+setInterval(() => { if (active && car && !document.hidden && aging() !== aged) draw(); }, 5000);
+
 function securityHtml() {
   const s = car.security;
   if (s.locked == null && !s.openings && !has("honk_flash") && !has("flash")) return "";
   const big = s.locked == null ? "" : `<div class="lockstate ${s.locked ? "locked" : "unlocked"}"><span>${s.locked ? "🔒" : "🔓"}</span><b>${esc(t(s.locked ? "car_locked" : "car_unlocked"))}</b></div>`;
-  const open = s.open.length ? `<ul class="openlist">${s.open.map((n) => `<li>⚠️ ${esc(n)} · ${esc(t("car_open"))}</li>`).join("")}</ul>`
+  const items = s.open_items || s.open.map((name) => ({ name, kind: "other" }));
+  const open = items.length ? `<ul class="openlist">${items.map((o) => `<li>⚠️ ${esc(t(`car_open_${o.kind}`, { name: o.name }))}</li>`).join("")}</ul>`
     : s.openings ? `<div class="muted allshut">✓ ${esc(t("car_all_closed"))}</div>` : "";
   const field = s.needs_code && (has("lock") || has("unlock")) ? `<div class="field"><label for="car-code">${esc(t("car_code"))}</label>
     <input id="car-code" type="password" inputmode="numeric" autocomplete="off" maxlength="32" value="${esc(code)}"><div class="hint">${esc(t("car_code_hint"))}</div></div>` : "";
-  return `<section class="card glass" id="card-security"><div class="lbl">🛡️ ${esc(t("car_security"))}</div>${big}${open}${field}
+  return `<section class="card glass" id="card-security"><div class="lbl">🛡️ ${esc(t("car_security"))}</div>${big}${open}${ageHtml(s)}${field}
     ${buttons(button("lock", t("car_lock"), { cls: "" }), button("unlock", t("car_unlock"), { cls: "danger" }))}
     ${buttons(button("honk_flash", t("car_honk")), button("flash", t("car_flash")))}</section>`;
 }
@@ -223,6 +247,7 @@ function draw() {
     el.onclick = (e) => { if (e.target.closest("[data-again]")) load(); };
     return;
   }
+  aged = aging();
   const focused = document.activeElement?.id === "car-code";
   const activityOpen = $("#activity", el)?.open;
   el.innerHTML = `${headHtml()}${car.can_control ? "" : `<div class="note readonly">${esc(t("car_readonly"))}</div>`}
@@ -293,7 +318,7 @@ async function send(command, value) {
       body: JSON.stringify({ config_entry_id: entry, command, ...(value !== undefined ? { value } : {}), ...(secret ? { code: secret } : {}) }),
     });
     if (INSTANT.includes(group)) { done(group); toast(t("car_done")); } else if (res.status === "sent") toast(t("car_sent"));
-    if (mine === run) { load(); if (!unsubscribe) [4000, 12000, 25000].forEach((ms) => setTimeout(() => { if (mine === run && pending.size) load(); }, ms)); }
+    if (mine === run) { load(); if (!unsubscribe) [4000, 12000, 25000].forEach((ms) => setTimeout(() => { if (mine === run && (pending.size || command === "refresh")) load(); }, ms)); }
   } catch (e) {
     done(group);
     if (e instanceof LoginRequired) return ctx.relogin();
