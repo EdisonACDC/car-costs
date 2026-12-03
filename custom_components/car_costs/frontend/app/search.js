@@ -1,4 +1,4 @@
-/* "Search a place or an address" above the map: suggestions while typing, the last destinations and
+/* "Search a place or an address" above the map, with the filters' button: suggestions while typing, the last destinations and
  * the favourites. The words go to Home Assistant, which asks Photon; nothing is asked while nobody
  * types. Destinations and favourites are kept in this browser only. */
 
@@ -132,6 +132,7 @@ function tap(e) {
   const b = e.target.closest("button");
   if (!b) return;
   const d = b.dataset;
+  if (d.filters !== undefined) { close(); input().blur(); return hooks.filters(); }
   const from = (value) => { const [name, i] = value.split(":"); return [name, { found, saved: list(SAVED), recent: list(RECENT) }[name]?.[Number(i)]]; };
   if (d.clear !== undefined) { empty(); return input().focus(); }
   if (d.wipe !== undefined) { keep(RECENT, []); return render(); }
@@ -151,7 +152,7 @@ function build() {
   el.id = "mapsearch";
   el.setAttribute("role", "search");
   el.noValidate = true;
-  el.innerHTML = `<div class="searchbox glass"><span aria-hidden="true">🔍</span><input id="place_q" type="search" maxlength="100" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-controls="placelist"><button type="button" data-clear hidden>✕</button></div>
+  el.innerHTML = `<div class="searchbox glass"><span aria-hidden="true">🔍</span><input id="place_q" type="search" maxlength="100" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="search" aria-controls="placelist"><button type="button" data-clear hidden>✕</button><button type="button" class="fbtn" data-filters><span aria-hidden="true">⚙︎</span><b hidden></b></button></div>
     <div id="placelist" class="glass" hidden></div>`;
   el.addEventListener("click", tap);
   el.addEventListener("input", typed);
@@ -176,8 +177,17 @@ export function searchBox(h) {
   input().placeholder = t("search_ph");
   input().setAttribute("aria-label", t("search_ph"));
   $("[data-clear]", box).setAttribute("aria-label", t("search_clear"));
+  $(".fbtn", box).title = t("filters");
   open = false;
   render();
   return box;
+}
+/** The number on the filters' button: how many choices differ from the usual ones. */
+export function filterCount(n) {
+  const button = box && $(".fbtn", box);
+  if (!button) return;
+  $("b", button).hidden = !n;
+  $("b", button).textContent = n || "";
+  button.setAttribute("aria-label", n ? `${t("filters")} (${n})` : t("filters"));
 }
 export const focusSearch = () => box && input().focus();

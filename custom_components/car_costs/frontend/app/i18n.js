@@ -1807,6 +1807,60 @@ Object.assign(DICT.cs, {
   map_unsave: "Odebrat z oblíbených",
 });
 
+// the filters of the map and its list
+Object.assign(DICT.it, {
+  filters: "Filtri",
+  filter_radius: "Raggio",
+  filter_show: "Mostra",
+  filter_fuel: "Carburante",
+  filter_sort: "Ordina",
+  filter_reset: "Ripristina",
+  filter_apply: "Applica",
+  pill_price: "prezzo ↑",
+  pill_km: "distanza ↑",
+  list_grip: "Allarga o chiudi l'elenco",
+  map_from: "da {price}",
+});
+Object.assign(DICT.de, {
+  filters: "Filter",
+  filter_radius: "Umkreis",
+  filter_show: "Anzeigen",
+  filter_fuel: "Kraftstoff",
+  filter_sort: "Sortieren",
+  filter_reset: "Zurücksetzen",
+  filter_apply: "Anwenden",
+  pill_price: "Preis ↑",
+  pill_km: "Entfernung ↑",
+  list_grip: "Liste öffnen oder schließen",
+  map_from: "ab {price}",
+});
+Object.assign(DICT.en, {
+  filters: "Filters",
+  filter_radius: "Radius",
+  filter_show: "Show",
+  filter_fuel: "Fuel",
+  filter_sort: "Sort by",
+  filter_reset: "Reset",
+  filter_apply: "Apply",
+  pill_price: "price ↑",
+  pill_km: "distance ↑",
+  list_grip: "Open or close the list",
+  map_from: "from {price}",
+});
+Object.assign(DICT.cs, {
+  filters: "Filtry",
+  filter_radius: "Okruh",
+  filter_show: "Zobrazit",
+  filter_fuel: "Palivo",
+  filter_sort: "Řadit",
+  filter_reset: "Obnovit",
+  filter_apply: "Použít",
+  pill_price: "cena ↑",
+  pill_km: "vzdálenost ↑",
+  list_grip: "Rozbalit nebo sbalit seznam",
+  map_from: "od {price}",
+});
+
 // how old the car's data is, and what is open
 Object.assign(DICT.it, {
   car_data_at: "Dati delle {time}",

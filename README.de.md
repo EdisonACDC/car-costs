@@ -192,6 +192,11 @@ Bei mehreren Autos fügst du die Integration einmal pro Auto hinzu; Panel und Ap
 (siehe unten: außerhalb Deutschlands braucht es für die meisten Ladesäulen den kostenlosen Open-Charge-Map-Schlüssel), Entfernungen vom Ziel, dieselbe Sortierung und dieselben Filter. 🚙 *Auto* · 🏠 *Zuhause* · 📍 *Ziel* wechseln dazwischen.
 **Dorthin führen** öffnet Apple oder Google Maps mit Navigation; **Als Favorit speichern** merkt sich eine Station. Die letzten 5 Ziele und deine Favoriten bleiben nur auf diesem Handy oder Browser und lassen sich löschen.
 
+### Die Karte auf dem Handy
+
+Eine Zeile: die Suche, rechts darin die **Filter** (⚙︎, mit der Zahl der abweichenden Einstellungen), darunter eine schmale Zeile mit dem, was gezeigt wird. In den **Filtern**: Umkreis, Ladesäulen und Tankstellen, Kraftstoff, *Alle / Nur mit Preis / Nur freie / Nur AC*, Reihenfolge; *Anwenden* übernimmt sie, und sie bleiben auf diesem Handy gespeichert.
+Die Karte hat den Bildschirm; Auto, Zuhause und Ziel sind runde Knöpfe darauf. Die Liste ist ein Blatt am unteren Rand: geschlossen zeigt sie die günstigste Station, halb hochgezogen einige, ganz hochgezogen alle. Nahe Preise werden zu einer Gruppe mit dem kleinsten Preis (*21 · ab 0,34 €*). Auf PC oder Tablet bleibt die Liste neben der Karte.
+
 ### Länder und Quellen
 
 | Land | Spritpreise | Ladesäulen | Schlüssel | Lizenz / Bedingungen |
