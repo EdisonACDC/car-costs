@@ -8,6 +8,9 @@ assumed to be full: a fill whose level afterwards nobody knows is just litres pu
   used = bought since + (level then - level now) x capacity. No full tank is ever needed.
 * The km before the starting point are an estimate: the board computer's average consumption,
   else the average measured since, else (and said so) what was bought before.
+* A plug-in hybrid's average fuel consumption is already that of all its km, electric ones
+  included: no electricity is added for the same km. An electric car never used more before
+  the starting point than it charged before it.
 * Without a sensor, two refuels with a level written by hand are measured the same way.
 * Otherwise what was bought counts as used, and it is called "assumed".
 
@@ -33,6 +36,7 @@ MEASURED = (BASIS_LEVEL, BASIS_FULL)
 BEFORE_BOARD = "board"  # the km before the starting point: the board computer's average
 BEFORE_AVERAGE = "average"  # ... the average measured since
 BEFORE_ASSUMED = "assumed"  # ... what was bought before
+BEFORE_NONE = "none"  # electricity: not counted, nothing says what those km took
 
 RISE = 3.0  # a level that goes up by this much (%) has seen a fill
 AVERAGE_KM = 30  # km measured before their average says something about others
@@ -62,7 +66,7 @@ class Source:
     anchor: dict[str, Any] | None = None  # the sensor's first reading
     rises: list[str] = field(default_factory=list)  # days on which the level went up
     board: float | None = None  # the car's own average, per 100 km
-    share: float = 1.0  # the part of the km driven on this energy
+    hybrid: bool = False  # electricity beside petrol: the fuel average covers all the km
     price: float = 0.0  # when nothing was ever bought
     extra: float = 0.0  # home charging counted by the meter: kWh ...
     extra_cost: float = 0.0  # ... and what it cost
@@ -143,20 +147,37 @@ def energy(
     km_before = min(km_before, km)
     before = 0.0
     if km_before >= 1:
-        if source.board:
-            before = source.board * km_before * source.share / 100
-            result.before_basis = BEFORE_BOARD
-        elif km_after is not None and km_after >= AVERAGE_KM and after > 0:
-            before = after / km_after * km_before
-            result.before_basis = BEFORE_AVERAGE
+        bought_before = sum(e[amount] for e in earlier) + source.extra - home
+        average = after / km_after * km_before if km_after and km_after >= AVERAGE_KM else 0.0
+        if kind == KIND_CHARGE:
+            before, result.before_basis = _electricity_before(
+                source, km_before, average, bought_before
+            )
+        elif source.board:
+            before, result.before_basis = source.board * km_before / 100, BEFORE_BOARD
+        elif average > 0:
+            before, result.before_basis = average, BEFORE_AVERAGE
         else:
-            before = sum(e[amount] for e in earlier) + source.extra - home
-            result.before_basis = BEFORE_ASSUMED
+            before, result.before_basis = bought_before, BEFORE_ASSUMED
         result.before, result.before_km = before, km_before
     result.basis, result.since = BASIS_LEVEL, since
     result.used = before + after
     result.used_cost = result.used * price
     return result
+
+
+def _electricity_before(
+    source: Source, km: float, average: float, charged: float
+) -> tuple[float, str]:
+    """At most what was charged before; nothing for a hybrid, or when nothing tells."""
+    estimate, basis = 0.0, BEFORE_NONE
+    if not source.hybrid:
+        if source.board:
+            estimate, basis = source.board * km / 100, BEFORE_BOARD
+        elif average > 0:
+            estimate, basis = average, BEFORE_AVERAGE
+    estimate = min(estimate, max(0.0, charged))
+    return (estimate, basis) if estimate > 0 else (0.0, BEFORE_NONE)
 
 
 def _between_hand_levels(
@@ -184,12 +205,15 @@ def _between_hand_levels(
     between = added + (first["level_after"] - last["level_after"]) / 100 * capacity
     if between <= 0:
         return result
-    result.used = between / covered * max(km, covered)
+    estimate = between / covered * max(0.0, km - covered)
+    if amount == "kwh":  # never more than was charged before
+        estimate = min(estimate, sum(e[amount] for e in fills[: known[0] + 1]))
+    result.used = between + estimate
     result.used_cost = result.used * price
     result.basis, result.since = BASIS_FULL, first.get("date")
     if km > covered:
         result.before_km = km - covered
-        result.before = result.used - between
+        result.before = estimate
         result.before_basis = BEFORE_AVERAGE
     return result
 
@@ -202,6 +226,7 @@ def split(
     **known: Any,
 ) -> tuple[Energy, Energy]:
     """(fuel, electricity)."""
+    electricity.hybrid = vehicle_type != TYPE_ELECTRIC
     return (
         energy(log, KIND_REFUEL, fuel, possible=vehicle_type != TYPE_ELECTRIC, **known),
         energy(log, KIND_CHARGE, electricity, possible=vehicle_type != TYPE_COMBUSTION, **known),

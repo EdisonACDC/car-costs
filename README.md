@@ -159,6 +159,9 @@ apart.
   full tank is ever needed. Electricity the same way with the battery level and usable capacity.
 - The km before the starting point are an estimate: the board computer's average consumption (overall, else the
   mean of the last trips), else the average measured since, else what was bought before.
+- A plug-in hybrid's average fuel consumption already covers all its km, so no electricity is added for the km
+  before the first battery reading. An electric car never counts more there than was charged.
+- Without km counters the electric share follows the energy used (kWh against litres), or reads "not measured".
 - Petrol or diesel without a sensor: between two refuels with a level written by hand. Otherwise what was bought
   counts as used.
 - The overview says for each number where it comes from: measured, board computer estimate or assumed.

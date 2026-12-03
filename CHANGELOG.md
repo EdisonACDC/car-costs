@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.4.0b5 (pre-release)
+
+### English
+
+- **No more double count before the first reading** (plug-in hybrid): the car's average fuel consumption already covers all those km, so no electricity is added for them; electricity is measured from the first battery reading. An electric car never "uses" more before it than was charged.
+- **Electric km follow the energy used** (kWh against litres) and read "not measured" when something needed is unknown. The Overview shows which average the estimate used.
+- **☕ Buy me a coffee** in the app's settings: [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc).
+
+### Italiano
+
+- **Niente più doppio conteggio prima della prima lettura** (ibrida plug-in): il consumo medio benzina dell'auto copre già tutti quei km, quindi non si aggiunge corrente; la corrente è misurata dalla prima lettura della batteria. Un'auto elettrica non «consuma» mai, prima di allora, più di quanto ha caricato.
+- **I km elettrici seguono l'energia consumata** (kWh contro litri) e risultano «non misurati» se manca un dato. La Panoramica mostra quale media ha usato la stima.
+- **☕ Offrimi un caffè** nelle impostazioni dell'app: [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc).
+
+### Deutsch
+
+- **Keine doppelte Zählung mehr vor dem ersten Messwert** (Plug-in-Hybrid): Der Durchschnittsverbrauch Sprit deckt diese km schon ganz ab, Strom kommt nicht dazu; er wird ab dem ersten Ladestand gemessen. Ein Elektroauto „verbraucht“ davor nie mehr, als geladen wurde.
+- **Elektrische km richten sich nach der verbrauchten Energie** (kWh gegen Liter) und heißen „nicht gemessen“, wenn etwas fehlt. Die Übersicht zeigt, welcher Schnitt verwendet wurde.
+- **☕ Spendier mir einen Kaffee** in den Einstellungen der App: [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc).
+
+### Čeština
+
+- **Konec dvojího započítání před prvním údajem** (plug-in hybrid): průměrná spotřeba paliva už tyto km celé pokrývá, elektřina se nepřičítá; měří se od prvního stavu baterie. Elektromobil předtím nikdy „nespotřebuje“ víc, než bylo nabito.
+- **Elektrické km se řídí spotřebovanou energií** (kWh proti litrům) a jsou „neměřeny“, když něco chybí. Přehled ukazuje, který průměr odhad použil.
+- **☕ Pozvěte mě na kávu** v nastavení aplikace: [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc).
+
 ## 0.4.0b4 (pre-release)
 
 ### English

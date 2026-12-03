@@ -126,6 +126,8 @@ class Summary:
     fuel_used_cost: float = 0.0
     electricity_used_kwh: float = 0.0
     electricity_used_cost: float = 0.0
+    fuel_board: float | None = None  # the car's average, L/100 km
+    fuel_board_trips: bool = False  # ... of the last trips: no overall one
     fuel_basis: str = consumption.BASIS_SPENT  # level | full | spent (assumed)
     electricity_basis: str = consumption.BASIS_SPENT
     fuel_since: str | None = None  # measured from this day
@@ -596,6 +598,20 @@ class CarCostTracker:
         part = min(1.0, max(0.0, float(one["last"] - one["base"]) / since))
         return part if ev else 1.0 - part
 
+    def _share_by_energy(self, km: float, liters: float, kwh: float) -> float | None:
+        """A hybrid without km counters: the km the kWh are good for against those of the
+        litres. None when something needed is not known."""
+        electric = _to_float(self.opt(CONF_EV_CONSUMPTION))
+        if not electric or electric <= 0:
+            return None
+        electric_km = kwh / electric * 100
+        if liters < 0.5:  # no petrol burnt to speak of
+            return min(1.0, electric_km / km)
+        petrol = self.board_fuel()
+        if not petrol:
+            return None
+        return electric_km / (electric_km + liters / petrol * 100)
+
     def reset_home(self, from_day: str | None, who: str) -> dict[str, float]:
         """Forget the home charging counted by the meter (all of it, or from one day on).
 
@@ -944,7 +960,6 @@ class CarCostTracker:
 
         levels = self.levels()
         anchors, rises = self.data.get("anchors", {}), self.data.get("rises", {})
-        ev = self.measured_ev_share()
         fuel, electricity = consumption.split(
             log,
             self.vehicle_type,
@@ -954,7 +969,6 @@ class CarCostTracker:
                 anchor=anchors.get("fuel"),
                 rises=rises.get("fuel", []),
                 board=self.board_fuel(),
-                share=1.0 if ev is None else 1.0 - ev,
                 price=self.ref_fuel_price,
             ),
             consumption.Source(
@@ -963,7 +977,6 @@ class CarCostTracker:
                 anchor=anchors.get("battery"),
                 rises=rises.get("battery", []),
                 board=self.data.get("board", {}).get("electric"),
-                share=1.0 if ev is None else ev,
                 price=self.electricity_price,
                 extra=home_kwh,
                 extra_cost=self.data.get("home_cost", 0.0),
@@ -1000,7 +1013,7 @@ class CarCostTracker:
                 if days_left < 365 * 100:
                     break_even = today + timedelta(days=round(days_left))
 
-        # Electric share of the km: real from the sensors, else estimated from the kWh.
+        # Electric share of the km: real from the sensors, else estimated from the energy.
         kind = self.vehicle_type
         share: float | None = None
         measured = False
@@ -1009,9 +1022,8 @@ class CarCostTracker:
             measured = share is not None
             if share is None and kind == TYPE_ELECTRIC:
                 share = 1.0
-            ev_consumption = _to_float(self.opt(CONF_EV_CONSUMPTION))
-            if share is None and ev_consumption and ev_consumption > 0 and km >= 1:
-                share = min(1.0, electricity.used / ev_consumption * 100 / km)
+            if share is None and km >= 1:
+                share = self._share_by_energy(km, fuel.used, electricity.used)
         ev_km = None if share is None else km * share
         petrol_km: float | None = km
         if kind != TYPE_COMBUSTION:
@@ -1062,6 +1074,9 @@ class CarCostTracker:
             electricity_used_kwh=round(electricity.used, 2),
             electricity_used_cost=round(electricity.used_cost, 2),
             fuel_basis=fuel.basis,
+            fuel_board=_round(self.board_fuel()),
+            fuel_board_trips=not self.data.get("board", {}).get("fuel")
+            and bool(self.data.get("trips")),
             electricity_basis=electricity.basis,
             fuel_since=fuel.since,
             fuel_before_l=_round(fuel.before),

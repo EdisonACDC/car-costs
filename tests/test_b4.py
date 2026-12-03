@@ -158,16 +158,14 @@ async def test_the_battery_starts_at_its_first_reading_too(hass: HomeAssistant) 
          "total_cost": 8.21, "location": "public", "source": "manual"},
     ]  # fmt: skip
     s = tracker.summary()
-    assert (s.electricity_basis, s.electricity_before_basis) == ("level", "assumed")
-    assert (s.electricity_used_kwh, s.battery_kwh) == (16.75, 12.6)
+    assert (s.electricity_basis, s.electricity_before_basis) == ("level", "none")
+    assert (s.electricity_used_kwh, s.battery_kwh) == (0, 12.6)
     hass.states.async_set("sensor.odo", "193")
     _set(hass, SOC, 24)
     await hass.async_block_till_done()
     s = tracker.summary()
-    assert (s.electricity_before_basis, s.electricity_used_kwh) == (
-        "average",
-        round(7.88 + 7.88 / 40 * 145, 2),
-    )
+    # a hybrid: nothing is ever added for the km before, only what is measured since
+    assert (s.electricity_before_basis, s.electricity_used_kwh) == ("none", 7.88)
 
 
 def test_the_kodiaq_iv_is_the_default() -> None:

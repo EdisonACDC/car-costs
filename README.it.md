@@ -167,6 +167,9 @@ mostrata a parte.
   della batteria.
 - I km prima del punto di partenza sono una stima: consumo medio del computer di bordo (generale, altrimenti
   media degli ultimi viaggi), altrimenti la media misurata dopo, altrimenti quanto comprato prima.
+- Il consumo medio benzina di un'ibrida plug-in copre già tutti i km, quindi per quelli prima della prima lettura
+  della batteria non si aggiunge corrente. Un'elettrica lì non conta mai più di quanto ha caricato.
+- Senza contatori dei km la quota elettrica segue l'energia consumata (kWh contro litri), oppure «non misurata».
 - Benzina o diesel senza sensore: tra due rifornimenti con il livello scritto a mano. Altrimenti il comprato
   conta come consumato.
 - La Panoramica dice per ogni numero da dove viene: misurato, stima computer di bordo o presunto.

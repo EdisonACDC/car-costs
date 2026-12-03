@@ -302,13 +302,14 @@ function realHtml(s) {
   const row = (id, label, value) => `<div id="${id}"><span>${esc(label)}</span><span>${esc(value)}</span></div>`;
   const stored = (amount, value) => [amount, value != null ? eur(value) : ""].filter(Boolean).join(" · ");
   /** Where the number of one kind of energy comes from. */
-  const origin = (kind, unit, used, basis, since, before, km, how) => {
+  const origin = (kind, unit, used, basis, since, before, km, how, note = "") => {
     if (!used && !measured(basis)) return "";
     const lines = [`${num(used, 1)} ${unit} · ${measured(basis) ? t(basis === "level" ? `from_${kind}_level` : "from_hand") : t("from_assumed")}${basis === "level" && since ? ` · ${t("from_since", { date: dateLabel(since) })}` : ""}`];
-    if (before != null && how) lines.push(`${t("from_before", { km: num(km, 0), amount: `${num(before, 1)} ${unit}` })}: ${t(`from_${how}`)}`);
+    if (how === "none") lines.push(t("from_before_none", { km: num(km, 0) }));
+    else if (before != null && how) lines.push(`${t("from_before", { km: num(km, 0), amount: `${num(before, 1)} ${unit}` })}: ${t(`from_${how}`)}${how === "board" ? note : ""}`);
     return `<div class="origin" id="origin-${kind}"><b>${esc(t(`legend_${kind === "tank" ? "fuel" : "power"}`))}</b>${lines.map((l) => `<span>${esc(l)}</span>`).join("")}</div>`;
   };
-  const fuel = state.ov.vehicle_type === "electric" ? "" : origin("tank", "L", s.fuel_used_l, s.fuel_basis, s.fuel_since, s.fuel_before_l, s.fuel_before_km, s.fuel_before_basis);
+  const fuel = state.ov.vehicle_type === "electric" ? "" : origin("tank", "L", s.fuel_used_l, s.fuel_basis, s.fuel_since, s.fuel_before_l, s.fuel_before_km, s.fuel_before_basis, s.fuel_board ? ` (${num(s.fuel_board, 1)} L/100 km${s.fuel_board_trips ? `, ${t("from_trips")}` : ""})` : "");
   const power = state.ov.vehicle_type === "combustion" ? "" : origin("battery", "kWh", s.electricity_used_kwh, s.electricity_basis, s.electricity_since, s.electricity_before_kwh, s.electricity_before_km, s.electricity_before_basis);
   return `<section class="real glass" id="realcost"><div class="kv">
       ${row("r-spent", t("real_spent"), eur(s.energy_cost, 2))}
@@ -350,7 +351,8 @@ function overviewHtml() {
   const ringPct = Math.max(0, Math.min(100, s.amortization ?? 0));
   const max = Math.max(1, s.real_cost, s.reference_cost);
   const w = (v) => (v <= 0 ? 0 : Math.max(3, (v / max) * 100));
-  const ev = s.ev_share_pct != null ? ` · ${t(s.ev_share_measured ? "ev_share_real" : "ev_share", { pct: num(s.ev_share_pct, 0) })}` : "";
+  const ev = s.ev_share_pct != null ? ` · ${t(s.ev_share_measured ? "ev_share_real" : "ev_share", { pct: num(s.ev_share_pct, 0) })}`
+    : ov.vehicle_type === "phev" && s.km_driven >= 1 ? ` · ${t("ev_share_unknown")}` : "";
   // Consumption on each kind of km, once the km sensors tell them apart.
   const real = s.ev_share_measured ? [
     s.petrol_consumption != null ? t("petrol_real", { c: num(s.petrol_consumption, 1) }) : "",
@@ -490,6 +492,7 @@ function settingsHtml() {
     <section class="group glass"><div class="row"><span class="k">${esc(t("s_language"))}</span>
       <select id="lang"><option value="auto" ${pref === "auto" ? "selected" : ""}>${esc(t("s_auto_lang"))}</option>
       ${LANGS.map((l) => `<option value="${l}" ${pref === l ? "selected" : ""}>${LANG_NAMES[l]}</option>`).join("")}</select></div></section>
+    <section class="group glass"><a class="row" id="coffee" href="https://ko-fi.com/edisonacdc" target="_blank" rel="noopener"><span>${esc(t("s_coffee"))}</span><span>↗</span></a></section>
     <section class="group glass">${auth.EMBEDDED ? "" : `<button class="row" id="logout"><span class="neg">${esc(t("s_logout"))}</span></button>`}
       <div class="row"><span class="k">${esc(t("s_version"))}</span><span class="vv">${esc(ov.version)}</span></div></section>`;
 }

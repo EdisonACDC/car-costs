@@ -163,6 +163,10 @@ oder Akku ist, steht getrennt.
   ändern). Volltanken ist nie nötig. Strom ebenso mit Ladestand und nutzbarer Kapazität.
 - Die km davor sind eine Schätzung: Durchschnittsverbrauch des Bordcomputers (gesamt, sonst Mittel der letzten
   Fahrten), sonst der später gemessene Schnitt, sonst das vorher Gekaufte.
+- Der Sprit-Durchschnitt eines Plug-in-Hybrids deckt schon alle km ab, daher kommt vor dem ersten Ladestand kein
+  Strom dazu. Ein Elektroauto zählt dort nie mehr, als geladen wurde.
+- Ohne km-Zähler folgt der elektrische Anteil der verbrauchten Energie (kWh gegen Liter) oder gilt als „nicht
+  gemessen“.
 - Benzin oder Diesel ohne Sensor: zwischen zwei Tankungen mit von Hand eingetragenem Stand. Sonst zählt das
   Gekaufte als verbraucht.
 - Die Übersicht zeigt bei jeder Zahl die Herkunft: gemessen, Schätzung des Bordcomputers oder angenommen.

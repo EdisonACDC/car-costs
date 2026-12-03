@@ -1306,3 +1306,29 @@ Object.assign(DICT.cs, {
   pay_wrong_total: "Akontace + splátky + závěrečná splátka dávají {paid}, cena + další náklady {price}: zkontrolujte krok Platba.",
   pay_wrong_old: "Staré auto zde kryje {covered}, ale jeho prodejní cena je {sale}.",
 });
+
+// what is not counted, and support
+Object.assign(DICT.it, {
+  from_before_none: "Prima, {km} km: corrente non contata",
+  from_trips: "media degli ultimi viaggi",
+  ev_share_unknown: "km in elettrico: non misurati",
+  s_coffee: "☕ Offrimi un caffè",
+});
+Object.assign(DICT.de, {
+  from_before_none: "Davor, {km} km: Strom nicht gezählt",
+  from_trips: "Mittel der letzten Fahrten",
+  ev_share_unknown: "elektrische km: nicht gemessen",
+  s_coffee: "☕ Spendier mir einen Kaffee",
+});
+Object.assign(DICT.en, {
+  from_before_none: "Before, {km} km: electricity not counted",
+  from_trips: "mean of the last trips",
+  ev_share_unknown: "electric km: not measured",
+  s_coffee: "☕ Buy me a coffee",
+});
+Object.assign(DICT.cs, {
+  from_before_none: "Předtím, {km} km: elektřina nezapočtena",
+  from_trips: "průměr posledních jízd",
+  ev_share_unknown: "elektrické km: neměřeno",
+  s_coffee: "☕ Pozvěte mě na kávu",
+});
