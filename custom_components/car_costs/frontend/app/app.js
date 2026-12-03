@@ -624,7 +624,7 @@ addEventListener("online", () => state.ov && refresh({ quiet: true }));
 {
   const ptr = $("#ptr");
   let y0 = null, dy = 0;
-  addEventListener("touchstart", (e) => { y0 = window.scrollY <= 0 && !document.body.classList.contains("lock") ? e.touches[0].clientY : null; }, { passive: true });
+  addEventListener("touchstart", (e) => { y0 = window.scrollY <= 0 && !document.body.classList.contains("lock") && !e.target.closest?.(".mapwrap") ? e.touches[0].clientY : null; }, { passive: true });
   addEventListener("touchmove", (e) => {
     if (y0 == null) return;
     dy = e.touches[0].clientY - y0;

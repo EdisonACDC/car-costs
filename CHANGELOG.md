@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.5.0b5
+
+Beta: the map's controls made for the phone.
+
+### English
+
+- **One row instead of four:** the search with **Filters** (⚙︎) inside, and one thin line that says what is shown. Radius, chargers and petrol stations, fuel, *All / With a price only / Free only / AC only* and order are in a sheet with *Reset* and *Apply*, kept on the phone. The same on PC and tablet.
+- **A bigger map:** at least 70% of the screen; car, home and destination are round buttons on it. The bar at the bottom is flat there and covers neither the map nor its attribution.
+- **The list is a sheet** you pull up: closed the cheapest station, half a few of them, open the whole list. On the phone *My prices* now follow the stations.
+- **No more labels on top of each other:** nearby prices go into a group that says from which price (*21 · from 0,34 €*), and no price lies on the car or the house.
+- Buttons at least 44 px, texts of the map 15 px or more. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Italiano
+
+- **Una riga invece di quattro:** la ricerca con dentro i **Filtri** (⚙︎) e una riga sottile che dice cosa è mostrato. Raggio, colonnine e distributori, carburante, *Tutte / Solo con prezzo / Solo libere / Solo AC* e ordine sono in un foglio con *Ripristina* e *Applica*, salvati sul telefono. Uguale su PC e tablet.
+- **Mappa più grande:** almeno il 70% dello schermo; auto, casa e destinazione sono pulsanti rotondi sopra. Lì la barra in basso è piatta e non copre né la mappa né l'attribuzione.
+- **L'elenco è un foglio** da tirare su: chiuso la stazione più economica, a metà qualche riga, aperto l'elenco completo. Sul telefono *I miei prezzi* ora vengono dopo le stazioni.
+- **Niente più fumetti sovrapposti:** i prezzi vicini entrano in un gruppo che dice da quale prezzo (*21 · da 0,34 €*), e nessun prezzo finisce sull'auto o sulla casa.
+- Pulsanti di almeno 44 px, testi della mappa da 15 px in su. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Deutsch
+
+- **Eine Zeile statt vier:** die Suche mit den **Filtern** (⚙︎) darin und eine schmale Zeile mit dem, was gezeigt wird. Umkreis, Ladesäulen und Tankstellen, Kraftstoff, *Alle / Nur mit Preis / Nur freie / Nur AC* und Reihenfolge stehen in einem Blatt mit *Zurücksetzen* und *Anwenden*, auf dem Handy gespeichert. Ebenso auf PC und Tablet.
+- **Größere Karte:** mindestens 70 % des Bildschirms; Auto, Zuhause und Ziel sind runde Knöpfe darauf. Die Leiste unten ist dort flach und verdeckt weder Karte noch Quellenangabe.
+- **Die Liste ist ein Blatt** zum Hochziehen: geschlossen die günstigste Station, halb einige, offen alle. *Meine Preise* stehen auf dem Handy jetzt hinter den Stationen.
+- **Keine übereinanderliegenden Preise mehr:** nahe Preise werden zu einer Gruppe (*21 · ab 0,34 €*). ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Čeština
+
+- **Jeden řádek místo čtyř:** hledání s **Filtry** (⚙︎) uvnitř a úzký řádek s tím, co je zobrazeno. Okruh, nabíječky a čerpací stanice, palivo, *Všechny / Jen s cenou / Jen volné / Jen AC* a řazení jsou v listu s tlačítky *Obnovit* a *Použít*, uložené v telefonu. Stejně na PC a tabletu.
+- **Větší mapa:** alespoň 70 % obrazovky; auto, domov a cíl jsou kulatá tlačítka na mapě. Spodní lišta nezakrývá mapu ani uvedení zdrojů.
+- **Seznam je list**, který se vytahuje: zavřený ukazuje nejlevnější stanici, napůl několik, otevřený všechny. *Moje ceny* jsou v telefonu až za stanicemi.
+- **Ceny se už nepřekrývají:** blízké se spojí do skupiny (*21 · od 0,34 €*). ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
 ## 0.5.0b4
 
 Beta: look for a place on the map before you leave.

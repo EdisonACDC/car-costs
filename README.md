@@ -186,6 +186,11 @@ Above the map, **Search a place or an address** suggests places while you type. 
 **that** country (see below: outside Germany most chargers need the free Open Charge Map key), distances from the destination, the same sorting and filters. 🚙 *Car* · 🏠 *Home* · 📍 *Destination* switch between them.
 **Take me there** opens Apple or Google Maps with navigation; **Save as favourite** keeps a station. The last 5 destinations and your favourites stay in that phone or browser only, and can be deleted.
 
+### The map on the phone
+
+One row: the search, with **Filters** (⚙︎, with the number of choices that differ from the usual ones) at its right, and a thin line that says what is shown. In **Filters**: radius, chargers and petrol stations, fuel, *All / With a price only / Free only / AC only*, order; *Apply* takes them over and they are kept on that phone.
+The map has the screen; car, home and destination are round buttons on it. The list is a sheet over its lower edge: closed it shows the cheapest station, pulled half up a few of them, pulled all the way up the whole list. Prices close to each other become one group that says from which price (*21 · from 0,34 €*). On a PC or tablet the list stays beside the map.
+
 ### Countries and sources
 
 | Country | Fuel prices | Charging stations | Key | Licence / terms |

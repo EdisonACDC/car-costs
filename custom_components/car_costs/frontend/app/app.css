@@ -390,12 +390,13 @@ label.btn{position:relative;cursor:pointer;text-align:center}
   .view.v-map{max-width:1700px;display:flex;flex-direction:column;height:calc(100vh - env(safe-area-inset-top) - 38px);height:calc(100dvh - env(safe-area-inset-top) - 38px)}
   .v-map>header.top{flex:none;margin-bottom:6px}
   #mapview{flex:1;min-height:0;display:flex;flex-direction:column}
-  #mapcontrols{flex:none;display:flex;flex-wrap:wrap;gap:0 22px}
-  .mapwrap{flex:1;min-height:420px;display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:minmax(0,1fr);gap:16px;margin-top:8px}
+  #mapcontrols{flex:none}
+  #mapview .mapwrap{flex:1;min-height:420px;display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:minmax(0,1fr);gap:16px;margin-top:8px}
   #mapslot{margin-top:0;min-height:0;display:flex;flex-direction:column}
   #mapview .mapbox{flex:1;height:auto;min-height:0}
   #mapview #mapslot.full .mapbox{flex:1;height:auto}
-  .mapside{display:flex;flex-direction:column;min-height:0}
+  .mapside{display:flex;flex-direction:column;min-height:0;background:none;border:0;border-radius:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+  .grip,#listpeek{display:none}
   #mapbar .pricebar{margin-top:0}
   #maplist{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:4px}
   #maplist .sec:first-child{margin-top:10px}
@@ -454,12 +455,115 @@ p.photokept { text-align: center; margin: 12px 4px 8px; }
 .pshead button{min-height:32px;color:var(--acc);font-weight:600}
 .pscredit{padding:8px 16px 10px;font-size:11.5px;color:var(--t3);border-top:1px solid var(--stroke)}
 .pscredit a{color:inherit}
-.destline{display:flex;align-items:center;gap:8px;padding:10px 12px 10px 16px;border-radius:18px;margin-top:4px;flex-basis:100%}
-.destline .m{flex:1;min-width:0}
-.destline .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.destline .t{font-weight:650}.destline .d{font-size:12.5px;color:var(--t2)}
-.destline a.chip{text-decoration:none;color:var(--t1)}
 .pin.dest{border-color:#d64545;font-size:13px;padding:4px 10px}
 .pop a.btn{display:block;text-align:center;text-decoration:none;color:#fff}
 .popbtns{margin-top:4px}
 .popbtns .popline{min-width:200px}
+
+/* the map's controls: one row with the search, one line that says what is shown, buttons on it */
+.searchbox .fbtn{position:relative;min-width:44px;min-height:44px;font-size:20px;color:var(--t1);border-left:1px solid var(--stroke)}
+.fbtn b{position:absolute;top:3px;right:0;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--pos);color:var(--fabtext);font-size:12px;line-height:18px;font-weight:700}
+.pills{display:flex;gap:6px;align-items:center;width:100%;min-height:44px;overflow-x:auto;scrollbar-width:none;color:var(--t1)}
+.pills::-webkit-scrollbar{display:none}
+.pills.more{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent)}
+.pills span{flex:none;padding:6px 10px;border-radius:999px;background:var(--glass2);border:1px solid var(--stroke);font-size:.9375rem;white-space:nowrap}
+#centres{position:absolute;right:16px;top:72px;z-index:2;display:flex;flex-direction:column;gap:10px}
+.mapbtn,.fsbtn{width:44px;height:44px;border-radius:50%;background:#fff;color:#0e1a16;font-size:21px;display:grid;place-items:center;box-shadow:0 3px 10px rgba(0,0,0,.35)}
+.mapbtn.on{background:#119a5b;box-shadow:0 0 0 3px #fff,0 3px 10px rgba(0,0,0,.35)}
+#mapslot.full #centres{right:12px;top:calc(env(safe-area-inset-top) + 66px)}
+.destline{position:absolute;left:60px;right:72px;top:16px;z-index:2;display:flex;align-items:center;gap:6px;padding:6px 6px 6px 12px;border-radius:18px;background:#fff;color:#0e1a16;box-shadow:0 3px 10px rgba(0,0,0,.35)}
+.destline .m{flex:1;min-width:0}
+.destline .t,.destline .d{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.destline .t{font-weight:650;font-size:.9375rem}.destline .d{font-size:.8125rem;color:#52615b}
+.mapchip{flex:none;display:flex;align-items:center;justify-content:center;gap:4px;min-width:44px;min-height:44px;padding:0 10px;border-radius:22px;background:#e8f2ee;color:#0e1a16;font-size:.9375rem;text-decoration:none}
+.leaflet-container a.mapchip{color:#0e1a16}
+.pin::after{content:"";position:absolute;inset:-9px -3px}
+.pin.cluster span{font-weight:650}
+.filtersheet .fgroup{margin-bottom:12px}
+.filtersheet .lbl{margin:0 2px 5px}
+.fseg{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:4px;padding:4px;border-radius:18px;background:var(--field);border:1px solid var(--stroke)}
+.fseg button{min-height:46px;padding:4px 6px;border-radius:14px;font-size:1rem;line-height:1.2;color:var(--t2);overflow-wrap:anywhere}
+.fseg button.on{background:var(--t1);color:var(--bg1);font-weight:600}
+.fbtns{position:sticky;bottom:calc(-22px - env(safe-area-inset-bottom));margin:0 -18px calc(-22px - env(safe-area-inset-bottom));padding:10px 18px calc(env(safe-area-inset-bottom) + 14px);background:linear-gradient(var(--sheet),var(--sheet)),var(--bg1)}
+.peekline{display:flex;gap:10px;align-items:center;min-height:60px;padding:8px 16px;font-size:.9375rem;color:var(--t2)}
+
+/* phone: the map has the screen, the list is a sheet over its lower edge */
+@media (max-width:899px){
+  .v-map>header.top{display:none}
+  .app:has(.v-map){max-width:none;padding:calc(env(safe-area-inset-top) + 8px) 10px 0;min-height:0}
+  .view.v-map{display:flex;flex-direction:column;height:calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 86px);height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 86px);min-height:400px}
+  #mapview{flex:1;min-height:0;display:flex;flex-direction:column}
+  #mapsearch{margin-bottom:2px}
+  .searchbox{padding:0 3px 0 14px}
+  .searchbox input{min-height:46px}
+  #mapcontrols{flex:none}
+  .mapwrap{position:relative;flex:1;min-height:0}
+  #mapview #mapslot{position:relative;height:100%;margin:0;padding:3px;border-radius:22px}
+  #mapview #mapslot.full{position:fixed;height:auto;padding:0}
+  #mapview .mapbox{height:100%;min-height:0;border-radius:19px}
+  #mapview #mapslot.full .mapbox{border-radius:0}
+  .fsbtn{top:12px;right:12px}
+  #centres{right:12px;top:68px}
+  .destline{left:12px;right:66px;top:12px}
+  .destline .mapchip span{display:none}
+  #mapview .leaflet-bottom{bottom:var(--under,0px)}
+  #mapview #mapslot.full .leaflet-bottom{bottom:0}
+  #mapview .leaflet-control-attribution{font-size:11px;line-height:1.35}
+  #mapview .pin{font-size:15px}
+  #mapview .pin.best,#mapview .pin.sel{font-size:16.5px}
+  #mapview .pin.car,#mapview .pin.home{font-size:18px}
+  #mapview .pin.dest{font-size:13px}
+  #mapview .pin.cluster{height:38px;font-size:15px}
+  #mapview .pin.cluster i{font-size:13px}
+  #mapview .pin .at{font-size:12px}
+  #placebar{bottom:calc(var(--under,0px) + 40px);font-size:.9375rem}
+  .placebtns .chip{min-height:44px;font-size:.9375rem}
+  .mapside{position:absolute;left:0;right:0;bottom:0;z-index:3;display:flex;flex-direction:column;overflow:hidden;border-radius:22px;background:linear-gradient(var(--sheet),var(--sheet)),var(--bg1);transition:height .28s cubic-bezier(.2,.8,.2,1)}
+  .mapside.dragging{transition:none}
+  .listhead{flex:none;touch-action:none}
+  .grip{display:block;width:100%;height:44px}
+  .grip i{display:block;width:44px;height:5px;margin:0 auto;border-radius:3px;background:var(--t3)}
+  .mapside[data-state=closed] #maplist,.mapside[data-state=closed] #mapbar,.mapside:not([data-state=closed]) #listpeek{display:none}
+  #listpeek .row{padding:0 12px 10px;min-height:52px;gap:10px}
+  .grip i{margin-top:-8px}
+  #listpeek{margin-top:-8px}
+  .grip{position:relative}
+  #mapview #listpeek .row.best{background:none}
+  #mapbar .pricebar{position:relative;margin:-12px 10px 2px 14px;font-size:.9375rem;line-height:1.25}
+  #mapbar #map-updated{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  #mapbar .pricebar .chip{min-width:44px;min-height:44px}
+  #maplist{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 8px 12px}
+  #maplist .sec{margin:0 6px 2px}
+  #maplist .sec:not(:first-child){margin-top:10px}
+  #maplist .sec h2{font-size:1.0625rem}
+  #maplist .sec button{min-height:44px;font-size:.9375rem}
+  #mapview .row .t{font-size:1rem}
+  #mapview .row .d,#mapview .row .d.meta,#maplist .footnote,#maplist .note{font-size:.9375rem;line-height:1.35}
+  #mapview .row .d.meta{white-space:nowrap}
+  #mapview .row.place .p small{font-size:.75rem}
+  #mapview .badge{width:34px;height:34px;font-size:18px}
+  #mapview .row.place{gap:10px;padding:7px 12px 7px 10px}
+  #mapview .row .d .src{border:0;padding:0}
+  #mapview .row .d .src::after{content:" ·"}
+  .mineitem .chip.put{min-height:44px;font-size:.9375rem}
+}
+/* a short phone (iPhone SE): every filter on one screen */
+@media (max-width:899px) and (max-height:700px){
+  .filtersheet{max-height:97vh;max-height:97dvh}
+  .filtersheet h2{margin-bottom:6px;font-size:20px}
+  .filtersheet .grab{margin-bottom:6px}
+  .filtersheet .fgroup{margin-bottom:6px}
+  .filtersheet .lbl{margin-bottom:2px}
+  .fseg{padding:2px;gap:2px}
+  .fseg button{min-height:44px}
+  .filtersheet .fbtns{padding-top:6px}
+}
+/* iOS: the controls of the map follow the text size chosen in the phone */
+@supports (-webkit-touch-callout:none){
+  @media (max-width:899px){html{font-size:106.25%}}
+}
+/* phone with the bar at the bottom: on the map it is flat, so that it covers nothing */
+@media (max-width:859px){
+  body:has(.v-map) nav.tabs{bottom:calc(env(safe-area-inset-bottom) + 8px);padding:6px 10px}
+  body:has(.v-map) nav.tabs .fab{margin-top:0;width:50px;height:50px;min-width:50px;box-shadow:0 4px 12px rgba(0,0,0,.3)}
+}

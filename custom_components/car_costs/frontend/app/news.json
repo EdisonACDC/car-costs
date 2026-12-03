@@ -1,27 +1,29 @@
 {
- "version": "0.5.0b4",
+ "version": "0.5.0b5",
  "en": [
-  "Search above the map: *Search a place or an address* with suggestions while you type. The map goes there with a 📍 *Destination* pin and shows chargers and petrol stations within 5, 10 or 25 km from the sources of that country; distances from the destination, same sorting and filters. 🚙 *Car* · 🏠 *Home* · 📍 *Destination*. Outside Germany most chargers need the free Open Charge Map key.",
-  "Take me there (Apple or Google Maps) and Save as favourite from a station; the last 5 destinations and the favourites are kept on that phone or browser only.",
-  "Privacy: suggestions come from Photon (komoot, OpenStreetMap data), because Nominatim does not allow autocomplete. Only what you type and a language are sent, only while you type; nothing is written to disk.",
-  "*Along the route* is not there yet: it needs a routing service and many more questions to the sources. ☕ ko-fi.com/edisonacdc"
+  "One row instead of four: the search with Filters (⚙︎) inside, and one thin line that says what is shown. Radius, chargers and petrol stations, fuel, *All / With a price only / Free only / AC only* and order are in a sheet with *Reset* and *Apply*, kept on the phone. The same on PC and tablet.",
+  "A bigger map: at least 70% of the screen; car, home and destination are round buttons on it. The bar at the bottom is flat there and covers neither the map nor its attribution.",
+  "The list is a sheet you pull up: closed the cheapest station, half a few of them, open the whole list. On the phone *My prices* now follow the stations.",
+  "No more labels on top of each other: nearby prices go into a group that says from which price (*21 · from 0,34 €*), and no price lies on the car or the house.",
+  "Buttons at least 44 px, texts of the map 15 px or more. ☕ ko-fi.com/edisonacdc"
  ],
  "it": [
-  "Ricerca sopra la mappa: *Cerca un luogo o un indirizzo* con suggerimenti mentre scrivi. La mappa va lì con il segnaposto 📍 *Destinazione* e mostra colonnine e distributori entro 5, 10 o 25 km dalle fonti di quel paese; distanze dalla destinazione, stessi ordinamenti e filtri. 🚙 *Auto* · 🏠 *Casa* · 📍 *Destinazione*. Fuori dalla Germania per la maggior parte delle colonnine serve la chiave gratuita di Open Charge Map.",
-  "Portami qui (Apple o Google Maps) e Salva come preferita da una colonnina; le ultime 5 destinazioni e le preferite restano solo su quel telefono o browser.",
-  "Privacy: i suggerimenti vengono da Photon (komoot, dati OpenStreetMap), perché Nominatim vieta il completamento automatico. Partono solo quello che scrivi e una lingua, solo mentre scrivi; niente è scritto su disco.",
-  "*Lungo il percorso* non c'è ancora: richiede un servizio di percorsi e molte più richieste alle fonti. ☕ ko-fi.com/edisonacdc"
+  "Una riga invece di quattro: la ricerca con dentro i Filtri (⚙︎) e una riga sottile che dice cosa è mostrato. Raggio, colonnine e distributori, carburante, *Tutte / Solo con prezzo / Solo libere / Solo AC* e ordine sono in un foglio con *Ripristina* e *Applica*, salvati sul telefono. Uguale su PC e tablet.",
+  "Mappa più grande: almeno il 70% dello schermo; auto, casa e destinazione sono pulsanti rotondi sopra. Lì la barra in basso è piatta e non copre né la mappa né l'attribuzione.",
+  "L'elenco è un foglio da tirare su: chiuso la stazione più economica, a metà qualche riga, aperto l'elenco completo. Sul telefono *I miei prezzi* ora vengono dopo le stazioni.",
+  "Niente più fumetti sovrapposti: i prezzi vicini entrano in un gruppo che dice da quale prezzo (*21 · da 0,34 €*), e nessun prezzo finisce sull'auto o sulla casa.",
+  "Pulsanti di almeno 44 px, testi della mappa da 15 px in su. ☕ ko-fi.com/edisonacdc"
  ],
  "de": [
-  "Suche über der Karte: *Ort oder Adresse suchen* mit Vorschlägen beim Tippen. Die Karte springt mit einer 📍 *Ziel*-Markierung dorthin und zeigt Ladesäulen und Tankstellen im Umkreis von 5, 10 oder 25 km aus den Quellen dieses Landes; Entfernungen vom Ziel, dieselbe Sortierung und dieselben Filter. Außerhalb Deutschlands braucht es für die meisten Ladesäulen den kostenlosen Open-Charge-Map-Schlüssel.",
-  "Dorthin führen (Apple oder Google Maps) und Als Favorit speichern; die letzten 5 Ziele und die Favoriten bleiben nur auf diesem Handy oder Browser.",
-  "Datenschutz: Die Vorschläge kommen von Photon (komoot, OpenStreetMap-Daten), weil Nominatim Autovervollständigung verbietet. Gesendet werden nur das Getippte und eine Sprache, nur beim Tippen; nichts wird auf die Platte geschrieben.",
-  "*Entlang der Route* gibt es noch nicht. ☕ ko-fi.com/edisonacdc"
+  "Eine Zeile statt vier: die Suche mit den Filtern (⚙︎) darin und eine schmale Zeile mit dem, was gezeigt wird. Umkreis, Ladesäulen und Tankstellen, Kraftstoff, *Alle / Nur mit Preis / Nur freie / Nur AC* und Reihenfolge stehen in einem Blatt mit *Zurücksetzen* und *Anwenden*, auf dem Handy gespeichert. Ebenso auf PC und Tablet.",
+  "Größere Karte: mindestens 70 % des Bildschirms; Auto, Zuhause und Ziel sind runde Knöpfe darauf. Die Leiste unten ist dort flach und verdeckt weder Karte noch Quellenangabe.",
+  "Die Liste ist ein Blatt zum Hochziehen: geschlossen die günstigste Station, halb einige, offen alle. *Meine Preise* stehen auf dem Handy jetzt hinter den Stationen.",
+  "Keine übereinanderliegenden Preise mehr: nahe Preise werden zu einer Gruppe (*21 · ab 0,34 €*). ☕ ko-fi.com/edisonacdc"
  ],
  "cs": [
-  "Hledání nad mapou: *Hledat místo nebo adresu* s návrhy během psaní. Mapa se tam přesune se značkou 📍 *Cíl* a ukáže nabíječky a čerpací stanice do 5, 10 nebo 25 km ze zdrojů dané země; vzdálenosti od cíle, stejné řazení a filtry. Mimo Německo je pro většinu nabíječek potřeba bezplatný klíč Open Charge Map.",
-  "Navigovat sem (Apple nebo Google Maps) a Uložit mezi oblíbená; posledních 5 cílů a oblíbená zůstávají jen v tomto telefonu nebo prohlížeči.",
-  "Soukromí: návrhy dává Photon (komoot, data OpenStreetMap), protože Nominatim automatické doplňování zakazuje. Odesílá se jen napsaný text a jazyk, jen během psaní; nic se neukládá na disk.",
-  "*Podél trasy* zatím chybí. ☕ ko-fi.com/edisonacdc"
+  "Jeden řádek místo čtyř: hledání s Filtry (⚙︎) uvnitř a úzký řádek s tím, co je zobrazeno. Okruh, nabíječky a čerpací stanice, palivo, *Všechny / Jen s cenou / Jen volné / Jen AC* a řazení jsou v listu s tlačítky *Obnovit* a *Použít*, uložené v telefonu. Stejně na PC a tabletu.",
+  "Větší mapa: alespoň 70 % obrazovky; auto, domov a cíl jsou kulatá tlačítka na mapě. Spodní lišta nezakrývá mapu ani uvedení zdrojů.",
+  "Seznam je list, který se vytahuje: zavřený ukazuje nejlevnější stanici, napůl několik, otevřený všechny. *Moje ceny* jsou v telefonu až za stanicemi.",
+  "Ceny se už nepřekrývají: blízké se spojí do skupiny (*21 · od 0,34 €*). ☕ ko-fi.com/edisonacdc"
  ]
 }

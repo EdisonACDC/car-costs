@@ -194,6 +194,11 @@ In alto nella mappa, **Cerca un luogo o un indirizzo** propone i posti mentre sc
 (vedi sotto: fuori dalla Germania per la maggior parte delle colonnine serve la chiave gratuita di Open Charge Map), distanze dalla destinazione, stessi ordinamenti e filtri. 🚙 *Auto* · 🏠 *Casa* · 📍 *Destinazione* passano dall'uno all'altro.
 **Portami qui** apre Apple o Google Maps con la navigazione; **Salva come preferita** tiene una colonnina. Le ultime 5 destinazioni e le preferite restano solo in quel telefono o browser, e si possono cancellare.
 
+### La mappa sul telefono
+
+Una sola riga: la ricerca, con a destra i **Filtri** (⚙︎, con il numero delle scelte diverse dal solito), e sotto una riga sottile che dice cosa è mostrato. Nei **Filtri**: raggio, colonnine e distributori, carburante, *Tutte / Solo con prezzo / Solo libere / Solo AC*, ordine; *Applica* li prende e restano salvati su quel telefono.
+La mappa ha lo schermo; auto, casa e destinazione sono pulsanti rotondi sopra. L'elenco è un foglio sul bordo basso: chiuso mostra la stazione più economica, tirato a metà qualche riga, tirato tutto l'elenco completo. I prezzi vicini diventano un gruppo che dice da quale prezzo (*21 · da 0,34 €*). Su PC o tablet l'elenco resta a fianco della mappa.
+
 ### Paesi e fonti
 
 | Paese | Prezzi carburante | Colonnine | Chiave | Licenza / condizioni |

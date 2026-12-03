@@ -2,15 +2,17 @@
  * home or a place searched for. The data and even the map tiles come through Home Assistant: the
  * browser talks to nobody else (only "Take me there" opens Apple or Google Maps, when tapped).
  *
- * On a tablet or PC the map fills the screen with the list beside it, and the two follow each
- * other; on a phone the list is under the map and a tap opens the place's sheet. */
+ * What is shown is chosen in the "Filters" sheet. On a tablet or PC the map fills the screen with
+ * the list beside it, and the two follow each other; on a phone the list is a sheet over the map
+ * (drawer.js) and a tap opens the place's sheet. */
 
 import * as auth from "./auth.js?v=__VERSION__";
 import { LoginRequired, ApiError } from "./auth.js?v=__VERSION__";
 import { t, num, symbol, shortDate, clockLabel, relativeDay, isoDay } from "./i18n.js?v=__VERSION__";
 import { $, $$, esc, buzz, openSheet, toast, errorText, parseNum } from "./ui.js?v=__VERSION__";
 import { myPosition } from "./locate.js?v=__VERSION__";
-import { searchBox, focusSearch, isSaved, toggleSaved, takeMeUrl } from "./search.js?v=__VERSION__";
+import { searchBox, focusSearch, filterCount, isSaved, toggleSaved, takeMeUrl } from "./search.js?v=__VERSION__";
+import { drawer, phone } from "./drawer.js?v=__VERSION__";
 
 let ctx; // { state, relogin, record, go }
 export function initMap(c) { ctx = c; }
@@ -24,27 +26,29 @@ const FUEL_EVERY = 5 * 60000;
 const AGAIN_AFTER = 61000;   // chargers that could not be asked: once more, by itself
 const SHOWN = 12;
 const MINE_SHOWN = 4;
-const GROUP_X = 62, GROUP_Y = 32;     // pins closer than this (in screen points) become one
 const FUEL_CREDIT = "Daten: Tankerkönig / MTS-K, CC BY 4.0";
 const store = (key, value) => { try { if (value === undefined) return localStorage.getItem(key); localStorage.setItem(key, value); } catch { /* blocked */ } return null; };
 const wide = () => matchMedia("(min-width:900px)").matches;
 
+const layers = (store("car_costs_map_layers") || "chargers,fuel").split(",");
 const view = {
   radius: RADII.includes(Number(store("car_costs_map_radius"))) ? Number(store("car_costs_map_radius")) : 10,
   center: "car",
-  chargers: true,
-  fuel: true,
+  chargers: layers.includes("chargers") || !layers.includes("fuel"),
+  fuel: layers.includes("fuel"),
   grade: FUELS.includes(store("car_costs_fuel")) ? store("car_costs_fuel") : "e10",
   sort: store("car_costs_map_sort") === "km" ? "km" : "price",
   free: store("car_costs_map_free") === "1",
   ac: store("car_costs_map_ac") === "1",
   priced: store("car_costs_map_priced") === "1",
   full: false,
+  list: "closed",           // the list's sheet on a phone
   more: { chargers: false, fuel: false, mine: false },
 };
 let dest = null;          // the place searched for: {name, detail, lat, lon}, while the app is open
 let data = null, dataKey = "", fetched = 0, failed = "", job = 0, busy = false, signature = "";
 let box = null, map = null, layer = null, popup = null, fitted = "";
+let sheet = null;         // the list's sheet over the map (phone)
 let selected = null;      // {kind, id}: the place whose bubble is open
 let placing = null;       // {id, kind, name}: an entry that is being put on the map
 
@@ -179,6 +183,7 @@ export function mountMap() {
 }
 
 const again = () => !!data && (missing() || loading() || !!data.stale?.chargers) && Date.now() - fetched >= AGAIN_AFTER;
+matchMedia("(max-width:899px)").addEventListener("change", () => { if ($("#mapview .mapwrap")) draw(); });
 setInterval(() => {
   if (!document.hidden && !busy && data && $("#mapview") && (old() || again())) load({ quiet: true });
 }, 5000);
@@ -274,7 +279,7 @@ const titleOf = (kind, item) => (kind === "mine" ? mineName(item) : kind === "ch
 const asPlace = (kind, item) => ({ name: titleOf(kind, item), detail: item.address || "", lat: item.lat, lon: item.lon });
 const saveLabel = (p) => (isSaved(p) ? `⭐ ${t("map_unsave")}` : `☆ ${t("map_save")}`);
 
-function row(kind, item, best) {
+function row(kind, item, best, peek = false) {
   const fuel = kind === "fuel";
   const unpriced = !fuel && priceOf(kind, item) == null;
   const card = !fuel && byCard(item);
@@ -284,8 +289,9 @@ function row(kind, item, best) {
       : !fuel && !item.own && item.price == null ? item.price_text || t("map_no_price") : "",
   !fuel && item.direct_wins ? t("map_direct_wins") : ""].filter(Boolean).join(" · ");
   const mine = !fuel && item.mine ? paid(item.mine) : "";
-  return `<button class="row place ${item.id === best ? "best" : ""} ${isSelected(kind, item.id) ? "sel" : ""}" data-place="${esc(item.id)}" data-kind="${kind}"><div class="badge">${fuel ? "⛽" : item.free === 0 ? "⛔" : "🔌"}</div>
-    <div class="m"><div class="t">${isSaved(item) ? "⭐ " : ""}${esc(titleOf(kind, item))}</div><div class="d">${esc(subline(kind, item))}</div>${note || mine ? `<div class="d">${esc([note, mine].filter(Boolean).join(" · "))}</div>` : ""}${metaLine(kind, item)}</div>
+  const ids = peek ? `data-peek="${esc(item.id)}"` : `data-place="${esc(item.id)}"`;
+  return `<button class="row place ${item.id === best ? "best" : ""} ${isSelected(kind, item.id) ? "sel" : ""}" ${ids} data-kind="${kind}"><div class="badge">${fuel ? "⛽" : item.free === 0 ? "⛔" : "🔌"}</div>
+    <div class="m"><div class="t">${isSaved(item) ? "⭐ " : ""}${esc(titleOf(kind, item))}</div><div class="d">${esc(subline(kind, item))}</div>${!peek && (note || mine) ? `<div class="d">${esc([note, mine].filter(Boolean).join(" · "))}</div>` : ""}${peek ? "" : metaLine(kind, item)}</div>
     <div class="p">${esc(shownPrice(kind, item))}${item.id === best ? `<small>${esc(t("map_cheapest"))}</small>` : ""}</div></button>`;
 }
 
@@ -357,32 +363,129 @@ function lists() {
     + (unpriced ? `<div class="note" id="map-unpriced">${esc(t("map_chargers_unpriced"))}</div>` : "");
   const mine = mineSection();
   const others = credits();
-  return `${notes}${mine}${view.chargers ? section("chargers", t("map_chargers")) : ""}${view.fuel ? section("fuel", t("map_fuel")) : ""}
+  const places = `${view.chargers ? section("chargers", t("map_chargers")) : ""}${view.fuel ? section("fuel", t("map_fuel")) : ""}`;
+  // on a phone the half open list is for the places around; my prices follow them
+  return `${notes}${phone() ? places + mine : mine + places}
     <div class="footnote">${esc(t("map_legend"))}</div>
     ${others ? `<div class="footnote" id="source-credits">${esc(t("map_data"))} ${others}</div>` : ""}
     ${fuelPriced() ? `<div class="footnote" id="fuel-credit">${esc(FUEL_CREDIT)}</div>` : ""}`;
 }
 
 // ------------------------------------------------------------------- drawing
-function controls() {
-  const chip = (attr, value, on, label) => `<button class="chip ${on ? "on" : ""}" data-${attr}="${value}" aria-pressed="${on}">${esc(label)}</button>`;
-  const noCar = data && !data.car;
-  const at = view.center === "place" && dest ? "place" : view.center === "home" || noCar ? "home" : "car";
-  return `<div class="chips">${noCar ? "" : chip("center", "car", at === "car", `🚙 ${t("map_center_car")}`)}${chip("center", "home", at === "home", `🏠 ${t("place_home")}`)}${chip("center", "place", at === "place", `📍 ${t("map_center_place")}`)}
-      ${RADII.map((r) => chip("radius", r, view.radius === r, `${r} km`)).join("")}</div>
-    <div class="chips">${chip("layer", "chargers", view.chargers, `🔌 ${t("map_chargers")}`)}${chip("layer", "fuel", view.fuel, `⛽ ${t("map_fuel")}`)}
-      ${view.fuel ? grades().map((f) => chip("grade", f, grade() === f, t(`grade_${f}`))).join("") : ""}</div>
-    <div class="chips">${chip("sort", "price", view.sort === "price", `↕ ${t("map_sort_price")}`)}${chip("sort", "km", view.sort === "km", `📏 ${t("map_distance")}`)}
-      ${view.chargers ? chip("filter", "free", view.free, t("map_only_free")) + chip("filter", "ac", view.ac, t("map_only_ac")) : ""}</div>
-    ${view.chargers ? `<div class="chips">${chip("priced", "0", !view.priced, t("map_all"))}${chip("priced", "1", view.priced, t("map_only_priced"))}</div>` : ""}
-    ${at === "place" ? destLine() : ""}`;
+/** Where the map is around, as chosen: without a car's position, home. */
+const around = () => (view.center === "place" && dest ? "place" : view.center === "home" || (data && !data.car) ? "home" : "car");
+const AROUND = { car: ["🚙", "map_center_car"], home: ["🏠", "place_home"], place: ["📍", "map_center_place"] };
+const gradeShort = () => (grade() === "e10" ? "E10" : t(`grade_${grade()}`));
+
+/** One thin line that says what is shown; a tap opens the filters. */
+function summary() {
+  const [icon, name] = AROUND[around()];
+  const shown = [view.chargers ? "⚡" : "", view.fuel ? `⛽ ${gradeShort()}` : ""].filter(Boolean).join(" + ");
+  const only = view.chargers ? [view.priced && t("map_only_priced"), view.free && t("map_only_free"), view.ac && t("map_only_ac")].filter(Boolean) : [];
+  const pills = [around() === "place" ? icon : `${icon} ${t(name)}`, `${view.radius} km`, shown, t(view.sort === "km" ? "pill_km" : "pill_price"), ...only];
+  return `<button type="button" class="pills" data-filters aria-label="${esc(`${t("filters")}: ${pills.join(", ")}`)}">${pills.map((p) => `<span>${esc(p)}</span>`).join("")}</button>`;
+}
+const DEFAULTS = { radius: 10, chargers: true, fuel: true, grade: "e10", sort: "price", free: false, ac: false, priced: false };
+/** How many choices differ from the usual ones (the fuel one drives is no filter). */
+const changedFilters = () => Object.keys(DEFAULTS).filter((k) => k !== "grade" && view[k] !== DEFAULTS[k]).length;
+
+/** The car, home and the place searched for: round buttons on the map. */
+function centres() {
+  const at = around();
+  const button = (value) => { const [icon, name] = AROUND[value]; return `<button type="button" class="mapbtn ${at === value ? "on" : ""}" data-center="${value}" aria-pressed="${at === value}" aria-label="${esc(t(name))}" title="${esc(t(name))}">${icon}</button>`; };
+  return `${data && !data.car ? "" : button("car")}${button("home")}${button("place")}`;
+}
+
+/** Everything that is chosen: in a sheet, taken over with "Apply" and kept on this device. */
+function openFilters() {
+  buzz(5);
+  const draft = Object.fromEntries(Object.keys(DEFAULTS).map((k) => [k, view[k]]));
+  draft.grade = grade();
+  const found = grades();
+  const choice = (attr, value, on, label) => `<button type="button" class="${on ? "on" : ""}" data-${attr}="${value}" aria-pressed="${on}">${esc(label)}</button>`;
+  const group = (id, title, columns, buttons) => `<div class="fgroup" id="f-${id}"><div class="lbl">${esc(title)}</div><div class="fseg" style="--n:${columns}">${buttons.join("")}</div></div>`;
+  const body = () => [
+    group("radius", t("filter_radius"), 3, RADII.map((r) => choice("rad", r, draft.radius === r, `${r} km`))),
+    group("show", t("filter_show"), 2, [choice("show", "chargers", draft.chargers, `🔌 ${t("map_chargers")}`), choice("show", "fuel", draft.fuel, `⛽ ${t("map_fuel")}`)]),
+    draft.fuel ? group("fuel", t("filter_fuel"), Math.min(3, found.length), found.map((f) => choice("fuel", f, draft.grade === f, t(`grade_${f}`)))) : "",
+    draft.chargers ? group("only", t("map_chargers"), 2, [choice("only", "all", !draft.priced && !draft.free && !draft.ac, t("map_all")), choice("only", "priced", draft.priced, t("map_only_priced")),
+      choice("only", "free", draft.free, t("map_only_free")), choice("only", "ac", draft.ac, t("map_only_ac"))]) : "",
+    group("order", t("filter_sort"), 2, [choice("order", "price", draft.sort === "price", t("map_sort_price")), choice("order", "km", draft.sort === "km", t("map_distance"))]),
+  ].join("");
+  const panel = openSheet(`<h2>${esc(t("filters"))}</h2><div id="fbody">${body()}</div>
+    <div class="btns two fbtns"><button type="button" class="btn ghost" id="f-reset">${esc(t("filter_reset"))}</button><button type="button" class="btn" id="f-apply">${esc(t("filter_apply"))}</button></div>`);
+  panel.el.classList.add("filtersheet");
+  const again = () => { $("#fbody", panel.el).innerHTML = body(); };
+  $("#fbody", panel.el).onclick = (e) => {
+    const b = e.target.closest("button");
+    if (!b) return;
+    const d = b.dataset;
+    if (d.rad) draft.radius = Number(d.rad);
+    if (d.show) { draft[d.show] = !draft[d.show]; if (!draft.chargers && !draft.fuel) draft[d.show === "fuel" ? "chargers" : "fuel"] = true; }
+    if (d.fuel) draft.grade = d.fuel;
+    if (d.only === "all") draft.priced = draft.free = draft.ac = false;
+    else if (d.only) draft[d.only] = !draft[d.only];
+    if (d.order) draft.sort = d.order;
+    buzz(4);
+    again();
+  };
+  $("#f-reset", panel.el).onclick = () => { Object.assign(draft, DEFAULTS); if (!found.includes(draft.grade)) draft.grade = found[0]; buzz(4); again(); };
+  const shown = grade();
+  $("#f-apply", panel.el).onclick = () => { panel.close(); applyFilters(draft, draft.grade !== shown); };
+}
+
+function applyFilters(chosen, fuelChosen) {
+  // a stand-in fuel of this country (E10 not sold here) does not replace the one chosen before
+  Object.assign(view, chosen, fuelChosen ? {} : { grade: view.grade });
+  store("car_costs_map_radius", String(view.radius));
+  store("car_costs_map_layers", ["chargers", "fuel"].filter((k) => view[k]).join(","));
+  store("car_costs_fuel", view.grade);
+  store("car_costs_map_sort", view.sort);
+  for (const k of ["free", "ac", "priced"]) store(`car_costs_map_${k}`, view[k] ? "1" : "0");
+  view.more = { chargers: false, fuel: false, mine: false };
+  unselect();
+  buzz(8);
+  if (old()) load(); else draw();
 }
 
 /** Which place the distances are from, to keep it or to drive there. */
 function destLine() {
-  return `<div class="destline glass" id="destline"><div class="m"><div class="t">📍 ${esc(dest.name)}</div><div class="d">${esc([dest.detail, t("map_from_place")].filter(Boolean).join(" · "))}</div></div>
-    <button class="chip" data-star aria-pressed="${isSaved(dest)}" aria-label="${esc(t(isSaved(dest) ? "map_unsave" : "map_save"))}" title="${esc(t(isSaved(dest) ? "map_unsave" : "map_save"))}">${isSaved(dest) ? "⭐" : "☆"}</button>
-    <a class="chip" id="dest-go" target="_blank" rel="noopener" href="${takeMeUrl(dest)}">🧭 ${esc(t("map_take_me"))}</a></div>`;
+  return `<div class="m"><div class="t">📍 ${esc(dest.name)}</div><div class="d">${esc([dest.detail, t("map_from_place")].filter(Boolean).join(" · "))}</div></div>
+    <button type="button" class="mapchip" data-star aria-pressed="${isSaved(dest)}" aria-label="${esc(t(isSaved(dest) ? "map_unsave" : "map_save"))}" title="${esc(t(isSaved(dest) ? "map_unsave" : "map_save"))}">${isSaved(dest) ? "⭐" : "☆"}</button>
+    <a class="mapchip" id="dest-go" target="_blank" rel="noopener" href="${takeMeUrl(dest)}" aria-label="${esc(t("map_take_me"))}" title="${esc(t("map_take_me"))}">🧭<span> ${esc(t("map_take_me"))}</span></a>`;
+}
+/** What lies on top of the page and of the map. */
+function drawAround() {
+  const el = $("#mapview");
+  $("#mapcontrols", el).innerHTML = summary();
+  const pills = $(".pills", el);
+  pills.classList.toggle("more", pills.scrollWidth > pills.clientWidth + 1);
+  $("#centres", el).innerHTML = centres();
+  const line = $("#destline", el), shown = around() === "place";
+  line.hidden = !shown;
+  line.innerHTML = shown ? destLine() : "";
+  filterCount(changedFilters());
+}
+
+/** The closed sheet shows one place: the cheapest charger, else the cheapest pump. */
+function peek() {
+  if (failed) return `<div class="peekline">${esc(failed)}</div>`;
+  if (!data) return `<div class="peekline"><div class="spin small"></div>${esc(t("loading"))}</div>`;
+  const kinds = ["chargers", "fuel"].filter((k) => view[k]);
+  for (const kind of kinds) {
+    const list = listed(kind), best = cheapest(kind, list);
+    if (best != null) return row(kind, list.find((i) => i.id === best), best, true);
+  }
+  const kind = kinds.find((k) => listed(k).length);
+  return kind ? row(kind, listed(kind)[0], null, true) : `<div class="peekline">${esc(t(emptyText(kinds[0])))}</div>`;
+}
+function drawList() {
+  const list = $("#maplist");
+  if (!list) return;
+  const top = list.scrollTop;
+  list.innerHTML = lists();
+  list.scrollTop = top;
+  $("#listpeek").innerHTML = peek();
 }
 
 /** A place was searched for: the map goes there. */
@@ -397,10 +500,8 @@ function goTo(place) {
 /** The favourites changed: the stars in the list and by the destination follow. */
 function starred() {
   if (!$("#mapview .mapwrap") || !data) return;
-  $("#mapcontrols").innerHTML = controls();
-  const list = $("#maplist"), top = list.scrollTop;
-  list.innerHTML = lists();
-  list.scrollTop = top;
+  drawAround();
+  drawList();
   mark();
 }
 
@@ -421,18 +522,18 @@ function draw() {
   if (!el) return;
   if (!$(".mapwrap", el)) {
     view.full = false;
-    el.innerHTML = `<div id="mapcontrols"></div><div class="mapwrap"><div id="mapslot" class="glass"><button type="button" class="fsbtn" data-full></button><div id="placebar" hidden></div></div>
-      <div class="mapside"><div id="mapbar"></div><div id="maplist"></div></div></div>`;
-    el.prepend(searchBox({ go: goTo, changed: starred, relogin: () => ctx.relogin() }));
+    el.innerHTML = `<div id="mapcontrols"></div><div class="mapwrap"><div id="mapslot" class="glass"><button type="button" class="fsbtn" data-full></button><div id="centres"></div><div id="destline" class="destline" hidden></div><div id="placebar" hidden></div></div>
+      <div class="mapside glass"><div class="listhead"><button type="button" class="grip" data-grip aria-label="${esc(t("list_grip"))}"><i></i></button><div id="listpeek"></div><div id="mapbar"></div></div><div id="maplist"></div></div></div>`;
+    el.prepend(searchBox({ go: goTo, changed: starred, filters: openFilters, relogin: () => ctx.relogin() }));
     el.onclick = tap;
+    sheet = drawer($(".mapside", el), { state: view.list, changed: (state) => { view.list = state; } });
   }
-  $("#mapcontrols", el).innerHTML = controls();
+  drawAround();
   drawBar();
-  const list = $("#maplist", el), top = list.scrollTop;
-  list.innerHTML = lists();
-  list.scrollTop = top;
+  drawList();
   drawFull();
   drawPlacing();
+  sheet.apply();
   showMap($("#mapslot", el));
 }
 
@@ -458,7 +559,7 @@ async function showMap(slot) {
     box = document.createElement("div");
     box.className = "mapbox";
     slot.prepend(box);
-    map = L.map(box, { zoomControl: true });
+    map = L.map(box, { zoomControl: !phone() });
     addTiles(L, map);
     map.setView([51, 10], 6);
     layer = L.layerGroup().addTo(map);
@@ -471,7 +572,8 @@ async function showMap(slot) {
   map.invalidateSize();
   if (data && fitted !== dataKey) {
     fitted = dataKey;
-    map.fitBounds(L.latLng(data.center.lat, data.center.lon).toBounds(data.radius * 2000), { animate: false });
+    const under = phone() ? parseFloat(slot.parentElement.style.getPropertyValue("--under")) || 0 : 0;
+    map.fitBounds(L.latLng(data.center.lat, data.center.lon).toBounds(data.radius * 2000), { animate: false, paddingBottomRight: [0, Math.min(under, map.getSize().y / 3)] });
   }
   markers(L);
 }
@@ -505,11 +607,69 @@ function onePin(L, p, dy = 0) {
   pin(L, p, esc(label(p)), cls, () => choose(p.kind, p.item.id, "map"), p.colour, dy).addTo(layer);
 }
 
-function cluster(L, group, dy) {
-  const priced = group.items.filter((p) => p.colour).sort((a, b) => (a.best === b.best ? a.price - b.price : a.best ? -1 : 1));
-  const cls = ["cluster", priced.length ? "priced" : "", group.items.some((p) => p.best) ? "best" : ""].filter(Boolean).join(" ");
-  const extra = group.items.some((p) => p.kind === "mine" || p.item.mine) ? "<i>💶</i>" : "";
-  pin(L, group.items[0], `<b>${group.items.length}</b>${extra}`, cls, () => openCluster(L, group.items), priced[0]?.colour || "", dy).addTo(layer);
+/** What a group says besides its number: from which price ("21 · from 0,34 €"). */
+function groupText(items) {
+  const priced = items.filter((p) => p.kind !== "mine" && p.price != null);
+  const chargers = priced.filter((p) => p.kind === "chargers");
+  const low = (chargers.length ? chargers : priced).reduce((a, p) => (a && a.price <= p.price ? a : p), null);
+  const currency = low?.item.currency;
+  return {
+    low,
+    extra: items.some((p) => p.kind === "mine" || p.item.mine) ? "💶" : "",
+    from: low ? `· ${t("map_from", { price: `${num(low.price, 2)} ${!currency || currency === "EUR" ? "€" : currency}` })}` : "",
+  };
+}
+
+function cluster(L, group) {
+  const { low, extra, from } = groupText(group.items);
+  const cls = ["cluster", low?.colour ? "priced" : "", group.items.some((p) => p.best) ? "best" : ""].filter(Boolean).join(" ");
+  const html = `<b>${group.items.length}</b>${extra ? `<i>${extra}</i>` : ""}${from ? `<span>${esc(from)}</span>` : ""}`;
+  pin(L, group.items[0], html, cls, () => openCluster(L, group.items), low?.colour || "", group.dy).addTo(layer);
+}
+
+const meter = document.createElement("canvas").getContext("2d");
+function textWidth(text, size) {
+  meter.font = `650 ${size}px ${getComputedStyle(box).fontFamily}`;
+  return meter.measureText(text).width;
+}
+/** Do two labels (their middle points and sizes) cover each other? */
+const covers = (a, b) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 + 2 && Math.abs(a.y + a.dy - b.y - b.dy) < (a.h + b.h) / 2 + 2;
+
+/** Pins into groups so that no label covers another: a price near a group goes into it, and the
+ *  group grows with its text until nothing touches. A group stands where its first (best) place is.
+ *  A label that would sit on the car, home or the destination steps above or below it. */
+function grouped(order, zoom, own) {
+  const small = phone() ? 15 : 12;
+  const make = (items, rank) => {
+    const at = map.project([items[0].lat, items[0].lon], zoom);
+    let w, h;
+    if (items.length === 1) {
+      const size = items[0].best ? small + 1.5 : small;
+      w = textWidth(label(items[0]), size) + 24; h = size + 17;
+    } else {
+      const { extra, from } = groupText(items);
+      w = Math.max(38, textWidth([items.length, extra, from].filter(Boolean).join(" "), small + 1) + 28); h = phone() ? 40 : 38;
+    }
+    const g = { items, rank, x: at.x, y: at.y, w, h, dy: 0 };
+    // away from the car, home or destination it covers, and on in the same direction past the others
+    let on = own.find((o) => covers(g, o)), way = 0;
+    for (let i = 0; on && i < own.length * 2; i++, on = own.find((o) => covers(g, o))) {
+      way ||= g.y <= on.y + on.dy ? -1 : 1;
+      g.dy = on.y + on.dy + way * ((on.h + h) / 2 + 3) - g.y;
+    }
+    return g;
+  };
+  const groups = [];
+  order.forEach((p, i) => {
+    let g = make([p], i), other;
+    while ((other = groups.find((o) => covers(o, g)))) {
+      groups.splice(groups.indexOf(other), 1);
+      const [first, second] = other.rank < g.rank ? [other, g] : [g, other];
+      g = make([...first.items, ...second.items], first.rank);
+    }
+    groups.push(g);
+  });
+  return groups;
 }
 
 /** Pins that would cover each other become one with their number; closer in, they separate. */
@@ -524,22 +684,14 @@ function markers(L) {
   if (data.car) pin(L, data.car, carPin(data.car), "car").addTo(layer);
   const looked = c.kind === "place" ? c : null;
   if (looked) pin(L, looked, `📍 ${esc(t("map_center_place"))}`, "dest").addTo(layer);
-  const zoom = map.getZoom(), groups = [];
+  const zoom = map.getZoom();
   const all = points();
   const chosen = all.find((p) => isSelected(p.kind, p.item.id));
   const order = all.filter((p) => p !== chosen).sort((a, b) => Number(b.best) - Number(a.best) || (a.price ?? 99) - (b.price ?? 99));
-  for (const p of order) {
-    const at = map.project([p.lat, p.lon], zoom);
-    const near = groups.find((g) => (zoom >= 18 ? Math.abs(g.x - at.x) < 3 && Math.abs(g.y - at.y) < 3 : Math.abs(g.x - at.x) < GROUP_X && Math.abs(g.y - at.y) < GROUP_Y));
-    if (near) near.items.push(p); else groups.push({ x: at.x, y: at.y, items: [p] });
-  }
-  const own = [data.home, data.car, looked].filter(Boolean).map((s) => map.project([s.lat, s.lon], zoom));
-  /** A pin that would sit on the car or the house steps above or below it: both stay visible. */
-  const aside = (g) => {
-    const on = own.find((o) => Math.abs(g.x - o.x) < 48 && Math.abs(g.y - o.y) < 34);
-    return on ? (g.y <= on.y ? -34 : 34) - (g.y - on.y) : 0;
-  };
-  for (const g of groups) if (g.items.length > 1) cluster(L, g, aside(g)); else onePin(L, g.items[0], aside(g));
+  const fixed = (spot, w, h, dy = 0) => { const at = map.project([spot.lat, spot.lon], zoom); return { x: at.x, y: at.y, w, h, dy }; };
+  const own = [fixed(data.home, 40, 36), data.car && fixed(data.car, 46, data.car.at ? 58 : 36, data.car.at ? 11 : 0),
+    looked && fixed(looked, textWidth(`📍 ${t("map_center_place")}`, 13) + 28, 32)].filter(Boolean);
+  for (const g of grouped(order, zoom, own)) if (g.items.length > 1) cluster(L, g); else onePin(L, g.items[0], g.dy);
   if (chosen) onePin(L, chosen);
   box.dataset.zoom = String(zoom);
 }
@@ -557,7 +709,9 @@ function openCluster(L, items) {
   const bounds = L.latLngBounds(items.map((p) => [p.lat, p.lon]));
   const together = bounds.getNorthEast().distanceTo(bounds.getSouthWest()) < 25;
   if (!together && map.getZoom() < 18) {
-    map.fitBounds(bounds, { padding: [60, 60], maxZoom: 18, animate: false });
+    // always closer than now, also when the group is wider on the screen than on the ground
+    const fits = map.getBoundsZoom(bounds, false, window.L.point(120, 120));
+    map.setView(bounds.getCenter(), Math.min(18, Math.max(fits, map.getZoom() + 1)), { animate: false });
     return;
   }
   // at the same place: no zoom separates them, so they are listed
@@ -608,7 +762,7 @@ function choose(kind, id, from) {
   markers(window.L);
   if (from === "map" && kind !== "mine") {
     const position = listed(kind).findIndex((i) => i.id === id);
-    if (position >= SHOWN && !view.more[kind]) { view.more[kind] = true; $("#maplist").innerHTML = lists(); }
+    if (position >= SHOWN && !view.more[kind]) { view.more[kind] = true; drawList(); }
   }
   mark();
   if (from === "map") {
@@ -629,16 +783,12 @@ function tap(e) {
   if (d.put !== undefined) { const m = find("mine", d.put); return m && putOnMap(m); }
   if (d.again !== undefined) return load();
   if (d.refresh !== undefined) { buzz(8); return load({ force: true, quiet: true }); }
+  if (d.filters !== undefined) return openFilters();
   if (d.center === "place" && !dest) return focusSearch();
   if (d.center) { view.center = d.center; buzz(4); return load(); }
-  if (d.radius) { view.radius = Number(d.radius); store("car_costs_map_radius", d.radius); buzz(4); return load(); }
-  if (d.layer) { view[d.layer] = !view[d.layer]; unselect(); buzz(4); return draw(); }
-  if (d.grade) { view.grade = d.grade; store("car_costs_fuel", d.grade); unselect(); buzz(4); return draw(); }
-  if (d.sort) { view.sort = d.sort; store("car_costs_map_sort", d.sort); buzz(4); return draw(); }
-  if (d.filter) { view[d.filter] = !view[d.filter]; store(`car_costs_map_${d.filter}`, view[d.filter] ? "1" : "0"); unselect(); buzz(4); return draw(); }
-  if (d.priced) { view.priced = d.priced === "1"; store("car_costs_map_priced", d.priced); unselect(); buzz(4); return draw(); }
   if (d.more) { view.more[d.more] = !view.more[d.more]; return draw(); }
   if (d.mine !== undefined) return choose("mine", d.mine, "list");
+  if (d.peek !== undefined) return choose(d.kind, data[d.kind].find((i) => String(i.id) === d.peek)?.id, "list");
   if (d.place) return choose(d.kind, d.place, "list");
 }
 
@@ -756,6 +906,8 @@ export function putOnMap(entry) {
   const kind = entry.kind === "refuel" ? "refuel" : "charge";
   placing = { id: entry.id, kind, name: entry.name || entry.station || t(kind) };
   view[kind === "refuel" ? "fuel" : "chargers"] = true;
+  view.list = "closed";
+  sheet?.set("closed");
   unselect();
   if (!$("#mapview")) ctx.go("map"); else draw();
   $("#mapslot")?.scrollIntoView({ block: "center", behavior: "smooth" });

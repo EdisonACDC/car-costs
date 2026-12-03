@@ -54,6 +54,21 @@ async function receiptJpeg(browserCtx) {
   return file;
 }
 
+// the map: what is shown is chosen in the "Filters" sheet, and applied
+async function filters(page, ...choices) {
+  await page.click("#mapview .pills");
+  await page.locator(".sheet.in.filtersheet").waitFor();
+  for (const choice of choices) await page.click(`.filtersheet ${choice}`);
+  await page.click("#f-apply");
+  await page.waitForSelector(".sheet", { state: "detached" });
+}
+// on a phone the list is a sheet over the map: pulled all the way up, or closed again
+async function pullList(page, state = "open") {
+  await page.locator(".mapside[data-state]").waitFor();
+  for (let i = 0; i < 3 && await page.locator(".mapside").getAttribute("data-state") !== state; i++) await page.click(".grip");
+  await wait(400);
+}
+
 // ------------------------------------------------------------------ mockup
 {
   const { context, page } = await newPage("dark");
@@ -330,7 +345,7 @@ for (const scheme of ["light", "dark"]) {
   await settle(page);
   const big = await page.locator(".big").innerText();
   ok(/1\.052\s€/.test(big), `German amounts (${big.replace(/\s+/g, " ")})`);
-  const date = await page.evaluate(async () => (await import("/car_costs_static/app/i18n.js?v=0.5.0b4")).dateLabel("2026-12-01"));
+  const date = await page.evaluate(async () => (await import("/car_costs_static/app/i18n.js?v=0.5.0b5")).dateLabel("2026-12-01"));
   ok(date === "01.12.2026", `German date (${date})`);
   const inc = page.locator("#included");
   ok((await inc.locator("summary").innerText()).includes("Was ist enthalten") && !(await inc.evaluate((e) => e.open)), "overview: \"what is included\", closed");
@@ -448,7 +463,7 @@ for (const scheme of ["light", "dark"]) {
   await context.close();
 }
 
-// updating: a phone that has 0.3.0b6 (cached by the browser) runs 0.5.0b4 when Home Assistant serves it
+// updating: a phone that has 0.3.0b6 (cached by the browser) runs 0.5.0b5 when Home Assistant serves it
 {
   fake.reset();
   const repo = path.resolve(here, "../..");
@@ -469,22 +484,22 @@ for (const scheme of ["light", "dark"]) {
     await page.reload(); await page.waitForSelector("#ask");
     ok(await page.evaluate(() => document.documentElement.dataset.version === undefined), "the phone runs 0.3.0b6 (installed, cached)");
     ok(await page.evaluate(() => !!navigator.serviceWorker.controller), "0.3.0b6 has its service worker");
-    fake.station.root = FRONTEND_DIR;   // Home Assistant is updated to 0.5.0b4
-    fake.station.version = "0.5.0b4";
+    fake.station.root = FRONTEND_DIR;   // Home Assistant is updated to 0.5.0b5
+    fake.station.version = "0.5.0b5";
     await page.reload();                 // the phone opens the app again, nothing is cleared by hand
-    await page.waitForFunction(() => document.documentElement.dataset.version === "0.5.0b4", null, { timeout: 15000 });
-    ok(true, "reopened: 0.5.0b4 runs");
+    await page.waitForFunction(() => document.documentElement.dataset.version === "0.5.0b5", null, { timeout: 15000 });
+    ok(true, "reopened: 0.5.0b5 runs");
     await page.waitForSelector("#ask");
-    await page.waitForFunction(async () => (await caches.keys()).join() === "car-costs-0.5.0b4", null, { timeout: 8000 });
+    await page.waitForFunction(async () => (await caches.keys()).join() === "car-costs-0.5.0b5", null, { timeout: 8000 });
     ok(true, "the old cache is gone, the new one is named after the version");
-    ok(await page.evaluate(() => [...document.scripts].every((s) => !s.src || s.src.includes("?v=0.5.0b4"))), "scripts are loaded by versioned addresses");
+    ok(await page.evaluate(() => [...document.scripts].every((s) => !s.src || s.src.includes("?v=0.5.0b5"))), "scripts are loaded by versioned addresses");
     await context.close();
     fs.rmSync(old, { recursive: true, force: true });
   }
   // a page that is out of date reloads once, never in a loop
   fake.reset();
-  fake.station.version = "0.5.0b5";
-  fake.station.files = "0.5.0b4";       // Home Assistant says newer, the files stay as they are
+  fake.station.version = "0.5.0b6";
+  fake.station.files = "0.5.0b5";       // Home Assistant says newer, the files stay as they are
   const { context, page } = await newPage("light");
   let loads = 0;
   page.on("request", (r) => { if (r.isNavigationRequest() && r.url().includes("/app/index.html")) loads++; });
@@ -507,7 +522,7 @@ for (const scheme of ["light", "dark"]) {
   const version = () => page.evaluate(() => document.documentElement.dataset.version);
   const wake = () => page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   const sheetGone = (p) => p.waitForSelector(".sheet", { state: "detached" });
-  ok(await version() === "0.5.0b4" && await page.locator(".news").count() === 0, "0.5.0b4 runs; a first installation is told nothing new");
+  ok(await version() === "0.5.0b5" && await page.locator(".news").count() === 0, "0.5.0b5 runs; a first installation is told nothing new");
 
   // (a) open in front: Home Assistant restarts with the next version
   fake.station.down = true;
@@ -515,56 +530,56 @@ for (const scheme of ["light", "dark"]) {
   ok((await page.locator("#ha-banner").innerText()).includes("si sta riavviando") && await page.locator(".hero").count() === 1 && await page.locator("#toast.in").count() === 0, "restarting: it says so, keeps what it shows, no error");
   await shot(page, "40-restarting");
   await wait(6000);
-  fake.station.version = "0.5.0b5";
+  fake.station.version = "0.5.0b6";
   fake.station.down = false;
   const back = Date.now();
-  await running("0.5.0b5", 30000);
+  await running("0.5.0b6", 30000);
   ok(Date.now() - back < 30000, `(a) open in front: the new version runs by itself after ${Math.round((Date.now() - back) / 1000)} s`);
   await page.waitForSelector(".sheet.in .news", { timeout: 10000 });
   await wait(500);
   await shot(page, "41-updated");
-  ok((await page.locator(".sheet h2").innerText()).includes("Aggiornata alla 0.5.0b5") && await page.locator(".news li").count() >= 2, "told once what is new");
+  ok((await page.locator(".sheet h2").innerText()).includes("Aggiornata alla 0.5.0b6") && await page.locator(".news li").count() >= 2, "told once what is new");
   ok(await page.locator("#ha-banner").count() === 0, "the notice of the restart is gone");
   await page.click(".sheet [data-close].btn");
   await sheetGone(page);
   await page.reload(); await page.waitForSelector(".hero"); await wait(1500);
   ok(await page.locator(".news").count() === 0, "only once");
-  await page.waitForFunction(async () => (await caches.keys()).join() === "car-costs-0.5.0b5", null, { timeout: 15000 });
+  await page.waitForFunction(async () => (await caches.keys()).join() === "car-costs-0.5.0b6", null, { timeout: 15000 });
   ok(true, "only the cache of the running version is left");
 
   // never while a form is being filled in
   await page.click("#fab");
   await page.click('.sheet [data-kind="refuel"]');
   await page.fill("#f_qty", "12,5");
-  fake.station.version = "0.5.0b6";
+  fake.station.version = "0.5.0b7";
   await wake(); await wait(3000);
-  ok(await version() === "0.5.0b5" && await page.locator("#f_qty").inputValue() === "12,5", "a form is open: the update waits");
+  ok(await version() === "0.5.0b6" && await page.locator("#f_qty").inputValue() === "12,5", "a form is open: the update waits");
   await page.click(".sheet .x");
-  await running("0.5.0b6", 15000);
+  await running("0.5.0b7", 15000);
   ok(true, "the form is closed: it updates");
   await page.waitForSelector(".sheet.in .news", { timeout: 10000 });
   await page.click(".sheet .x"); await sheetGone(page);
 
   // (b) in the background, then back to the front
   await page.evaluate(() => { Object.defineProperty(document, "hidden", { configurable: true, get: () => true }); document.dispatchEvent(new Event("visibilitychange")); });
-  fake.station.version = "0.5.0b7";
+  fake.station.version = "0.5.0b8";
   await wait(1500);
   await page.evaluate(() => { delete document.hidden; document.dispatchEvent(new Event("visibilitychange")); });
   const front = Date.now();
-  await running("0.5.0b7", 10000);
+  await running("0.5.0b8", 10000);
   ok(true, `(b) back to the front: updated at once (${Math.round((Date.now() - front) / 1000)} s)`);
-  await page.waitForFunction(async () => (await caches.keys()).join() === "car-costs-0.5.0b7", null, { timeout: 15000 });
+  await page.waitForFunction(async () => (await caches.keys()).join() === "car-costs-0.5.0b8", null, { timeout: 15000 });
 
   // (c) closed, and opened again from the home screen
   await page.close();
-  fake.station.version = "0.5.0b8";
+  fake.station.version = "0.5.0b9";
   const again = await context.newPage();
   const seen = [];
   await again.addInitScript(() => new MutationObserver(() => { const v = document.documentElement?.dataset.version; if (v) (window.__seen ||= new Set()).add(v); }).observe(document, { attributes: true, subtree: true, childList: true }));
   again.on("request", (r) => { if (r.url().includes("app.js?v=")) seen.push(r.url().split("?v=")[1]); });
   await again.goto(`${fake.url}/car-costs`);
-  await again.waitForFunction(() => document.documentElement.dataset.version === "0.5.0b8", null, { timeout: 15000 });
-  ok(await again.evaluate(() => [...window.__seen].join()) === "0.5.0b8", "(c) closed and opened again: never the old version from the cache");
+  await again.waitForFunction(() => document.documentElement.dataset.version === "0.5.0b9", null, { timeout: 15000 });
+  ok(await again.evaluate(() => [...window.__seen].join()) === "0.5.0b9", "(c) closed and opened again: never the old version from the cache");
 
   // closed while Home Assistant is away: the kept app opens
   fake.station.down = true;
@@ -588,12 +603,12 @@ for (const scheme of ["light", "dark"]) {
   await page.goto(`${fake.url}/host`);
   const frame = page.frameLocator("iframe");
   await frame.locator(".hero").waitFor({ timeout: 10000 });
-  ok((await page.evaluate(() => window.__panel.shadowRoot.querySelector("iframe").src)).includes("v=0.5.0b4"), "the panel opens the app with the version in its address");
-  fake.station.version = "0.5.0b5";
+  ok((await page.evaluate(() => window.__panel.shadowRoot.querySelector("iframe").src)).includes("v=0.5.0b5"), "the panel opens the app with the version in its address");
+  fake.station.version = "0.5.0b6";
   const inside = () => page.evaluate(() => window.__panel.shadowRoot.querySelector("iframe").contentDocument?.documentElement?.dataset.version);
   const t0 = Date.now();
-  while (await inside() !== "0.5.0b5" && Date.now() - t0 < 30000) await wait(500);
-  ok(await inside() === "0.5.0b5", "the panel's app updates itself");
+  while (await inside() !== "0.5.0b6" && Date.now() - t0 < 30000) await wait(500);
+  ok(await inside() === "0.5.0b6", "the panel's app updates itself");
   await context.close();
   fake.reset();
 }
@@ -909,7 +924,7 @@ for (const scheme of ["light", "dark"]) {
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
   await openApp(page);
   await page.click('#tabs [data-tab="map"]');
-  await page.waitForSelector("#list-chargers .row.place");
+  await page.waitForSelector("#list-chargers .row.place", { state: "attached" });
   await page.locator(".mapbox img.leaflet-tile-loaded").first().waitFor({ timeout: 8000 });
   await wait(900);
   const box = await page.locator(".mapbox").boundingBox(), side = await page.locator(".mapside").boundingBox();
@@ -932,14 +947,14 @@ for (const scheme of ["light", "dark"]) {
   ok(await page.locator("#maplist .row.sel").count() === 0, "bubble closed: nothing selected");
 
   // map → list
-  await page.click('[data-radius="25"]'); await wait(900);
+  await filters(page, '[data-rad="25"]'); await wait(900);
   const groups = await page.locator(".mapbox .pin.cluster").count();
   ok(groups >= 1 && await onMap(page) === 10, `at 25 km the near pins are one with their number (${groups} groups)`);
   await shot(page, `${scheme}-44-map-wide-25km`);
   const zoom = Number(await page.locator(".mapbox").getAttribute("data-zoom"));
   await page.locator(".mapbox .pin.cluster").first().click(); await wait(700);
   ok(Number(await page.locator(".mapbox").getAttribute("data-zoom")) > zoom, "a tap on a group comes closer and it opens");
-  await page.click('[data-radius="10"]'); await wait(900);
+  await filters(page, '[data-rad="10"]'); await wait(900);
   await page.locator('#list-chargers [data-place="mb5"]').click(); await wait(700);
   await page.click(".leaflet-popup-close-button"); await wait(400);
   await page.locator(".mapbox .pin.ch", { hasText: "0,69" }).click(); await wait(600);
@@ -948,7 +963,7 @@ for (const scheme of ["light", "dark"]) {
   await page.click(".leaflet-popup-close-button"); await wait(400);
 
   // colours, occupied, paid by me
-  await page.click('[data-radius="5"]'); await wait(300); await page.click('[data-radius="10"]'); await wait(900);
+  await filters(page, '[data-rad="5"]'); await wait(300); await filters(page, '[data-rad="10"]'); await wait(900);
   const colours = await page.evaluate(() => [...document.querySelectorAll("#mapview .pin.priced")].map((p) => p.getAttribute("style")));
   ok(colours.some((c) => c.includes("hsl(128")), "the cheapest is green");
   ok((await page.locator('#list-chargers [data-place="mb3"] .badge').innerText()) === "⛔", "an occupied station has its own sign");
@@ -962,17 +977,15 @@ for (const scheme of ["light", "dark"]) {
   ok((await page.locator("#fuel-credit").innerText()) === "Daten: Tankerkönig / MTS-K, CC BY 4.0" && (await page.locator(".leaflet-control-attribution").innerText()).includes("MTS-K"), "Tankerkönig is credited");
   const order = () => page.locator("#list-chargers .row.place").evaluateAll((rows) => rows.map((r) => r.dataset.place).join());
   const byPrice = await order();
-  await page.click('[data-sort="km"]');
+  await filters(page, '[data-order="km"]');
   ok(byPrice === "mb3,mb2,mb1,mb5,mb4" && await order() === "mb1,mb2,mb3,mb4,mb5", `order by price (${byPrice}) or distance`);
-  await page.click('[data-sort="price"]');
-  await page.click('[data-filter="free"]');
+  await filters(page, '[data-order="price"]', '[data-only="free"]');
   ok(await order() === "mb2,mb1,mb5", "only free ones");
-  await page.click('[data-filter="ac"]');
+  await filters(page, '[data-only="ac"]');
   ok(await order() === "mb2,mb5", "only AC");
-  await page.click('[data-filter="ac"]'); await page.click('[data-filter="free"]');
-  await page.click('[data-layer="fuel"]'); await wait(200);
+  await filters(page, '[data-only="all"]', '[data-show="fuel"]'); await wait(200);
   ok(await page.locator("#fuel-credit").count() === 0 && !(await page.locator("#map-updated").innerText()).includes("Tankerkönig"), "without petrol stations no Tankerkönig");
-  await page.click('[data-layer="fuel"]');
+  await filters(page, '[data-show="fuel"]');
 
   // open tab: asked again by itself (petrol 5 minutes)
   fake.calls.length = 0;
@@ -997,7 +1010,7 @@ for (const scheme of ["light", "dark"]) {
   const { context, page, errors } = await newPage(scheme);
   await openApp(page);
   await page.click('#tabs [data-tab="map"]');
-  await page.waitForSelector("#list-chargers .row.place");
+  await page.waitForSelector("#list-chargers .row.place", { state: "attached" });
   await page.locator(".mapbox img.leaflet-tile-loaded").first().waitFor({ timeout: 8000 });
   await wait(900);
   const box = await page.locator(".mapbox").boundingBox();
@@ -1012,6 +1025,7 @@ for (const scheme of ["light", "dark"]) {
   await page.click("[data-full]"); await wait(300);
 
   // a price paid at a station whose place nobody knows
+  await pullList(page);
   ok((await page.locator("#list-mine").innerText()).includes("Muster") && (await page.locator("#list-mine").innerText()).includes("Posizione sconosciuta"), "a paid price without a position is listed");
   await page.locator("#list-mine .row", { hasText: "Muster" }).click();
   await page.locator(".sheet.in #putonmap").waitFor();
@@ -1074,7 +1088,7 @@ for (const scheme of ["light", "dark"]) {
   ok((await page.locator("#d_place").innerText()).includes("Metti sulla mappa"), "the entry offers to put it on the map");
   await page.click("#d_place");
   await page.locator("#placebar").waitFor({ state: "visible" });
-  await page.waitForSelector("#list-chargers .row.place");
+  await page.waitForSelector("#list-chargers .row.place", { state: "attached" });
   await wait(900);
   await shot(page, `${scheme}-52-placing`);
   fake.calls.length = 0;
@@ -1087,7 +1101,8 @@ for (const scheme of ["light", "dark"]) {
   // a refuel takes a petrol station chosen from the list
   await openEntry("Shell");
   await page.click("#d_place");
-  await page.waitForSelector("#list-fuel .row.place");
+  await page.waitForSelector("#list-fuel .row.place", { state: "attached" });
+  await pullList(page);
   fake.calls.length = 0;
   await page.locator('#list-fuel [data-place="tk2"]').click();
   await wait(900);
@@ -1120,8 +1135,9 @@ for (const scheme of ["light", "dark"]) {
   fake.reset(); fake.station.unplaced = true;
   await page.reload(); await page.waitForSelector(".hero");
   await page.click('#tabs [data-tab="map"]');
-  await page.locator('#list-mine [data-put="e4"]').waitFor();
-  ok((await page.locator("#list-mine").innerText()).includes("Metti sulla mappa") && (await page.locator(".sec h2").first().innerText()).toLowerCase().includes("i miei prezzi"), "my prices come first, with the button where the place is unknown");
+  await page.locator('#list-mine [data-put="e4"]').waitFor({ state: "attached" });
+  await pullList(page);
+  ok((await page.locator("#list-mine").innerText()).includes("Metti sulla mappa") && (await page.locator("#maplist .sec h2").last().innerText()).toLowerCase().includes("i miei prezzi"), "my prices follow the places, with the button where the place is unknown");
   await wait(900);
   await shot(page, `${scheme}-54-my-prices`, { fullPage: true });
   await page.click('#list-mine [data-put="e4"]');
@@ -1192,7 +1208,10 @@ for (const scheme of ["light", "dark"]) {
   await shot(page, `${scheme}-63-card-stats`);
 
   await page.click('#tabs [data-tab="map"]');
-  await page.waitForSelector("#list-chargers .row.place");
+  await page.waitForSelector("#list-chargers .row.place", { state: "attached" });
+  await page.locator(".mapside[data-state]").waitFor();
+  while (await page.locator(".mapside").getAttribute("data-state") !== "open") await page.click(".grip");
+  await wait(400);
   const list = await page.locator("#list-chargers").innerText();
   ok(list.includes("💳") && list.includes("pagato 0,49 €/kWh"), `card prices and my own where there is no public one: ${list.replace(/\n/g, " ")}`);
   await page.locator("#list-chargers").scrollIntoViewIfNeeded(); await wait(900);
@@ -1218,7 +1237,7 @@ for (const scheme of ["light", "dark"]) {
   fake.station.chargersDown = false;
   const asked = fake.calls.filter((c) => c.action === "map").length;
   if (scheme === "light") {
-    await page.locator("#list-chargers .row.place").first().waitFor({ timeout: 80000 });
+    await page.locator("#list-chargers .row.place").first().waitFor({ state: "attached", timeout: 80000 });
     ok(!fake.calls.filter((c) => c.action === "map").slice(asked).at(-1).query.includes("force"), "and asked again by itself after a minute");
   }
   ok(errors.length === 0, `no errors ${errors.join(" | ")}`);
@@ -1336,29 +1355,31 @@ for (const scheme of ["light", "dark"]) {
 
   // the position opens the map
   await page.locator("#card-position [data-where]").click();
-  await page.waitForSelector("#list-chargers .row.place");
+  await page.waitForSelector("#list-chargers .row.place", { state: "attached" });
   await page.locator(".mapbox img.leaflet-tile-loaded").first().waitFor({ timeout: 8000 });
   await settle(page, 900);
   await shot(page, S("30-map"));
   await shot(page, S("30-map-full"), { fullPage: true });
+  await pullList(page);
   ok(await page.locator("#list-chargers .row.place").count() === 5 && await page.locator("#list-fuel .row.place").count() === 3, "chargers and petrol stations listed (10 km)");
   ok((await page.locator("#list-chargers .row.best").innerText()).includes("Ladepark") && (await page.locator("#list-fuel .row.best").innerText()).includes("Shell"), "the cheapest is marked (a closed station does not count)");
   ok((await page.locator("#list-chargers").innerText()).includes("non pubblicato") && (await page.locator("#list-chargers").innerText()).includes("pagato"), "no price published / the price I paid");
   ok(await page.locator("#list-mine .row").count() === 1 && await page.locator(".leaflet-control-attribution").innerText().then((x) => x.includes("OpenStreetMap")), "my prices and the map's attribution");
   ok(await onMap(page) === 10, `every place is on the map, alone or in a group (${await onMap(page)})`);
-  await page.click('[data-grade="diesel"]');
+  await filters(page, '[data-fuel="diesel"]');
   ok((await page.locator("#list-fuel .row.best .p").innerText()).includes("1,609"), "diesel prices on request");
-  await page.click('[data-grade="e10"]');
-  await page.click('[data-layer="fuel"]');
+  await filters(page, '[data-fuel="e10"]', '[data-show="fuel"]');
   ok(await page.locator("#list-fuel").count() === 0 && await page.locator(".mapbox .pin.fuel").count() === 0, "filter: petrol stations off");
-  await page.click('[data-layer="fuel"]');
-  await page.click('[data-radius="5"]');
+  await filters(page, '[data-show="fuel"]');
+  await filters(page, '[data-rad="5"]');
   await page.waitForFunction(() => document.querySelectorAll("#list-chargers .row.place").length === 4);
   ok(fake.calls.some((c) => c.action === "map" && c.query.includes("radius=5")), "radius 5 km");
+  await pullList(page, "closed");
   await page.click('[data-center="home"]'); await wait(400);
   ok(fake.calls.some((c) => c.action === "map" && c.query.includes("center=home")), "centred on home on request");
 
   // a point: navigate, record here with a receipt photo
+  await pullList(page);
   await page.locator('#list-chargers [data-place="mb1"]').click();
   await page.locator(".sheet.in #record").waitFor(); await wait(400);
   await shot(page, S("31-map-point"));
@@ -1467,7 +1488,7 @@ for (const [name, w, h, narrow] of [["phone", 390, 844, 1], ["tablet", 1180, 820
       ok(fake.calls.some((c) => c.action === "photo POST"), `${tag}: an own photo of the car`);
     }
     await frame.locator('#tabs [data-tab="map"]').click();
-    await frame.locator("#list-chargers .row.place").first().waitFor();
+    await frame.locator("#list-chargers .row.place").first().waitFor({ state: "attached" });
     await frame.locator(".mapbox img.leaflet-tile-loaded").first().waitFor({ timeout: 8000 });
     ok(await page.evaluate(() => window.__subs.active) === 0, `${tag}: leaving the tab ends the subscription`);
     await wait(1300); await shot(page, `panel-map-${name}-${scheme}`);
@@ -1519,9 +1540,13 @@ for (const scheme of ["light", "dark"]) {
   const { context, page, errors } = await newPage(scheme);
   await openApp(page);
   await page.click('#tabs [data-tab="map"]');
-  await page.waitForSelector("#list-fuel .row.place");
-  const chips = await page.locator("#mapcontrols [data-grade]").evaluateAll((all) => all.map((c) => c.dataset.grade).join());
-  ok(chips === "e5,diesel,lpg,cng" && await page.locator('[data-grade="e5"].on').count() === 1, `only the fuels found here, petrol for E10 (${chips})`);
+  await page.waitForSelector("#list-fuel .row.place", { state: "attached" });
+  await page.click("#mapview .pills");
+  await page.locator(".sheet.in.filtersheet").waitFor();
+  const chips = await page.locator(".filtersheet [data-fuel]").evaluateAll((all) => all.map((c) => c.dataset.fuel).join());
+  ok(chips === "e5,diesel,lpg,cng" && await page.locator('.filtersheet [data-fuel="e5"].on').count() === 1, `only the fuels found here, petrol for E10 (${chips})`);
+  await page.click(".sheet .x"); await page.waitForSelector(".sheet", { state: "detached" });
+  await pullList(page);
   const list = await page.locator("#list-fuel").innerText();
   ok(list.includes("IT · MIMIT") && list.includes("prezzi di ieri alle 08:00") && list.includes("1,719 €"), `country, source, currency and time of each price: ${list.replace(/\n/g, " ")}`);
   ok(/Prezzi di ieri alle 08:00 · MIMIT/.test(await page.locator("#map-updated").innerText()), "the bar says the prices are yesterday's");
@@ -1530,7 +1555,7 @@ for (const scheme of ["light", "dark"]) {
   ok((await page.locator("#source-credits").innerText()).includes("IODL 2.0") && (await page.locator(".leaflet-control-attribution").innerText()).includes("MIMIT") && await page.locator("#fuel-credit").count() === 0, "the source is credited on the map, Tankerkönig is not");
   await page.locator("#maplist").scrollIntoViewIfNeeded(); await wait(900);
   await shot(page, `${scheme}-70-map-italy`);
-  await page.click('[data-grade="cng"]'); await wait(200);
+  await filters(page, '[data-fuel="cng"]'); await wait(200);
   ok((await page.locator('#list-fuel [data-place="it2"] .p').innerText()).includes("1,459"), "CNG");
   await page.locator('#list-fuel [data-place="it1"]').click();
   await page.locator(".sheet.in .kv").waitFor();
@@ -1675,17 +1700,18 @@ for (const scheme of ["light", "dark"]) {
   await wait(900); await shot(page, `${scheme}-87-where-banner`);
 
   await page.click('#tabs [data-tab="map"]');
-  await page.locator("#list-chargers .row").first().waitFor();
-  const own = page.locator('[data-place="owna0f1e2d3c4"]');
+  await page.locator("#list-chargers .row").first().waitFor({ state: "attached" });
+  await pullList(page);
+  const own = page.locator('#list-chargers [data-place="owna0f1e2d3c4"]');
   let text = (await own.innerText()).replace(/\n/g, " ");
   ok(text.includes("Colonnina sconosciuta") && text.includes("0,460 € 💶") && text.includes("più conveniente senza tessera") && text.includes("Dalle tue ricariche"), `my own place with what I paid: ${text}`);
   const all = await page.locator("#list-chargers .row").count();
   await settle(page, 900); await shot(page, `${scheme}-88-map-own`, { fullPage: true });
-  await page.click('[data-priced="1"]');
+  await filters(page, '[data-only="priced"]');
   const some = await page.locator("#list-chargers .row").count();
   ok(some > 0 && some < all, `with a price only: ${some} of ${all}`);
   ok(await page.locator("#list-chargers .row .p:empty").count() === 0, "every listed one has a price");
-  await page.click('[data-priced="0"]');
+  await filters(page, '[data-only="all"]');
   ok(await page.locator("#list-chargers .row").count() === all, "all again");
   await own.click();
   await page.locator(".sheet.in #namestation").waitFor(); await wait(500);
@@ -1726,7 +1752,7 @@ for (const scheme of ["light", "dark"]) {
   ok(await page.locator("#f_card").count() === 0, "a card switched off is not offered");
   await page.keyboard.press("Escape"); await done();
   await page.click('#tabs [data-tab="map"]');
-  await page.locator("#list-chargers .row").first().waitFor();
+  await page.locator("#list-chargers .row").first().waitFor({ state: "attached" });
   await settle(page, 900);
   ok(!(await page.locator("#list-chargers").innerText()).includes("ADAC"), "nor on the map");
   await page.click('#tabs [data-tab="settings"]');
@@ -1748,7 +1774,7 @@ for (const scheme of ["light", "dark"]) {
   const lastMap = () => fake.calls.findLast((c) => c.action === "map").query;
   const before = searches().length;
   await page.click('#tabs [data-tab="map"]');
-  await page.locator("#list-chargers .row").first().waitFor();
+  await page.locator("#list-chargers .row").first().waitFor({ state: "attached" });
   await page.click("#place_q");
   await wait(900);
   ok(searches().length === before, "opening the map and the box asks nothing");
@@ -1769,12 +1795,13 @@ for (const scheme of ["light", "dark"]) {
   ok((await page.locator("#dest-go").getAttribute("href")).includes("44.9,8.9"), "take me there, to the destination");
   await settle(page, 900);
   await shot(page, `${scheme}-94-destination`);
-  await page.click('[data-radius="5"]'); await wait(500);
+  await filters(page, '[data-rad="5"]'); await wait(500);
   ok(lastMap().includes("radius=5") && lastMap().includes("center=place"), "a radius keeps the destination");
   await page.click('[data-center="home"]'); await wait(500);
-  ok(lastMap().includes("center=home") && await page.locator("#destline").count() === 0, "home");
+  ok(lastMap().includes("center=home") && await page.locator("#destline").isHidden(), "home");
   await page.click('[data-center="place"]'); await wait(500);
   ok(lastMap().includes("center=place"), "and back to the destination");
+  await pullList(page);
   await page.locator("#list-chargers .row").first().click();
   await page.locator(".sheet.in #keepplace").waitFor();
   ok(await page.locator(".sheet #nav-google").count() === 1 && await page.locator(".sheet #nav-apple").count() === 1, "navigation from a charger");
@@ -1784,6 +1811,7 @@ for (const scheme of ["light", "dark"]) {
   await page.keyboard.press("Escape");
   await page.waitForSelector(".sheet", { state: "detached" });
   ok((await page.locator("#list-chargers .row").first().innerText()).includes("⭐"), "with its star in the list");
+  await pullList(page, "closed");
   await page.click("#place_q");
   let listed = await page.locator("#placelist").innerText();
   ok(/preferite/i.test(listed) && /recenti/i.test(listed) && listed.includes("Borgo Esempio"), `favourites and recent: ${listed.replace(/\n/g, " ")}`);
@@ -1799,8 +1827,8 @@ for (const scheme of ["light", "dark"]) {
   await page.keyboard.press("Escape");
   await page.reload(); await page.waitForSelector("#tabs");
   await page.click('#tabs [data-tab="map"]');
-  await page.locator("#list-chargers .row").first().waitFor();
-  ok(lastMap().includes("center=car") && await page.locator("#destline").count() === 0, "opened again: around the car");
+  await page.locator("#list-chargers .row").first().waitFor({ state: "attached" });
+  ok(lastMap().includes("center=car") && await page.locator("#destline").isHidden(), "opened again: around the car");
   await page.click('[data-center="place"]');
   ok(await page.evaluate(() => document.activeElement?.id) === "place_q" && /preferite/i.test(await page.locator("#placelist").innerText()), "no destination yet: the box, with the favourites");
   await page.click('[data-pick="saved:0"]');
@@ -1819,7 +1847,7 @@ for (const scheme of ["light", "dark"]) {
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
   await openApp(page);
   await page.click('#tabs [data-tab="map"]');
-  await page.locator("#list-chargers .row").first().waitFor();
+  await page.locator("#list-chargers .row").first().waitFor({ state: "attached" });
   await page.fill("#place_q", "borgo");
   await page.locator('[data-pick="found:0"]').waitFor({ timeout: 8000 });
   await settle(page, 600);
@@ -1836,6 +1864,187 @@ for (const scheme of ["light", "dark"]) {
   ok((await page.locator(".pop [data-keep]").innerText()).includes("Togli") && (await page.locator("#list-chargers .row.sel").innerText()).includes("⭐"), "saved from the bubble");
   await settle(page, 600);
   await shot(page, `${scheme}-98-pc-destination`);
+  ok(errors.length === 0, `no errors ${errors.join(" | ")}`);
+  await context.close();
+}
+fake.reset();
+
+// --------------------------------------------- 0.5.0b5: the map's controls on a phone
+for (const [width, height] of [[390, 844], [375, 667]]) for (const scheme of ["light", "dark"]) {
+  const tag = `${width}x${height} ${scheme}`;
+  console.log(`\n== the map on a phone, ${tag} ==`);
+  fake.reset();
+  const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, colorScheme: scheme, locale: "it-IT" });
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  await openApp(page);
+  await page.click('#tabs [data-tab="map"]');
+  await page.locator("#listpeek .row").waitFor();
+  await page.locator(".mapbox img.leaflet-tile-loaded").first().waitFor({ timeout: 8000 });
+  await settle(page, 900);
+  const name = `${width}-${scheme}`;
+  await shot(page, `${name}-100-map`);
+
+  const outside = () => page.evaluate(() => [...document.querySelectorAll("#mapview button, #mapview input, #mapview a, #tabs button")]
+    .filter((el) => !el.closest(".leaflet-container") && el.checkVisibility() && !el.closest("#maplist"))
+    .map((el) => ({ el, r: el.getBoundingClientRect() }))
+    .filter(({ r }) => r.left < -0.5 || r.top < -0.5 || r.right > innerWidth + 0.5 || r.bottom > innerHeight + 0.5)
+    .map(({ el, r }) => `${el.outerHTML.slice(0, 60)} ${Math.round(r.right)}x${Math.round(r.bottom)}`));
+  let out = await outside();
+  ok(out.length === 0, `no control off the screen ${out.join(" | ")}`);
+  ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.documentElement.scrollHeight <= innerHeight + 1), "the page does not scroll");
+  const m = await page.evaluate(() => {
+    const r = (s) => document.querySelector(s).getBoundingClientRect();
+    const credit = document.querySelector("#mapview .leaflet-control-attribution"), c = credit.getBoundingClientRect();
+    const nav = r("#tabs"), fab = r("#fab"), box = r("#mapview .mapbox");
+    return { map: box.height / innerHeight, under: box.bottom <= Math.min(nav.top, fab.top) + 0.5, credit: c.bottom <= r(".mapside").top + 0.5 && c.top >= box.top && credit.contains(document.elementFromPoint(c.left + c.width / 2, c.top + 4)),
+      pills: r(".pills").height, text: document.querySelector(".pills").innerText.replace(/\n/g, " · "), fits: document.querySelector(".pills").scrollWidth - document.querySelector(".pills").clientWidth, header: document.querySelector(".v-map header.top").checkVisibility(), chips: document.querySelectorAll("#mapview .chips").length, peek: document.querySelectorAll("#listpeek .row").length, list: document.querySelector("#maplist").checkVisibility() };
+  });
+  ok(m.map >= 0.7, `the map has ${Math.round(m.map * 100)}% of the height`);
+  ok(m.under, "the bar at the bottom covers none of the map");
+  ok(m.credit, "the attribution is visible above the list's sheet");
+  ok(!m.header && m.chips === 0 && m.pills >= 44, `one row with the search, one line of summary: ${m.text} (${m.fits} px more to the side)`);
+  ok(m.peek === 1 && !m.list, "closed: only the cheapest, in one row");
+  const small = await page.evaluate(() => [...document.querySelectorAll("#mapsearch button:not([hidden]), #mapsearch input, .pills, #centres button, .fsbtn, .grip, #listpeek .row")]
+    .filter((el) => el.checkVisibility()).map((el) => [el.getBoundingClientRect(), el]).filter(([r]) => r.height < 43.5 || r.width < 39.5).map(([r, el]) => `${el.className || el.tagName} ${Math.round(r.width)}x${Math.round(r.height)}`));
+  ok(small.length === 0, `everything to tap is big enough ${small.join(" | ")}`);
+  const overlap = () => page.evaluate(() => {
+    const pins = [...document.querySelectorAll(".mapbox:not(.mini) .pin:not(.car):not(.home):not(.dest)")].map((p) => [p.innerText.replace(/\n/g, " "), p.getBoundingClientRect()]);
+    const bad = [];
+    pins.forEach(([a, r], i) => pins.slice(i + 1).forEach(([b, s]) => { if (r.left < s.right - 1 && s.left < r.right - 1 && r.top < s.bottom - 1 && s.top < r.bottom - 1) bad.push(`${a} / ${b}`); }));
+    return { bad, clusters: [...document.querySelectorAll(".mapbox:not(.mini) .pin.cluster")].map((p) => p.innerText.replace(/\s+/g, " ")), n: pins.length };
+  });
+  let pins = await overlap();
+  const onCar = () => page.evaluate(() => {
+    const own = [...document.querySelectorAll(".mapbox:not(.mini) .pin.car, .mapbox:not(.mini) .pin.car .at, .mapbox:not(.mini) .pin.home, .mapbox:not(.mini) .pin.dest")].map((p) => p.getBoundingClientRect());
+    return [...document.querySelectorAll(".mapbox:not(.mini) .pin:not(.car):not(.home):not(.dest)")].filter((p) => { const r = p.getBoundingClientRect(); return own.some((s) => r.left < s.right - 1 && s.left < r.right - 1 && r.top < s.bottom - 1 && s.top < r.bottom - 1); }).map((p) => p.innerText);
+  });
+  ok((await onCar()).length === 0, `no price lies on the car or home ${(await onCar()).join(" | ")}`);
+  ok(pins.bad.length === 0 && pins.clusters.some((c) => /^\d+( 💶)? · da \d,\d\d €$/.test(c)), `no label covers another; groups say from which price: ${pins.clusters.join(", ")} ${pins.bad.join(" | ")}`);
+
+  // the filters
+  const query = () => fake.calls.findLast((c) => c.action === "map").query;
+  await page.click("#mapsearch [data-filters]");
+  await page.locator(".sheet.in.filtersheet").waitFor(); await wait(600);
+  await shot(page, `${name}-101-filters`);
+  const sheetBad = await page.evaluate(() => [...document.querySelectorAll(".filtersheet .fseg button, .filtersheet .fbtns button")].map((b) => [b, b.getBoundingClientRect()])
+    .filter(([b, r]) => r.height < 43.5 || r.left < 0 || r.right > innerWidth + 0.5 || parseFloat(getComputedStyle(b).fontSize) < 15 || b.scrollWidth > b.clientWidth + 1).map(([b]) => b.innerText));
+  ok(sheetBad.length === 0, `its buttons are full size and nothing is cut ${sheetBad.join(" | ")}`);
+  const applyShown = () => page.locator("#f-apply").evaluate((b) => { const r = b.getBoundingClientRect(); return r.bottom <= innerHeight && b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); });
+  ok(await applyShown(), "Apply is on the screen");
+  const whole = await page.evaluate(() => { const top = document.querySelector(".filtersheet .fbtns").getBoundingClientRect().top; return [...document.querySelectorAll(".filtersheet .fseg button")].filter((b) => b.getBoundingClientRect().bottom > top + 1).map((b) => b.innerText); });
+  ok(whole.length === 0, `every filter on one screen ${whole.join(" | ")}`);
+  await page.click('.sheet [data-rad="25"]');
+  await page.click(".sheet .x"); await page.waitForSelector(".sheet", { state: "detached" });
+  ok(query().includes("radius=10"), "closed without Apply: nothing changed");
+  await page.click(".pills");
+  await page.locator(".sheet.in.filtersheet").waitFor(); await wait(400);
+  await page.click('.sheet [data-rad="25"]'); await page.click('.sheet [data-only="free"]'); await page.click('.sheet [data-order="km"]');
+  await page.click('.sheet [data-show="fuel"]');
+  ok(await page.locator(".sheet #f-fuel").count() === 0, "no fuel to choose without petrol stations");
+  await page.click("#f-apply"); await page.waitForSelector(".sheet", { state: "detached" }); await wait(900);
+  let said = (await page.locator(".pills").innerText()).replace(/\n/g, " · ");
+  ok(query().includes("radius=25") && said.includes("25 km") && said.includes("distanza") && said.includes("Solo libere") && !said.includes("⛽"), `applied: ${said}`);
+  ok((await page.locator(".fbtn b").innerText()) === "4", "the button counts them");
+  pins = await overlap();
+  ok(pins.bad.length === 0, `at 25 km no label covers another ${pins.bad.join(" | ")}`);
+  await page.reload(); await page.waitForSelector("#tabs");
+  await page.click('#tabs [data-tab="map"]');
+  await page.locator("#listpeek .row").waitFor(); await wait(500);
+  said = (await page.locator(".pills").innerText()).replace(/\n/g, " · ");
+  ok(said.includes("25 km") && said.includes("Solo libere") && query().includes("radius=25"), `kept on the phone: ${said}`);
+  await page.click(".pills"); await page.locator(".sheet.in.filtersheet").waitFor(); await wait(400);
+  await page.click("#f-reset"); await page.click("#f-apply");
+  await page.waitForSelector(".sheet", { state: "detached" }); await wait(900);
+  ok(query().includes("radius=10") && !(await page.locator(".fbtn b").isVisible()), "reset");
+
+  // the list: pulled up, and down
+  const side = () => page.evaluate(() => ({ state: document.querySelector(".mapside").dataset.state, h: document.querySelector(".mapside").offsetHeight, room: document.querySelector(".mapwrap").clientHeight,
+    rows: [...document.querySelectorAll("#maplist .row")].filter((r) => { const a = r.getBoundingClientRect(), l = document.querySelector("#maplist").getBoundingClientRect(); return r.checkVisibility() && a.top >= l.top - 1 && a.bottom <= l.bottom + 1; }).length }));
+  const pull = async (dy) => {
+    const r = await page.locator(".grip").boundingBox(), x = r.x + r.width / 2, y = r.y + 14;
+    await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x, y + dy, { steps: 12 }); await page.mouse.up(); await wait(500);
+  };
+  const closed = await side();
+  await pull(-150);
+  let now = await side();
+  ok(now.state === "half" && now.h > closed.h + 150 && now.rows >= 3, `pulled up: half, ${now.rows} rows (${now.h} of ${now.room} px)`);
+  await shot(page, `${name}-102-half`);
+  const credit = await page.evaluate(() => document.querySelector("#mapview .leaflet-control-attribution").getBoundingClientRect().bottom <= document.querySelector(".mapside").getBoundingClientRect().top + 0.5);
+  ok(credit, "the attribution moves up with it");
+  await pull(-200);
+  now = await side();
+  ok(now.state === "open" && Math.abs(now.h - now.room) <= 1, `pulled further: open (${now.rows} rows, ${now.state} ${now.h} of ${now.room})`);
+  await shot(page, `${name}-103-open`);
+  await pull(500);
+  now = await side();
+  ok(now.state === "closed" && now.h === closed.h, `pulled down: closed ${now.state} ${now.h}`);
+  // with a finger, as on the phone
+  const finger = await context.newCDPSession(page);
+  const swipe = async (dy) => {
+    const r = await page.locator(".grip").boundingBox(), x = r.x + r.width / 2, y = r.y + 20;
+    await finger.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x, y }] });
+    for (let i = 1; i <= 10; i++) await finger.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x, y: y + (dy * i) / 10 }] });
+    await finger.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] });
+    await wait(500);
+  };
+  await swipe(-130);
+  ok((await side()).state === "half" && await page.locator("#ptr.spin").count() === 0, `swiped up with a finger: ${(await side()).state}`);
+  await swipe(250);
+  ok((await side()).state === "closed", `and down again: ${(await side()).state}`);
+  await page.click(".grip"); await wait(450);
+  ok((await side()).state === "half", "a tap on the handle opens it too");
+  await page.locator("#list-chargers .row").first().click();
+  await page.locator(".sheet.in .kv").waitFor();
+  await page.keyboard.press("Escape"); await page.waitForSelector(".sheet", { state: "detached" });
+  await page.click(".grip"); await wait(450); await page.click(".grip"); await wait(450);
+  await page.click("#listpeek .row");
+  await page.locator(".sheet.in .kv").waitFor();
+  ok(true, "the cheapest in the closed sheet opens its details");
+  await page.keyboard.press("Escape"); await page.waitForSelector(".sheet", { state: "detached" });
+
+  // around: car, home, a place
+  await page.click('#centres [data-center="home"]'); await wait(700);
+  ok(query().includes("center=home") && await page.locator('#centres [data-center="home"].on').count() === 1, "home, from its round button");
+  await page.click('#centres [data-center="place"]');
+  await page.locator("#place_q").pressSequentially("borgo", { delay: 40 });
+  await page.locator('[data-pick="found:0"]').click();
+  await page.locator("#destline", { hasText: "Borgo Esempio" }).waitFor({ timeout: 8000 });
+  await settle(page, 900);
+  out = await outside();
+  const clear = await page.evaluate(() => { const a = document.querySelector("#destline").getBoundingClientRect(); return [".fsbtn", "#centres"].every((s) => { const b = document.querySelector(s).getBoundingClientRect(); return a.right <= b.left || a.top >= b.bottom || a.bottom <= b.top; }); });
+  ok(out.length === 0 && clear && (await page.evaluate(() => document.querySelector("#mapview .mapbox").getBoundingClientRect().height / innerHeight)) >= 0.7, `a destination takes no room from the map ${out.join(" | ")}`);
+  await shot(page, `${name}-104-destination`);
+  await page.click(".fsbtn"); await wait(400);
+  ok(await page.locator("#mapslot.full").count() === 1 && (await page.locator(".mapbox").first().evaluate((b) => b.getBoundingClientRect().height >= innerHeight - 2)), "full screen");
+  await page.click(".fsbtn"); await wait(300);
+  ok(errors.length === 0, `no errors ${errors.join(" | ")}`);
+  await context.close();
+}
+for (const scheme of ["light", "dark"]) {
+  console.log(`\n== the filters on a PC, ${scheme} ==`);
+  fake.reset();
+  const context = await browser.newContext({ viewport: { width: 1366, height: 850 }, colorScheme: scheme, locale: "it-IT" });
+  const page = await context.newPage();
+  const errors = [];
+  page.on("pageerror", (e) => errors.push(e.message));
+  await openApp(page);
+  await page.click('#tabs [data-tab="map"]');
+  await page.locator("#list-chargers .row").first().waitFor();
+  await settle(page, 900);
+  ok(await page.locator("#mapview .chips").count() === 0 && await page.locator(".grip").isVisible() === false && await page.locator("#listpeek").isVisible() === false, "one bar, no rows of chips, the list in its column");
+  const box = await page.locator(".mapbox").boundingBox(), side = await page.locator(".mapside").boundingBox();
+  ok(box.height > 850 * 0.65 && Math.abs(side.width - 380) < 2 && side.x > box.x + box.width, `map ${Math.round(box.height)} px, list beside it`);
+  await shot(page, `${scheme}-105-pc`);
+  await page.click(".pills"); await page.locator(".sheet.in.filtersheet").waitFor(); await wait(500);
+  await shot(page, `${scheme}-106-pc-filters`);
+  await page.keyboard.press("Escape"); await page.waitForSelector(".sheet", { state: "detached" });
+  await page.setViewportSize({ width: 390, height: 844 }); await wait(700);
+  ok(await page.locator("#listpeek .row").isVisible(), "made narrow: the phone's layout");
+  await page.setViewportSize({ width: 1366, height: 850 }); await wait(700);
+  ok(await page.locator("#list-chargers .row").first().isVisible() && await page.evaluate(() => !document.querySelector(".mapside").style.height), "and back");
   ok(errors.length === 0, `no errors ${errors.join(" | ")}`);
   await context.close();
 }
