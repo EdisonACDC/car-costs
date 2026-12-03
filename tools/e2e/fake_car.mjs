@@ -49,7 +49,7 @@ export const newVehicle = () => ({ car: newCar(), activity: [], version: 0, dela
 export const PICTURE = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300"><path d="M60 210 Q70 160 140 150 L215 90 Q240 72 280 72 L430 72 Q470 74 500 105 L545 150 Q600 158 600 195 L600 215 Q598 228 580 228 L80 228 Q60 228 60 210 Z" fill="#5b7f9e"/><path d="M228 98 L172 150 L320 150 L320 90 L262 90 Q242 90 228 98 Z M340 90 L340 150 L500 150 L468 108 Q452 90 424 90 Z" fill="#cfe6f5"/><g fill="#1c242c"><circle cx="175" cy="228" r="45"/><circle cx="475" cy="228" r="45"/></g><g fill="#c9d1d8"><circle cx="175" cy="228" r="20"/><circle cx="475" cy="228" r="20"/></g></svg>`;
 
 // ------------------------------------------------------------------- the map
-export function mapData(url, log) {
+export function mapData(url, log, station = {}) {
   const radius = Number(url.searchParams.get("radius") || 10);
   const kind = url.searchParams.get("center") === "home" ? "home" : "car";
   const home = { lat: 49.623, lon: 9.69 }, car = { lat: 49.621, lon: 9.662 };
@@ -65,9 +65,13 @@ export function mapData(url, log) {
   ].filter((c) => c.km <= radius);
   const pump = (id, name, dlat, dlon, km, e10, open = true) => ({ id, name, address: "Tauberstraße 3, Lauda", lat: car.lat + dlat, lon: car.lon + dlon, km, open, prices: { e10, e5: e10 == null ? null : e10 + 0.06, diesel: e10 == null ? null : e10 - 0.09 }, source: "tankerkoenig" });
   const fuel = [pump("tk1", "ARAL", 0.009, -0.007, 1.1, 1.769), pump("tk2", "Shell", -0.006, 0.018, 1.5, 1.699), pump("tk3", "Esso", 0.018, 0.024, 2.7, 1.649, false)].filter((f) => f.km <= radius);
+  const paidList = mine ? [{ id: paid.id, name: "EnBW Lauda", lat: car.lat + 0.004, lon: car.lon + 0.006, km: 0.6, matched: false, ...mine }] : [];
+  const lost = station.unplaced && log.find((e) => e.id === "e4");
+  if (lost) paidList.push({ id: lost.id, name: "Muster Handels KG Tauberbischofsheim", lat: lost.latitude ?? null, lon: lost.longitude ?? null, km: lost.latitude ? 1.2 : null, price: 0.49, date: lost.date, matched: false });
+  const now = new Date().toISOString();
   return {
     center: { ...(kind === "car" ? car : home), kind }, car, home, radius, chargers, fuel,
-    mine: mine ? [{ name: "EnBW Lauda", lat: car.lat + 0.004, lon: car.lon + 0.006, km: 0.6, ...mine }] : [],
+    mine: paidList, updated: { chargers: now, fuel: now },
     sources: ["mobidata", "tankerkoenig"], errors: [],
   };
 }

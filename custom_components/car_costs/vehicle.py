@@ -51,6 +51,7 @@ class Role:
     keys: tuple[str, ...] = ()  # translation keys of known integrations (MySkoda and others)
     need: bool = True  # without a matching word or key it is not taken
     class_is_enough: bool = False  # the device class alone says what it is
+    prefer: str = ""  # among the matches these win (only with the role's device class)
 
 
 # In the order they are searched: an entity is used for one role only.
@@ -176,6 +177,8 @@ ROLES: dict[str, Role] = {
         words=r"lock|bloccat|verriegel",
         avoid=r"charg|plug|cable|lade",
         keys=("doors_locked", "vehicle_locked", "locked"),
+        # "the vehicle is locked" says more than "the doors are locked"
+        prefer=r"(vehicle|car)_?(is_)?locked|(veicolo|auto)_(è_)?bloccat|(fahrzeug|auto)_verriegelt|vozidlo_zam|(^|_)locked_vehicle",
     ),
 }
 ALL_ROLES = (*ROLES, OPENINGS)
@@ -211,12 +214,41 @@ def _score(entry: er.RegistryEntry, role: Role, hay: str) -> int:
             return 0
     elif role.classes and not has_class:
         return 0
-    return 1 + 100 * known + 10 * named + 5 * has_class
+    preferred = has_class and bool(role.prefer) and re.search(role.prefer, hay) is not None
+    return 1 + 200 * preferred + 100 * known + 10 * named + 5 * has_class
 
 
 def _entities(hass: HomeAssistant, device_id: str) -> list[er.RegistryEntry]:
     found = er.async_entries_for_device(er.async_get(hass), device_id)
     return sorted((e for e in found if not e.disabled), key=lambda e: e.entity_id)
+
+
+# "doors", "windows" in the car's languages: one sensor for all of them
+_ALL_OF_THEM = r"(^|_)(doors|windows|porte|portiere|finestrini|finestre|türen|tueren|fenster|dveře|dvere|okna)(_|$)"  # noqa: E501
+# a word that says which one
+_ONE_OF_THEM = (
+    r"front|rear|left|right|driver|passenger|(^|_)(fl|fr|rl|rr)(_|$)|anterior|posterior|sinistr|destr"
+    r"|guidator|passegger|vorn|hinten|links|rechts|fahrer|předn|predn|zadn|lev[áéýa]|prav"
+)
+
+
+def _without_totals(
+    entries: dict[str, er.RegistryEntry], openings: list[str], hays: dict[str, str]
+) -> list[str]:
+    """Leave out "all doors" / "all windows" where each one has its own sensor."""
+
+    def kind(entity_id: str) -> str:
+        entry = entries[entity_id]
+        return str(entry.device_class or entry.original_device_class)
+
+    single = {kind(e) for e in openings if re.search(_ONE_OF_THEM, hays[e])}
+    return [
+        e
+        for e in openings
+        if kind(e) not in single
+        or re.search(_ONE_OF_THEM, hays[e])
+        or not re.search(_ALL_OF_THEM, hays[e])
+    ]
 
 
 def discover(hass: HomeAssistant, device_id: str | None) -> dict[str, Any]:
@@ -248,6 +280,7 @@ def discover(hass: HomeAssistant, device_id: str | None) -> dict[str, Any]:
         and (e.device_class or e.original_device_class) in OPENING_CLASSES
         and not re.search(r"charg|(^|_)plug|ladekabel|ladeklappe|caricabatterie", hays[e.entity_id])
     ]
+    openings = _without_totals({e.entity_id: e for e in entries}, openings, hays)
     if openings:
         found[OPENINGS] = openings
     return found
@@ -502,7 +535,7 @@ def vehicle_state(tracker: CarCostTracker) -> dict[str, Any]:
             "locked": locked,
             "lock_state": lock_state.state if lock_state else None,
             "needs_code": bool(code_format),
-            "openings": len(roles.get(OPENINGS, [])),
+            "openings": sum(_state(hass, e) is not None for e in roles.get(OPENINGS, [])),
             "open": open_items,
         },
         "location": position(hass, roles),

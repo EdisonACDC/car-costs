@@ -382,7 +382,7 @@ SERVICE_FIELDS = {
     "add_refuel": ["config_entry_id", "liters", "total_cost", "odometer", "date", "station", "note", "image", "latitude", "longitude"],
     "add_charge": ["config_entry_id", "kwh", "total_cost", "location", "odometer", "date", "station", "note", "image", "latitude", "longitude"],
     "delete_entry": ["config_entry_id", "entry_id"],
-    "update_entry": ["config_entry_id", "entry_id", "liters", "kwh", "total_cost", "location", "odometer", "date", "station", "note", "image"],
+    "update_entry": ["config_entry_id", "entry_id", "liters", "kwh", "total_cost", "location", "odometer", "date", "station", "note", "image", "latitude", "longitude"],
     "scan_receipt": ["config_entry_id", "image", "auto_add"],
 }
 

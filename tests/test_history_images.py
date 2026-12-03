@@ -10,7 +10,7 @@ from homeassistant.exceptions import ServiceValidationError
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import async_fire_time_changed
 
-from custom_components.car_costs.const import DOMAIN
+from custom_components.car_costs.const import DOMAIN, VERSION
 
 from .test_car_costs import BASE, _setup
 
@@ -372,7 +372,7 @@ async def test_overview_has_new_fields(hass: HomeAssistant, hass_client) -> None
     ).json()
     assert body["app"] == {"url": "https://ha.example.com/car-costs", "external": True}
     assert body["ev_consumption"] == 22 and body["last_station"] == "Aral"
-    assert body["ref_fuel"] == "diesel" and body["version"] == "0.4.0b1"
+    assert body["ref_fuel"] == "diesel" and body["version"] == VERSION
     assert body["ai_task_available"] is False
     assert "ev_share_pct" in body["summary"]
 

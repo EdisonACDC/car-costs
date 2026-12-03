@@ -63,6 +63,8 @@ export function savedRequest() {
 function saveRequest(value) {
   try { if (value) localStorage.setItem(REQ, JSON.stringify(value)); else localStorage.removeItem(REQ); } catch { /* storage blocked */ }
 }
+/** Home Assistant is restarting: a gateway error, or the app's addresses are not there yet. */
+const starting = (res, body) => res.status >= 500 || (res.status === 404 && !body.error);
 async function call(path, options) {
   try { return await fetch(`${BASE}${APP}${path}`, options); } catch { throw new Unreachable(); }
 }
@@ -70,6 +72,7 @@ async function call(path, options) {
 export async function requestAccess(name) {
   const res = await call("/request", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) });
   const body = await res.json().catch(() => ({}));
+  if (starting(res, body)) throw new Unreachable();
   if (!res.ok) throw new ApiError(body.error || `HTTP ${res.status}`, res.status, body);
   const r = { id: body.request_id, code: body.code, until: Date.now() + (body.expires_in || 600) * 1000 };
   saveRequest(r);
@@ -78,8 +81,9 @@ export async function requestAccess(name) {
 /** pending | approved (the token is kept) | rejected | expired. Unknown or used up counts as expired. */
 export async function checkRequest(id) {
   const res = await call(`/request/${encodeURIComponent(id)}`);
-  if (res.status === 404) { saveRequest(null); return { status: "expired" }; }
   const body = await res.json().catch(() => ({}));
+  if (starting(res, body)) throw new Unreachable();
+  if (res.status === 404) { saveRequest(null); return { status: "expired" }; }
   if (!res.ok) throw new Unreachable();
   if (body.status === "approved") { keep(body.token); saveRequest(null); return { status: "approved" }; }
   if (body.status !== "pending") saveRequest(null);
@@ -102,6 +106,7 @@ export async function activate(code) {
     });
   } catch { throw new Unreachable(); }
   const body = await res.json().catch(() => ({}));
+  if (starting(res, body)) throw new Unreachable();
   if (!res.ok) throw new ApiError(body.error || `HTTP ${res.status}`, res.status, body);
   if (body.token) keep(body.token);
 }

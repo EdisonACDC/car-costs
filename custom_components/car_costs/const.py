@@ -2,8 +2,12 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 DOMAIN = "car_costs"
-VERSION = "0.4.0b1"
+# The only place the version is written is manifest.json (the app's files get it when served).
+VERSION: str = json.loads(Path(__file__).with_name("manifest.json").read_text("utf-8"))["version"]
 
 STORAGE_VERSION = 1
 

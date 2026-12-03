@@ -1,0 +1,27 @@
+{
+ "version": "0.4.0b2",
+ "en": [
+  "The phone app updates itself with the integration, also while open; during a Home Assistant restart it waits and retries.",
+  "Bigger map: full height with the list beside it on tablet and PC, full-screen button, clusters, colours by price.",
+  "Clearer prices: update time and refresh button, sort by price or distance, \"only free\" and \"AC only\", the prices you paid on the map.",
+  "A car that was created again is followed by itself; the car's \"locked\" and open doors are read better."
+ ],
+ "it": [
+  "La web app si aggiorna da sola insieme all'integrazione, anche mentre è aperta; durante il riavvio di Home Assistant aspetta e riprova.",
+  "Mappa più grande: a tutta altezza con l'elenco a fianco su tablet e PC, schermo intero, segnaposti raggruppati, colori per prezzo.",
+  "Prezzi più chiari: ora dell'aggiornamento e pulsante ↻, ordine per prezzo o distanza, «solo libere» e «solo AC», i prezzi pagati da te sulla mappa.",
+  "Un'auto ricreata viene seguita da sola; «bloccata» e porte aperte vengono letti meglio."
+ ],
+ "de": [
+  "Die Handy-App aktualisiert sich selbst mit der Integration, auch während sie offen ist; beim Neustart von Home Assistant wartet sie und versucht es erneut.",
+  "Größere Karte: volle Höhe mit Liste daneben auf Tablet und PC, Vollbild, gruppierte Punkte, Farben nach Preis.",
+  "Klarere Preise: Uhrzeit und Aktualisieren-Knopf, Sortierung nach Preis oder Entfernung, „nur freie“ und „nur AC“, deine bezahlten Preise auf der Karte.",
+  "Ein neu angelegtes Auto wird von selbst übernommen; „verriegelt“ und offene Türen werden besser gelesen."
+ ],
+ "cs": [
+  "Aplikace v telefonu se aktualizuje sama spolu s integrací, i když je otevřená; při restartu Home Assistantu počká a zkusí to znovu.",
+  "Větší mapa: na tabletu a PC na celou výšku se seznamem vedle, celá obrazovka, shlukování bodů, barvy podle ceny.",
+  "Přehlednější ceny: čas aktualizace a tlačítko ↻, řazení podle ceny nebo vzdálenosti, „jen volné“ a „jen AC“, vaše zaplacené ceny na mapě.",
+  "Znovu vytvořené auto se převezme samo; „zamčeno“ a otevřené dveře se čtou lépe."
+ ]
+}

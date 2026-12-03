@@ -5,11 +5,11 @@
  * the car's entity changes, or for 60 seconds. The lock's code is only held in this field: it is
  * sent with the command and forgotten. */
 
-import * as auth from "./auth.js?v=0.4.0b1";
-import { LoginRequired, ApiError } from "./auth.js?v=0.4.0b1";
-import { t, num, relativeDay, isoDay, clockLabel } from "./i18n.js?v=0.4.0b1";
-import { $, esc, buzz, toast, confirmDialog, errorText, shrinkImage } from "./ui.js?v=0.4.0b1";
-import { miniMap } from "./map.js?v=0.4.0b1";
+import * as auth from "./auth.js?v=__VERSION__";
+import { LoginRequired, ApiError } from "./auth.js?v=__VERSION__";
+import { t, num, relativeDay, isoDay, clockLabel } from "./i18n.js?v=__VERSION__";
+import { $, esc, buzz, toast, confirmDialog, errorText, shrinkImage } from "./ui.js?v=__VERSION__";
+import { miniMap } from "./map.js?v=__VERSION__";
 
 let ctx; // { state, relogin, go }
 export function initCar(c) { ctx = c; }

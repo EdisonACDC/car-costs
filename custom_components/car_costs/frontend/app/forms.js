@@ -1,8 +1,8 @@
 /* "＋" sheet, receipt scan flow, entry forms and entry details. */
 
-import { api, apiJson, ApiError, LoginRequired } from "./auth.js?v=0.4.0b1";
-import { t, num, eur, dateLabel, todayIso, symbol } from "./i18n.js?v=0.4.0b1";
-import { $, $$, esc, buzz, toast, openSheet, sheetHead, closeAllSheets, errorText, confirmDialog, receiptUrl, forgetReceipt, viewImage, shrinkImage } from "./ui.js?v=0.4.0b1";
+import { api, apiJson, ApiError, LoginRequired } from "./auth.js?v=__VERSION__";
+import { t, num, eur, dateLabel, todayIso, symbol } from "./i18n.js?v=__VERSION__";
+import { $, $$, esc, buzz, toast, openSheet, sheetHead, closeAllSheets, errorText, confirmDialog, receiptUrl, forgetReceipt, viewImage, shrinkImage } from "./ui.js?v=__VERSION__";
 
 let ctx; // { state, refresh }
 export function initForms(c) { ctx = c; }

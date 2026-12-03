@@ -452,6 +452,14 @@
         "image": {
           "name": "Foto",
           "description": "Foto dello scontrino."
+        },
+        "latitude": {
+          "name": "Latitudine",
+          "description": "Dove è avvenuto (facoltativo, per la mappa)."
+        },
+        "longitude": {
+          "name": "Longitudine",
+          "description": "Dove è avvenuto (facoltativo, per la mappa)."
         }
       }
     },

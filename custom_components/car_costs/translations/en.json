@@ -452,6 +452,14 @@
         "image": {
           "name": "Photo",
           "description": "Photo of the receipt."
+        },
+        "latitude": {
+          "name": "Latitude",
+          "description": "Where it happened (optional, for the map)."
+        },
+        "longitude": {
+          "name": "Longitude",
+          "description": "Where it happened (optional, for the map)."
         }
       }
     },

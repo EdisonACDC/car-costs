@@ -83,6 +83,9 @@ DEVICE_FIELDS = ("id", "name", "label", "activated_at", "last_seen", "entries", 
 # "control" (command the car) is separate from the permission, and off unless an admin gives it.
 
 
+_LOGGER = logging.getLogger(__name__)
+
+
 class PhoneError(Exception):
     """A request that is refused. ``code`` is all the phone is told."""
 
@@ -234,6 +237,7 @@ class DeviceHub:
         self.requests: dict[str, dict[str, Any]] = {}
         self.notify: list[str] = []
         self.log: list[dict[str, Any]] = []
+        self.gone: dict[str, str] = {}  # removed cars: entry id -> name
 
     async def async_load(self) -> None:
         data = await self._store.async_load() or {}
@@ -241,6 +245,7 @@ class DeviceHub:
         self.devices = dict(data.get("devices", {}))
         self.notify = [str(n) for n in data.get("notify", [])]
         self.log = list(data.get("log", []))[-LOG_KEEP:]
+        self.gone = dict(data.get("gone", {}))
         self._cleanup()
 
     def _data(self) -> dict[str, Any]:
@@ -249,6 +254,7 @@ class DeviceHub:
             "devices": self.devices,
             "notify": self.notify,
             "log": self.log[-LOG_KEEP:],
+            "gone": self.gone,
         }
 
     async def async_save(self) -> None:
@@ -603,6 +609,36 @@ class DeviceHub:
         device["token_at"] = _iso(now)
         await self.async_save()
         return token
+
+    # ----- a car removed and created again ---------------------------------
+    async def async_car_removed(self, entry_id: str, name: str) -> None:
+        self.gone[entry_id] = name
+        self.gone = dict(list(self.gone.items())[-MAX_DEVICES:])
+        await self.async_save()
+
+    async def async_adopt(self) -> None:
+        """Give phones whose cars no longer exist the car that took their place.
+
+        Only when it is clear which one: a car with the name of the removed one, or the only
+        car there is for a phone that had a single one. A phone that still has one of its cars
+        is left as it is.
+        """
+        cars = {e.entry_id: e.title for e in self.hass.config_entries.async_entries(DOMAIN)}
+        changed = False
+        for item in [*self.devices.values(), *self.invites.values()]:
+            had = item.get("entries") or []
+            if not cars or not had or any(i in cars for i in had):
+                continue
+            names = {self.gone[i].casefold() for i in had if i in self.gone}
+            found = [i for i, title in cars.items() if title.casefold() in names]
+            if not found and len(had) == 1 and len(cars) == 1:
+                found = list(cars)
+            if found:
+                item["entries"] = found
+                changed = True
+                _LOGGER.info("Phone %s now sees %s", item.get("name"), [cars[i] for i in found])
+        if changed:
+            await self.async_save()
 
     # ----- devices (admin) -------------------------------------------------------
     async def async_update_device(self, device_id: str, changes: dict[str, Any]) -> None:

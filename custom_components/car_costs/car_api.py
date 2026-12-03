@@ -74,13 +74,14 @@ async def car_picture(hass: HomeAssistant, tracker: CarCostTracker) -> tuple[byt
     return picture.content, content_type
 
 
-def map_query(request: web.Request) -> tuple[int, str]:
+def map_query(request: web.Request) -> tuple[int, str, bool]:
     """(radius, centre) of a map request."""
     try:
         radius = int(request.query.get("radius", 10))
     except ValueError:
         radius = 10
-    return radius, "home" if request.query.get("center") == "home" else "car"
+    center = "home" if request.query.get("center") == "home" else "car"
+    return radius, center, request.query.get("force") == "1"
 
 
 TILE_HEADERS = {"Cache-Control": "private, max-age=604800", "X-Content-Type-Options": "nosniff"}

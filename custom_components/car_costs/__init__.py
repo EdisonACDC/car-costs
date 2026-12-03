@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import logging
 from pathlib import Path
 from typing import Any
@@ -68,6 +67,7 @@ from .const import (
     STORAGE_VERSION,
     VERSION,
 )
+from .devices import HUB_KEY, hub_of
 from .lang import language, text
 from .network import app_link
 from .panel import async_sync_panel
@@ -132,6 +132,8 @@ UPDATE_SCHEMA = vol.Schema(
         vol.Optional(ATTR_STATION): _NULLABLE_TEXT,
         vol.Optional(ATTR_NOTE): _NULLABLE_TEXT,
         vol.Optional(ATTR_IMAGE): _NULLABLE_TEXT,
+        vol.Inclusive(ATTR_LATITUDE, "place"): cv.latitude,
+        vol.Inclusive(ATTR_LONGITUDE, "place"): cv.longitude,
     }
 )
 SCAN_SCHEMA = vol.Schema(
@@ -151,7 +153,7 @@ SCAN_SCHEMA = vol.Schema(
 
 async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     """Register services, the upload endpoint and the card."""
-    from . import autocharge, car_api  # noqa: PLC0415
+    from . import app_files, autocharge, car_api  # noqa: PLC0415
     from .devices import COMMANDS, async_setup_devices  # noqa: PLC0415
     from .phone_api import register_views  # noqa: PLC0415
 
@@ -170,8 +172,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     hass.http.register_view(CarsView())
     hass.http.register_view(ImageView())
     hass.http.register_view(AppRedirectView())
-    hass.http.register_view(AppPageView())  # before the static files: it wins for index.html
-    hass.http.register_view(ManifestView())  # same: the app's name in Home Assistant's language
+    await app_files.async_register(hass)  # before the static files: it wins for the app's files
     await hass.http.async_register_static_paths(
         [StaticPathConfig(FRONTEND_URL, str(Path(__file__).parent / "frontend"), False)]
     )
@@ -196,12 +197,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: CarCostsConfigEntry) -> 
     entry.async_on_unload(watcher.async_stop)
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))
     await async_sync_panel(hass)
+    if HUB_KEY in hass.data:
+        await hub_of(hass).async_adopt()  # phones of a car that was created again
     return True
 
 
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """The car was deleted: remove its storage file too."""
     await Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}").async_remove()
+    if HUB_KEY in hass.data:
+        await hub_of(hass).async_car_removed(entry.entry_id, entry.title)
 
 
 async def _async_options_updated(hass: HomeAssistant, entry: CarCostsConfigEntry) -> None:
@@ -563,40 +568,6 @@ class AppRedirectView(HomeAssistantView):
         query = f"?{rest}" if rest else ""
         raise web.HTTPFound(
             f"{FRONTEND_URL}/app/index.html{query}", headers={"Cache-Control": "no-store"}
-        )
-
-
-class AppPageView(HomeAssistantView):
-    """index.html itself, never kept by the phone: it names the versioned files of the app."""
-
-    url = f"{FRONTEND_URL}/app/index.html"
-    name = "car_costs:app_page"
-    requires_auth = False
-
-    async def get(self, request: web.Request) -> web.StreamResponse:
-        return web.FileResponse(
-            Path(__file__).parent / "frontend" / "app" / "index.html",
-            headers={"Cache-Control": "no-cache"},
-        )
-
-
-class ManifestView(HomeAssistantView):
-    """The web app's manifest, with the app's name in Home Assistant's language."""
-
-    url = f"{FRONTEND_URL}/app/manifest.webmanifest"
-    name = "car_costs:app_manifest"
-    requires_auth = False
-
-    async def get(self, request: web.Request) -> web.Response:
-        hass: HomeAssistant = request.app["hass"]
-        path = Path(__file__).parent / "frontend" / "app" / "manifest.webmanifest"
-        manifest = json.loads(await hass.async_add_executor_job(path.read_text, "utf-8"))
-        manifest["name"] = manifest["short_name"] = text(hass, "app_name")
-        manifest["lang"] = language(hass)
-        return web.Response(
-            text=json.dumps(manifest, ensure_ascii=False),
-            content_type="application/manifest+json",
-            headers={"Cache-Control": "no-cache"},
         )
 
 

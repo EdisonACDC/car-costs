@@ -1,5 +1,5 @@
 /* Car Costs card — served by the car_costs integration. */
-const CC_VERSION = "0.4.0b1";
+const CC_VERSION = "__VERSION__";
 const SYMBOLS = { EUR: "€", CZK: "Kč", GBP: "£" };
 const LOCALES = { it: "it-IT", de: "de-DE", en: "en-GB", cs: "cs-CZ" };
 

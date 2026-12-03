@@ -15,6 +15,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 import time
 from collections import OrderedDict
 from collections.abc import Awaitable, Callable
@@ -24,10 +25,20 @@ import aiohttp
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.util import dt as dt_util
 from homeassistant.util.location import distance
 
 from . import vehicle
-from .const import CONF_OCM_KEY, CONF_TANKERKOENIG_KEY, DOMAIN, KIND_CHARGE, LOCATION_HOME, VERSION
+from .const import (
+    CONF_OCM_KEY,
+    CONF_TANKERKOENIG_KEY,
+    DOMAIN,
+    KIND_CHARGE,
+    LOCATION_HOME,
+    SOURCE_AUTO,
+    SOURCE_RECEIPT,
+    VERSION,
+)
 from .tracker import CarCostTracker
 
 _LOGGER = logging.getLogger(__name__)
@@ -35,6 +46,7 @@ _LOGGER = logging.getLogger(__name__)
 RADII = (5, 10, 25)
 CHARGER_TTL = 15 * 60
 FUEL_TTL = 5 * 60
+FORCE_AFTER = 30  # the refresh button asks the sources again at most this often
 MAX_CHARGERS = 300
 USER_AGENT = f"CarCosts/{VERSION} (+https://github.com/EdisonACDC/car-costs)"
 TIMEOUT = aiohttp.ClientTimeout(total=25)
@@ -72,17 +84,29 @@ async def _get_json(hass: HomeAssistant, url: str, params: dict[str, Any] | None
 
 
 async def _cached(
-    hass: HomeAssistant, key: tuple[Any, ...], ttl: float, fetch: Callable[[], Awaitable[Any]]
-) -> Any:
-    cache: dict[tuple[Any, ...], tuple[float, Any]] = hass.data.setdefault(_CACHE, {})
+    hass: HomeAssistant,
+    key: tuple[Any, ...],
+    ttl: float,
+    fetch: Callable[[], Awaitable[Any]],
+    force: bool = False,
+) -> tuple[Any, str]:
+    """(value, when it was fetched). `force` asks again; if that fails the kept value stays."""
+    cache: dict[tuple[Any, ...], tuple[float, float, str, Any]] = hass.data.setdefault(_CACHE, {})
     now = time.monotonic()
-    for old in [k for k, (until, _v) in cache.items() if until <= now]:
+    for old in [k for k, v in cache.items() if v[0] <= now]:
         del cache[old]
-    if key in cache:
-        return cache[key][1]
-    value = await fetch()
-    cache[key] = (now + ttl, value)
-    return value
+    kept = cache.get(key)
+    if kept and not (force and now - kept[1] >= FORCE_AFTER):
+        return kept[3], kept[2]
+    try:
+        value = await fetch()
+    except SourceError:
+        if kept is None:
+            raise
+        return kept[3], kept[2]
+    at = dt_util.utcnow().isoformat(timespec="seconds")
+    cache[key] = (now + ttl, now, at, value)
+    return value, at
 
 
 def _float(value: Any) -> float | None:
@@ -129,7 +153,9 @@ def tariff_price(tariff: dict[str, Any]) -> tuple[float | None, bool]:
     return round(min(prices), 3), extra
 
 
-async def _tariffs(hass: HomeAssistant) -> dict[str, tuple[float | None, bool]]:
+async def _tariffs(
+    hass: HomeAssistant, force: bool = False
+) -> dict[str, tuple[float | None, bool]]:
     async def fetch() -> dict[str, tuple[float | None, bool]]:
         result: dict[str, tuple[float | None, bool]] = {}
         offset = 0
@@ -143,9 +169,8 @@ async def _tariffs(hass: HomeAssistant) -> dict[str, tuple[float | None, bool]]:
                 break
         return result
 
-    value: dict[str, tuple[float | None, bool]] = await _cached(
-        hass, ("tariffs",), CHARGER_TTL, fetch
-    )
+    value: dict[str, tuple[float | None, bool]]
+    value, _at = await _cached(hass, ("tariffs",), CHARGER_TTL, fetch, force)
     return value
 
 
@@ -245,7 +270,9 @@ def drop_register_doubles(chargers: list[dict[str, Any]]) -> list[dict[str, Any]
     ]
 
 
-async def _mobidata(hass: HomeAssistant, lat: float, lon: float, radius: int) -> list[Any]:
+async def _mobidata(
+    hass: HomeAssistant, lat: float, lon: float, radius: int, force: bool = False
+) -> list[Any]:
     items: list[dict[str, Any]] = []
     offset = 0
     for _page in range(3):
@@ -265,7 +292,7 @@ async def _mobidata(hass: HomeAssistant, lat: float, lon: float, radius: int) ->
         if not offset:
             break
     try:
-        tariffs = await _tariffs(hass)
+        tariffs = await _tariffs(hass, force)
     except SourceError as err:
         _LOGGER.warning("Charging prices not available: %s", err)
         tariffs = {}
@@ -336,21 +363,23 @@ def _in_germany(lat: float, lon: float) -> bool:
 
 
 async def chargers_around(
-    tracker: CarCostTracker, lat: float, lon: float, radius: int
-) -> tuple[list[dict[str, Any]], list[str], list[str]]:
-    """(chargers, sources used, problems)."""
+    tracker: CarCostTracker, lat: float, lon: float, radius: int, force: bool = False
+) -> tuple[list[dict[str, Any]], list[str], list[str], str | None]:
+    """(chargers, sources used, problems, when they were fetched)."""
     hass = tracker.hass
     key = str(tracker.opt(CONF_OCM_KEY) or "").strip()
     sources: list[str] = []
     errors: list[str] = []
     found: list[dict[str, Any]] = []
+    updated: str | None = None
     if _in_germany(lat, lon):
         try:
-            found = await _cached(
+            found, updated = await _cached(
                 hass,
                 ("mobidata", lat, lon, radius),
                 CHARGER_TTL,
-                lambda: _mobidata(hass, lat, lon, radius),
+                lambda: _mobidata(hass, lat, lon, radius, force),
+                force,
             )
             sources.append("mobidata")
         except SourceError as err:
@@ -358,11 +387,12 @@ async def chargers_around(
             errors.append("chargers_failed")
     if not found and key:
         try:
-            found = await _cached(
+            found, updated = await _cached(
                 hass,
                 ("ocm", lat, lon, radius),
                 CHARGER_TTL,
                 lambda: _ocm(hass, key, lat, lon, radius),
+                force,
             )
             sources.append("openchargemap")
         except SourceError as err:
@@ -370,7 +400,7 @@ async def chargers_around(
             errors.append("chargers_failed")
     if not found and not key and not _in_germany(lat, lon):
         errors.append("chargers_need_key")
-    return found, sources, errors
+    return found, sources, errors, updated
 
 
 # ----------------------------------------------------------------- Tankerkönig
@@ -428,9 +458,12 @@ def ha_stations(hass: HomeAssistant) -> list[dict[str, Any]]:
                 "open": None,
                 "prices": {"e10": None, "e5": None, "diesel": None},
                 "source": "home_assistant",
+                "updated": None,
             },
         )
         station["prices"][fuel] = _price_of(state.state)
+        seen = getattr(state, "last_reported", state.last_updated).isoformat(timespec="seconds")
+        station["updated"] = max(station["updated"] or seen, seen)
     return list(stations.values())
 
 
@@ -455,23 +488,24 @@ async def _tankerkoenig(
 
 
 async def fuel_around(
-    tracker: CarCostTracker, lat: float, lon: float, radius: int
-) -> tuple[list[dict[str, Any]], list[str], list[str]]:
+    tracker: CarCostTracker, lat: float, lon: float, radius: int, force: bool = False
+) -> tuple[list[dict[str, Any]], list[str], list[str], str | None]:
     hass = tracker.hass
     key = str(tracker.opt(CONF_TANKERKOENIG_KEY) or "").strip()
     sources: list[str] = []
     errors: list[str] = []
     found: list[dict[str, Any]] = []
+    updated: str | None = None
     if key:
         try:
-            found = list(
-                await _cached(
-                    hass,
-                    ("fuel", lat, lon, radius),
-                    FUEL_TTL,
-                    lambda: _tankerkoenig(hass, key, lat, lon, radius),
-                )
+            value, updated = await _cached(
+                hass,
+                ("fuel", lat, lon, radius),
+                FUEL_TTL,
+                lambda: _tankerkoenig(hass, key, lat, lon, radius),
+                force,
             )
+            found = list(value)
             sources.append("tankerkoenig")
         except SourceError as err:
             _LOGGER.warning("Tankerkönig not available: %s", err)
@@ -486,35 +520,92 @@ async def fuel_around(
             or s["lon"] is None
             or not any(_km((s["lat"], s["lon"]), f["lat"], f["lon"]) <= 0.1 for f in found)
         ]
+        # without the API the age is the one of Home Assistant's own sensors
+        updated = updated or min((s["updated"] for s in own if s["updated"]), default=None)
     if not key and not own:
         errors.append("no_fuel_source")
-    return found, sources, errors
+    return found, sources, errors, updated
 
 
 # -------------------------------------------------------------- prices paid
+def _was_paid(tracker: CarCostTracker, entry: dict[str, Any]) -> bool:
+    """Whether the amount of a charge is one really paid, not our own estimate."""
+    if "priced" in entry:
+        return bool(entry["priced"])
+    # saved before 0.4.0b1, without the mark
+    if entry.get("source") == SOURCE_AUTO:
+        return False
+    if entry.get("source") == SOURCE_RECEIPT:
+        return True
+    estimate = float(entry["kwh"]) * tracker.charge_price(str(entry.get("location")))
+    return abs(float(entry["total_cost"]) - estimate) > 0.02  # an amount that was typed in
+
+
 def my_prices(tracker: CarCostTracker) -> list[dict[str, Any]]:
     """€/kWh paid at public stations, the latest per station."""
+    log = [e for e in tracker.data["log"] if e["kind"] == KIND_CHARGE and e.get("station")]
+    # where a station is, from any of its entries: placing one places them all
+    known = {
+        str(e["station"]).strip().lower(): (e["latitude"], e["longitude"])
+        for e in log
+        if e.get("latitude") is not None and e.get("longitude") is not None
+    }
     seen: dict[str, dict[str, Any]] = {}
-    for e in tracker.data["log"]:
-        if (
-            e["kind"] != KIND_CHARGE
-            or e.get("location") == LOCATION_HOME
-            or not e.get("priced")
-            or not e.get("station")
-            or not e.get("kwh")
-        ):
+    for e in log:
+        if e.get("location") == LOCATION_HOME or not e.get("kwh") or not _was_paid(tracker, e):
             continue
         name = str(e["station"]).strip()
         lat, lon = e.get("latitude"), e.get("longitude")
+        if lat is None or lon is None:
+            lat, lon = known.get(name.lower(), (None, None))
         at = f"{lat:.3f},{lon:.3f}" if lat is not None and lon is not None else ""
         seen[f"{name.lower()}|{at}"] = {
+            "id": e["id"],
             "name": name[:80],
             "lat": lat,
             "lon": lon,
             "price": round(e["total_cost"] / e["kwh"], 3),
             "date": e.get("date"),
+            "matched": False,
         }
     return sorted(seen.values(), key=lambda p: p["date"] or "", reverse=True)
+
+
+# words that say nothing about which station it is
+_COMMON_WORDS = frozenset(
+    "gmbh mbh kgaa ohg handels handel strasse straße str weg platz der die das und lade "  # noqa: SIM905
+    "ladestation ladepark ladesäule ladepunkt charging charger station parkplatz tankstelle "
+    "energie energy stadt markt center centre deutschland germany".split()
+)
+
+
+def _tokens(text: str) -> set[str]:
+    return {
+        word
+        for word in re.findall(r"\w+", text.casefold())
+        if len(word) >= 3 and not word.isdigit() and word not in _COMMON_WORDS
+    }
+
+
+def place_by_name(mine: list[dict[str, Any]], chargers: list[dict[str, Any]]) -> None:
+    """Put a paid price without a position on the charger its station name speaks of.
+
+    Two words must agree, and one of them must be more than the town: "Muster … Tauberbischofsheim"
+    finds Muster's charger there, "Aldi Tauberbischofsheim" does not find Lidl's.
+    """
+    for paid in mine:
+        if paid["lat"] is not None:
+            continue
+        wanted = _tokens(paid["name"])
+        best: tuple[int, dict[str, Any]] | None = None
+        for charger in chargers:
+            who = _tokens(f"{charger['name']} {charger.get('operator') or ''}")
+            town = _tokens(str(charger.get("address") or ""))
+            hit = wanted & (who | town)
+            if len(hit) >= 2 and wanted & (who - town) and (best is None or len(hit) > best[0]):
+                best = (len(hit), charger)
+        if best:
+            paid.update(lat=best[1]["lat"], lon=best[1]["lon"], matched=True)
 
 
 # ---------------------------------------------------------------------- the map
@@ -533,7 +624,9 @@ def _near(
     return sorted(result, key=lambda i: (i["km"] is None, i["km"] or 0))
 
 
-async def map_data(tracker: CarCostTracker, radius: int, center_on: str) -> dict[str, Any]:
+async def map_data(
+    tracker: CarCostTracker, radius: int, center_on: str, force: bool = False
+) -> dict[str, Any]:
     hass = tracker.hass
     radius = radius if radius in RADII else 10
     home = {"lat": hass.config.latitude, "lon": hass.config.longitude}
@@ -544,10 +637,13 @@ async def map_data(tracker: CarCostTracker, radius: int, center_on: str) -> dict
     center = (spot["lat"], spot["lon"])
     lat, lon = round(center[0], 2), round(center[1], 2)  # about a kilometre: all that is sent
 
-    (chargers, c_sources, c_errors), (fuel, f_sources, f_errors) = await asyncio.gather(
-        chargers_around(tracker, lat, lon, radius), fuel_around(tracker, lat, lon, radius)
+    (chargers, c_sources, c_errors, c_at), (fuel, f_sources, f_errors, f_at) = await asyncio.gather(
+        chargers_around(tracker, lat, lon, radius, force),
+        fuel_around(tracker, lat, lon, radius, force),
     )
-    mine = _near(my_prices(tracker), center, radius, True)
+    paid_prices = my_prices(tracker)
+    place_by_name(paid_prices, chargers)
+    mine = _near(paid_prices, center, 100000, True)  # all of them, wherever they are
     shown = _near(chargers, center, radius, False)[:MAX_CHARGERS]
     for charger in shown:
         paid = next(
@@ -570,6 +666,7 @@ async def map_data(tracker: CarCostTracker, radius: int, center_on: str) -> dict
         "mine": mine,
         "sources": c_sources + f_sources,
         "errors": c_errors + f_errors,
+        "updated": {"chargers": c_at, "fuel": f_at},
     }
 
 

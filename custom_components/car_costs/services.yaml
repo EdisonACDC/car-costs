@@ -125,6 +125,12 @@ update_entry:
     image:
       selector:
         text:
+    latitude:
+      selector:
+        number: {min: -90, max: 90, step: any, mode: box}
+    longitude:
+      selector:
+        number: {min: -180, max: 180, step: any, mode: box}
 
 scan_receipt:
   fields:

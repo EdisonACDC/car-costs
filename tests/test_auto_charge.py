@@ -160,7 +160,8 @@ async def test_reset_home_charging(hass: HomeAssistant, hass_ws_client) -> None:
 
     ws = await hass_ws_client(hass)
     message = {"type": "car_costs/reset_home", "config_entry_id": entry.entry_id}
-    await _send(ws, {**message, "from_date": TODAY.isoformat()})
+    today = dt_util.now().date()  # the day as Home Assistant counts it
+    await _send(ws, {**message, "from_date": today.isoformat()})
     assert (await ws.receive_json())["result"] == {"kwh": 10.0, "cost": 3.0}
     after = tracker.data["history"][-1]
     assert (tracker.data["home_kwh"], tracker.data["home_cost"]) == (5.0, 1.5)

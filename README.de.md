@@ -129,6 +129,12 @@ Bei mehreren Autos fügst du die Integration einmal pro Auto hinzu; Panel und Ap
   - Tankstellen: die der Home-Assistant-Integration **Tankerkönig**, und/oder die im Umkreis mit deinem
     Tankerkönig-API-Schlüssel.
   - **Selbst gesehene Preise:** was du an einer Ladesäule bezahlt hast, mit Datum.
+  - **Auf Tablet oder PC** nimmt die Karte die volle Höhe ein, die Liste steht daneben, beide folgen einander;
+    auf dem Handy öffnet ⛶ das Vollbild. Nahe Punkte werden zu einem mit Anzahl; grün am günstigsten, rot am teuersten.
+  - **Preise:** Uhrzeit der letzten Aktualisierung und ↻; bei offenem Reiter von selbst (Ladesäulen 15 Minuten,
+    Kraftstoff 5). Sortierung nach Preis oder Entfernung, *nur freie*, *nur AC*. Ein bezahlter Preis ohne bekannte
+    Position wird über den Stationsnamen zugeordnet, oder du setzt ihn mit einem Tipp auf die Karte. Kraftstoff:
+    Daten: Tankerkönig / MTS-K, CC BY 4.0.
 - **Belegfoto** in den Formularen für Tanken und Laden (füllt nur leere Felder); Foto eines gespeicherten Eintrags
   hinzufügen, ändern oder entfernen.
 - **Ladungen zu Hause zurücksetzen** (Einstellungen im Panel, Administratoren): löscht die vom Hauszähler
@@ -189,6 +195,11 @@ Das Handy braucht **kein** Home-Assistant-Konto und sieht nie einen Home-Assista
 - Ein Handy bekommt nur die Autos und Aktionen, die du ihm gegeben hast, unter `/api/car_costs/app/…`. Es erhält nie Entitäten, die Konfiguration oder sonst etwas aus Home Assistant. Anfragen sind pro Handy und pro Adresse begrenzt.
 - Automationen: Das Ereignis `car_costs_phone_request` (`request_id`, `name`, `status`) wird bei Anfrage und Entscheidung ausgelöst.
 - Ohne externe Adresse (Nabu Casa oder externe URL von Home Assistant) warnt das Panel, dass die App nur zu Hause funktioniert. Die letzte Übersicht bleibt offline verfügbar.
+
+**Aktualisierungen.** Die App folgt der Integration von selbst: Nach dem Update in HACS und dem Neustart fragt
+sie die Version ab (beim Öffnen, beim Zurückholen und alle 20 Sekunden, solange sie offen ist), meldet den
+Neustart, lädt dann die neue Version und zeigt einmal die Neuerungen. Bei offenem Formular wartet sie. Von
+0.4.0b1 oder älter die App einmal schließen und neu öffnen.
 
 ## Dienste
 

@@ -127,6 +127,12 @@ With several cars, add the integration once per car; the panel and the app offer
   - Petrol stations: the ones of Home Assistant's **Tankerkönig** integration, and/or around you with your
     Tankerkönig API key.
   - **Prices I saw:** what you paid at a public charger, with the date.
+  - **On a tablet or PC** the map is full height with the list beside it, and the two follow each other; on a
+    phone ⛶ opens it full screen. Near pins become one with their number; green is cheapest, red dearest.
+  - **Prices:** the time of the last update and ↻; asked again by itself while open (chargers 15 minutes, petrol
+    5). Order by price or distance, *only free*, *AC only*. A price you paid at a station without a known position
+    is matched by the station's name, or you put it on the map with one tap. Petrol prices: Daten: Tankerkönig /
+    MTS-K, CC BY 4.0.
 - **Receipt photo** in the refuel and charge forms (it fills only the empty fields); add, change or remove the
   photo of a saved entry.
 - **Reset home charging** (Settings in the panel, administrators): forgets the kWh and cost counted by the home
@@ -185,6 +191,11 @@ The phone does **not** need a Home Assistant account and never sees a Home Assis
 - A phone only gets the cars and actions it was given, at `/api/car_costs/app/…`. It never receives entities, the configuration or anything else from Home Assistant. Requests are rate-limited per phone and per address.
 - Automations: the event `car_costs_phone_request` (`request_id`, `name`, `status`) fires when a request is made and decided.
 - Without an external address (Nabu Casa or Home Assistant's external URL) the panel warns that the app works at home only. The last summary stays available offline.
+
+**Updates.** The app follows the integration by itself: after an update in HACS and a restart it asks the
+version (when opened, brought to the front, and every 20 seconds while open), says that Home Assistant is
+restarting, then reloads with the new version and tells you once what is new. It waits while a form is open.
+From 0.4.0b1 or older, close and reopen the app once.
 
 ## Services
 

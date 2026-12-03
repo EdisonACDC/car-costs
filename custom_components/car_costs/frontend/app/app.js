@@ -1,17 +1,18 @@
 /* Car Costs web app: Overview, Car, Log, Map, Charts, Settings (+ the "＋" sheet in forms.js). */
 
-import * as auth from "./auth.js?v=0.4.0b1";
-import { LoginRequired, Unreachable, ApiError } from "./auth.js?v=0.4.0b1";
+import * as auth from "./auth.js?v=__VERSION__";
+import { LoginRequired, Unreachable, ApiError } from "./auth.js?v=__VERSION__";
 import {
   t, days, num, eur, signedEur, pct, dateLabel, relativeDay, monthLabel, parseDay,
   lang, LANGS, LANG_NAMES, setLanguage, languagePreference, setHaLanguage, knowsHaLanguage, setCurrency,
-} from "./i18n.js?v=0.4.0b1";
-import { barsChart, lineChart, donut } from "./charts.js?v=0.4.0b1";
-import { $, $$, esc, buzz, toast, loadThumbs, confirmDialog, errorText } from "./ui.js?v=0.4.0b1";
-import { phoneBox, mountPhones, maybeWelcome } from "./phones.js?v=0.4.0b1";
-import { initForms, openAdd, openDetail, openAt } from "./forms.js?v=0.4.0b1";
-import { initCar, carHtml, mountCar, leaveCar } from "./car.js?v=0.4.0b1";
-import { initMap, mapHtml, mountMap, setCenter } from "./map.js?v=0.4.0b1";
+} from "./i18n.js?v=__VERSION__";
+import { barsChart, lineChart, donut } from "./charts.js?v=__VERSION__";
+import { $, $$, esc, buzz, toast, loadThumbs, confirmDialog, errorText } from "./ui.js?v=__VERSION__";
+import { phoneBox, mountPhones, maybeWelcome } from "./phones.js?v=__VERSION__";
+import { initForms, openAdd, openDetail, openAt } from "./forms.js?v=__VERSION__";
+import { initCar, carHtml, mountCar, leaveCar } from "./car.js?v=__VERSION__";
+import { APP_VERSION, startUpdates, checkVersion, isStarting, showNews } from "./update.js?v=__VERSION__";
+import { initMap, mapHtml, mountMap, setCenter, staleMap } from "./map.js?v=__VERSION__";
 
 { const th = new URLSearchParams(location.search).get("theme"); if (th) document.documentElement.dataset.theme = th; }
 const CACHE_KEY = "car_costs_cache";
@@ -27,28 +28,9 @@ const state = {
 };
 const root = $("#app");
 let loading = false;
+let emptySince = 0;
 
-// The version of these files (the same as the ?v= of every import: tests keep them equal). If Home
-// Assistant has a newer one, the phone drops its caches and reloads once: nothing to clear by hand.
-const APP_VERSION = "0.4.0b1";
 document.documentElement.dataset.version = APP_VERSION;
-async function checkVersion() {
-  try {
-    const ctl = new AbortController();
-    const timer = setTimeout(() => ctl.abort(), 2500);
-    const res = await fetch(`${auth.BASE}/api/car_costs/app/version`, { cache: "no-store", signal: ctl.signal });
-    clearTimeout(timer);
-    if (!res.ok) return;
-    const { version, language } = await res.json();
-    if (!auth.EMBEDDED) speak(language);
-    if (!version || version === APP_VERSION || sessionStorage.getItem("car_costs_reload") === version) return;
-    sessionStorage.setItem("car_costs_reload", version);   // once per version: never a loop
-    if ("caches" in window) await Promise.all((await caches.keys()).map((k) => caches.delete(k)));
-    if ("serviceWorker" in navigator) await Promise.all((await navigator.serviceWorker.getRegistrations()).map((r) => r.unregister()));
-    location.reload();
-    await new Promise(() => {});                           // nothing else runs while it reloads
-  } catch { /* offline or blocked: carry on with what there is */ }
-}
 
 /** Home Assistant's language arrived (or changed): redraw what is on screen, without reloading. */
 function speak(language) {
@@ -204,8 +186,15 @@ async function fetchAll() {
   const me = await auth.me();
   state.perm = me.permission || "view";
   if (!auth.EMBEDDED) setHaLanguage(me.language);
-  if (!state.cars.length) state.cars = await auth.apiJson("/api/car_costs/cars");
-  if (!state.cars.length) throw new ApiError("none", 404, {});
+  // asked every time: a car removed or created again is followed, without reinstalling anything
+  const cars = await auth.apiJson("/api/car_costs/cars");
+  if (!cars.length) {
+    if (state.ov && Date.now() - (emptySince ||= Date.now()) < 60000) throw new Unreachable();   // still loading after a restart
+    state.cars = [];
+    throw new ApiError("none", 404, {});
+  }
+  emptySince = 0;
+  state.cars = cars;
   if (!state.cars.some((c) => c.config_entry_id === state.entry)) state.entry = state.cars[0].config_entry_id;
   const [ov, hist] = await Promise.all([
     auth.apiJson(`/api/car_costs/overview?${q()}&limit=200`),
@@ -235,13 +224,16 @@ async function refresh({ quiet = false } = {}) {
     render();
     maybeWelcome();
     showReceipt();
+    showNews();
     return true;
   } catch (e) {
     if (e instanceof LoginRequired) { localStorage.removeItem(CACHE_KEY); state.ov = null; showRequest("off"); return false; }
-    if (e instanceof ApiError && e.status === 404) { showWelcome(); return false; }
-    if (e instanceof Unreachable || e instanceof TypeError) {
-      if (state.ov || loadCache()) { state.offline = true; render(); }
-      else showMessage(esc(t("unreachable")), true);
+    if (e instanceof ApiError && e.message === "none") { showWelcome(); return false; }
+    // no answer, or Home Assistant still starting (its addresses are not there yet): not an error
+    if (e instanceof Unreachable || e instanceof TypeError || (e instanceof ApiError && (e.status === 404 || e.status >= 500))) {
+      if (state.ov || loadCache()) { state.offline = !isStarting(); render(); }
+      else showMessage(esc(t(navigator.onLine ? "ha_restarting" : "unreachable")), true);
+      checkVersion();
       return false;
     }
     if (!quiet) toast(e.message);
@@ -608,7 +600,11 @@ async function start() {
 }
 
 if (auth.EMBEDDED) document.documentElement.classList.add("embed");
-if ("serviceWorker" in navigator && !auth.EMBEDDED) navigator.serviceWorker.register("sw.js").catch(() => {});
+startUpdates({
+  language: (language) => { if (!auth.EMBEDDED) speak(language); },
+  down: () => { if (state.ov && state.offline) { state.offline = false; render(); } },
+  back: () => { staleMap(); if (auth.hasTokens()) refresh({ quiet: true }); },
+});
 // The version check (in parallel: it only acts if the files are out of date) also brings Home
 // Assistant's language: a phone that does not know it yet waits for it before the first screen.
 const checked = checkVersion();

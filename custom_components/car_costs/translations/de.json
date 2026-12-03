@@ -452,6 +452,14 @@
         "image": {
           "name": "Foto",
           "description": "Foto des Belegs."
+        },
+        "latitude": {
+          "name": "Breitengrad",
+          "description": "Wo es war (optional, für die Karte)."
+        },
+        "longitude": {
+          "name": "Längengrad",
+          "description": "Wo es war (optional, für die Karte)."
         }
       }
     },

@@ -2,9 +2,9 @@
  * may do, unlink. Only inside Home Assistant's panel and only for an administrator: the phone
  * itself never sees any of this. */
 
-import * as auth from "./auth.js?v=0.4.0b1";
-import { t, relativeDay, isoDay } from "./i18n.js?v=0.4.0b1";
-import { $, $$, esc, buzz, toast, openSheet, sheetHead, confirmDialog, errorText } from "./ui.js?v=0.4.0b1";
+import * as auth from "./auth.js?v=__VERSION__";
+import { t, relativeDay, isoDay } from "./i18n.js?v=__VERSION__";
+import { $, $$, esc, buzz, toast, openSheet, sheetHead, confirmDialog, errorText } from "./ui.js?v=__VERSION__";
 
 const PERMS = ["view", "add", "edit"];
 const WELCOME_KEY = "car_costs_welcome";
@@ -13,7 +13,7 @@ const WELCOME_KEY = "car_costs_welcome";
 export async function fillQr(scope = document) {
   const boxes = $$("[data-qr]", scope);
   if (!boxes.length) return;
-  const { default: qrcode } = await import("./vendor/qrcode.js?v=0.4.0b1");
+  const { default: qrcode } = await import("./vendor/qrcode.js?v=__VERSION__");
   for (const b of boxes) {
     const qr = qrcode(0, "M");
     qr.addData(b.dataset.qr); qr.make();
@@ -241,7 +241,7 @@ export async function maybeWelcome() {
   localStorage.setItem(WELCOME_KEY, "1");
   let cars;
   try { ({ cars } = await auth.callWS({ type: "car_costs/phones" })); } catch { return; }
-  const sheet = openSheet(`<h2>🎉 ${esc(t("hello_title"))}</h2><p class="footnote" style="padding:0 0 12px">${esc(t("hello_text"))}</p>
+  const sheet = openSheet(`<h2 data-passive>🎉 ${esc(t("hello_title"))}</h2><p class="footnote" style="padding:0 0 12px">${esc(t("hello_text"))}</p>
     <div class="btns"><button class="btn" id="hello-go">${esc(t("ph_connect"))}</button>
       <button class="btn ghost" data-close>${esc(t("hello_later"))}</button></div>`);
   $("#hello-go", sheet.el).onclick = () => { sheet.close(); connect(cars); };

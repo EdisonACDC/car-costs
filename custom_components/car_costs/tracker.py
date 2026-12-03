@@ -582,8 +582,8 @@ class CarCostTracker:
             "source": source,
             "image": image,
         }
-        if paid and source != SOURCE_AUTO:
-            fields["priced"] = True
+        if source != SOURCE_AUTO:
+            fields["priced"] = paid
         if confirm:
             fields["confirm"] = True
         if started:
@@ -661,6 +661,8 @@ class CarCostTracker:
                     item["priced"] = True
             elif key == "date":
                 value = parse_day(value) or item.get("date")
+            elif key in ("latitude", "longitude"):
+                value = round(float(value), 5)
             item[key] = value
         self.data["log"].sort(key=lambda e: (e.get("date") or "", e["created"]))
         if old_image and old_image != item.get("image"):
@@ -904,7 +906,16 @@ class CarCostTracker:
         }
 
 
-EDITABLE_COMMON = ("total_cost", "odometer", "date", "station", "note", "image")
+EDITABLE_COMMON = (
+    "total_cost",
+    "odometer",
+    "date",
+    "station",
+    "note",
+    "image",
+    "latitude",
+    "longitude",
+)
 EDITABLE_REFUEL = ("liters",)
 EDITABLE_CHARGE = ("kwh", "location")
 

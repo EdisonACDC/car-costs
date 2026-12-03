@@ -132,6 +132,12 @@ Con più auto aggiungi l'integrazione una volta per auto; il pannello e l'app of
   - Distributori: quelli dell'integrazione **Tankerkönig** di Home Assistant, e/o quelli intorno a te con la tua
     chiave API Tankerkönig.
   - **Prezzi visti da me:** quanto hai pagato a una colonnina, con la data.
+  - **Su tablet o PC** la mappa è a tutta altezza con l'elenco a fianco, e i due si seguono; sul telefono ⛶ la
+    apre a schermo intero. I segnaposti vicini diventano uno con il numero; verde il più economico, rosso il più caro.
+  - **Prezzi:** ora dell'ultimo aggiornamento e ↻; si aggiornano da soli mentre la scheda è aperta (colonnine
+    15 minuti, carburante 5). Ordine per prezzo o distanza, *solo libere*, *solo AC*. Un prezzo pagato a una
+    stazione senza posizione viene abbinato dal nome, oppure lo metti sulla mappa con un tocco. Carburante:
+    Daten: Tankerkönig / MTS-K, CC BY 4.0.
 - **Foto scontrino** nei moduli di rifornimento e ricarica (compila solo i campi vuoti); aggiungi, cambia o togli
   la foto di una voce salvata.
 - **Azzera ricariche di casa** (Impostazioni nel pannello, amministratori): cancella kWh e costo contati dal
@@ -190,6 +196,11 @@ Il telefono **non** ha bisogno di un account di Home Assistant e non vede mai il
 - Il telefono riceve solo le auto e le azioni che gli hai dato, da `/api/car_costs/app/…`. Non riceve mai entità, configurazione o altro di Home Assistant. Le richieste sono limitate per telefono e per indirizzo.
 - Automazioni: l'evento `car_costs_phone_request` (`request_id`, `name`, `status`) parte quando una richiesta viene fatta e decisa.
 - Senza un indirizzo esterno (Nabu Casa o URL esterno di Home Assistant) il pannello avvisa che l'app funziona solo in casa. L'ultimo riepilogo resta disponibile offline.
+
+**Aggiornamenti.** L'app segue l'integrazione da sola: dopo l'aggiornamento da HACS e il riavvio chiede la
+versione (all'apertura, quando torna in primo piano e ogni 20 secondi mentre è aperta), dice che Home Assistant
+si sta riavviando, poi si ricarica con la nuova versione e ti mostra una volta le novità. Aspetta se stai
+compilando un modulo. Venendo dalla 0.4.0b1 o precedenti, chiudi e riapri l'app una volta.
 
 ## Servizi
 

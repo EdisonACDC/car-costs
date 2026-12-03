@@ -392,7 +392,7 @@ Object.assign(DICT.it, {
   err_not_available: "quest'auto non offre il comando",
   err_unknown_command: "comando sconosciuto",
   ph_control: "Comandare l'auto",
-  ph_control_hint: "Carica, clima, serratura, clacson. Spento: la scheda Auto è in sola lettura.",
+  ph_control_hint: "Senza «Comandare l'auto» la scheda Auto è in sola lettura (niente carica, clima, serratura, clacson).",
   ph_controls: "comanda l'auto",
   map_center_car: "Auto",
   map_chargers: "Colonnine",
@@ -538,7 +538,7 @@ Object.assign(DICT.de, {
   err_not_available: "dieses Auto bietet den Befehl nicht",
   err_unknown_command: "unbekannter Befehl",
   ph_control: "Auto steuern",
-  ph_control_hint: "Laden, Klima, Schloss, Hupe. Aus: Der Reiter Auto ist nur lesbar.",
+  ph_control_hint: "Ohne „Auto steuern“ ist der Reiter Auto nur lesbar (kein Laden, Klima, Schloss, Hupe).",
   ph_controls: "steuert das Auto",
   map_center_car: "Auto",
   map_chargers: "Ladesäulen",
@@ -684,7 +684,7 @@ Object.assign(DICT.en, {
   err_not_available: "this car does not offer that command",
   err_unknown_command: "unknown command",
   ph_control: "Command the car",
-  ph_control_hint: "Charging, climate, lock, horn. Off: the Car tab is read only.",
+  ph_control_hint: "Without “Command the car” the Car tab is read only (no charging, climate, lock, horn).",
   ph_controls: "commands the car",
   map_center_car: "Car",
   map_chargers: "Chargers",
@@ -830,7 +830,7 @@ Object.assign(DICT.cs, {
   err_not_available: "toto auto příkaz nenabízí",
   err_unknown_command: "neznámý příkaz",
   ph_control: "Ovládat auto",
-  ph_control_hint: "Nabíjení, klima, zámek, klakson. Vypnuto: karta Auto je jen ke čtení.",
+  ph_control_hint: "Bez „Ovládat auto“ je karta Auto jen ke čtení (žádné nabíjení, klima, zámek, klakson).",
   ph_controls: "ovládá auto",
   map_center_car: "Auto",
   map_chargers: "Nabíječky",
@@ -886,6 +886,98 @@ Object.assign(DICT.cs, {
   reset_qt_all: "Celé domácí počítání se smaže. Nelze vrátit zpět.",
   reset_qt_from: "Domácí počítání od {date} se smaže. Nelze vrátit zpět.",
   reset_done: "Odebráno {kwh} kWh ({cost})",
+});
+
+// the map: filters, update time, places put by hand
+Object.assign(DICT.it, {
+  map_sort_price: "Prezzo",
+  map_only_free: "Solo libere",
+  map_only_ac: "Solo AC",
+  map_filtered: "Nessuna con questi filtri",
+  map_updated: "Prezzi aggiornati alle {time}",
+  map_refresh: "Aggiorna i prezzi",
+  map_fullscreen: "Schermo intero",
+  map_legend: "Colore: verde più economico, rosso più caro · ⛔ occupata · 💶 pagato da me",
+  map_unplaced: "Posizione sconosciuta: mettila sulla mappa",
+  map_matched: "Posizione trovata dal nome della stazione. Se è sbagliata, correggila.",
+  map_put: "Metti sulla mappa",
+  map_put_hint: "Tocca la mappa dove si trova «{name}»",
+  map_details: "Dettagli",
+});
+Object.assign(DICT.de, {
+  map_sort_price: "Preis",
+  map_only_free: "Nur freie",
+  map_only_ac: "Nur AC",
+  map_filtered: "Keine mit diesen Filtern",
+  map_updated: "Preise aktualisiert um {time}",
+  map_refresh: "Preise aktualisieren",
+  map_fullscreen: "Vollbild",
+  map_legend: "Farbe: grün am günstigsten, rot am teuersten · ⛔ belegt · 💶 von mir bezahlt",
+  map_unplaced: "Ort unbekannt: auf der Karte setzen",
+  map_matched: "Ort anhand des Stationsnamens gefunden. Falls falsch, korrigieren.",
+  map_put: "Auf der Karte setzen",
+  map_put_hint: "Tippe auf die Karte, wo „{name}“ ist",
+  map_details: "Details",
+});
+Object.assign(DICT.en, {
+  map_sort_price: "Price",
+  map_only_free: "Only free",
+  map_only_ac: "AC only",
+  map_filtered: "None with these filters",
+  map_updated: "Prices updated at {time}",
+  map_refresh: "Update the prices",
+  map_fullscreen: "Full screen",
+  map_legend: "Colour: green cheapest, red dearest · ⛔ occupied · 💶 paid by me",
+  map_unplaced: "Position unknown: put it on the map",
+  map_matched: "Position found from the station's name. Correct it if it is wrong.",
+  map_put: "Put on the map",
+  map_put_hint: "Tap the map where “{name}” is",
+  map_details: "Details",
+});
+Object.assign(DICT.cs, {
+  map_sort_price: "Cena",
+  map_only_free: "Jen volné",
+  map_only_ac: "Jen AC",
+  map_filtered: "S těmito filtry nic",
+  map_updated: "Ceny aktualizovány v {time}",
+  map_refresh: "Aktualizovat ceny",
+  map_fullscreen: "Celá obrazovka",
+  map_legend: "Barva: zelená nejlevnější, červená nejdražší · ⛔ obsazeno · 💶 zaplaceno mnou",
+  map_unplaced: "Poloha neznámá: umístěte na mapu",
+  map_matched: "Poloha nalezena podle názvu stanice. Pokud je chybná, opravte ji.",
+  map_put: "Umístit na mapu",
+  map_put_hint: "Klepněte na mapu, kde je „{name}“",
+  map_details: "Podrobnosti",
+});
+
+// updating and restarting
+Object.assign(DICT.it, {
+  ha_restarting: "Home Assistant si sta riavviando… riprovo da solo",
+  ha_away: "Home Assistant non risponde: riprovo ogni 5 secondi",
+  updating: "Aggiornamento a {v}…",
+  updated_title: "Aggiornata alla {v}",
+  updated_ok: "Ho capito",
+});
+Object.assign(DICT.de, {
+  ha_restarting: "Home Assistant startet neu… ich versuche es von selbst",
+  ha_away: "Home Assistant antwortet nicht: neuer Versuch alle 5 Sekunden",
+  updating: "Aktualisierung auf {v}…",
+  updated_title: "Auf {v} aktualisiert",
+  updated_ok: "Verstanden",
+});
+Object.assign(DICT.en, {
+  ha_restarting: "Home Assistant is restarting… trying again by itself",
+  ha_away: "Home Assistant does not answer: trying every 5 seconds",
+  updating: "Updating to {v}…",
+  updated_title: "Updated to {v}",
+  updated_ok: "Got it",
+});
+Object.assign(DICT.cs, {
+  ha_restarting: "Home Assistant se restartuje… zkouším to sám",
+  ha_away: "Home Assistant neodpovídá: zkouším každých 5 sekund",
+  updating: "Aktualizace na {v}…",
+  updated_title: "Aktualizováno na {v}",
+  updated_ok: "Rozumím",
 });
 
 const params = new URLSearchParams(location.search);

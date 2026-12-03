@@ -5,6 +5,7 @@
  * Home Assistant's light/dark theme and the language of the user's profile. */
 
 const APP = "/car_costs_static/app/index.html";
+const VERSION = "__VERSION__";
 const NAMES = { it: "Costi Auto", de: "Autokosten", en: "Car Costs", cs: "Náklady na auto" };
 
 class CarCostsPanel extends HTMLElement {
@@ -43,7 +44,7 @@ class CarCostsPanel extends HTMLElement {
     if (spoke) { this._lang = language; this._name(); }
     if (first) {
       this._followNotice();
-      this._frame.src = `${APP}?embed=1&${this._params()}${this._receipt ? `&receipt=${this._receipt}` : ""}`;
+      this._frame.src = `${APP}?embed=1&v=${VERSION}&${this._params()}${this._receipt ? `&receipt=${this._receipt}` : ""}`;
       this._receipt = null;
     }
     // Home Assistant sets `hass` on every state change in the house: only a changed theme is written

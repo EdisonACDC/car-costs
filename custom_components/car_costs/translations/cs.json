@@ -452,6 +452,14 @@
         "image": {
           "name": "Fotka",
           "description": "Fotka účtenky."
+        },
+        "latitude": {
+          "name": "Zeměpisná šířka",
+          "description": "Kde to bylo (volitelné, pro mapu)."
+        },
+        "longitude": {
+          "name": "Zeměpisná délka",
+          "description": "Kde to bylo (volitelné, pro mapu)."
         }
       }
     },
