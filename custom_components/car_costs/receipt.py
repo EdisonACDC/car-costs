@@ -3,48 +3,74 @@
 from __future__ import annotations
 
 import logging
-from pathlib import Path
 import re
+import uuid
+from pathlib import Path
 from typing import Any
+from urllib.parse import unquote
 
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
 from homeassistant.util import dt as dt_util
 
-from .const import KIND_CHARGE, KIND_REFUEL, LOCATION_PUBLIC, MEDIA_SUBDIR
+from .const import (
+    DEFAULT_CURRENCY,
+    KIND_CHARGE,
+    KIND_REFUEL,
+    LOCATION_PUBLIC,
+    MEDIA_SUBDIR,
+)
+from .lang import text
 
 _LOGGER = logging.getLogger(__name__)
 
 INSTRUCTIONS = """You read a receipt photographed by a car owner.
 It is either a FUEL receipt (petrol station: Super, Super E10, Super Plus,
 Benzin, Diesel, litres/Liter/l) or an EV CHARGING receipt (kWh).
-Receipts are usually German or Italian. Extract:
+Receipts are usually German, Italian, Czech or English. Extract:
 - kind: "refuel" for fuel, "charge" for electric charging
 - liters: litres of fuel (fuel receipts only)
 - kwh: energy charged in kWh (charging receipts only)
-- total_cost: the total amount paid in EUR for fuel/energy only
+- total_cost: the total amount paid in {currency} for fuel/energy only
   (exclude shop items such as coffee, car wash or snacks)
-- price_per_unit: price per litre or per kWh in EUR
+- price_per_unit: price per litre or per kWh in {currency}
 - date: purchase date as YYYY-MM-DD
 - station: station or operator name and town, short
 - fuel: product name (e.g. "Super E10", "Diesel")
 Use a dot as decimal separator. If a value is not readable, leave it out.
 Never invent values."""
 
-STRUCTURE: dict[str, Any] = {
-    "kind": {
-        "description": "refuel or charge",
-        "required": True,
-        "selector": {"select": {"options": [KIND_REFUEL, KIND_CHARGE]}},
-    },
-    "liters": {"description": "Litres of fuel", "selector": {"number": {"min": 0, "max": 500, "step": 0.01, "mode": "box"}}},
-    "kwh": {"description": "kWh charged", "selector": {"number": {"min": 0, "max": 500, "step": 0.001, "mode": "box"}}},
-    "total_cost": {"description": "Total paid for fuel/energy in EUR", "selector": {"number": {"min": 0, "max": 2000, "step": 0.01, "mode": "box"}}},
-    "price_per_unit": {"description": "EUR per litre or per kWh", "selector": {"number": {"min": 0, "max": 10, "step": 0.001, "mode": "box"}}},
-    "date": {"description": "Date YYYY-MM-DD", "selector": {"text": {}}},
-    "station": {"description": "Station name and town", "selector": {"text": {}}},
-    "fuel": {"description": "Fuel product name", "selector": {"text": {}}},
-}
+# Highest total and price per unit the AI may answer, per currency.
+_LIMITS = {"EUR": (2000, 10), "GBP": (2000, 10), "CZK": (50000, 250)}
+
+
+class AiMissing(HomeAssistantError):
+    """There is no AI Task to read the photo with."""
+
+
+def structure(currency: str) -> dict[str, Any]:
+    """The answer the AI has to give, for amounts in ``currency``."""
+    total, unit = _LIMITS.get(currency, _LIMITS[DEFAULT_CURRENCY])
+
+    def number(description: str, maximum: float, step: float) -> dict[str, Any]:
+        selector = {"number": {"min": 0, "max": maximum, "step": step, "mode": "box"}}
+        return {"description": description, "selector": selector}
+
+    return {
+        "kind": {
+            "description": "refuel or charge",
+            "required": True,
+            "selector": {"select": {"options": [KIND_REFUEL, KIND_CHARGE]}},
+        },
+        "liters": number("Litres of fuel", 500, 0.01),
+        "kwh": number("kWh charged", 500, 0.001),
+        "total_cost": number(f"Total paid for fuel/energy in {currency}", total, 0.01),
+        "price_per_unit": number(f"{currency} per litre or per kWh", unit, 0.001),
+        "date": {"description": "Date YYYY-MM-DD", "selector": {"text": {}}},
+        "station": {"description": "Station name and town", "selector": {"text": {}}},
+        "fuel": {"description": "Fuel product name", "selector": {"text": {}}},
+    }
+
 
 _SAFE = re.compile(r"[^A-Za-z0-9_.-]")
 
@@ -56,6 +82,32 @@ def media_dir(hass: HomeAssistant) -> tuple[str, Path]:
     return key, Path(dirs[key]) / MEDIA_SUBDIR
 
 
+MEDIA_PREFIX = "media-source://media_source/"
+MIME_BY_SUFFIX = {
+    ".jpg": "image/jpeg",
+    ".jpeg": "image/jpeg",
+    ".png": "image/png",
+    ".webp": "image/webp",
+    ".heic": "image/heic",
+    ".pdf": "application/pdf",
+}
+
+
+def image_path(hass: HomeAssistant, media_id: Any) -> Path | None:
+    """Local file of a stored receipt photo, only if inside <media>/car_costs."""
+    if not isinstance(media_id, str) or not media_id.startswith(MEDIA_PREFIX):
+        return None
+    key, _, rel = media_id[len(MEDIA_PREFIX) :].partition("/")
+    dirs = hass.config.media_dirs or {"local": hass.config.path("media")}
+    if key not in dirs or not rel:
+        return None
+    folder = (Path(dirs[key]) / MEDIA_SUBDIR).resolve()
+    candidate = (Path(dirs[key]) / unquote(rel)).resolve()
+    if candidate.parent != folder:
+        return None
+    return candidate
+
+
 async def async_save_image(
     hass: HomeAssistant, content: bytes, filename: str, entry_id: str
 ) -> tuple[str, str]:
@@ -65,7 +117,8 @@ async def async_save_image(
     if suffix not in (".jpg", ".jpeg", ".png", ".webp", ".heic", ".pdf"):
         suffix = ".jpg"
     name = _SAFE.sub(
-        "_", f"{dt_util.now().strftime('%Y%m%d_%H%M%S')}_{entry_id[:6]}{suffix}"
+        "_",
+        f"{dt_util.now().strftime('%Y%m%d_%H%M%S')}_{entry_id[:6]}_{uuid.uuid4().hex[:6]}{suffix}",
     )
 
     def _write() -> None:
@@ -87,21 +140,16 @@ async def async_read_receipt(
     media_content_id: str,
     mime: str = "image/jpeg",
     ai_task_entity: str | None = None,
+    currency: str = DEFAULT_CURRENCY,
 ) -> dict[str, Any]:
     """Ask the AI Task entity to extract the receipt data."""
     if not hass.services.has_service("ai_task", "generate_data"):
-        raise HomeAssistantError(
-            "AI Task is not set up. Add an AI integration (OpenAI, Google "
-            "Gemini, Anthropic, Ollama with a vision model…) and choose it in "
-            "the Car Costs options."
-        )
+        raise AiMissing(text(hass, "ai_missing"))
     payload: dict[str, Any] = {
         "task_name": "Car Costs receipt",
-        "instructions": INSTRUCTIONS,
-        "structure": STRUCTURE,
-        "attachments": [
-            {"media_content_id": media_content_id, "media_content_type": mime}
-        ],
+        "instructions": INSTRUCTIONS.format(currency=currency),
+        "structure": structure(currency),
+        "attachments": [{"media_content_id": media_content_id, "media_content_type": mime}],
     }
     if ai_task_entity:
         payload["entity_id"] = ai_task_entity
@@ -110,7 +158,7 @@ async def async_read_receipt(
     )
     data = (response or {}).get("data") or {}
     if not isinstance(data, dict):
-        raise HomeAssistantError("The AI did not return structured data")
+        raise HomeAssistantError(text(hass, "ai_no_data"))
     return normalise(data, media_content_id)
 
 

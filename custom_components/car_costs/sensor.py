@@ -18,23 +18,28 @@ from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import CarCostsConfigEntry
-from .const import DOMAIN, VERSION
+from .const import DOMAIN, TYPE_COMBUSTION, VERSION
 from .tracker import CarCostTracker, Summary
 
-EUR = "EUR"
+# Stands for the car's currency (EUR unless chosen otherwise) in the units below.
+MONEY = "{currency}"
+PER_100 = f"{MONEY}/100 km"
 
 
 @dataclass(frozen=True, kw_only=True)
 class CarCostSensorDescription(SensorEntityDescription):
     value: Callable[[Summary], Any]
+    electric: bool = False  # of no use for a petrol/diesel car: disabled there by default
 
 
-def _money(key: str, value: Callable[[Summary], Any], icon: str, total: bool = False) -> CarCostSensorDescription:
+def _money(
+    key: str, value: Callable[[Summary], Any], icon: str, total: bool = False
+) -> CarCostSensorDescription:
     return CarCostSensorDescription(
         key=key,
         translation_key=key,
         device_class=SensorDeviceClass.MONETARY,
-        native_unit_of_measurement=EUR,
+        native_unit_of_measurement=MONEY,
         state_class=SensorStateClass.TOTAL if total else None,
         suggested_display_precision=2,
         icon=icon,
@@ -76,6 +81,7 @@ SENSORS: tuple[CarCostSensorDescription, ...] = (
     _money("fuel_cost", lambda s: s.fuel_cost, "mdi:gas-station", True),
     _money("electricity_cost", lambda s: s.electricity_cost, "mdi:lightning-bolt", True),
     _money("energy_cost", lambda s: s.energy_cost, "mdi:cash", True),
+    _money("real_cost", lambda s: s.real_cost, "mdi:car-clock", False),
     _money("reference_cost", lambda s: s.reference_cost, "mdi:car-side", True),
     _money("energy_savings", lambda s: s.energy_savings, "mdi:piggy-bank-outline", True),
     _money("fixed_cost_savings", lambda s: s.fixed_cost_savings, "mdi:file-document-outline", True),
@@ -85,7 +91,7 @@ SENSORS: tuple[CarCostSensorDescription, ...] = (
     CarCostSensorDescription(
         key="cost_per_100km",
         translation_key="cost_per_100km",
-        native_unit_of_measurement="EUR/100 km",
+        native_unit_of_measurement=PER_100,
         suggested_display_precision=2,
         icon="mdi:speedometer",
         value=lambda s: s.cost_per_100km,
@@ -93,7 +99,7 @@ SENSORS: tuple[CarCostSensorDescription, ...] = (
     CarCostSensorDescription(
         key="reference_cost_per_100km",
         translation_key="reference_cost_per_100km",
-        native_unit_of_measurement="EUR/100 km",
+        native_unit_of_measurement=PER_100,
         suggested_display_precision=2,
         icon="mdi:speedometer-slow",
         value=lambda s: s.reference_cost_per_100km,
@@ -121,6 +127,68 @@ SENSORS: tuple[CarCostSensorDescription, ...] = (
         icon="mdi:flag-checkered",
         value=lambda s: s.break_even_date,
     ),
+    CarCostSensorDescription(
+        key="ev_km",
+        translation_key="ev_km",
+        device_class=SensorDeviceClass.DISTANCE,
+        native_unit_of_measurement=UnitOfLength.KILOMETERS,
+        suggested_display_precision=0,
+        icon="mdi:car-electric",
+        electric=True,
+        value=lambda s: s.ev_km,
+    ),
+    CarCostSensorDescription(
+        key="petrol_km",
+        translation_key="petrol_km",
+        device_class=SensorDeviceClass.DISTANCE,
+        native_unit_of_measurement=UnitOfLength.KILOMETERS,
+        suggested_display_precision=0,
+        icon="mdi:gas-station",
+        value=lambda s: s.petrol_km,
+    ),
+    CarCostSensorDescription(
+        key="petrol_consumption",
+        translation_key="petrol_consumption",
+        native_unit_of_measurement="L/100 km",
+        suggested_display_precision=1,
+        icon="mdi:fuel",
+        value=lambda s: s.petrol_consumption,
+    ),
+    CarCostSensorDescription(
+        key="electric_consumption",
+        translation_key="electric_consumption",
+        native_unit_of_measurement="kWh/100 km",
+        suggested_display_precision=1,
+        icon="mdi:lightning-bolt",
+        electric=True,
+        value=lambda s: s.electric_consumption,
+    ),
+    CarCostSensorDescription(
+        key="ev_share",
+        translation_key="ev_share",
+        native_unit_of_measurement=PERCENTAGE,
+        suggested_display_precision=0,
+        icon="mdi:percent",
+        electric=True,
+        value=lambda s: s.ev_share_pct,
+    ),
+    CarCostSensorDescription(
+        key="fuel_cost_per_100km",
+        translation_key="fuel_cost_per_100km",
+        native_unit_of_measurement=PER_100,
+        suggested_display_precision=2,
+        icon="mdi:gas-station",
+        value=lambda s: s.fuel_cost_per_100km,
+    ),
+    CarCostSensorDescription(
+        key="electricity_cost_per_100km",
+        translation_key="electricity_cost_per_100km",
+        native_unit_of_measurement=PER_100,
+        suggested_display_precision=2,
+        icon="mdi:ev-station",
+        electric=True,
+        value=lambda s: s.electricity_cost_per_100km,
+    ),
 )
 
 
@@ -143,6 +211,11 @@ class CarCostSensor(SensorEntity):
     def __init__(self, tracker: CarCostTracker, description: CarCostSensorDescription) -> None:
         self.tracker = tracker
         self.entity_description = description
+        unit = description.native_unit_of_measurement
+        if unit and MONEY in unit:
+            self._attr_native_unit_of_measurement = unit.replace(MONEY, tracker.currency)
+        if description.electric and tracker.vehicle_type == TYPE_COMBUSTION:
+            self._attr_entity_registry_enabled_default = False
         entry = tracker.entry
         self._attr_unique_id = f"{entry.entry_id}_{description.key}"
         self._attr_device_info = DeviceInfo(

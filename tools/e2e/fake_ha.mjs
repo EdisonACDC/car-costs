@@ -1,0 +1,307 @@
+// A tiny fake Home Assistant for the web app: static files, OAuth, and the car_costs API with demo data.
+import http from "node:http";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { newVehicle, command, mapData, PICTURE, TILE } from "./fake_car.mjs";
+
+const FRONTEND = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../custom_components/car_costs/frontend");
+export const FRONTEND_DIR = FRONTEND;
+const TYPES = { ".html": "text/html", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".png": "image/png", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml" };
+
+const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+const ago = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return d; };
+const r2 = (n) => Math.round(n * 100) / 100;
+
+function seed() {
+  const E = (n, kind, o) => ({ id: `e${n}`, kind, date: iso(ago(o.ago)), created: `${iso(ago(o.ago))}T1${n % 10}:00:00`, odometer: null, station: null, note: null, source: "manual", image: null, has_image: false, ...o });
+  const log = [
+    E(1, "refuel", { ago: 0, liters: 38.2, total_cost: 67.5, station: "Aral · Super E10", source: "receipt", image: "x", has_image: true }),
+    E(2, "charge", { ago: 2, kwh: 18.4, total_cost: 10.1, station: "EnBW Neudorf", location: "public" }),
+    E(3, "refuel", { ago: 11, liters: 12.4, total_cost: 21.9, station: "Shell Neudorf" }),
+    E(4, "charge", { ago: 17, kwh: 32.0, total_cost: 17.6, station: "Ionity Kassel", location: "public", source: "receipt", image: "x", has_image: true }),
+    E(5, "refuel", { ago: 26, liters: 7.4, total_cost: 12.9, station: "Aral · Super E10" }),
+    E(6, "charge", { ago: 33, kwh: 21.0, total_cost: 6.3, location: "home" }),
+    E(7, "refuel", { ago: 48, liters: 5.9, total_cost: 10.4, station: "Esso Beispielhausen" }),
+    E(8, "charge", { ago: 55, kwh: 24.6, total_cost: 13.5, station: "EnBW Neudorf", location: "public" }),
+    E(9, "refuel", { ago: 73, liters: 4.7, total_cost: 8.2, station: "Shell Neudorf" }),
+    E(10, "charge", { ago: 84, kwh: 40.0, total_cost: 22.0, station: "Ionity Kassel", location: "public" }),
+  ];
+  const homeDaily = [1, 2, 4, 9, 20, 30, 41, 52, 63, 77].map((a) => ({ date: iso(ago(a)), kwh: r2(8 + (a % 7)), cost: r2((8 + (a % 7)) * 0.32) }));
+  const daily = [];
+  for (let a = 91; a >= 0; a--) {
+    const f = (92 - a) / 92;
+    daily.push({ date: iso(ago(a)), km: Math.round(4860 * f), energy_cost: r2(281 * f), reference_cost: r2(612 * f), total_savings: r2(1052 * f * f * 0.4 + 1052 * f * 0.6), home_kwh: r2(120 * f), home_cost: r2(38 * f), real_cost: r2(262 * f) });
+  }
+  return { log, homeDaily, daily };
+}
+
+export const LINK_CODE = "Zk3vQ9mT2xB7LwR4nYp8CdA1eHs6JfU0gO5iKaMbNqV";
+export const DEVICE_TOKEN = "dev-token-for-tests";
+
+export function startFake({ port = 0, ai = true, aiResult = null } = {}) {
+  let db = seed();
+  const calls = [];
+  const station = { ai, aiResult, app: { url: "https://demo.ui.nabu.casa/car-costs", external: true }, perm: "edit", revoked: false, strictLinks: false, notify: [], limited: false, language: "it", currency: "EUR", awayPrice: null, root: FRONTEND, version: "0.4.0", control: false, hasCar: true };
+  let vehicle = newVehicle();
+  const panelState = () => ({ ...vehicle.car, can_control: true, activity: vehicle.activity.slice(0, 15) });
+  const usedLinks = new Set();
+  const requests = new Map();   // id -> { id, name, code, status, delivered }
+  let requestCount = 0;
+  const newPhones = () => ({
+    devices: [{ id: "d1", name: "iPhone Anna", label: "iPhone · Safari", permission: "edit", entries: ["car1"], activated_at: new Date().toISOString(), last_seen: new Date().toISOString() }],
+    invites: [],
+  });
+  let phones = newPhones();
+  const ws = (msg) => {
+    const fail = (code) => ({ status: 400, body: { error: { code, message: code } } });
+    const cars = station.noCars ? [] : [{ id: "car1", title: "Kodiaq iV" }, { id: "car2", title: "Octavia" }];
+    const waiting = () => [...requests.values()].filter((r) => r.status === "pending").map((r) => ({ id: r.id, name: r.name, code: r.code, label: "iPhone · Safari", address: "192.168.1.20", created_at: new Date().toISOString(), expires_at: new Date(Date.now() + 540e3).toISOString() }));
+    if (msg.type === "car_costs/phones") return { body: { ...phones, cars, app: station.app } };
+    if (msg.type === "car_costs/requests") return { body: { requests: waiting(), cars, notify: station.notify, notify_options: ["mobile_app_anna"], log: [{ at: new Date().toISOString(), event: "created", name: "iPhone", address: "192.168.1.20" }] } };
+    if (msg.type === "car_costs/request_decide") {
+      const r = requests.get(msg.request_id);
+      if (!r || r.status !== "pending") return fail("not_found");
+      r.status = msg.approve ? "approved" : "rejected";
+      calls.push({ ws: msg.type, msg });
+      return { body: { requests: waiting(), cars, notify: station.notify, notify_options: [], log: [] } };
+    }
+    if (msg.type === "car_costs/request_notify") {
+      station.notify = msg.services;
+      calls.push({ ws: msg.type, msg });
+      return { body: { requests: waiting(), cars, notify: station.notify, notify_options: ["mobile_app_anna"], log: [] } };
+    }
+    if (msg.type === "car_costs/phone_link") {
+      if (!station.app.url) return fail("no_url");
+      const invite = { id: `i${phones.invites.length + 1}`, name: msg.name, entries: msg.entries, permission: msg.permission, control: !!msg.control, expires_at: new Date(Date.now() + 864e5).toISOString(), replaces: msg.replaces || null };
+      phones.invites.push(invite);
+      calls.push({ ws: msg.type, msg });
+      return { body: { link: `${station.app.url}#c=${LINK_CODE}`, external: station.app.external, expires_at: invite.expires_at, invite_id: invite.id } };
+    }
+    if (msg.type === "car_costs/phone_update") {
+      const d = phones.devices.find((x) => x.id === msg.device_id);
+      if (!d) return fail("not_found");
+      for (const k of ["name", "permission", "entries", "control"]) if (k in msg) d[k] = msg[k];
+      calls.push({ ws: msg.type, msg });
+      return { body: phones };
+    }
+    if (msg.type === "car_costs/reset_home") {
+      const gone = db.homeDaily.filter((d) => !msg.from_date || d.date >= msg.from_date);
+      db.homeDaily = db.homeDaily.filter((d) => !gone.includes(d));
+      calls.push({ ws: msg.type, msg });
+      return { body: { kwh: r2(gone.reduce((a, d) => a + d.kwh, 0)), cost: r2(gone.reduce((a, d) => a + d.cost, 0)) } };
+    }
+    if (msg.type === "car_costs/phone_remove") {
+      if (msg.device_id) phones.devices = phones.devices.filter((x) => x.id !== msg.device_id);
+      if (msg.invite_id) phones.invites = phones.invites.filter((x) => x.id !== msg.invite_id);
+      calls.push({ ws: msg.type, msg });
+      return { body: phones };
+    }
+    return fail("unknown_command");
+  };
+
+  const summary = () => {
+    const refuels = db.log.filter((e) => e.kind === "refuel"), charges = db.log.filter((e) => e.kind === "charge");
+    const fuelCost = r2(refuels.reduce((a, e) => a + e.total_cost, 0)), fuelL = r2(refuels.reduce((a, e) => a + e.liters, 0));
+    const homeKwh = r2(db.homeDaily.reduce((a, d) => a + d.kwh, 0));
+    const elCost = r2(charges.reduce((a, e) => a + e.total_cost, 0) + db.homeDaily.reduce((a, d) => a + d.cost, 0));
+    return {
+      days: 92, km_driven: 4860, fuel_liters: fuelL, fuel_cost: fuelCost, electricity_kwh: r2(charges.reduce((a, e) => a + e.kwh, 0) + homeKwh),
+      electricity_cost: elCost, home_kwh: homeKwh, energy_cost: r2(fuelCost + elCost), cost_per_100km: 5.78, avg_fuel_consumption: 1.2,
+      reference_cost: 612, reference_cost_per_100km: 12.59, energy_savings: 331, fixed_cost_savings: -29, total_savings: 1052,
+      investment: 26000, amortization: 4.0, real_cost: r2(fuelCost + elCost - 34), fuel_used_l: r2(fuelL - 17), fuel_used_cost: r2(fuelCost - 31), electricity_used_kwh: 150, electricity_used_cost: r2(elCost - 3), fuel_basis: "level", electricity_basis: "level", fuel_since: iso(ago(60)), fuel_before_l: 12.8, fuel_before_km: 145, fuel_before_basis: "board", electricity_since: iso(ago(60)), electricity_before_kwh: 0, electricity_before_km: 145, electricity_before_basis: "none", fuel_board: 8.8, fuel_board_trips: false, tank_liters: 29.2, tank_value: 54.67, battery_kwh: 12.6, battery_value: 6.18, break_even_date: iso(new Date(new Date().getFullYear() + 6, 5, 1)), savings_per_month: 343, ev_share_pct: 71,
+    };
+  };
+  const overview = () => ({
+    config_entry_id: "car1", title: "Kodiaq iV", version: "0.4.0", app: station.app, start_date: iso(ago(92)), ref_name: "VW Passat B8", ref_fuel: "diesel", ref_consumption: 5.8,
+    electricity_price: 0.32, ref_fuel_price: 1.65, ev_consumption: 22, vehicle_type: "phev", currency: station.currency, away_price: station.awayPrice, language: station.language, has_repairs: false, has_depreciation: false, has_home_meter: true, has_car: station.hasCar, car_position: station.hasCar, ai_task_available: station.ai,
+    last_station: db.log.filter((e) => e.kind === "refuel" && e.station).sort((a, b) => b.date.localeCompare(a.date))[0]?.station || null,
+    cards: db.cards || [], usual_card: (db.cards || []).find((c) => c.default)?.id || null, station_penalties: db.penalties || {},
+    summary: summary(), payment: { down: 7000, down_old: 4500, down_own: 2500, count: 36, paid_count: 2, amount: 350, first: iso(ago(61)), next: iso(ago(-29)), remaining_rates: 11900, balloon: 13400, balloon_old: 2500, balloon_own: 10900, balloon_date: "2029-12-28", balloon_paid: false, old_car: 7000, own_out: 3200, total: 33000, paid_total: 7700, progress_pct: 23.33, mismatch: {} }, entries: [...db.log].sort((a, b) => (b.date + b.created).localeCompare(a.date + a.created)),
+  });
+  const history = () => {
+    const names = [], d = new Date(); d.setDate(1);
+    for (let i = 3; i >= 0; i--) { const m = new Date(d.getFullYear(), d.getMonth() - i, 1); names.push(`${m.getFullYear()}-${String(m.getMonth() + 1).padStart(2, "0")}`); }
+    const data = { [names[0]]: [20, 40, 30], [names[1]]: [47, 150, 138], [names[2]]: [73, 190, 210], [names[3]]: [30, 120, 90] };
+    return {
+      config_entry_id: "car1", investment: 26000, daily: db.daily, home_daily: db.homeDaily,
+      cards: (db.cards || []).map((c) => { const used = db.log.filter((e) => e.card === c.id); return { month: names[3], card: c.id, name: c.name, kwh: r2(used.reduce((a, e) => a + e.kwh, 0)), cost: r2(used.reduce((a, e) => a + e.total_cost, 0)), fee: c.monthly_fee || 0 }; }),
+      months: names.map((m, i) => {
+        const [e, ref, _] = [data[m][0] * 1.1, data[m][1], 0];
+        const fuel = r2(e * 0.4), pub = r2(e * 0.35), home = r2(e * 0.25);
+        return { month: m, fuel_cost: fuel, fuel_liters: r2(fuel / 1.75), public_cost: pub, public_kwh: r2(pub / 0.55), home_cost: home, home_kwh: r2(home / 0.32), energy_cost: r2(fuel + pub + home), real_cost: r2((fuel + pub + home) * 0.9), reference_cost: ref };
+      }),
+    };
+  };
+
+  const send = (res, status, body, type = "application/json") => {
+    res.writeHead(status, { "Content-Type": type, "Cache-Control": "no-store" });
+    res.end(typeof body === "string" || Buffer.isBuffer(body) ? body : JSON.stringify(body));
+  };
+  const readBody = (req) => new Promise((resolve) => { const c = []; req.on("data", (x) => c.push(x)); req.on("end", () => resolve(Buffer.concat(c))); });
+
+  const server = http.createServer(async (req, res) => {
+    const url = new URL(req.url, "http://x");
+    let p = url.pathname;
+    let phone = false;
+    if (p === "/car-costs") { res.writeHead(302, { Location: `/car_costs_static/app/index.html${(() => { const q = new URLSearchParams(url.search); q.delete("c"); return q.size ? `?${q}` : ""; })()}` }); return res.end(); }
+    if (p === "/__ws" && req.method === "POST") {
+      const out = ws(JSON.parse((await readBody(req)).toString()));
+      return send(res, out.status || 200, out.body);
+    }
+    if (p === "/__vehicle") return send(res, 200, { version: `${vehicle.version}/${vehicle.activity.length}`, state: panelState() });
+    if (p === "/host") {   // stands in for Home Assistant's frontend: it mounts the panel and gives it `hass`
+      const dark = url.searchParams.get("dark") === "1", narrow = url.searchParams.get("narrow") === "1", lang = url.searchParams.get("lang") || "it";
+      return send(res, 200, `<!doctype html><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;background:${dark ? "#111" : "#fafafa"}}car-costs-panel{display:block}</style>
+        <body><script type="module" src="/car_costs_static/panel.js"></script><script type="module">
+        window.__menu = 0; document.addEventListener("hass-toggle-menu", () => window.__menu++);
+        await customElements.whenDefined("car-costs-panel");
+        const el = document.createElement("car-costs-panel");
+        el.addEventListener("hass-toggle-menu", () => {});
+        document.body.append(el); window.__panel = el;
+        el.narrow = ${narrow};
+        // the websocket of the panel: a subscription gets the car's state now and after every change
+        window.__subs = { active: 0, opened: 0 };
+        const connection = { subscribeMessage: async (callback, msg) => {
+          let seen = null;
+          const look = async () => { const j = await (await fetch("/__vehicle")).json(); if (j.version !== seen) { seen = j.version; callback(j.state); } };
+          await look(); const timer = setInterval(look, 150); window.__subs.active++; window.__subs.opened++;
+          return () => { clearInterval(timer); window.__subs.active--; };
+        } };
+        el.hass = { connection, language: "${lang}", themes: { darkMode: ${dark} }, user: { is_admin: true }, callWS: async (msg) => { const r = await fetch("/__ws", { method: "POST", body: JSON.stringify(msg) }); const j = await r.json(); if (!r.ok) throw j.error; return j; }, fetchWithAuth: (path, init = {}) => { window.__fetches = (window.__fetches || 0) + 1; return fetch(path, { ...init, headers: { ...(init.headers || {}), Authorization: "Bearer tok" } }); } };
+        </script>`, "text/html");
+    }
+    if (p.startsWith("/auth/")) { calls.push({ path: p, action: "oauth" }); return send(res, 404, "not found", "text/plain"); }
+    if (station.down && !p.startsWith("/__")) return send(res, 502, "Bad Gateway", "text/plain");   // Home Assistant is restarting
+    if (p.startsWith("/car_costs_static/")) {
+      const root = station.root;
+      const file = path.join(root, p.slice("/car_costs_static/".length));
+      if (!file.startsWith(root) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) return send(res, 404, "not found", "text/plain");
+      // Like Home Assistant's static files: an old Last-Modified and no Cache-Control, which browsers
+      // keep for days (heuristic freshness). Only the current index.html says no-cache.
+      calls.push({ path: p, action: "static" });
+      const headers = { "Content-Type": TYPES[path.extname(file)] || "application/octet-stream", "Last-Modified": new Date(Date.now() - 30 * 864e5).toUTCString() };
+      const text = /\.(html|js|css|json|webmanifest)$/.test(file);
+      // the integration writes its version into its text files and says no-cache (app_files.py)
+      if (root === FRONTEND && text && !p.includes("/vendor/")) headers["Cache-Control"] = "no-cache";
+      res.writeHead(200, headers);
+      return res.end(text ? fs.readFileSync(file, "utf8").replaceAll("__VERSION__", station.files || station.version) : fs.readFileSync(file));
+    }
+    if (p.startsWith("/config/")) return send(res, 200, "<h1>Home Assistant</h1>", "text/html");
+    if (p.startsWith("/api/car_costs/app/")) {
+      const rest = p.slice("/api/car_costs/app/".length);
+      if (rest === "version") return send(res, 200, { version: station.version, language: station.language });
+      if (rest === "request" && req.method === "POST") {
+        const body = JSON.parse((await readBody(req)).toString() || "{}");
+        calls.push({ path: p, action: "request", name: body.name, auth: !!req.headers.authorization });
+        if (station.limited) return send(res, 429, { error: "too_many", message: "too_many" });
+        const r = { id: `REQ${++requestCount}-abcdefghijklmnop`, name: body.name, code: "4821", status: "pending", delivered: false };
+        requests.set(r.id, r);
+        return send(res, 201, { request_id: r.id, code: r.code, expires_in: 600 });
+      }
+      if (rest.startsWith("request/")) {
+        const r = requests.get(rest.slice(8));
+        if (!r) return send(res, 404, { error: "not_found", message: "not_found" });
+        if (req.method === "DELETE") { requests.delete(r.id); calls.push({ path: p, action: "cancel" }); return send(res, 200, { status: "cancelled" }); }
+        calls.push({ path: p, action: "poll" });
+        if (r.status === "pending") return send(res, 200, { status: "pending", expires_in: 500 });
+        requests.delete(r.id);   // the answer is given once
+        if (r.status === "approved") return send(res, 200, { status: "approved", token: DEVICE_TOKEN, refresh_after: 2592000 });
+        return send(res, 200, { status: r.status });
+      }
+      if (rest === "activate" && req.method === "POST") {
+        const body = JSON.parse((await readBody(req)).toString() || "{}");
+        calls.push({ path: p, action: "activate", code: body.token });
+        if (body.token !== LINK_CODE || (station.strictLinks && usedLinks.has(body.token))) return send(res, 403, { error: "invite_invalid", message: "invite_invalid" });
+        usedLinks.add(body.token);
+        return send(res, 200, { token: DEVICE_TOKEN });
+      }
+      if (req.headers.authorization !== `Bearer ${DEVICE_TOKEN}` || station.revoked) return send(res, 401, { error: "unknown", message: "unknown" });
+      if (rest === "me") return send(res, 200, { name: "iPhone Anna", language: station.language, permission: station.perm, control: station.control, cars: station.noCars ? [] : [{ config_entry_id: "car1", title: "Kodiaq iV" }] });
+      if (rest === "vehicle") { calls.push({ path: p, action: "vehicle" }); return send(res, 200, { ...vehicle.car, can_control: station.control }); }
+      if (rest === "vehicle/command" && req.method === "POST") {
+        const body = JSON.parse((await readBody(req)).toString() || "{}");
+        calls.push({ path: p, action: "command", body });
+        if (!station.control) return send(res, 403, { error: "forbidden", message: "forbidden" });
+        const out = command(vehicle, body, "iPhone Anna");
+        return send(res, out.status, out.status === 200 ? out.body : { error: out.body.error, message: out.body.error });
+      }
+      if (rest.startsWith("vehicle/photo")) return send(res, 404, { error: "not_found", message: "not_found" });
+      p = rest.startsWith("service/") ? `/api/services/car_costs/${rest.slice(8)}` : `/api/car_costs/${rest}`;
+      phone = true;
+    }
+    if (p.startsWith("/api/")) {
+      if (!phone && req.headers.authorization !== "Bearer tok") return send(res, 401, { message: "Unauthorized" });
+      if (p === "/api/car_costs/cars") return send(res, 200, station.noCars ? [] : [{ config_entry_id: "car1", title: "Kodiaq iV" }]);
+      if (p === "/api/car_costs/overview") return send(res, 200, overview());
+      if (p === "/api/car_costs/history") return send(res, 200, history());
+      if (p === "/api/car_costs/vehicle") return send(res, 200, panelState());
+      if (p === "/api/car_costs/vehicle/command" && req.method === "POST") {
+        const body = JSON.parse((await readBody(req)).toString() || "{}");
+        calls.push({ path: p, action: "command", body });
+        const out = command(vehicle, body, "Anna");
+        return send(res, out.status, out.body);
+      }
+      if (p === "/api/car_costs/vehicle/image") return send(res, 200, PICTURE, "image/svg+xml");
+      if (p.startsWith("/api/car_costs/vehicle/photo/")) {
+        await readBody(req);
+        vehicle.car.has_photo = req.method === "POST"; vehicle.car.image_version = `p${++vehicle.version}`;
+        calls.push({ path: p, action: `photo ${req.method}` });
+        return send(res, 200, { status: "ok" });
+      }
+      if (p === "/api/car_costs/map") { calls.push({ path: p, action: "map", query: url.search }); return send(res, 200, mapData(url, db.log, station, db)); }
+      if (p.startsWith("/api/car_costs/tile/")) { calls.push({ path: p, action: "tile" }); return send(res, 200, TILE, "image/png"); }
+      if (p.startsWith("/api/car_costs/image/")) {
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="300" height="420"><rect width="300" height="420" fill="#fafafa"/><g font-family="monospace" font-size="15" fill="#222"><text x="20" y="40" font-size="20" font-weight="bold">ARAL Beispielhausen</text><text x="20" y="90">Super E10 ........ 38,21 L</text><text x="20" y="115">Preis/L ........... 1,767</text><text x="20" y="160" font-weight="bold">GESAMT EUR ........ 67,50</text><text x="20" y="200">Datum 25.11.2026</text></g></svg>`;
+        return send(res, 200, svg, "image/svg+xml");
+      }
+      if (p.startsWith("/api/car_costs/receipt/") && req.method === "POST") {
+        await readBody(req);
+        const only = url.searchParams.get("read") === "0";
+        calls.push({ path: p, read: !only });
+        if (only) return send(res, 200, { image: "media-source://media_source/local/car_costs/photo.jpg" });
+        await new Promise((r) => setTimeout(r, 900));
+        if (!station.ai) return send(res, 422, { error: "AI Task is not set up. Add an AI integration", image: "media-source://media_source/local/car_costs/x.jpg" });
+        const result = station.aiResult || { kind: "refuel", liters: 38.21, total_cost: 67.5, price_per_unit: 1.767, date: iso(new Date()), station: "Aral Beispielhausen", fuel: "Super E10", image: "media-source://media_source/local/car_costs/x.jpg", complete: true };
+        return send(res, 200, { result, added: null });
+      }
+      const m = p.match(/^\/api\/services\/car_costs\/(\w+)$/);
+      if (m && req.method === "POST") {
+        const data = JSON.parse((await readBody(req)).toString() || "{}");
+        calls.push({ service: m[1], data });
+        if (m[1] === "add_refuel" || m[1] === "add_charge") {
+          const kind = m[1] === "add_refuel" ? "refuel" : "charge";
+          const card = (db.cards || []).find((c) => c.id === data.card);
+          const total = data.total_cost ?? r2(data.kwh * (card ? card[`${data.card_network === "own" ? "price" : "roaming"}_${data.current}`] : 0.32));
+          db.log.push({ id: `n${db.log.length + 1}`, kind, date: data.date, created: new Date().toISOString(), liters: data.liters, kwh: data.kwh, total_cost: total, location: data.location, station: data.station || null, odometer: data.odometer || null, note: data.note || null, source: "manual", image: data.image || null, has_image: !!data.image, latitude: data.latitude, longitude: data.longitude, ...(card ? { card: card.id, card_name: card.name, card_network: data.card_network, current: data.current, card_cost: data.total_cost == null } : {}) });
+        } else if (m[1] === "set_charge_card") {
+          const { config_entry_id, card_id, ...fields } = data;
+          db.cards ||= [];
+          let card = db.cards.find((c) => c.id === card_id);
+          if (!card) db.cards.push((card = { id: `c${db.cards.length + 1}` }));
+          Object.assign(card, Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== null)));
+          return send(res, 200, { changed_states: [], service_response: { card } });
+        } else if (m[1] === "delete_charge_card") db.cards = db.cards.filter((c) => c.id !== data.card_id);
+        else if (m[1] === "set_station_penalty") (db.penalties ||= {})[data.station.toLowerCase()] = { name: data.station, per_min: data.penalty_per_min, grace_min: data.grace_min };
+        else if (m[1] === "update_entry") {
+          const e = db.log.find((x) => x.id === data.entry_id);
+          if (!e) return send(res, 400, { message: "Car Costs: log entry not found." });
+          const { entry_id, config_entry_id, ...rest } = data; Object.assign(e, rest); delete e.confirm;
+          if ("latitude" in rest) delete e.place_guess;
+          if ("image" in data) e.has_image = !!data.image;
+        } else if (m[1] === "delete_entry") db.log = db.log.filter((x) => x.id !== data.entry_id);
+        return send(res, 200, []);
+      }
+      return send(res, 404, { message: "not found" });
+    }
+    send(res, 404, "not found", "text/plain");
+  });
+  return new Promise((resolve) => server.listen(port, "127.0.0.1", () => {
+    resolve({ url: `http://127.0.0.1:${server.address().port}`, calls, station, decide: (status) => { for (const r of requests.values()) if (r.status === "pending") r.status = status; }, addConfirm: () => db.log.push({ id: "a0f1e2d3c4", kind: "charge", date: iso(new Date()), created: new Date().toISOString(), kwh: 12.4, total_cost: 6.82, location: "public", station: null, odometer: null, note: null, source: "auto", confirm: true, image: null, has_image: false }), entry: (id) => db.log.find((e) => e.id === id), vehicle: () => vehicle, reset: () => { db = seed(); vehicle = newVehicle(); station.control = false; station.hasCar = true; phones = newPhones(); station.app = { url: "https://demo.ui.nabu.casa/car-costs", external: true }; usedLinks.clear(); requests.clear(); station.notify = []; station.limited = false; station.root = FRONTEND; station.version = "0.4.0"; station.files = null; station.down = false; station.unplaced = false; calls.length = 0; station.perm = "edit"; station.revoked = false; station.strictLinks = false; station.ai = true; station.aiResult = null; station.noCars = false; station.language = "it"; station.currency = "EUR"; station.awayPrice = null; station.chargersDown = false; }, close: () => new Promise((r) => server.close(r)) });
+  }));
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const s = await startFake({ port: Number(process.env.PORT || 8123), ai: process.env.AI !== "0" });
+  console.log(`Fake Home Assistant: ${s.url}/car-costs`);
+}

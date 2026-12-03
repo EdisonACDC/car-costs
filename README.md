@@ -1,46 +1,400 @@
-# Car Costs – Costi Auto per Home Assistant
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/dark_logo.png"><img src="docs/images/logo.png" alt="Car Costs" width="420"></picture></p>
 
-Quanto ti costa davvero la nuova auto (benzina + corrente) e quanto avresti speso con la vecchia per gli stessi km? Car Costs lo calcola ogni giorno e ti dice quando l'acquisto si ripaga.
+<p align="center">
+  <a href="https://github.com/EdisonACDC/car-costs/releases"><img alt="Downloads" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FEdisonACDC%2Fcar-costs%2Fbadges%2Fdownloads.json&cacheSeconds=3600&label=Downloads"></a>
+  <a href="https://analytics.home-assistant.io/custom_integrations.json"><img alt="Active installations" src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2FEdisonACDC%2Fcar-costs%2Fbadges%2Finstalls.json&cacheSeconds=3600&label=Active%20installations"></a>
+  <br>
+  <sub>Downloads also include updates; active installations come from Home Assistant Analytics (only people who turned on analytics).</sub>
+</p>
 
-## Cosa fa
-- **km** letti dal contachilometri (es. integrazione **MySkoda**) o dai rifornimenti
-- **Corrente di casa** dal sensore kWh della presa/wallbox (`total_increasing`), al prezzo di casa
-- **Rifornimenti e ricariche** a mano dalla card o con i servizi
-- **Foto dello scontrino** → letto con **AI Task** (OpenAI, Gemini, Anthropic, Ollama con modello vision…), controlli e salvi
-- **Confronto**: per ogni km la vecchia auto consuma `consumo × prezzo carburante` (fisso o sensore Tankerkönig)
-- **Costi fissi** annuali (bollo, assicurazione, manutenzione) di entrambe, ripartiti per giorno
-- **Ammortamento**: investimento = prezzo + spese extra − vendita vecchia auto; % recuperata e data di pareggio prevista
+<p align="center">
+  <b>English</b> · <a href="README.it.md">Italiano</a> · <a href="README.de.md">Deutsch</a>
+</p>
 
-## Installazione
-1. HACS → Repository personalizzati → `https://github.com/EdisonACDC/car-costs` (Integrazione)
-2. Installa e riavvia Home Assistant
-3. Impostazioni → Dispositivi e servizi → Aggiungi → **Car Costs**
-4. Dashboard → Aggiungi card → `custom:car-costs-card` (la card si carica da sola, niente risorse da aggiungere)
+<p align="center">
+  What does your new car really cost – petrol and electricity – and what would the old one have cost
+  for the same kilometres? Car Costs works it out every day and tells you when the purchase pays for itself.
+</p>
+
+<p align="center">
+  <a href="https://github.com/EdisonACDC/car-costs/releases/latest"><img src="https://img.shields.io/github/v/release/EdisonACDC/car-costs" alt="Release"></a>
+  <a href="https://hacs.xyz/"><img src="https://img.shields.io/badge/HACS-Custom-41BDF5.svg" alt="HACS custom"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/github/license/EdisonACDC/car-costs" alt="License"></a>
+  <a href="https://ko-fi.com/edisonacdc"><img src="https://img.shields.io/badge/Ko--fi-Support%20on%20Ko--fi-FF5E5B?logo=kofi&logoColor=white" alt="Support on Ko-fi"></a>
+</p>
+
+<p align="center">
+  <a href="https://my.home-assistant.io/redirect/hacs_repository/?owner=EdisonACDC&repository=car-costs&category=integration"><img src="https://my.home-assistant.io/badges/hacs_repository.svg" alt="Open your Home Assistant and open the Car Costs integration in HACS"></a>
+</p>
+
+<p align="center">
+  <img src="docs/images/demo.gif" width="300" alt="Car Costs: receipt photo, filled-in form, saved, overview updated">
+</p>
+
+<p align="center">
+  <img src="docs/images/screenshots.png" alt="Car Costs screenshots, light and dark: overview, log, charts, receipt form, tablet">
+</p>
+
+## Features
+
+- **Car Costs in the side menu** of Home Assistant: a "glass" app that fits phone, tablet and PC, in the
+  light or dark theme of Home Assistant. No second login, no add-on.
+- **Kilometres** from the odometer (for example the **MySkoda** integration) or from the refuels.
+- **Home electricity** from the kWh sensor of your plug or wallbox, at the price of your home.
+- **Refuels and charges** by hand, with the services, or from a **photo of the receipt**: an AI reads it,
+  you check the filled-in form and save. The photo stays with the entry.
+- **Comparison**: for each kilometre, the old car would have used `consumption × fuel price` (fixed, or from a sensor).
+- **Yearly fixed costs** (tax, insurance, maintenance) of both cars, spread per day.
+- **Payback**: investment = price + extra costs − sale of the old car; share recovered and expected break-even date.
+- **Charts**: monthly spending, cumulative savings, €/100 km, petrol and electricity.
+- **Petrol/diesel, plug-in hybrid or electric:** share of electric kilometres (from your km sensors, or
+  estimated from the electric consumption) and consumption and cost per 100 km.
+- **Phone app** (linked with a QR code, no Home Assistant account; installable, works offline with the last summary) and the Lovelace card `car-costs-card`.
+- **Your car:** battery, charging, climate, lock and position from your car integration, with commands, and
+  charges recognised by themselves.
+- A **map** of chargers and petrol stations with prices, together with **your own paid prices**.
+- **Real cost of the km**, **how the car is paid** (down payment, instalments, balloon) and **charging cards**
+  (also an *ADAC e-Charge* preset), with notices to unplug and before a blocking fee starts.
+- **EUR, CZK or GBP.** English, Italian, German and Czech, following Home Assistant's language.
+
+## Requirements
+
+- **Home Assistant** 2025.8 or newer, and [HACS](https://hacs.xyz/) to install.
+- **A car integration is optional.** With **MySkoda** (or another one) you get the km, the Car tab and the real
+  cost of the km; without it, km come from a sensor or from your refuels.
+- **For receipt photos (optional):** an **AI Task** entity that reads images, for example Google Gemini with a
+  free key.
+- **For petrol prices on the map (optional):** a free [Tankerkönig API key](https://creativecommons.tankerkoenig.de/)
+  or Home Assistant's Tankerkönig integration (Germany). Chargers in Germany need no key; elsewhere a free
+  [Open Charge Map](https://openchargemap.org/) key.
+- **Optional:** a plug or wallbox with a kWh sensor; Nabu Casa or an external URL to use the phone app away from home.
+
+## Installation
+
+1. **Install the integration.** Car Costs is not in the official HACS list yet, so add it as a custom
+   repository: in HACS, open **⋮ → Custom repositories**, add
+   `https://github.com/EdisonACDC/car-costs` as an **Integration**, install **Car Costs**, then restart
+   Home Assistant.
+2. **Add it.** Go to **Settings → Devices & services → Add integration → Car Costs** and follow the steps.
+3. **Open "Car Costs"** from the side menu. The panel appears by itself.
+
+> **Mind the name in the Marketplace.** If other projects called "Car Costs" show up, choose the one of
+> type **Integration**, by **EdisonACDC**.
+
+## Configuration
+
+The setup has a few short steps; everything can be changed later from **Settings → Devices & services → Car Costs → Configure**.
+
+1. **Car**: name, type (petrol/diesel, plug-in hybrid, electric), currency, purchase price, extra costs
+   (wallbox, registration…), delivery date, odometer at delivery, odometer sensor (optional) and whether to
+   **show Car Costs in the side menu**.
+2. **Electricity and receipts**: price at home (or a price sensor), the kWh sensor of the plug or wallbox,
+   the public charging price per kWh (optional), the electric consumption (kWh/100 km, optional), the
+   electric km and petrol km sensors (optional) and the **AI Task** entity that reads receipts.
+3. **Car to compare with**: the old car, its fuel, consumption, fuel price (or a sensor) and sale price.
+4. **Payment** (optional): down payment, instalments and balloon payment, and what the old car covers.
+5. **Yearly costs**: tax, insurance and maintenance of both cars; optionally the expected repairs of the old
+   car and the value loss of the new one.
+6. **My car** (optional): the car's device, the usable battery capacity and the two optional map keys. With a
+   device, a seventh step shows the entities found, to check or correct.
+
+With several cars, add the integration once per car; the panel and the app offer a car selector.
+
+## Car type, electric km, currency
+
+- **Electric share.** With the optional *electric km* and/or *petrol km* sensors (for example from MySkoda) the
+  share uses real kilometres. The first value Car Costs reads is the starting point (it needs the odometer
+  sensor or km from refuels), and the sensors are used once they have covered 50 km. Without them it is an
+  estimate from the electric consumption you give; an electric car counts as 100 %.
+- **Sensors:** electric km, petrol/diesel km, consumption on petrol km, electric consumption, electric share,
+  fuel cost per 100 petrol km, electricity cost per 100 electric km. The electric ones start disabled for a
+  petrol/diesel car.
+- **Public charging price:** used for a public charge entered (or read from a receipt) without an amount.
+- **Currency** (EUR, CZK, GBP) changes units and labels only. Amounts already saved are **not converted**.
+
+## Your car and the map
+
+<p align="center">
+  <img src="docs/images/car-map.png" alt="Car tab and Map tab, light and dark (invented data on a drawn test map)">
+</p>
+
+<p align="center">
+  <img src="docs/images/map-pc.png" width="820" alt="The map on a PC with the list beside it (invented data)">
+</p>
+
+<p align="center">
+  <img src="docs/images/payment.png" width="480" alt="How the car is paid, light and dark (invented data)">
+</p>
+
+- **Link your car.** In the step *My car* choose the car's device, from any car integration. Car Costs finds
+  its entities by domain and device class (battery, charging state, power, ranges, fuel level, position,
+  climate, charging switch, charge limit, lock, horn and lights, doors and windows, picture). The next step lists
+  what it found; every role can be changed or emptied. Without a device nothing new appears.
+- **Car tab:** picture, battery ring with the charge limit, charging start/stop and limit, ranges, climate and
+  window defrosting, lock state and open doors or windows, lock/unlock, horn and lights, position. In the panel
+  it updates live; on the phone every 30 seconds. Starting or stopping a charge, unlocking and the horn ask first.
+  If the lock needs a code (S-PIN) there is a field for it: the code is passed to the car and **never saved**.
+- **How old it is:** the Security card says the time of the car's data (its *last update* sensor). Older than 15
+  minutes, it warns and offers **↻ Update status**, which wakes the car at most once every 10 minutes. An open
+  boot, bonnet, door or window is named in red.
+- **Phones** can only read it, unless you give them **Command the car** (off by default). A phone can only send
+  the commands of a fixed list, never a Home Assistant service. The activity list says who did what.
+- **Charges recognised by themselves** (needs charging state and battery level): kWh ≈ (end % − start %) ×
+  usable battery capacity (default 19.7 kWh; set yours). At home with a meter on the home socket nothing is
+  added, the meter already counts it. At home without a meter it is a home charge. Elsewhere it is a public
+  charge **to confirm**, priced at your public price (0 if you gave none). A notification offers *Add receipt* /
+  *That's fine*, to the phones chosen under *Notify requests to*. Entering the same charge by hand or from a
+  receipt (same day, kWh within 10 %) completes it instead of adding a second one. It is an estimate: charging
+  losses are not in it.
+- **Map tab:** chargers and petrol stations within 5, 10 or 25 km of the car or home, cheapest highlighted,
+  *Navigate* (Apple or Google Maps) and *Record here*.
+  - Chargers: in Germany the AFIR data redistributed by [MobiData BW](https://www.mobidata-bw.de/) (no key);
+    elsewhere, or if that finds nothing, [Open Charge Map](https://openchargemap.org/) with your free API key.
+    A price is shown only when published. The Mobilithek is not queried directly: it needs a registration and a
+    machine certificate.
+  - Petrol stations: the ones of Home Assistant's **Tankerkönig** integration, and/or around you with your
+    Tankerkönig API key.
+  - **My prices:** what you paid away from home, with the date.
+  - **On a tablet or PC** the map is full height with the list beside it, and the two follow each other; on a
+    phone ⛶ opens it full screen. Near pins become one with their number; green is cheapest, red dearest.
+  - **Prices:** the time of the last update and ↻; asked again by itself while open (chargers 15 minutes, petrol
+    5). Order by price or distance, *only free*, *AC only*. A price you paid at a station without a known position
+    is matched by the station's name, or you put it on the map with one tap. Petrol prices: Daten: Tankerkönig /
+    MTS-K, CC BY 4.0.
+- **Receipt photo** in the refuel and charge forms (it fills only the empty fields); add, change or remove the
+  photo of a saved entry.
+- **Reset home charging** (Settings in the panel, administrators): forgets the kWh and cost counted by the home
+  meter, all or from a date. Entries made by hand stay.
+- **Places of your entries:** a refuel or charge of today away from home takes the car's position (or, without
+  it, the phone's, if you allow it). In an entry, **📍 Put on the map**: tap the spot, *Use my position* or pick a
+  station of the list. A station without a position is searched by its name in OpenStreetMap (Nominatim); the
+  entry then asks *Is this the place?* **My prices** in the map lists what you paid, placed or not.
+- **What leaves your home** when you open these tabs: the area's coordinates rounded to about 1 km and the
+  radius (to the charger and fuel services), and the map tiles being looked at (to OpenStreetMap, fetched by
+  Home Assistant, not by the phone). For an entry whose station has no position, **the station's name and town as
+  written in it** go to Nominatim (once, at most one request a second). No car data, positions or amounts.
+  Tapping *Navigate* opens Apple or Google Maps.
+
+### Charging cards
+
+- **Settings → Charging cards** (app and panel): name, monthly fee, price per kWh AC and DC on the card's own
+  network and at other operators, the names of that network, and optionally a blocking fee per minute after some
+  free minutes. A preset (*ADAC e-Charge*: own network Aral pulse / bp pulse 0.55, others 0.75, no fee) gives a
+  starting point to change: check your own tariff. No price is built into the calculation.
+- **A charge with a card:** card, own network or other operator (proposed from the station), AC or DC, minutes
+  plugged in. The cost is kWh × that price, plus the blocking fee if one is set. A total typed by hand stays; a
+  receipt's total wins. The monthly fee counts in the month's costs and against the savings; Charts shows each
+  card's kWh, cost, price per kWh and per 100 electric km.
+- **On the map** each station shows what each card asks next to the public price, and the list is ordered by the
+  cheapest way. Where there is no public price, yours is shown. A station's own blocking fee can be set there.
+- **Notices** (needs a linked car with charging state and position): when a charge away from home ends and the
+  car is still plugged in, *unplug*; if the card you usually use has a blocking fee there, one notice ten minutes
+  before it starts and one when it starts.
+- If a source of chargers does not answer, it is asked again (three times, then after a minute) and the last good
+  answer is shown with its time.
+
+## What goes into the payback
+
+**Spent** is the money that went out. The comparison with the old car and the payback use the **real cost of the
+km driven**: the energy actually used, at the average price you paid. What is still in the tank or battery is shown
+apart.
+
+- **The tank is never assumed full.** The starting point is the first real reading of the car's level sensor
+  (Home Assistant's history counts too), or an earlier level you wrote in a refuel (*Tank after (%)*).
+- From there: used = bought since + (level then − level now) × tank capacity (45 L, set yours in *My car*). No
+  full tank is ever needed. Electricity the same way with the battery level and usable capacity.
+- The km before the starting point are an estimate: the board computer's average consumption (overall, else the
+  mean of the last trips), else the average measured since, else what was bought before.
+- A plug-in hybrid's average fuel consumption already covers all its km, so no electricity is added for the km
+  before the first battery reading. An electric car never counts more there than was charged.
+- Without km counters the electric share follows the energy used (kWh against litres), or reads "not measured".
+- Petrol or diesel without a sensor: between two refuels with a level written by hand. Otherwise what was bought
+  counts as used.
+- The overview says for each number where it comes from: measured, board computer estimate or assumed.
+
+| Included | Not included |
+|---|---|
+| Logged refuels and charges, plus home charging read from the plug | Loan interest |
+| For the same km: the fuel the old car would have used | Parking, tolls, fines |
+| Yearly tax, insurance and maintenance of both cars, per day | Tyres or breakdowns that are not in the yearly costs |
+| Optional: expected repairs of the old car, value loss of the new car | The old car's own value loss after you sold it |
+| Investment = purchase price + extra costs − sale of the old car | |
+
+The optional fields are empty by default, which counts as 0. The overview shows the same in *What is included*.
+
+### How the car was paid
+
+The optional **Payment** step (and card in Overview and Charts): down payment, part of it paid with the old car,
+instalments, first date (a month after the start date if empty), balloon payment and the part the old car covers.
+Instalments count as paid when their day comes. The card shows your own money spent so far next to the savings;
+the payback stays on the whole investment. You get a warning if the amounts do not add up to price + extra costs
+(put loan interest there) or the old car's sale price. No account or contract numbers are asked or kept.
+The action `car_costs.set_payment_plan` sets the same fields in one go.
+
+## Privacy
+
+**Stays in your Home Assistant:** every entry, amount, car figure, payment plan, charging card and receipt photo
+(`/media/car_costs`), and the linked phones (tokens only as hashes). There is no Car Costs account, server or
+analytics.
+
+**Leaves your home, and only when you use that feature:**
+
+| To | What | When |
+|---|---|---|
+| [MobiData BW](https://www.mobidata-bw.de/) / Open Charge Map | the area's coordinates rounded to about 1 km and the radius (Open Charge Map also your key) | Map tab, chargers |
+| [Tankerkönig](https://creativecommons.tankerkoenig.de/) | the same rounded area and radius, and your key | Map tab, petrol stations with your key |
+| [OpenStreetMap](https://www.openstreetmap.org/) tiles | the map squares being looked at (fetched by Home Assistant, not by the phone) | Car and Map tab |
+| [Nominatim](https://nominatim.openstreetmap.org/) | the station's name and town as written in an entry | by itself, for a station written in an entry without a position; first it is looked for among the chargers or pumps around home (rows above) |
+| The AI you chose | the receipt photo and the instruction to read it | when you scan a receipt |
+
+*Navigate* opens Apple or Google Maps with the station's position. No IBAN, contract number or number plate is
+asked.
+
+## Attributions
+
+- Map: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors; search by Nominatim.
+- Chargers in Germany: AFIR data redistributed by [MobiData BW](https://www.mobidata-bw.de/); elsewhere
+  [Open Charge Map](https://openchargemap.org/).
+- Petrol prices: Daten: [Tankerkönig](https://creativecommons.tankerkoenig.de/) / MTS-K,
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
+## Language
+
+Car Costs uses Home Assistant's language; there is nothing to choose. The panel and the card follow the
+language of the user's profile and change at once. The phone app (no account), notifications and the side menu
+follow **Settings → System → General → Language**; the phone picks up a change the next time it talks to Home
+Assistant. Dates, numbers and money follow the same language. Other languages show English. In the app's
+settings you can still force a language on one device.
+
+## AI for receipts
+
+Photograph the receipt with **＋ → 📷 Receipt**: the photo goes to the **AI Task** entity you chose, which
+returns the date, station, litres or kWh and total. You see the form already filled in, with red fields
+for anything missing, and press **Save**.
+
+- **Free option**: Google Gemini, with a free key from [Google AI Studio](https://aistudio.google.com/apikey),
+  added through Home Assistant's *Google Generative AI* integration.
+- Also **OpenAI**, **Anthropic**, or **Ollama** with a vision model.
+- **What is sent**: only the photo of the receipt and the instruction to read it. Nothing else from your
+  home. The photo stays in `/media/car_costs` and is deleted with the entry; photos that end up in no
+  entry are deleted after 24 hours.
+- Without an AI the app asks you to fill in the form by hand.
+
+## Phone app
+
+The phone does **not** need a Home Assistant account and never sees a Home Assistant login. It asks for access and you confirm, like a parent's approval in Family Hub:
+
+1. In **Car Costs → Settings → Phone app** a **QR code** shows the app address (no secret in it). Scan it with the phone.
+2. **iPhone:** in Safari tap Share → *Add to Home Screen*, then open the icon. **Android / PC:** the app can ask straight away (and offers *Install app*).
+3. The app shows **Request access** with the phone's name. Press it: the phone shows "Confirm on the Home Assistant phone – code **4821**".
+4. Home Assistant sends a **notification** with *Accept* / *Reject* (to the phones chosen under *Notify requests to*), a persistent notification, and lists the request in the panel (**Waiting requests**) with the same code. Check that the code is the one on the phone, then accept. From the notification: *View and add*, all cars. From the panel you choose the permission (*View only*, *View and add*, *View, add and change*) and the cars.
+5. The phone receives its token (256 bits, kept in Home Assistant only as a SHA-256 hash, renewed every 30 days) and opens the app. The icon never asks for a link again.
+
+- A request lasts 10 minutes. At most 3 wait at the same time and 5 an hour per address; more get `429`. Nothing (cars, amounts, names) is given before you accept, and the token is handed over once.
+- **Linked phones** are listed in the panel (name, last access, permissions). You can rename one, change its permissions or cars, unlink it (it stops at once) or link a *new phone* in its place. The latest events are listed too.
+- *Other ways* (for people without the Companion app): a link with a one-time code (24 hours, in the `#` part of the address), shown as a QR, and *Paste the link* on the phone.
+- A phone only gets the cars and actions it was given, at `/api/car_costs/app/…`. It never receives entities, the configuration or anything else from Home Assistant. Requests are rate-limited per phone and per address.
+- Automations: the event `car_costs_phone_request` (`request_id`, `name`, `status`) fires when a request is made and decided.
+- Without an external address (Nabu Casa or Home Assistant's external URL) the panel warns that the app works at home only. The last summary stays available offline.
+
+**Updates.** The app follows the integration by itself: after an update in HACS and a restart it asks the
+version (when opened, brought to the front, and every 20 seconds while open), says that Home Assistant is
+restarting, then reloads with the new version and tells you once what is new. It waits while a form is open.
+From 0.4.0b1 or older, close and reopen the app once.
+
+## Services
+
+| Service | Fields |
+|---|---|
+| `car_costs.add_refuel` | `liters`, `total_cost`, `odometer`, `date`, `station`, `note`, `latitude` + `longitude` |
+| `car_costs.add_charge` | `kwh`, `total_cost` (empty = home price, or the public price for a public charge), `location` home/public |
+| `car_costs.scan_receipt` | `image` (media or file path), `auto_add` |
+| `car_costs.set_payment_plan` | how the car is paid (`pay_down`, `pay_down_old`, `pay_count`, `pay_amount`, `pay_first`, `pay_balloon`, `pay_balloon_old`) |
+| `car_costs.set_charge_card` | add or change a card (`card_id` to change, `name`, `network`, `monthly_fee`, `price_ac`, `price_dc`, `roaming_ac`, `roaming_dc`, `penalty_ac`, `grace_ac`, `penalty_dc`, `grace_dc`, `since`, `default`) |
+| `car_costs.delete_charge_card` | `card_id` |
+| `car_costs.set_station_penalty` | blocking fee of one station: `station`, `penalty_per_min`, `grace_min` |
+| `car_costs.update_entry` | `entry_id` + the fields to change |
+| `car_costs.delete_entry` | `entry_id` (also deletes the photo) |
+
+`add_charge` and `update_entry` also take `card`, `card_network` (own/roaming), `current` (ac/dc), `duration_min`, `penalty_per_min`, `grace_min`.
+
+The event `car_costs_receipt_scanned` fires after every receipt (handy for a notification).
+
+## Card
+
+The Lovelace card is loaded by the integration, nothing to add as a resource:
 
 ```yaml
 type: custom:car-costs-card
-# config_entry_id: ...   # solo se segui più auto
+# config_entry_id: ...   # only if you follow several cars
 # limit: 15
 ```
 
-## Web app per il telefono
-Apri `https://<tuo-home-assistant>/car-costs` (va bene anche l'indirizzo Nabu Casa), accedi con il tuo utente di Home Assistant e aggiungila alla schermata Home:
-- **iPhone**: Safari → Condividi → *Aggiungi alla schermata Home*
-- **Android**: Chrome → ⋮ → *Installa app*
+## FAQ
 
-Ha la stessa grafica della card: riepilogo, rifornimento, ricarica, 📷 scontrino. L'accesso resta salvato; *Esci* in fondo lo revoca. Con più auto: `/car-costs?entry=<config_entry_id>`.
+**Do I need a wallbox or a smart plug?** No. Without it, enter the home charges by hand. With a kWh sensor
+they are counted automatically, so by hand you only enter charges away from home.
 
-## Servizi
-| Servizio | Campi |
-|---|---|
-| `car_costs.add_refuel` | `liters`, `total_cost`, `odometer`, `date`, `station`, `note` |
-| `car_costs.add_charge` | `kwh`, `total_cost` (vuoto a casa = prezzo di casa), `location` home/public |
-| `car_costs.scan_receipt` | `image` (media o percorso file), `auto_add` |
-| `car_costs.delete_entry` | `entry_id` |
+**Do I need MySkoda?** No. Any sensor with the odometer works, and without one the kilometres come from the refuels.
 
-Evento `car_costs_receipt_scanned` dopo ogni scontrino (utile per una notifica).
+**Do I need the AI?** No, it only reads receipt photos. Everything can be entered by hand.
 
-## Note
-- Se hai il sensore della presa, le ricariche di casa sono già contate: a mano inserisci solo quelle fuori casa.
-- La benzina della nuova auto è contata quando fai il pieno, il confronto con la vecchia per km: nelle prime settimane i numeri oscillano.
-- Le foto degli scontrini restano in `/media/car_costs`.
+**Do I need an add-on?** No. No Supervisor is needed either.
+
+**Where is my data kept?** In Home Assistant's own storage (one file per car) and, for photos, in
+`/media/car_costs`. What leaves your home: the receipt photo you send to the AI you chose and, if you open the
+Car or Map tab, what is listed under *Your car and the map*.
+
+**What happens to the history?** Every night a snapshot of the totals is saved (up to 5 years): the charts use it.
+
+**Does it work in other languages?** English, Italian, German and Czech, following Home Assistant's language;
+others see English.
+
+## Status and limits
+
+- Covered by automated tests (pytest on a test Home Assistant) and, for the panel and the app, in a browser
+  against a **simulated** Home Assistant.
+- Checked on a real installation with a Škoda through MySkoda: real cost and comparison, payment plan, Car tab
+  with the lock state and the time of its data, map with MobiData BW and Tankerkönig, station name matching,
+  charging card, automatic update of the phone app.
+- Less tried in real life: the charging and blocking-fee notices, Open Charge Map, other car brands. Please
+  [report](https://github.com/EdisonACDC/car-costs/issues) what does not fit.
+- Recognised charges are estimates (charging losses are not in them).
+- In the first weeks the figures move a lot: the new car's petrol is counted when you fill up, the old
+  car's cost per kilometre driven.
+- The cars, stations and amounts in the screenshots are invented.
+
+## Credits
+
+Ideas for vehicle type, electric/petrol km, public charging price, currencies and Czech from
+[@ziat007](https://github.com/ziat007) ([PR #1](https://github.com/EdisonACDC/car-costs/pull/1)).
+
+## ☕ Buy me a coffee
+
+If Car Costs helps you, you can buy me a coffee: **[ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)**
+
+And please ⭐ the repo – it helps others find it.
+
+## Development
+
+```bash
+python -m venv .venv
+. .venv/bin/activate
+pip install -r requirements_test.txt
+pytest
+ruff check . && ruff format --check .
+mypy
+```
+
+App and panel in a browser, against a simulated Home Assistant (Node.js):
+
+```bash
+cd tools/e2e
+npm install && npx playwright install chromium
+node run.mjs          # checks and screenshots
+node make_docs.mjs    # README pictures
+```
+
+## License
+
+MIT, see [LICENSE](LICENSE). Changes: [CHANGELOG.md](CHANGELOG.md).

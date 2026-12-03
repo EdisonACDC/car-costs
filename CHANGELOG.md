@@ -1,0 +1,448 @@
+# Changelog
+
+## 0.4.0
+
+The stable release of everything tried in the betas 0.3.0b1 – 0.4.0b6.
+
+### English
+
+- **Phone web app:** linked with a QR code and confirmed on the phone, no Home Assistant account; permissions per phone, works offline with the last summary and **updates itself** with the integration.
+- **Car tab** for your car's device (MySkoda or any other car integration): battery, charging, climate, lock and position, with commands behind their own phone permission; it says how old the data is and names what is open. Charges are recognised by themselves.
+- **Map** of chargers and petrol stations with prices, on phone, tablet and PC, together with **your own paid prices**.
+- **Real cost of the km:** worked out from the fuel and energy actually used (tank and battery level); the tank is never assumed full.
+- **How the car is paid:** down payment, instalments and balloon, what the old car covers and what is still to pay.
+- **Charging cards** with monthly fee, AC/DC prices and blocking fee, with a changeable *ADAC e-Charge* preset; notifications to unplug and before a blocking fee starts.
+- **Also:** vehicle types (petrol/diesel, plug-in hybrid, electric), real electric km, EUR/CZK/GBP, Czech, receipt photos.
+
+### Italiano
+
+- **Web app sul telefono:** collegata con un QR e confermata dal telefono, senza account di Home Assistant; permessi per telefono, funziona offline con l'ultimo riepilogo e **si aggiorna da sola** con l'integrazione.
+- **Scheda Auto** per il dispositivo della tua auto (MySkoda o un'altra integrazione): batteria, ricarica, clima, serratura e posizione, con comandi dietro un permesso del telefono; dice quanto sono vecchi i dati e nomina ciò che è aperto. Le ricariche sono riconosciute da sole.
+- **Mappa** di colonnine e distributori con prezzi, su telefono, tablet e PC, insieme ai **tuoi prezzi pagati**.
+- **Costo reale dei km:** calcolato sul carburante e sull'energia davvero consumati (livello di serbatoio e batteria); il serbatoio non è mai presunto pieno.
+- **Come è pagata l'auto:** anticipo, rate e maxi rata, quanto copre l'auto vecchia e quanto resta.
+- **Tessere di ricarica** con canone, prezzi AC/DC e penale di sosta, con un preset *ADAC e-Charge* modificabile; notifiche per staccare e prima che inizi la penale.
+- **Inoltre:** tipi di auto (benzina/diesel, ibrida plug-in, elettrica), km elettrici reali, EUR/CZK/GBP, ceco, foto degli scontrini.
+
+### Deutsch
+
+- **Web-App fürs Handy:** per QR-Code verbunden und am Handy bestätigt, ohne Home-Assistant-Konto; Rechte je Handy, offline mit der letzten Übersicht, **aktualisiert sich selbst** mit der Integration.
+- **Reiter Auto** für das Gerät deines Autos (MySkoda oder eine andere Auto-Integration): Batterie, Laden, Klima, Verriegelung und Standort, Befehle nur mit eigenem Handy-Recht; zeigt das Alter der Daten und nennt, was offen ist. Ladevorgänge werden selbst erkannt.
+- **Karte** mit Ladesäulen und Tankstellen samt Preisen, auf Handy, Tablet und PC, dazu **deine bezahlten Preise**.
+- **Echte Kosten der km:** aus dem wirklich verbrauchten Kraftstoff und Strom (Tank- und Batteriestand); der Tank gilt nie einfach als voll.
+- **Wie das Auto bezahlt wird:** Anzahlung, Raten und Schlussrate, was das alte Auto deckt und was offen ist.
+- **Ladekarten** mit Grundgebühr, AC/DC-Preisen und Blockiergebühr, mit änderbarer Vorlage *ADAC e-Charge*; Hinweise zum Abstecken und vor Beginn der Blockiergebühr.
+- **Außerdem:** Fahrzeugarten (Benzin/Diesel, Plug-in-Hybrid, Elektro), echte elektrische km, EUR/CZK/GBP, Tschechisch, Belegfotos.
+
+### Čeština
+
+- **Webová aplikace v telefonu:** propojená QR kódem a potvrzená v telefonu, bez účtu Home Assistant; oprávnění pro každý telefon, funguje offline s posledním přehledem a **sama se aktualizuje**.
+- **Karta Auto** pro zařízení vašeho auta (MySkoda nebo jiná integrace): baterie, nabíjení, klimatizace, zámek a poloha, příkazy jen se zvláštním oprávněním; ukazuje stáří dat a jmenuje, co je otevřené. Nabíjení rozpozná sama.
+- **Mapa** nabíječek a čerpacích stanic s cenami na telefonu, tabletu i PC, spolu s **vašimi zaplacenými cenami**.
+- **Skutečné náklady na km:** z opravdu spotřebovaného paliva a energie (stav nádrže a baterie); nádrž se nikdy nepovažuje za plnou.
+- **Jak je auto placené:** akontace, splátky a poslední splátka, co pokryje staré auto a co zbývá.
+- **Nabíjecí karty** s měsíčním poplatkem, cenami AC/DC a poplatkem za stání, s upravitelnou předvolbou *ADAC e-Charge*; upozornění na odpojení a před začátkem poplatku.
+- **Také:** typy vozidel (benzín/nafta, plug-in hybrid, elektro), skutečné elektrické km, EUR/CZK/GBP, čeština, fotky účtenek.
+
+## 0.4.0b6 (pre-release)
+
+### English
+
+- **The car's lock state says how old it is:** the Security card shows *data of HH:MM*; older than 15 minutes it warns that it may be out of date, with **↻ Update status** (at most one wake-up every 10 minutes, to spare the 12 V battery).
+- **An open boot, bonnet, door or window is named in red.**
+
+### Italiano
+
+- **Lo stato della serratura dice quanto è vecchio:** la card Sicurezza mostra *dati delle HH:MM*; oltre 15 minuti avvisa che potrebbe non essere aggiornato, con **↻ Aggiorna stato** (al massimo un risveglio ogni 10 minuti, per non scaricare la batteria 12 V).
+- **Bagagliaio, cofano, porta o finestrino aperto sono scritti in rosso con il nome.**
+
+### Deutsch
+
+- **Der Schließzustand zeigt sein Alter:** Die Karte Sicherheit zeigt *Daten von HH:MM*; älter als 15 Minuten warnt sie, mit **↻ Status aktualisieren** (höchstens ein Wecken alle 10 Minuten, um die 12-V-Batterie zu schonen).
+- **Offener Kofferraum, Motorhaube, Tür oder Fenster werden rot benannt.**
+
+### Čeština
+
+- **Stav zámku ukazuje své stáří:** karta Zabezpečení ukazuje *data z HH:MM*; po 15 minutách upozorní, s tlačítkem **↻ Aktualizovat stav** (nejvýše jedno probuzení za 10 minut kvůli 12V baterii).
+- **Otevřený kufr, kapota, dveře nebo okno jsou jmenovány červeně.**
+
+## 0.4.0b5 (pre-release)
+
+### English
+
+- **Charging cards (new):** your cards with monthly fee, AC/DC prices on their own network and elsewhere, optional blocking fee; a changeable *ADAC e-Charge* preset. Charges are priced by the card (a typed or receipt total wins), statistics per card, fees counted against the savings.
+- **Map and cards:** each station shows every card's price next to the public one and the list is ordered by the cheapest; where there is no public price, yours is shown.
+- **Notices:** *unplug* when a charge away from home has ended; ten minutes before and at the start of your card's blocking fee.
+- **Chargers not answering** are asked again by themselves, the last good answer is shown with its time, and a smaller radius needs no new download.
+- **Your paid price goes to the right station:** matched by its name before searching the town.
+- **No more double count before the first reading** (plug-in hybrid): the car's average fuel consumption already covers all those km, so no electricity is added for them; electricity is measured from the first battery reading. An electric car never "uses" more before it than was charged.
+- **Electric km follow the energy used** (kWh against litres) and read "not measured" when something needed is unknown. The Overview shows which average the estimate used.
+- **☕ Buy me a coffee** in the app's settings: [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc).
+
+### Italiano
+
+- **Tessere di ricarica (novità):** le tue tessere con canone, prezzi AC/DC sulla rete propria e altrove, penale di sosta facoltativa; modello *ADAC e-Charge* modificabile. Le ricariche si calcolano con la tessera (vince il totale scritto o dello scontrino), statistiche per tessera, canoni scalati dal risparmio.
+- **Mappa e tessere:** ogni colonnina mostra il prezzo di ogni tessera accanto a quello pubblico e l'elenco è ordinato per il più economico; dove non c'è un prezzo pubblico si vede il tuo.
+- **Notifiche:** *stacca l'auto* quando una ricarica fuori casa è finita; dieci minuti prima e all'inizio della penale della tua tessera.
+- **Colonnine che non rispondono** vengono richieste di nuovo da sole, si mostra l'ultima risposta buona con la sua ora, e un raggio più piccolo non scarica di nuovo.
+- **Il tuo prezzo va sulla colonnina giusta:** abbinata per nome prima di cercare la località.
+- **Niente più doppio conteggio prima della prima lettura** (ibrida plug-in): il consumo medio benzina dell'auto copre già tutti quei km, quindi non si aggiunge corrente; la corrente è misurata dalla prima lettura della batteria. Un'auto elettrica non «consuma» mai, prima di allora, più di quanto ha caricato.
+- **I km elettrici seguono l'energia consumata** (kWh contro litri) e risultano «non misurati» se manca un dato. La Panoramica mostra quale media ha usato la stima.
+- **☕ Offrimi un caffè** nelle impostazioni dell'app: [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc).
+
+### Deutsch
+
+- **Ladekarten (neu):** deine Karten mit Grundgebühr, AC/DC-Preisen im eigenen Netz und anderswo, freiwilliger Blockiergebühr; änderbare Vorlage *ADAC e-Charge*. Ladungen werden mit der Karte berechnet (eingetragener Betrag oder Beleg gewinnt), Statistik je Karte, Gebühren vom Ersparten abgezogen.
+- **Karte und Ladekarten:** jede Säule zeigt den Preis jeder Karte neben dem öffentlichen, sortiert nach dem günstigsten; ohne öffentlichen Preis erscheint deiner.
+- **Hinweise:** *bitte abstecken*, wenn eine Ladung unterwegs beendet ist; zehn Minuten vor und zum Beginn der Blockiergebühr deiner Karte.
+- **Antworten die Ladesäulendaten nicht**, wird von selbst erneut gefragt, die letzte gute Antwort mit Uhrzeit gezeigt, und ein kleinerer Umkreis lädt nicht neu.
+- **Dein bezahlter Preis landet an der richtigen Säule:** erst nach Namen, dann über den Ort.
+- **Keine doppelte Zählung mehr vor dem ersten Messwert** (Plug-in-Hybrid): Der Durchschnittsverbrauch Sprit deckt diese km schon ganz ab, Strom kommt nicht dazu; er wird ab dem ersten Ladestand gemessen. Ein Elektroauto „verbraucht“ davor nie mehr, als geladen wurde.
+- **Elektrische km richten sich nach der verbrauchten Energie** (kWh gegen Liter) und heißen „nicht gemessen“, wenn etwas fehlt. Die Übersicht zeigt, welcher Schnitt verwendet wurde.
+- **☕ Spendier mir einen Kaffee** in den Einstellungen der App: [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc).
+
+### Čeština
+
+- **Nabíjecí karty (novinka):** vaše karty s měsíčním poplatkem, cenami AC/DC ve vlastní síti i jinde a nepovinným poplatkem za blokování; upravitelný vzor *ADAC e-Charge*. Nabití se počítají podle karty (zadaná částka nebo účtenka vyhrává), statistiky po kartách.
+- **Mapa a karty:** každá stanice ukazuje cenu každé karty vedle veřejné a seznam je řazen od nejlevnější; bez veřejné ceny se ukáže vaše.
+- **Upozornění:** *odpojte auto*, když nabíjení mimo domov skončí; deset minut před a na začátku poplatku za blokování.
+- **Když data o nabíječkách neodpovídají**, ptá se znovu sama, ukáže poslední dobrou odpověď s časem a menší okruh se nestahuje znovu.
+- **Vaše cena se přiřadí ke správné stanici:** nejdřív podle názvu.
+- **Konec dvojího započítání před prvním údajem** (plug-in hybrid): průměrná spotřeba paliva už tyto km celé pokrývá, elektřina se nepřičítá; měří se od prvního stavu baterie. Elektromobil předtím nikdy „nespotřebuje“ víc, než bylo nabito.
+- **Elektrické km se řídí spotřebovanou energií** (kWh proti litrům) a jsou „neměřeny“, když něco chybí. Přehled ukazuje, který průměr odhad použil.
+- **☕ Pozvěte mě na kávu** v nastavení aplikace: [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc).
+
+## 0.4.0b4 (pre-release)
+
+### English
+
+- **The tank is never assumed full.** The starting point is the first real reading of the level sensor (Home Assistant's history is read too); from there consumption is measured, without ever needing a full tank. Same for the battery.
+- **The km before that first reading** are estimated with the car's own average consumption, else the average measured since; the Overview says where each number comes from.
+- **New "Payment" step and card:** down payment, instalments and balloon, what the old car covers, what has left your own pocket so far and what is still to pay. Instalments advance by date. Also as action `car_costs.set_payment_plan`.
+
+### Italiano
+
+- **Il serbatoio non è mai presunto pieno.** Il punto di partenza è la prima lettura reale del sensore di livello (viene letto anche lo storico di Home Assistant); da lì il consumo è misurato, senza mai bisogno del pieno completo. Lo stesso per la batteria.
+- **I km prima di quella lettura** sono stimati con il consumo medio del computer di bordo, altrimenti con la media misurata dopo; la Panoramica dice da dove viene ogni numero.
+- **Nuovo passo e card «Pagamento»:** anticipo, rate e maxi rata, quanto copre l'auto vecchia, quanto è uscito di tasca tua finora e quanto resta. Le rate avanzano da sole con la data. Anche come azione `car_costs.set_payment_plan`.
+
+### Deutsch
+
+- **Der Tank gilt nie als voll angenommen.** Ausgangspunkt ist der erste echte Wert des Füllstandsensors (auch der Verlauf von Home Assistant wird gelesen); ab da wird der Verbrauch gemessen, ganz ohne Volltanken. Ebenso bei der Batterie.
+- **Die km davor** werden mit dem Durchschnittsverbrauch des Bordcomputers geschätzt, sonst mit dem später gemessenen Schnitt; die Übersicht zeigt, woher jede Zahl kommt.
+- **Neuer Schritt und Karte „Bezahlung“:** Anzahlung, Raten und Schlussrate, was das alte Auto deckt, was bisher aus eigener Tasche floss und was offen ist. Raten laufen nach Datum weiter. Auch als Aktion `car_costs.set_payment_plan`.
+
+### Čeština
+
+- **Nádrž se nikdy nepovažuje za plnou.** Výchozím bodem je první skutečná hodnota senzoru hladiny (čte se i historie Home Assistantu); od té chvíle se spotřeba měří, aniž by bylo nutné tankovat do plna. Totéž u baterie.
+- **Kilometry před ní** se odhadují z průměrné spotřeby palubního počítače, jinak z později naměřeného průměru; Přehled ukazuje, odkud každé číslo je.
+- **Nový krok a karta „Platba“:** akontace, splátky a závěrečná splátka, co kryje staré auto, co už šlo z vlastní kapsy a co zbývá. Splátky postupují podle data. Také jako akce `car_costs.set_payment_plan`.
+
+## 0.4.0b3 (pre-release)
+
+### English
+
+- **Real cost of the km:** the comparison, consumption and payback use the energy actually used (first fill as reference, tank and battery level); "Spent", "In the tank" and "In the battery" are shown apart. New tank capacity option and "real cost" sensor.
+- **Your paid prices show on the map**, also those entered before 0.4.0b1; new list "My prices", also without a position.
+- **📍 Put on the map** in every refuel and charge: tap the spot, use your position or pick a station.
+- Stations without a position are searched by name in OpenStreetMap (Nominatim) and the app asks "Is this the place?". New entries of today take the car's or the phone's position.
+
+### Italiano
+
+- **Costo reale dei km:** confronto, consumo e ammortamento usano l'energia davvero consumata (primo pieno come riferimento, livello di serbatoio e batteria); «Speso», «In serbatoio» e «In batteria» sono mostrati a parte. Nuova opzione per la capacità del serbatoio e sensore «costo reale».
+- **I prezzi pagati da te compaiono sulla mappa**, anche quelli inseriti prima della 0.4.0b1; nuovo elenco «I miei prezzi», anche senza posizione.
+- **📍 Metti sulla mappa** in ogni rifornimento e ricarica: tocca il punto, usa la tua posizione o scegli una stazione.
+- Le stazioni senza posizione vengono cercate per nome in OpenStreetMap (Nominatim) e l'app chiede «È questo il posto?». Le nuove voci di oggi prendono la posizione dell'auto o del telefono.
+
+### Deutsch
+
+- **Echte Kosten der km:** Vergleich, Verbrauch und Amortisation nutzen die tatsächlich verbrauchte Energie (erste Tankung als Bezug, Tank- und Ladestand); „Ausgegeben“, „Im Tank“ und „In der Batterie“ stehen getrennt. Neue Option für den Tankinhalt und Sensor „echte Kosten“.
+- **Deine bezahlten Preise erscheinen auf der Karte**, auch die von vor 0.4.0b1; neue Liste „Meine Preise“, auch ohne Position.
+- **📍 Auf der Karte setzen** in jedem Tank- und Ladeeintrag: Stelle antippen, eigenen Standort nehmen oder Station wählen.
+- Stationen ohne Position werden über den Namen in OpenStreetMap (Nominatim) gesucht, die App fragt „Ist das der Ort?“. Neue Einträge von heute übernehmen die Position des Autos oder Handys.
+
+### Čeština
+
+- **Skutečné náklady na km:** porovnání, spotřeba i návratnost počítají se skutečně spotřebovanou energií (první tankování jako výchozí bod, stav nádrže a baterie); „Utraceno“, „V nádrži“ a „V baterii“ jsou zvlášť. Nová volba objemu nádrže a senzor skutečných nákladů.
+- **Vaše zaplacené ceny se zobrazují na mapě**, i ty zadané před 0.4.0b1; nový seznam „Moje ceny“, i bez polohy.
+- **📍 Umístit na mapu** u každého tankování i nabíjení: klepněte na místo, použijte svou polohu nebo vyberte stanici.
+- Stanice bez polohy se hledají podle názvu v OpenStreetMap (Nominatim) a aplikace se zeptá „Je to to místo?“. Nové dnešní záznamy převezmou polohu auta nebo telefonu.
+
+## 0.4.0b2 (pre-release)
+
+### English
+
+- **The phone app updates itself** with the integration, also while open; during a Home Assistant restart it waits and retries.
+- **Bigger map:** full height with the list beside it on tablet and PC, full-screen button, clusters, colours by price.
+- **Clearer prices:** update time and refresh button, sort by price or distance, "only free" and "AC only", the prices you paid on the map.
+- A car that was created again is followed by itself; the car's "locked" and open doors are read better.
+
+### Italiano
+
+- **La web app si aggiorna da sola** insieme all'integrazione, anche mentre è aperta; durante il riavvio di Home Assistant aspetta e riprova.
+- **Mappa più grande:** a tutta altezza con l'elenco a fianco su tablet e PC, schermo intero, segnaposti raggruppati, colori per prezzo.
+- **Prezzi più chiari:** ora dell'aggiornamento e pulsante ↻, ordine per prezzo o distanza, «solo libere» e «solo AC», i prezzi pagati da te sulla mappa.
+- Un'auto ricreata viene seguita da sola; «bloccata» e porte aperte vengono letti meglio.
+
+### Deutsch
+
+- **Die Handy-App aktualisiert sich selbst** mit der Integration, auch während sie offen ist; beim Neustart von Home Assistant wartet sie und versucht es erneut.
+- **Größere Karte:** volle Höhe mit Liste daneben auf Tablet und PC, Vollbild, gruppierte Punkte, Farben nach Preis.
+- **Klarere Preise:** Uhrzeit und Aktualisieren-Knopf, Sortierung nach Preis oder Entfernung, „nur freie“ und „nur AC“, deine bezahlten Preise auf der Karte.
+- Ein neu angelegtes Auto wird von selbst übernommen; „verriegelt“ und offene Türen werden besser gelesen.
+
+### Čeština
+
+- **Aplikace v telefonu se aktualizuje sama** spolu s integrací, i když je otevřená; při restartu Home Assistantu počká a zkusí to znovu.
+- **Větší mapa:** na tabletu a PC na celou výšku se seznamem vedle, celá obrazovka, shlukování bodů, barvy podle ceny.
+- **Přehlednější ceny:** čas aktualizace a tlačítko ↻, řazení podle ceny nebo vzdálenosti, „jen volné“ a „jen AC“, vaše zaplacené ceny na mapě.
+- Znovu vytvořené auto se převezme samo; „zamčeno“ a otevřené dveře se čtou lépe.
+
+## 0.4.0b1 (pre-release)
+
+### English
+
+- **Link your car's device** (any car integration): its entities are found by domain and device class, each role
+  can be corrected. No entity name is built in.
+- **Car tab** (panel and phone app): picture, battery and charging with limit, ranges, climate and window
+  defrosting, lock, doors and windows, horn and lights, position, activity list. Live in the panel, every 30 s on
+  the phone. The lock's code is never saved.
+- **Phone permission "Command the car"** (off by default); only a fixed list of commands.
+- **Map tab:** chargers (MobiData BW / AFIR in Germany, Open Charge Map with a key), petrol stations
+  (Tankerkönig integration or key), the prices you paid, navigate, record here. The Mobilithek is not queried
+  directly (it needs a machine certificate).
+- **Receipt photo** in the forms and on saved entries; the charge form starts on "public charger".
+- **Reset home charging** (administrators).
+- **Charges recognised from the car**, to confirm with a receipt; entering the same one again completes it.
+- Services `add_refuel` and `add_charge` accept `latitude` and `longitude`.
+
+### Italiano
+
+- **Collega il dispositivo dell'auto** (qualsiasi integrazione auto): le entità si trovano per dominio e classe,
+  ogni ruolo si può correggere. Nessun nome di entità è scritto nel codice.
+- **Scheda Auto** (pannello e app): immagine, batteria e ricarica con limite, autonomie, clima e sbrinamento,
+  serratura, porte e finestrini, clacson e luci, posizione, registro attività. In diretta nel pannello, ogni 30 s
+  sul telefono. Il codice della serratura non viene mai salvato.
+- **Permesso "Comandare l'auto"** per i telefoni (spento di partenza); solo una lista fissa di comandi.
+- **Scheda Mappa:** colonnine (MobiData BW / AFIR in Germania, Open Charge Map con chiave), distributori
+  (integrazione Tankerkönig o chiave), i prezzi pagati, naviga, registra qui. La Mobilithek non è interrogata
+  direttamente (richiede un certificato macchina).
+- **Foto scontrino** nei moduli e sulle voci salvate; il modulo ricarica parte da "colonnina".
+- **Azzera ricariche di casa** (amministratori).
+- **Ricariche riconosciute dall'auto**, da confermare con lo scontrino; reinserire la stessa la completa.
+- I servizi `add_refuel` e `add_charge` accettano `latitude` e `longitude`.
+
+## 0.3.0b10 (pre-release)
+
+Vehicle type, currency and Czech ideas from @ziat007 ([PR #1](https://github.com/EdisonACDC/car-costs/pull/1)),
+rewritten on the 0.3 code. Existing installations do not change: plug-in hybrid, euro, same figures.
+
+### English
+
+- **Vehicle type** (petrol/diesel, plug-in hybrid, electric) and optional **electric km** and **petrol km**
+  sensors (for example from MySkoda): with them the electric share uses real km instead of the estimate.
+  Their first reading is the starting point; they are trusted after 50 km.
+- **New sensors:** electric km, petrol/diesel km, consumption on petrol km (L/100), electric consumption
+  (kWh/100), electric share, fuel and electricity cost per 100 km.
+- **Public charging price per kWh**, used for a public charge without an amount.
+- **Currency** EUR (default), CZK or GBP: units and labels only, saved amounts are not converted.
+- **Czech** translation of the integration, panel, phone app and card.
+- **The language is Home Assistant's:** panel and card follow the user's profile (a change applies at once),
+  the phone app, notifications and the sidebar follow Home Assistant's language. Dates, numbers and money are
+  written accordingly. A language that is not translated shows English. A choice made by hand stays on that
+  device. In English the side menu entry is now called "Car Costs".
+- **Payback:** optional "expected repairs of the old car per year" and "value loss of the new car per year";
+  the overview has a note "What is included".
+
+### Italiano
+
+- **Tipo di auto** (benzina/diesel, ibrida plug-in, elettrica) e sensori facoltativi **km elettrici** e
+  **km a benzina** (per esempio da MySkoda): se ci sono, la quota elettrica usa i km reali invece della stima.
+  La prima lettura è il punto di partenza; contano dopo 50 km.
+- **Nuovi sensori:** km elettrici, km a benzina/diesel, consumo sui km a benzina (L/100), consumo elettrico
+  (kWh/100), quota elettrica, costo benzina e costo corrente per 100 km.
+- **Prezzo colonnina per kWh**, usato per una ricarica pubblica senza importo.
+- **Valuta** EUR (predefinita), CZK o GBP: solo unità ed etichette, gli importi salvati non vengono convertiti.
+- Traduzione **ceca** di integrazione, pannello, app sul telefono e card.
+- **La lingua è quella di Home Assistant:** pannello e card seguono il profilo dell'utente (il cambio si vede
+  subito), app sul telefono, notifiche e menu laterale seguono la lingua di Home Assistant, con date, numeri e
+  valuta nello stesso formato. Per una lingua non tradotta si usa l'inglese. Una scelta fatta a mano resta su
+  quel dispositivo. In inglese la voce del menu laterale ora si chiama "Car Costs".
+- **Ammortamento:** campi facoltativi "riparazioni previste della vecchia auto all'anno" e "perdita di valore
+  della nuova auto all'anno"; nella Panoramica c'è la nota "Cosa è incluso".
+
+### Deutsch
+
+- **Fahrzeugart** (Benzin/Diesel, Plug-in-Hybrid, Elektro) und optionale Sensoren für **elektrische km** und
+  **Benzin-km** (zum Beispiel aus MySkoda): Damit nutzt der elektrische Anteil echte km statt der Schätzung.
+  Der erste Wert ist der Ausgangspunkt; gezählt wird ab 50 km.
+- **Neue Sensoren:** elektrische km, Benzin-/Diesel-km, Verbrauch auf Benzin-km (L/100), Stromverbrauch
+  (kWh/100), elektrischer Anteil, Kraftstoff- und Stromkosten pro 100 km.
+- **Ladesäulenpreis pro kWh** für öffentliche Ladungen ohne Betrag.
+- **Währung** EUR (Standard), CZK oder GBP: nur Einheiten und Beschriftungen, gespeicherte Beträge werden
+  nicht umgerechnet.
+- **Tschechische** Übersetzung von Integration, Panel, Handy-App und Karte.
+- **Es gilt die Sprache von Home Assistant:** Panel und Karte folgen dem Benutzerprofil (eine Änderung wirkt
+  sofort), Handy-App, Benachrichtigungen und Seitenmenü der Sprache von Home Assistant, mit passenden Formaten
+  für Datum, Zahlen und Währung. Nicht übersetzte Sprachen zeigen Englisch. Eine Wahl von Hand bleibt auf
+  diesem Gerät. Auf Englisch heißt der Eintrag im Seitenmenü jetzt „Car Costs“.
+- **Amortisation:** optional „erwartete Reparaturen des alten Autos pro Jahr“ und „Wertverlust des neuen
+  Autos pro Jahr“; die Übersicht hat den Hinweis „Was ist enthalten“.
+
+## 0.3.0b9 (pre-release)
+
+- **Fix (panel flicker in Home Assistant):** Home Assistant gives the panel `hass` at every state change in the
+  house (dozens of times a minute) and the panel rewrote the iframe's theme every time, even with the same value.
+  Each write restyled the page and redrew the glass (`backdrop-filter`) panels, so the card shook. Now the theme
+  is written only when it really changes, and `set hass` does nothing else but keep the reference. The app in
+  the iframe reads `hass` only when it makes a request, so it never redraws on a `hass` change.
+- Test: 50 `set hass` with the same theme cause 0 mutations in the iframe; a real theme change still applies.
+
+## 0.3.0b8 (pre-release)
+
+- **Fix (iPhone):** the second opening from the Home Screen icon showed "A link is needed – The link is not
+  valid or has expired". The icon keeps for ever the address it was made from, with `?c=<code>`; the code was
+  already used, activation failed and the phone's own token was ignored. Now:
+  - a phone **with a token ignores any code** in the address (and takes it out of the bar); the code is only
+    used by a phone that has none;
+  - if the activation fails but the phone has a valid token, it enters anyway; "not valid or expired" is
+    shown only to a phone with no token;
+  - a used link opened again by **the same phone** (its token proves it) is answered `already_linked`, not an
+    error; any other phone still gets the refusal;
+  - no code is ever kept in an address an icon can be made from: on iPhone in Safari the code is removed from
+    the address instead of being moved to `?c=` (the icon asks for access or takes the pasted link), and the
+    `/car-costs` redirect drops a `c` parameter. The panel's QR, *Copy* and *Share* are the plain address.
+- Tests: the used link and the same phone (server); in the browser the icon opened 6 times with
+  `index.html?c=<used code>` and a token enters every time, never showing "not valid".
+
+## 0.3.0b7 (pre-release)
+
+- **Fix: after an update the phone could keep running the old app** (it still showed "Paste the link").
+  Home Assistant serves the files with a past `Last-Modified` and no `Cache-Control`, so a browser keeps
+  them for days, even the service worker's `fetch`. Now:
+  - the service worker asks the network first for every file of the app, bypassing the browser's HTTP
+    cache; the cache is only the offline reserve, named after the version; `skipWaiting()` and
+    `clients.claim()`, and the open pages reload once into a newer version;
+  - every file has a versioned address (`app.js?v=…`, each `import`, the style sheet), and `index.html`
+    is served with `Cache-Control: no-cache` (and the `/car-costs` redirect with `no-store`);
+  - at start the app asks `GET /api/car_costs/app/version`; if Home Assistant has another version, it
+    drops its caches and the service worker and reloads once (never in a loop).
+- Tests: the files' `?v=` must equal the version; in the browser, 0.3.0b6 is installed with the real files
+  of that release and Home Assistant then serves 0.3.0b7: the reopened app runs 0.3.0b7 with nothing cleared
+  by hand.
+
+## 0.3.0b6 (pre-release)
+
+- **The phone asks, you confirm** (like a parent's approval in Family Hub). The Home Screen icon no longer
+  needs a link or a QR: with no token the app shows **Request access** (name pre-filled: iPhone, Android or
+  Phone) and calls `POST /api/car_costs/app/request`. Home Assistant creates a pending request (128-bit id,
+  4-digit check code, 10 minutes) and the phone shows "Confirm on the Home Assistant phone – code 4821",
+  checking `GET /api/car_costs/app/request/{id}` every 3 s. `DELETE` cancels it. The app keeps the request
+  if it is closed and reopened.
+- **Confirmation in Home Assistant:** an actionable notification (*Accept* / *Reject*, tag = request id,
+  closed once decided) to the `notify.mobile_app_*` services chosen in the panel (*Notify requests to*), a
+  persistent notification, and **Waiting requests** in the panel (Settings → Phone app) with the code.
+  From the notification: *View and add*, all cars; from the panel: permission and cars. The token is handed
+  to the phone once. Websocket commands `car_costs/requests`, `car_costs/request_decide`,
+  `car_costs/request_notify` (administrators only) and the event `car_costs_phone_request`.
+- **Security:** at most 3 waiting requests and 5 an hour per address (`429`); nothing but the status is given
+  before the approval; a used or unknown id answers `404`; expired requests are cleaned automatically;
+  the last 200 events (requested, accepted, rejected, expired, cancelled, from where) are logged.
+- **The panel's QR is now only the address of the app** (no token). The old link with a one-time code and
+  *Paste the link* stay under *Other ways*.
+- **iPhone:** `index.html` has no static manifest any more (Safari reads it while loading, so taking it out
+  with JavaScript did not work); other browsers get it from JavaScript. In Safari the app explains *Share →
+  Add to Home Screen*; the request is made by the icon.
+- Tests: the request flow (panel, notification action, one-time token, rejection, expiry, cancel, limits,
+  unknown action, non-administrators) and in the browser the iPhone icon (emulated standalone) asking,
+  being approved, rejected or expired.
+
+## 0.3.0b5 (pre-release)
+
+- **Fix (iPhone):** the Home Screen icon opened `index.html` without the link and asked for it again,
+  because iOS takes the icon's address from the manifest's `start_url`. On iPhone the app now removes
+  the manifest, so the icon opens the address of the page, which keeps `?c=` (the way Family Hub does it).
+  A used code is taken out of the address.
+- The panel's waiting links have **Show link**: only a hash is kept, so it makes an identical new link and
+  cancels the old one.
+- The phone's "A link is needed" screen says to copy the link from the panel and tap *Paste the link*.
+- Browser test: a simulated install on iPhone (new storage, the page's address as start address) links
+  without asking for the link.
+
+## 0.3.0b4 (pre-release)
+
+- **The phone no longer needs a Home Assistant account.** In the panel, **Settings → Phone app → Link a
+  phone**: a name, the cars it can see and what it may do (*View only*, *View and add*, *View, add and
+  change*). The result is a link with a one-time token after the `#` (24 hours, never in a log), shown as
+  a QR code with Copy and Share. The phone trades it for a device token (256 bits, stored in Home
+  Assistant only as a SHA-256 hash, renewed every 30 days) and keeps it in `localStorage`. The model is
+  Family Hub's guest invites.
+- New API for phones under `/api/car_costs/app/` (`requires_auth=False`, device token only): `activate`,
+  `me`, `cars`, `overview`, `history`, `image`, `receipt`, `service/{add_refuel,add_charge,update_entry,
+  delete_entry}`. A phone only gets its own cars, and only what its permission allows; never entities or
+  configuration. Rate limits per device and per address; an address is blocked after 10 wrong activations.
+- The panel lists the linked phones (name, last access, permissions) with rename, change of permissions and
+  cars, unlink (it stops at once) and *new phone* (the new link replaces the old device). Websocket
+  commands `car_costs/phones`, `phone_link`, `phone_update`, `phone_remove` (administrators only).
+- The web app has **no Home Assistant login** any more (OAuth removed). Without a link it shows "A link is
+  needed" with *Paste the link*. A phone that was unlinked is told so.
+- iPhone: a link opened in Safari is kept in the address (`?c=`) and the app explains *Share → Add to Home
+  Screen*; the Home Screen icon then opens the app with the link. Other phones are offered to install the
+  app.
+- "View only" phones have no **＋** and no edit/delete; "View and add" cannot edit or delete.
+- The welcome sheet after the first car now offers to link a phone.
+- Without an external address the panel warns that the link works at home only.
+- `/car-costs` keeps the query string when it redirects.
+
+## 0.3.0b3 (pre-release)
+
+- **Fix:** the panel was only about 150 px tall inside Home Assistant; it now fills the screen
+  (`100vh`/`100dvh`). The simulated Home Assistant used for the browser tests no longer gives the panel a
+  fixed height, so the test catches this.
+- **Settings → Phone app:** link of the web app (external address from Nabu Casa or Home Assistant's
+  external URL; with only a local address it warns that it works at home only), **QR code** (bundled
+  library, no CDN), **Copy** and **Open** buttons, and the iPhone/Android install steps. The same box
+  appears once after the first car is added. The overview now returns `app` (`url`, `external`).
+- No more "−0": numbers are rounded before they are formatted (ring, chart label, axis).
+- The log always opens on "All" (it could stay on "Home").
+- Sheets and forms have a **✕** button at the top right (for PC and tablet), besides Esc and a tap outside.
+
+## 0.3.0b2 (pre-release)
+
+- **"Costi Auto" in Home Assistant's side menu** (icon `mdi:car-electric`, address `/costi-auto`): the same
+  glass app, mounted by the integration as a custom panel. It uses Home Assistant's own session (no second
+  login) and follows its light/dark theme and language. No add-on, no Supervisor.
+- The panel adapts: bottom bar on the phone (with the button that opens Home Assistant's menu), navigation
+  rail on the left and two columns on tablet and PC. The same layout applies to the web app on a wide screen.
+- New option **Show "Costi Auto" in the side menu** (on by default; in the setup and in *Configure*).
+- Welcome screen with a button to the Car Costs setup when no car is configured.
+- Repository: README in English, Italian and German, `CHANGELOG.md`, ruff and mypy (strict) configuration,
+  GitHub Actions for pytest, ruff, mypy, hassfest and HACS validation, release asset `car_costs.zip`,
+  badges, logo and brand images.
+- Code formatted with ruff and typed for mypy; `scan_receipt` no longer checks the file on the event loop.
+
+## 0.3.0b1 (pre-release)
+
+- New phone web app in the "glass" style (installable PWA): overview, log, charts, settings and the **＋**
+  sheet (receipt photo, refuel, charge). Italian, German and English; light and dark.
+- `GET /api/car_costs/history`, a snapshot of the totals every midnight (up to 5 years) and the home
+  charges from the plug meter saved per day.
+- Service `car_costs.update_entry`.
+- The receipt photo stays with the entry and can be shown in the log (authenticated image endpoint, only
+  from `/media/car_costs`); it is deleted with the entry. Photos that end up in no entry are deleted
+  after 24 hours. Photo file names get a random suffix.
+- Option *electric consumption* (kWh/100 km) to estimate the share of electric kilometres.
+- Deleting the integration deletes its storage file.
+- Toast messages are solid, at the top, one at a time.
+- The savings chart scales on the savings, with the break-even line only from 25 % of the investment.
+
+## 0.2.0
+
+- Integration "Car Costs": fuel and electricity costs of the new car, comparison with the old car for the
+  same kilometres, fixed yearly costs, payback and break-even date.
+- Refuels and charges by hand (services), home charging from a kWh sensor, receipt photo read by **AI Task**.
+- Lovelace card `car-costs-card`, loaded by the integration, and the first web app at `/car-costs`.
+
+## 0.1.0
+
+- First version, before the repository was published. Not recorded in detail.

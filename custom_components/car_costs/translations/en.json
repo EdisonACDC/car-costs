@@ -6,11 +6,14 @@
         "description": "Purchase data. The investment to pay back is purchase price + extra costs − what you get for the old car.",
         "data": {
           "name": "Name of the new car",
+          "vehicle_type": "Type of the new car",
+          "currency": "Currency (units and labels only: saved amounts are not converted)",
           "purchase_price": "Purchase price",
           "extra_investment": "Extra costs (wallbox, registration…)",
           "start_date": "Start date (delivery)",
           "start_odometer": "Odometer at delivery (0 = first reading of the sensor)",
-          "odometer_entity": "Odometer sensor (e.g. MySkoda)"
+          "odometer_entity": "Odometer sensor (e.g. MySkoda)",
+          "show_panel": "Show Car Costs in the side menu"
         }
       },
       "energy": {
@@ -20,7 +23,24 @@
           "electricity_price": "Electricity price at home",
           "electricity_price_entity": "Electricity price sensor (optional, overrides the price)",
           "home_energy_entity": "Home charging energy sensor (kWh)",
+          "away_price": "Public charging price per kWh (optional, for charges without an amount)",
+          "ev_consumption": "Electric consumption (kWh/100 km) – for the estimate of electric km, optional",
+          "ev_km_entity": "Electric km sensor (optional, e.g. MySkoda)",
+          "petrol_km_entity": "Petrol/diesel km sensor (optional)",
           "ai_task_entity": "AI Task for receipt photos"
+        }
+      },
+      "payment": {
+        "title": "Payment",
+        "description": "Optional: how the car is paid. Instalments count as paid when their day comes. The first one defaults to a month after the start date. Down payment + instalments + balloon should equal price + extra costs (interest). No account or contract numbers.",
+        "data": {
+          "pay_down": "Down payment",
+          "pay_down_old": "Of it, paid with the old car",
+          "pay_count": "Number of instalments",
+          "pay_amount": "Instalment",
+          "pay_first": "Date of the first instalment",
+          "pay_balloon": "Balloon payment at the end",
+          "pay_balloon_old": "Of it, covered by the old car"
         }
       },
       "reference": {
@@ -44,9 +64,59 @@
           "new_maintenance": "New car: maintenance / year",
           "ref_tax": "Old car: road tax / year",
           "ref_insurance": "Old car: insurance / year",
-          "ref_maintenance": "Old car: maintenance / year"
+          "ref_maintenance": "Old car: maintenance / year",
+          "ref_repairs": "Expected repairs of the old car per year (optional)",
+          "new_depreciation": "Value loss of the new car per year (optional)"
+        }
+      },
+      "vehicle": {
+        "title": "My car",
+        "description": "Optional. Choose your car's device (from any car integration): Car Costs finds its entities, shows the “Car” tab and recognises charges. The battery capacity is the usable one, used to estimate the energy of a recognised charge. The keys are only needed for map data.",
+        "data": {
+          "car_device": "Car device",
+          "battery_capacity": "Usable battery capacity",
+          "tank_capacity": "Fuel tank capacity (for the real cost of the km)",
+          "ocm_key": "Open Charge Map API key (optional, chargers outside Germany)",
+          "tankerkoenig_key": "Tankerkönig API key (optional, fuel prices without the Tankerkönig integration)"
+        }
+      },
+      "roles": {
+        "title": "What was found on the car",
+        "description": "Found on the device:\n\n{found}\n\nCheck each role: change it, or empty it to switch it off. If no odometer sensor was set, the found one is proposed.",
+        "data": {
+          "odometer_entity": "Odometer sensor (e.g. MySkoda)",
+          "image": "Picture",
+          "location": "Position",
+          "battery": "Battery",
+          "charge_state": "Charging state",
+          "charge_power": "Charging power",
+          "charge_time": "Time left to charge",
+          "range_electric": "Electric range",
+          "range_fuel": "Fuel range",
+          "range_total": "Total range",
+          "fuel_level": "Fuel level",
+          "fuel_average": "Average fuel consumption (board computer)",
+          "trip_fuel_average": "Average fuel consumption of the last trip",
+          "electric_average": "Average electric consumption (board computer)",
+          "outside_temperature": "Outside temperature",
+          "climate": "Air conditioning",
+          "charge_switch": "Charging switch",
+          "window_heating": "Window heating",
+          "charge_limit": "Charge limit",
+          "lock": "Lock",
+          "honk_flash": "Horn and lights",
+          "flash": "Flash lights",
+          "refresh": "Refresh data",
+          "plug": "Charging cable",
+          "locked": "Locked",
+          "last_update": "Car's last update (time)",
+          "openings": "Doors and windows"
         }
       }
+    },
+    "error": {
+      "payment_total": "Down payment + instalments + balloon = {paid}, but price + extra costs = {price}. Correct it, or send again to keep it.",
+      "payment_old": "The old car covers {covered} here, but its sale price is {sale}. Correct it, or send again to keep it."
     }
   },
   "options": {
@@ -56,11 +126,14 @@
         "description": "Purchase data. The investment to pay back is purchase price + extra costs − what you get for the old car.",
         "data": {
           "name": "Name of the new car",
+          "vehicle_type": "Type of the new car",
+          "currency": "Currency (units and labels only: saved amounts are not converted)",
           "purchase_price": "Purchase price",
           "extra_investment": "Extra costs (wallbox, registration…)",
           "start_date": "Start date (delivery)",
           "start_odometer": "Odometer at delivery (0 = first reading of the sensor)",
-          "odometer_entity": "Odometer sensor (e.g. MySkoda)"
+          "odometer_entity": "Odometer sensor (e.g. MySkoda)",
+          "show_panel": "Show Car Costs in the side menu"
         }
       },
       "energy": {
@@ -70,7 +143,24 @@
           "electricity_price": "Electricity price at home",
           "electricity_price_entity": "Electricity price sensor (optional, overrides the price)",
           "home_energy_entity": "Home charging energy sensor (kWh)",
+          "away_price": "Public charging price per kWh (optional, for charges without an amount)",
+          "ev_consumption": "Electric consumption (kWh/100 km) – for the estimate of electric km, optional",
+          "ev_km_entity": "Electric km sensor (optional, e.g. MySkoda)",
+          "petrol_km_entity": "Petrol/diesel km sensor (optional)",
           "ai_task_entity": "AI Task for receipt photos"
+        }
+      },
+      "payment": {
+        "title": "Payment",
+        "description": "Optional: how the car is paid. Instalments count as paid when their day comes. The first one defaults to a month after the start date. Down payment + instalments + balloon should equal price + extra costs (interest). No account or contract numbers.",
+        "data": {
+          "pay_down": "Down payment",
+          "pay_down_old": "Of it, paid with the old car",
+          "pay_count": "Number of instalments",
+          "pay_amount": "Instalment",
+          "pay_first": "Date of the first instalment",
+          "pay_balloon": "Balloon payment at the end",
+          "pay_balloon_old": "Of it, covered by the old car"
         }
       },
       "reference": {
@@ -94,9 +184,59 @@
           "new_maintenance": "New car: maintenance / year",
           "ref_tax": "Old car: road tax / year",
           "ref_insurance": "Old car: insurance / year",
-          "ref_maintenance": "Old car: maintenance / year"
+          "ref_maintenance": "Old car: maintenance / year",
+          "ref_repairs": "Expected repairs of the old car per year (optional)",
+          "new_depreciation": "Value loss of the new car per year (optional)"
+        }
+      },
+      "vehicle": {
+        "title": "My car",
+        "description": "Optional. Choose your car's device (from any car integration): Car Costs finds its entities, shows the “Car” tab and recognises charges. The battery capacity is the usable one, used to estimate the energy of a recognised charge. The keys are only needed for map data.",
+        "data": {
+          "car_device": "Car device",
+          "battery_capacity": "Usable battery capacity",
+          "tank_capacity": "Fuel tank capacity (for the real cost of the km)",
+          "ocm_key": "Open Charge Map API key (optional, chargers outside Germany)",
+          "tankerkoenig_key": "Tankerkönig API key (optional, fuel prices without the Tankerkönig integration)"
+        }
+      },
+      "roles": {
+        "title": "What was found on the car",
+        "description": "Found on the device:\n\n{found}\n\nCheck each role: change it, or empty it to switch it off. If no odometer sensor was set, the found one is proposed.",
+        "data": {
+          "odometer_entity": "Odometer sensor (e.g. MySkoda)",
+          "image": "Picture",
+          "location": "Position",
+          "battery": "Battery",
+          "charge_state": "Charging state",
+          "charge_power": "Charging power",
+          "charge_time": "Time left to charge",
+          "range_electric": "Electric range",
+          "range_fuel": "Fuel range",
+          "range_total": "Total range",
+          "fuel_level": "Fuel level",
+          "fuel_average": "Average fuel consumption (board computer)",
+          "trip_fuel_average": "Average fuel consumption of the last trip",
+          "electric_average": "Average electric consumption (board computer)",
+          "outside_temperature": "Outside temperature",
+          "climate": "Air conditioning",
+          "charge_switch": "Charging switch",
+          "window_heating": "Window heating",
+          "charge_limit": "Charge limit",
+          "lock": "Lock",
+          "honk_flash": "Horn and lights",
+          "flash": "Flash lights",
+          "refresh": "Refresh data",
+          "plug": "Charging cable",
+          "locked": "Locked",
+          "last_update": "Car's last update (time)",
+          "openings": "Doors and windows"
         }
       }
+    },
+    "error": {
+      "payment_total": "Down payment + instalments + balloon = {paid}, but price + extra costs = {price}. Correct it, or send again to keep it.",
+      "payment_old": "The old car covers {covered} here, but its sale price is {sale}. Correct it, or send again to keep it."
     }
   },
   "selector": {
@@ -108,6 +248,13 @@
         "cng": "CNG"
       }
     },
+    "vehicle_type": {
+      "options": {
+        "combustion": "Petrol / diesel",
+        "phev": "Plug-in hybrid (PHEV)",
+        "electric": "Electric"
+      }
+    },
     "location": {
       "options": {
         "home": "Home",
@@ -117,6 +264,27 @@
   },
   "entity": {
     "sensor": {
+      "ev_km": {
+        "name": "Electric km"
+      },
+      "petrol_km": {
+        "name": "Petrol/diesel km"
+      },
+      "petrol_consumption": {
+        "name": "Consumption on petrol km"
+      },
+      "electric_consumption": {
+        "name": "Electric consumption"
+      },
+      "ev_share": {
+        "name": "Electric share"
+      },
+      "fuel_cost_per_100km": {
+        "name": "Fuel cost per 100 petrol km"
+      },
+      "electricity_cost_per_100km": {
+        "name": "Electricity cost per 100 electric km"
+      },
       "km_driven": {
         "name": "Km driven"
       },
@@ -134,6 +302,9 @@
       },
       "energy_cost": {
         "name": "Energy cost"
+      },
+      "real_cost": {
+        "name": "Real cost of the km driven"
       },
       "reference_cost": {
         "name": "Old car fuel cost (same km)"
@@ -171,6 +342,44 @@
     }
   },
   "services": {
+    "set_payment_plan": {
+      "name": "Set the payment plan",
+      "description": "How the car is paid, the same as the options' Payment step.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Car",
+          "description": "Needed only if you track more than one car."
+        },
+        "pay_down": {
+          "name": "Down payment",
+          "description": "Down payment"
+        },
+        "pay_down_old": {
+          "name": "Of it, paid with the old car",
+          "description": "Of it, paid with the old car"
+        },
+        "pay_count": {
+          "name": "Number of instalments",
+          "description": "Number of instalments"
+        },
+        "pay_amount": {
+          "name": "Instalment",
+          "description": "Instalment"
+        },
+        "pay_first": {
+          "name": "Date of the first instalment",
+          "description": "Date of the first instalment"
+        },
+        "pay_balloon": {
+          "name": "Balloon payment at the end",
+          "description": "Balloon payment at the end"
+        },
+        "pay_balloon_old": {
+          "name": "Of it, covered by the old car",
+          "description": "Of it, covered by the old car"
+        }
+      }
+    },
     "add_refuel": {
       "name": "Add refuel",
       "description": "Log a refuel of the new car.",
@@ -185,7 +394,7 @@
         },
         "total_cost": {
           "name": "Total cost",
-          "description": "Amount paid in euro."
+          "description": "Amount paid, in the car's currency."
         },
         "odometer": {
           "name": "Odometer",
@@ -196,18 +405,42 @@
           "description": "Date of the refuel/charge (default today)."
         },
         "station": {
-          "name": "Station",
-          "description": "Station or operator."
+          "name": "Charging station (name)",
+          "description": "Charging station (name)"
         },
         "note": {
           "name": "Note",
           "description": "Free text."
+        },
+        "image": {
+          "name": "Photo",
+          "description": "Photo of the receipt."
+        },
+        "latitude": {
+          "name": "Latitude",
+          "description": "Where it happened (optional, for the map)."
+        },
+        "longitude": {
+          "name": "Longitude",
+          "description": "Where it happened (optional, for the map)."
+        },
+        "phone_latitude": {
+          "name": "Phone latitude",
+          "description": "Used only if the car's position is unknown (today, away from home)."
+        },
+        "phone_longitude": {
+          "name": "Phone longitude",
+          "description": "Used only if the car's position is unknown (today, away from home)."
+        },
+        "level_after": {
+          "name": "Tank level after",
+          "description": "Tank level right after this refuel, in % (optional)."
         }
       }
     },
     "add_charge": {
       "name": "Add charge",
-      "description": "Log a charge. Without a cost, home charges use the home electricity price.",
+      "description": "Log a charge. Without a cost, home charges use the home electricity price and public ones the public charging price, if set.",
       "fields": {
         "config_entry_id": {
           "name": "Car",
@@ -219,7 +452,7 @@
         },
         "total_cost": {
           "name": "Total cost",
-          "description": "Amount paid in euro."
+          "description": "Amount paid, in the car's currency."
         },
         "location": {
           "name": "Location",
@@ -234,18 +467,62 @@
           "description": "Date of the refuel/charge (default today)."
         },
         "station": {
-          "name": "Station",
-          "description": "Station or operator."
+          "name": "Charging station (name)",
+          "description": "Charging station (name)"
         },
         "note": {
           "name": "Note",
           "description": "Free text."
+        },
+        "image": {
+          "name": "Photo",
+          "description": "Photo of the receipt."
+        },
+        "latitude": {
+          "name": "Latitude",
+          "description": "Where it happened (optional, for the map)."
+        },
+        "longitude": {
+          "name": "Longitude",
+          "description": "Where it happened (optional, for the map)."
+        },
+        "phone_latitude": {
+          "name": "Phone latitude",
+          "description": "Used only if the car's position is unknown (today, away from home)."
+        },
+        "phone_longitude": {
+          "name": "Phone longitude",
+          "description": "Used only if the car's position is unknown (today, away from home)."
+        },
+        "card": {
+          "name": "Charging card (its id)",
+          "description": "Charging card (its id)"
+        },
+        "card_network": {
+          "name": "Own network or another operator",
+          "description": "Own network or another operator"
+        },
+        "current": {
+          "name": "AC or DC",
+          "description": "AC or DC"
+        },
+        "duration_min": {
+          "name": "Plugged in (minutes)",
+          "description": "Plugged in (minutes)"
+        },
+        "penalty_per_min": {
+          "name": "Blocking fee per minute",
+          "description": "Blocking fee per minute"
+        },
+        "grace_min": {
+          "name": "Minutes before the blocking fee",
+          "description": "Minutes before the blocking fee"
         }
       }
     },
     "delete_entry": {
       "name": "Delete entry",
-      "description": "Delete an entry from the log.",
+      "description": "Delete an entry from the log (and its receipt photo).",
       "fields": {
         "config_entry_id": {
           "name": "Car",
@@ -254,6 +531,92 @@
         "entry_id": {
           "name": "Entry ID",
           "description": "ID of the log entry."
+        }
+      }
+    },
+    "update_entry": {
+      "name": "Edit entry",
+      "description": "Change the fields of an entry in the log.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Car",
+          "description": "Needed only if you track more than one car."
+        },
+        "entry_id": {
+          "name": "Entry ID",
+          "description": "ID of the log entry."
+        },
+        "liters": {
+          "name": "Litres",
+          "description": "Litres of fuel."
+        },
+        "kwh": {
+          "name": "kWh",
+          "description": "Energy charged."
+        },
+        "total_cost": {
+          "name": "Total cost",
+          "description": "Amount paid, in the car's currency."
+        },
+        "location": {
+          "name": "Location",
+          "description": "Where you charged."
+        },
+        "odometer": {
+          "name": "Odometer",
+          "description": "Km on the odometer (optional)."
+        },
+        "date": {
+          "name": "Date",
+          "description": "Date of the refuel/charge (default today)."
+        },
+        "station": {
+          "name": "Charging station (name)",
+          "description": "Charging station (name)"
+        },
+        "note": {
+          "name": "Note",
+          "description": "Free text."
+        },
+        "image": {
+          "name": "Photo",
+          "description": "Photo of the receipt."
+        },
+        "latitude": {
+          "name": "Latitude",
+          "description": "Where it happened (optional, for the map)."
+        },
+        "longitude": {
+          "name": "Longitude",
+          "description": "Where it happened (optional, for the map)."
+        },
+        "level_after": {
+          "name": "Tank level after",
+          "description": "Tank level right after this refuel, in % (optional)."
+        },
+        "card": {
+          "name": "Charging card (its id)",
+          "description": "Charging card (its id)"
+        },
+        "card_network": {
+          "name": "Own network or another operator",
+          "description": "Own network or another operator"
+        },
+        "current": {
+          "name": "AC or DC",
+          "description": "AC or DC"
+        },
+        "duration_min": {
+          "name": "Plugged in (minutes)",
+          "description": "Plugged in (minutes)"
+        },
+        "penalty_per_min": {
+          "name": "Blocking fee per minute",
+          "description": "Blocking fee per minute"
+        },
+        "grace_min": {
+          "name": "Minutes before the blocking fee",
+          "description": "Minutes before the blocking fee"
         }
       }
     },
@@ -274,6 +637,108 @@
           "description": "Add the entry if the receipt was read completely."
         }
       }
+    },
+    "set_charge_card": {
+      "name": "Add or change a charging card",
+      "description": "Prices and fees of a card; only what is given changes.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Car",
+          "description": "Needed only if you track more than one car."
+        },
+        "card_id": {
+          "name": "Card id (empty: a new card)",
+          "description": "Card id (empty: a new card)"
+        },
+        "name": {
+          "name": "Name",
+          "description": "Name"
+        },
+        "network": {
+          "name": "Own network (names, comma separated)",
+          "description": "Own network (names, comma separated)"
+        },
+        "monthly_fee": {
+          "name": "Monthly fee",
+          "description": "Monthly fee"
+        },
+        "price_ac": {
+          "name": "AC per kWh, own network",
+          "description": "AC per kWh, own network"
+        },
+        "price_dc": {
+          "name": "DC per kWh, own network",
+          "description": "DC per kWh, own network"
+        },
+        "roaming_ac": {
+          "name": "AC per kWh, other operators",
+          "description": "AC per kWh, other operators"
+        },
+        "roaming_dc": {
+          "name": "DC per kWh, other operators",
+          "description": "DC per kWh, other operators"
+        },
+        "penalty_ac": {
+          "name": "AC blocking fee per minute",
+          "description": "AC blocking fee per minute"
+        },
+        "grace_ac": {
+          "name": "AC minutes before it",
+          "description": "AC minutes before it"
+        },
+        "penalty_dc": {
+          "name": "DC blocking fee per minute",
+          "description": "DC blocking fee per minute"
+        },
+        "grace_dc": {
+          "name": "DC minutes before it",
+          "description": "DC minutes before it"
+        },
+        "since": {
+          "name": "Since (the fee counts from here)",
+          "description": "Since (the fee counts from here)"
+        },
+        "default": {
+          "name": "The card I usually use",
+          "description": "The card I usually use"
+        }
+      }
+    },
+    "delete_charge_card": {
+      "name": "Delete a charging card",
+      "description": "Charges made with it and past fees stay.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Car",
+          "description": "Needed only if you track more than one car."
+        },
+        "card_id": {
+          "name": "Card id (empty: a new card)",
+          "description": "Card id (empty: a new card)"
+        }
+      }
+    },
+    "set_station_penalty": {
+      "name": "Blocking fee of a station",
+      "description": "Where a station asks its own blocking fee. Both empty: forget it.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Car",
+          "description": "Needed only if you track more than one car."
+        },
+        "station": {
+          "name": "Charging station (name)",
+          "description": "Charging station (name)"
+        },
+        "penalty_per_min": {
+          "name": "Blocking fee per minute",
+          "description": "Blocking fee per minute"
+        },
+        "grace_min": {
+          "name": "Minutes before the blocking fee",
+          "description": "Minutes before the blocking fee"
+        }
+      }
     }
   },
   "exceptions": {
@@ -285,6 +750,15 @@
     },
     "log_entry_not_found": {
       "message": "Car Costs: log entry not found."
+    },
+    "card_not_found": {
+      "message": "This charging card does not exist."
+    },
+    "card_name": {
+      "message": "The card needs a name."
+    },
+    "card_limit": {
+      "message": "Too many cards."
     }
   }
 }

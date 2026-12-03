@@ -2,10 +2,17 @@
 
 from __future__ import annotations
 
+import json
+from pathlib import Path
+
 DOMAIN = "car_costs"
-VERSION = "0.2.0"
+# The only place the version is written is manifest.json (the app's files get it when served).
+VERSION: str = json.loads(Path(__file__).with_name("manifest.json").read_text("utf-8"))["version"]
 
 STORAGE_VERSION = 1
+
+# One snapshot per day, kept for five years.
+HISTORY_MAX_DAYS = 5 * 366
 
 # --- new car -------------------------------------------------------------
 CONF_NAME = "name"
@@ -14,10 +21,25 @@ CONF_EXTRA_INVESTMENT = "extra_investment"
 CONF_START_DATE = "start_date"
 CONF_START_ODOMETER = "start_odometer"
 CONF_ODOMETER_ENTITY = "odometer_entity"
+CONF_SHOW_PANEL = "show_panel"
 CONF_HOME_ENERGY_ENTITY = "home_energy_entity"
 CONF_ELECTRICITY_PRICE = "electricity_price"
 CONF_ELECTRICITY_PRICE_ENTITY = "electricity_price_entity"
 CONF_AI_TASK_ENTITY = "ai_task_entity"
+CONF_EV_CONSUMPTION = "ev_consumption"
+CONF_VEHICLE_TYPE = "vehicle_type"
+CONF_CURRENCY = "currency"
+CONF_AWAY_PRICE = "away_price"
+CONF_EV_KM_ENTITY = "ev_km_entity"
+CONF_PETROL_KM_ENTITY = "petrol_km_entity"
+
+# --- the car as Home Assistant knows it, and the map ----------------------
+CONF_CAR_DEVICE = "car_device"
+CONF_CAR_OVERRIDES = "car_overrides"  # {role: entity} only where it differs from what is found
+CONF_BATTERY_CAPACITY = "battery_capacity"  # usable kWh
+CONF_TANK_CAPACITY = "tank_capacity"  # litres
+CONF_OCM_KEY = "ocm_key"
+CONF_TANKERKOENIG_KEY = "tankerkoenig_key"
 
 # --- reference (old) car -------------------------------------------------
 CONF_REF_NAME = "ref_name"
@@ -27,6 +49,35 @@ CONF_REF_FUEL_PRICE = "ref_fuel_price"
 CONF_REF_FUEL_PRICE_ENTITY = "ref_fuel_price_entity"
 CONF_OLD_CAR_SALE_PRICE = "old_car_sale_price"
 
+# --- charging cards (cards.py) --------------------------------------------
+ATTR_CARD = "card"
+ATTR_CARD_NETWORK = "card_network"
+ATTR_CURRENT = "current"
+ATTR_DURATION = "duration_min"
+ATTR_PENALTY_PER_MIN = "penalty_per_min"
+ATTR_GRACE = "grace_min"
+CARD_FIELDS = (
+    ATTR_CARD,
+    ATTR_CARD_NETWORK,
+    ATTR_CURRENT,
+    ATTR_DURATION,
+    ATTR_PENALTY_PER_MIN,
+    ATTR_GRACE,
+)
+SERVICE_SET_CARD = "set_charge_card"
+SERVICE_DELETE_CARD = "delete_charge_card"
+SERVICE_SET_STATION_PENALTY = "set_station_penalty"
+
+# --- how the car is paid (payment.py) --------------------------------------
+CONF_PAY_DOWN = "pay_down"
+CONF_PAY_DOWN_OLD = "pay_down_old"
+CONF_PAY_COUNT = "pay_count"
+CONF_PAY_AMOUNT = "pay_amount"
+CONF_PAY_FIRST = "pay_first"
+CONF_PAY_BALLOON = "pay_balloon"
+CONF_PAY_BALLOON_OLD = "pay_balloon_old"
+SERVICE_SET_PAYMENT = "set_payment_plan"
+
 # --- yearly fixed costs --------------------------------------------------
 CONF_NEW_TAX = "new_tax"
 CONF_NEW_INSURANCE = "new_insurance"
@@ -34,8 +85,24 @@ CONF_NEW_MAINTENANCE = "new_maintenance"
 CONF_REF_TAX = "ref_tax"
 CONF_REF_INSURANCE = "ref_insurance"
 CONF_REF_MAINTENANCE = "ref_maintenance"
+CONF_REF_REPAIRS = "ref_repairs"
+CONF_NEW_DEPRECIATION = "new_depreciation"
 
 FUEL_TYPES = ["diesel", "petrol", "lpg", "cng"]
+
+# The new car's type. "phev" is the default: it is what every existing installation behaves like.
+TYPE_COMBUSTION = "combustion"
+TYPE_PHEV = "phev"
+TYPE_ELECTRIC = "electric"
+VEHICLE_TYPES = [TYPE_COMBUSTION, TYPE_PHEV, TYPE_ELECTRIC]
+
+# Only units and labels: saved amounts are never converted.
+CURRENCIES = ["EUR", "CZK", "GBP"]
+DEFAULT_CURRENCY = "EUR"
+CURRENCY_SYMBOLS = {"EUR": "€", "CZK": "Kč", "GBP": "£"}
+
+# Km needed before the km sensors are trusted for the electric share.
+MIN_SPLIT_KM = 50
 
 DEFAULTS = {
     CONF_NAME: "Skoda Kodiaq iV",
@@ -54,6 +121,10 @@ DEFAULTS = {
     CONF_REF_TAX: 0.0,
     CONF_REF_INSURANCE: 0.0,
     CONF_REF_MAINTENANCE: 0.0,
+    CONF_VEHICLE_TYPE: TYPE_PHEV,
+    CONF_CURRENCY: DEFAULT_CURRENCY,
+    CONF_BATTERY_CAPACITY: 19.7,
+    CONF_TANK_CAPACITY: 45.0,
 }
 
 # --- log entries ---------------------------------------------------------
@@ -63,12 +134,14 @@ LOCATION_HOME = "home"
 LOCATION_PUBLIC = "public"
 SOURCE_MANUAL = "manual"
 SOURCE_RECEIPT = "receipt"
+SOURCE_AUTO = "auto"  # recognised from the car's charging state
 
 # --- services ------------------------------------------------------------
 SERVICE_ADD_REFUEL = "add_refuel"
 SERVICE_ADD_CHARGE = "add_charge"
 SERVICE_DELETE_ENTRY = "delete_entry"
 SERVICE_SCAN_RECEIPT = "scan_receipt"
+SERVICE_UPDATE_ENTRY = "update_entry"
 
 ATTR_CONFIG_ENTRY_ID = "config_entry_id"
 ATTR_LITERS = "liters"
@@ -82,6 +155,14 @@ ATTR_LOCATION = "location"
 ATTR_ENTRY_ID = "entry_id"
 ATTR_IMAGE = "image"
 ATTR_AUTO_ADD = "auto_add"
+ATTR_LATITUDE = "latitude"
+ATTR_LONGITUDE = "longitude"
+ATTR_PHONE_LATITUDE = "phone_latitude"  # only if the car's position is not known
+ATTR_PHONE_LONGITUDE = "phone_longitude"
+ATTR_LEVEL_AFTER = "level_after"  # tank level right after a refuel, %
+
+# A position closer to home than this says nothing about a station away from home.
+NEAR_HOME_KM = 0.15
 
 EVENT_UPDATED = f"{DOMAIN}_updated"
 EVENT_RECEIPT_SCANNED = f"{DOMAIN}_receipt_scanned"
@@ -89,3 +170,5 @@ EVENT_RECEIPT_SCANNED = f"{DOMAIN}_receipt_scanned"
 MEDIA_SUBDIR = "car_costs"
 FRONTEND_URL = "/car_costs_static"
 CARD_FILENAME = "car-costs-card.js"
+PANEL_URL_PATH = "costi-auto"
+PANEL_ICON = "mdi:car-electric"

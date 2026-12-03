@@ -1,0 +1,4 @@
+pytest-homeassistant-custom-component
+home-assistant-frontend
+ruff
+mypy

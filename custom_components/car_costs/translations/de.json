@@ -6,11 +6,14 @@
         "description": "Kaufdaten. Die Investition ist Kaufpreis + Nebenkosten − Verkaufserlös des alten Autos.",
         "data": {
           "name": "Name des neuen Autos",
+          "vehicle_type": "Art des neuen Autos",
+          "currency": "Währung (nur Einheiten und Beschriftungen: gespeicherte Beträge werden nicht umgerechnet)",
           "purchase_price": "Kaufpreis",
           "extra_investment": "Nebenkosten (Wallbox, Zulassung…)",
           "start_date": "Startdatum (Übergabe)",
           "start_odometer": "Km-Stand bei Übergabe (0 = erster Sensorwert)",
-          "odometer_entity": "Kilometerstand-Sensor (z. B. MySkoda)"
+          "odometer_entity": "Kilometerstand-Sensor (z. B. MySkoda)",
+          "show_panel": "Autokosten im Seitenmenü anzeigen"
         }
       },
       "energy": {
@@ -20,7 +23,24 @@
           "electricity_price": "Strompreis zu Hause",
           "electricity_price_entity": "Strompreis-Sensor (optional, ersetzt den Preis)",
           "home_energy_entity": "Energiesensor Laden zu Hause (kWh)",
+          "away_price": "Ladesäulenpreis pro kWh (optional, für Ladungen ohne Betrag)",
+          "ev_consumption": "Stromverbrauch (kWh/100 km) – für die Schätzung der elektrischen km, optional",
+          "ev_km_entity": "Sensor elektrische km (optional, z. B. MySkoda)",
+          "petrol_km_entity": "Sensor Benzin-/Diesel-km (optional)",
           "ai_task_entity": "AI Task für Belegfotos"
+        }
+      },
+      "payment": {
+        "title": "Bezahlung",
+        "description": "Optional: wie das Auto bezahlt wird. Raten gelten als bezahlt, wenn ihr Tag kommt. Ohne Datum liegt die erste einen Monat nach dem Startdatum. Anzahlung + Raten + Schlussrate sollten Preis + Zusatzkosten (Zinsen) ergeben. Keine Konto- oder Vertragsnummern.",
+        "data": {
+          "pay_down": "Anzahlung",
+          "pay_down_old": "Davon mit dem alten Auto bezahlt",
+          "pay_count": "Anzahl der Raten",
+          "pay_amount": "Rate",
+          "pay_first": "Datum der ersten Rate",
+          "pay_balloon": "Schlussrate",
+          "pay_balloon_old": "Davon durch das alte Auto gedeckt"
         }
       },
       "reference": {
@@ -44,9 +64,59 @@
           "new_maintenance": "Neues Auto: Wartung / Jahr",
           "ref_tax": "Altes Auto: Kfz-Steuer / Jahr",
           "ref_insurance": "Altes Auto: Versicherung / Jahr",
-          "ref_maintenance": "Altes Auto: Wartung / Jahr"
+          "ref_maintenance": "Altes Auto: Wartung / Jahr",
+          "ref_repairs": "Erwartete Reparaturen des alten Autos pro Jahr (optional)",
+          "new_depreciation": "Wertverlust des neuen Autos pro Jahr (optional)"
+        }
+      },
+      "vehicle": {
+        "title": "Mein Auto",
+        "description": "Optional. Wähle das Gerät deines Autos (aus einer beliebigen Auto-Integration): Car Costs findet seine Entitäten, zeigt den Reiter „Auto“ und erkennt Ladevorgänge. Die Kapazität ist die nutzbare, damit wird die Energie eines erkannten Ladevorgangs geschätzt. Die Schlüssel braucht nur die Karte.",
+        "data": {
+          "car_device": "Gerät des Autos",
+          "battery_capacity": "Nutzbare Batteriekapazität",
+          "tank_capacity": "Tankinhalt (für die echten Kosten der km)",
+          "ocm_key": "API-Schlüssel Open Charge Map (optional, Ladesäulen außerhalb Deutschlands)",
+          "tankerkoenig_key": "API-Schlüssel Tankerkönig (optional, Spritpreise ohne Tankerkönig-Integration)"
+        }
+      },
+      "roles": {
+        "title": "Was am Auto gefunden wurde",
+        "description": "Am Gerät gefunden:\n\n{found}\n\nPrüfe jede Rolle: ändern, oder leeren zum Abschalten. War kein Kilometerzähler gesetzt, wird der gefundene vorgeschlagen.",
+        "data": {
+          "odometer_entity": "Kilometerstand-Sensor (z. B. MySkoda)",
+          "image": "Bild",
+          "location": "Position",
+          "battery": "Batterie",
+          "charge_state": "Ladestatus",
+          "charge_power": "Ladeleistung",
+          "charge_time": "Restliche Ladezeit",
+          "range_electric": "Elektrische Reichweite",
+          "range_fuel": "Reichweite Kraftstoff",
+          "range_total": "Gesamtreichweite",
+          "fuel_level": "Tankstand",
+          "fuel_average": "Durchschnittsverbrauch Kraftstoff (Bordcomputer)",
+          "trip_fuel_average": "Durchschnittsverbrauch der letzten Fahrt",
+          "electric_average": "Durchschnittsverbrauch Strom (Bordcomputer)",
+          "outside_temperature": "Außentemperatur",
+          "climate": "Klimaanlage",
+          "charge_switch": "Ladeschalter",
+          "window_heating": "Scheibenheizung",
+          "charge_limit": "Ladegrenze",
+          "lock": "Schloss",
+          "honk_flash": "Hupe und Licht",
+          "flash": "Lichthupe",
+          "refresh": "Daten aktualisieren",
+          "plug": "Ladekabel",
+          "locked": "Verriegelt",
+          "last_update": "Letzte Aktualisierung des Autos (Zeit)",
+          "openings": "Türen und Fenster"
         }
       }
+    },
+    "error": {
+      "payment_total": "Anzahlung + Raten + Schlussrate = {paid}, aber Preis + Zusatzkosten = {price}. Korrigiere es oder sende erneut, um es so zu lassen.",
+      "payment_old": "Das alte Auto deckt hier {covered}, sein Verkaufspreis ist aber {sale}. Korrigiere es oder sende erneut, um es so zu lassen."
     }
   },
   "options": {
@@ -56,11 +126,14 @@
         "description": "Kaufdaten. Die Investition ist Kaufpreis + Nebenkosten − Verkaufserlös des alten Autos.",
         "data": {
           "name": "Name des neuen Autos",
+          "vehicle_type": "Art des neuen Autos",
+          "currency": "Währung (nur Einheiten und Beschriftungen: gespeicherte Beträge werden nicht umgerechnet)",
           "purchase_price": "Kaufpreis",
           "extra_investment": "Nebenkosten (Wallbox, Zulassung…)",
           "start_date": "Startdatum (Übergabe)",
           "start_odometer": "Km-Stand bei Übergabe (0 = erster Sensorwert)",
-          "odometer_entity": "Kilometerstand-Sensor (z. B. MySkoda)"
+          "odometer_entity": "Kilometerstand-Sensor (z. B. MySkoda)",
+          "show_panel": "Autokosten im Seitenmenü anzeigen"
         }
       },
       "energy": {
@@ -70,7 +143,24 @@
           "electricity_price": "Strompreis zu Hause",
           "electricity_price_entity": "Strompreis-Sensor (optional, ersetzt den Preis)",
           "home_energy_entity": "Energiesensor Laden zu Hause (kWh)",
+          "away_price": "Ladesäulenpreis pro kWh (optional, für Ladungen ohne Betrag)",
+          "ev_consumption": "Stromverbrauch (kWh/100 km) – für die Schätzung der elektrischen km, optional",
+          "ev_km_entity": "Sensor elektrische km (optional, z. B. MySkoda)",
+          "petrol_km_entity": "Sensor Benzin-/Diesel-km (optional)",
           "ai_task_entity": "AI Task für Belegfotos"
+        }
+      },
+      "payment": {
+        "title": "Bezahlung",
+        "description": "Optional: wie das Auto bezahlt wird. Raten gelten als bezahlt, wenn ihr Tag kommt. Ohne Datum liegt die erste einen Monat nach dem Startdatum. Anzahlung + Raten + Schlussrate sollten Preis + Zusatzkosten (Zinsen) ergeben. Keine Konto- oder Vertragsnummern.",
+        "data": {
+          "pay_down": "Anzahlung",
+          "pay_down_old": "Davon mit dem alten Auto bezahlt",
+          "pay_count": "Anzahl der Raten",
+          "pay_amount": "Rate",
+          "pay_first": "Datum der ersten Rate",
+          "pay_balloon": "Schlussrate",
+          "pay_balloon_old": "Davon durch das alte Auto gedeckt"
         }
       },
       "reference": {
@@ -94,9 +184,59 @@
           "new_maintenance": "Neues Auto: Wartung / Jahr",
           "ref_tax": "Altes Auto: Kfz-Steuer / Jahr",
           "ref_insurance": "Altes Auto: Versicherung / Jahr",
-          "ref_maintenance": "Altes Auto: Wartung / Jahr"
+          "ref_maintenance": "Altes Auto: Wartung / Jahr",
+          "ref_repairs": "Erwartete Reparaturen des alten Autos pro Jahr (optional)",
+          "new_depreciation": "Wertverlust des neuen Autos pro Jahr (optional)"
+        }
+      },
+      "vehicle": {
+        "title": "Mein Auto",
+        "description": "Optional. Wähle das Gerät deines Autos (aus einer beliebigen Auto-Integration): Car Costs findet seine Entitäten, zeigt den Reiter „Auto“ und erkennt Ladevorgänge. Die Kapazität ist die nutzbare, damit wird die Energie eines erkannten Ladevorgangs geschätzt. Die Schlüssel braucht nur die Karte.",
+        "data": {
+          "car_device": "Gerät des Autos",
+          "battery_capacity": "Nutzbare Batteriekapazität",
+          "tank_capacity": "Tankinhalt (für die echten Kosten der km)",
+          "ocm_key": "API-Schlüssel Open Charge Map (optional, Ladesäulen außerhalb Deutschlands)",
+          "tankerkoenig_key": "API-Schlüssel Tankerkönig (optional, Spritpreise ohne Tankerkönig-Integration)"
+        }
+      },
+      "roles": {
+        "title": "Was am Auto gefunden wurde",
+        "description": "Am Gerät gefunden:\n\n{found}\n\nPrüfe jede Rolle: ändern, oder leeren zum Abschalten. War kein Kilometerzähler gesetzt, wird der gefundene vorgeschlagen.",
+        "data": {
+          "odometer_entity": "Kilometerstand-Sensor (z. B. MySkoda)",
+          "image": "Bild",
+          "location": "Position",
+          "battery": "Batterie",
+          "charge_state": "Ladestatus",
+          "charge_power": "Ladeleistung",
+          "charge_time": "Restliche Ladezeit",
+          "range_electric": "Elektrische Reichweite",
+          "range_fuel": "Reichweite Kraftstoff",
+          "range_total": "Gesamtreichweite",
+          "fuel_level": "Tankstand",
+          "fuel_average": "Durchschnittsverbrauch Kraftstoff (Bordcomputer)",
+          "trip_fuel_average": "Durchschnittsverbrauch der letzten Fahrt",
+          "electric_average": "Durchschnittsverbrauch Strom (Bordcomputer)",
+          "outside_temperature": "Außentemperatur",
+          "climate": "Klimaanlage",
+          "charge_switch": "Ladeschalter",
+          "window_heating": "Scheibenheizung",
+          "charge_limit": "Ladegrenze",
+          "lock": "Schloss",
+          "honk_flash": "Hupe und Licht",
+          "flash": "Lichthupe",
+          "refresh": "Daten aktualisieren",
+          "plug": "Ladekabel",
+          "locked": "Verriegelt",
+          "last_update": "Letzte Aktualisierung des Autos (Zeit)",
+          "openings": "Türen und Fenster"
         }
       }
+    },
+    "error": {
+      "payment_total": "Anzahlung + Raten + Schlussrate = {paid}, aber Preis + Zusatzkosten = {price}. Korrigiere es oder sende erneut, um es so zu lassen.",
+      "payment_old": "Das alte Auto deckt hier {covered}, sein Verkaufspreis ist aber {sale}. Korrigiere es oder sende erneut, um es so zu lassen."
     }
   },
   "selector": {
@@ -108,6 +248,13 @@
         "cng": "Erdgas"
       }
     },
+    "vehicle_type": {
+      "options": {
+        "combustion": "Benzin / Diesel",
+        "phev": "Plug-in-Hybrid (PHEV)",
+        "electric": "Elektrisch"
+      }
+    },
     "location": {
       "options": {
         "home": "Zu Hause",
@@ -117,6 +264,27 @@
   },
   "entity": {
     "sensor": {
+      "ev_km": {
+        "name": "Elektrische km"
+      },
+      "petrol_km": {
+        "name": "Benzin-km"
+      },
+      "petrol_consumption": {
+        "name": "Verbrauch auf Benzin-km"
+      },
+      "electric_consumption": {
+        "name": "Stromverbrauch"
+      },
+      "ev_share": {
+        "name": "Elektrischer Anteil"
+      },
+      "fuel_cost_per_100km": {
+        "name": "Kraftstoffkosten pro 100 Benzin-km"
+      },
+      "electricity_cost_per_100km": {
+        "name": "Stromkosten pro 100 elektrische km"
+      },
       "km_driven": {
         "name": "Gefahrene km"
       },
@@ -134,6 +302,9 @@
       },
       "energy_cost": {
         "name": "Energiekosten"
+      },
+      "real_cost": {
+        "name": "Echte Kosten der km"
       },
       "reference_cost": {
         "name": "Kosten altes Auto (gleiche km)"
@@ -171,6 +342,44 @@
     }
   },
   "services": {
+    "set_payment_plan": {
+      "name": "Zahlungsplan setzen",
+      "description": "Wie das Auto bezahlt wird, wie der Schritt Bezahlung der Optionen.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Nur nötig, wenn mehrere Autos erfasst werden."
+        },
+        "pay_down": {
+          "name": "Anzahlung",
+          "description": "Anzahlung"
+        },
+        "pay_down_old": {
+          "name": "Davon mit dem alten Auto bezahlt",
+          "description": "Davon mit dem alten Auto bezahlt"
+        },
+        "pay_count": {
+          "name": "Anzahl der Raten",
+          "description": "Anzahl der Raten"
+        },
+        "pay_amount": {
+          "name": "Rate",
+          "description": "Rate"
+        },
+        "pay_first": {
+          "name": "Datum der ersten Rate",
+          "description": "Datum der ersten Rate"
+        },
+        "pay_balloon": {
+          "name": "Schlussrate",
+          "description": "Schlussrate"
+        },
+        "pay_balloon_old": {
+          "name": "Davon durch das alte Auto gedeckt",
+          "description": "Davon durch das alte Auto gedeckt"
+        }
+      }
+    },
     "add_refuel": {
       "name": "Tankvorgang hinzufügen",
       "description": "Einen Tankvorgang des neuen Autos erfassen.",
@@ -185,7 +394,7 @@
         },
         "total_cost": {
           "name": "Gesamtkosten",
-          "description": "Bezahlter Betrag in Euro."
+          "description": "Bezahlter Betrag in der Währung des Autos."
         },
         "odometer": {
           "name": "Km-Stand",
@@ -196,18 +405,42 @@
           "description": "Datum (Standard heute)."
         },
         "station": {
-          "name": "Tankstelle",
-          "description": "Tankstelle oder Anbieter."
+          "name": "Ladestation (Name)",
+          "description": "Ladestation (Name)"
         },
         "note": {
           "name": "Notiz",
           "description": "Freitext."
+        },
+        "image": {
+          "name": "Foto",
+          "description": "Foto des Belegs."
+        },
+        "latitude": {
+          "name": "Breitengrad",
+          "description": "Wo es war (optional, für die Karte)."
+        },
+        "longitude": {
+          "name": "Längengrad",
+          "description": "Wo es war (optional, für die Karte)."
+        },
+        "phone_latitude": {
+          "name": "Breitengrad des Handys",
+          "description": "Nur verwendet, wenn die Position des Autos unbekannt ist (heute, unterwegs)."
+        },
+        "phone_longitude": {
+          "name": "Längengrad des Handys",
+          "description": "Nur verwendet, wenn die Position des Autos unbekannt ist (heute, unterwegs)."
+        },
+        "level_after": {
+          "name": "Tankstand danach",
+          "description": "Tankstand direkt nach dem Tanken in % (optional)."
         }
       }
     },
     "add_charge": {
       "name": "Ladevorgang hinzufügen",
-      "description": "Einen Ladevorgang erfassen. Ohne Kosten wird zu Hause der Strompreis verwendet.",
+      "description": "Einen Ladevorgang erfassen. Ohne Kosten gilt zu Hause der Strompreis, unterwegs der Ladesäulenpreis, falls gesetzt.",
       "fields": {
         "config_entry_id": {
           "name": "Auto",
@@ -219,7 +452,7 @@
         },
         "total_cost": {
           "name": "Gesamtkosten",
-          "description": "Bezahlter Betrag in Euro."
+          "description": "Bezahlter Betrag in der Währung des Autos."
         },
         "location": {
           "name": "Ort",
@@ -234,18 +467,62 @@
           "description": "Datum (Standard heute)."
         },
         "station": {
-          "name": "Tankstelle",
-          "description": "Tankstelle oder Anbieter."
+          "name": "Ladestation (Name)",
+          "description": "Ladestation (Name)"
         },
         "note": {
           "name": "Notiz",
           "description": "Freitext."
+        },
+        "image": {
+          "name": "Foto",
+          "description": "Foto des Belegs."
+        },
+        "latitude": {
+          "name": "Breitengrad",
+          "description": "Wo es war (optional, für die Karte)."
+        },
+        "longitude": {
+          "name": "Längengrad",
+          "description": "Wo es war (optional, für die Karte)."
+        },
+        "phone_latitude": {
+          "name": "Breitengrad des Handys",
+          "description": "Nur verwendet, wenn die Position des Autos unbekannt ist (heute, unterwegs)."
+        },
+        "phone_longitude": {
+          "name": "Längengrad des Handys",
+          "description": "Nur verwendet, wenn die Position des Autos unbekannt ist (heute, unterwegs)."
+        },
+        "card": {
+          "name": "Ladekarte (ID)",
+          "description": "Ladekarte (ID)"
+        },
+        "card_network": {
+          "name": "Eigenes Netz oder anderer Betreiber",
+          "description": "Eigenes Netz oder anderer Betreiber"
+        },
+        "current": {
+          "name": "AC oder DC",
+          "description": "AC oder DC"
+        },
+        "duration_min": {
+          "name": "Angesteckt (Minuten)",
+          "description": "Angesteckt (Minuten)"
+        },
+        "penalty_per_min": {
+          "name": "Blockiergebühr pro Minute",
+          "description": "Blockiergebühr pro Minute"
+        },
+        "grace_min": {
+          "name": "Minuten vor der Gebühr",
+          "description": "Minuten vor der Gebühr"
         }
       }
     },
     "delete_entry": {
       "name": "Eintrag löschen",
-      "description": "Einen Eintrag aus dem Protokoll löschen.",
+      "description": "Einen Eintrag aus dem Protokoll löschen (samt Belegfoto).",
       "fields": {
         "config_entry_id": {
           "name": "Auto",
@@ -254,6 +531,92 @@
         "entry_id": {
           "name": "Eintrags-ID",
           "description": "ID des Eintrags."
+        }
+      }
+    },
+    "update_entry": {
+      "name": "Eintrag bearbeiten",
+      "description": "Felder eines Eintrags im Protokoll ändern.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Nur nötig, wenn mehrere Autos erfasst werden."
+        },
+        "entry_id": {
+          "name": "Eintrags-ID",
+          "description": "ID des Eintrags."
+        },
+        "liters": {
+          "name": "Liter",
+          "description": "Liter Kraftstoff."
+        },
+        "kwh": {
+          "name": "kWh",
+          "description": "Geladene Energie."
+        },
+        "total_cost": {
+          "name": "Gesamtkosten",
+          "description": "Bezahlter Betrag in der Währung des Autos."
+        },
+        "location": {
+          "name": "Ort",
+          "description": "Wo geladen wurde."
+        },
+        "odometer": {
+          "name": "Km-Stand",
+          "description": "Kilometerstand (optional)."
+        },
+        "date": {
+          "name": "Datum",
+          "description": "Datum (Standard heute)."
+        },
+        "station": {
+          "name": "Ladestation (Name)",
+          "description": "Ladestation (Name)"
+        },
+        "note": {
+          "name": "Notiz",
+          "description": "Freitext."
+        },
+        "image": {
+          "name": "Foto",
+          "description": "Foto des Belegs."
+        },
+        "latitude": {
+          "name": "Breitengrad",
+          "description": "Wo es war (optional, für die Karte)."
+        },
+        "longitude": {
+          "name": "Längengrad",
+          "description": "Wo es war (optional, für die Karte)."
+        },
+        "level_after": {
+          "name": "Tankstand danach",
+          "description": "Tankstand direkt nach dem Tanken in % (optional)."
+        },
+        "card": {
+          "name": "Ladekarte (ID)",
+          "description": "Ladekarte (ID)"
+        },
+        "card_network": {
+          "name": "Eigenes Netz oder anderer Betreiber",
+          "description": "Eigenes Netz oder anderer Betreiber"
+        },
+        "current": {
+          "name": "AC oder DC",
+          "description": "AC oder DC"
+        },
+        "duration_min": {
+          "name": "Angesteckt (Minuten)",
+          "description": "Angesteckt (Minuten)"
+        },
+        "penalty_per_min": {
+          "name": "Blockiergebühr pro Minute",
+          "description": "Blockiergebühr pro Minute"
+        },
+        "grace_min": {
+          "name": "Minuten vor der Gebühr",
+          "description": "Minuten vor der Gebühr"
         }
       }
     },
@@ -274,6 +637,108 @@
           "description": "Eintrag hinzufügen, wenn der Beleg vollständig gelesen wurde."
         }
       }
+    },
+    "set_charge_card": {
+      "name": "Ladekarte anlegen oder ändern",
+      "description": "Preise und Gebühr einer Karte; nur Angegebenes ändert sich.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Nur nötig, wenn mehrere Autos erfasst werden."
+        },
+        "card_id": {
+          "name": "Karten-ID (leer: neue Karte)",
+          "description": "Karten-ID (leer: neue Karte)"
+        },
+        "name": {
+          "name": "Name",
+          "description": "Name"
+        },
+        "network": {
+          "name": "Eigenes Netz (Namen, mit Komma)",
+          "description": "Eigenes Netz (Namen, mit Komma)"
+        },
+        "monthly_fee": {
+          "name": "Grundgebühr pro Monat",
+          "description": "Grundgebühr pro Monat"
+        },
+        "price_ac": {
+          "name": "AC je kWh, eigenes Netz",
+          "description": "AC je kWh, eigenes Netz"
+        },
+        "price_dc": {
+          "name": "DC je kWh, eigenes Netz",
+          "description": "DC je kWh, eigenes Netz"
+        },
+        "roaming_ac": {
+          "name": "AC je kWh, andere Betreiber",
+          "description": "AC je kWh, andere Betreiber"
+        },
+        "roaming_dc": {
+          "name": "DC je kWh, andere Betreiber",
+          "description": "DC je kWh, andere Betreiber"
+        },
+        "penalty_ac": {
+          "name": "AC-Blockiergebühr pro Minute",
+          "description": "AC-Blockiergebühr pro Minute"
+        },
+        "grace_ac": {
+          "name": "AC Minuten davor",
+          "description": "AC Minuten davor"
+        },
+        "penalty_dc": {
+          "name": "DC-Blockiergebühr pro Minute",
+          "description": "DC-Blockiergebühr pro Minute"
+        },
+        "grace_dc": {
+          "name": "DC Minuten davor",
+          "description": "DC Minuten davor"
+        },
+        "since": {
+          "name": "Seit (ab hier zählt die Grundgebühr)",
+          "description": "Seit (ab hier zählt die Grundgebühr)"
+        },
+        "default": {
+          "name": "Meine übliche Karte",
+          "description": "Meine übliche Karte"
+        }
+      }
+    },
+    "delete_charge_card": {
+      "name": "Ladekarte löschen",
+      "description": "Ladungen und frühere Gebühren bleiben.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Nur nötig, wenn mehrere Autos erfasst werden."
+        },
+        "card_id": {
+          "name": "Karten-ID (leer: neue Karte)",
+          "description": "Karten-ID (leer: neue Karte)"
+        }
+      }
+    },
+    "set_station_penalty": {
+      "name": "Blockiergebühr einer Station",
+      "description": "Wo eine Station ihre eigene Gebühr hat. Beides leer: vergessen.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Nur nötig, wenn mehrere Autos erfasst werden."
+        },
+        "station": {
+          "name": "Ladestation (Name)",
+          "description": "Ladestation (Name)"
+        },
+        "penalty_per_min": {
+          "name": "Blockiergebühr pro Minute",
+          "description": "Blockiergebühr pro Minute"
+        },
+        "grace_min": {
+          "name": "Minuten vor der Gebühr",
+          "description": "Minuten vor der Gebühr"
+        }
+      }
     }
   },
   "exceptions": {
@@ -285,6 +750,15 @@
     },
     "log_entry_not_found": {
       "message": "Car Costs: Eintrag nicht gefunden."
+    },
+    "card_not_found": {
+      "message": "Diese Ladekarte gibt es nicht."
+    },
+    "card_name": {
+      "message": "Die Karte braucht einen Namen."
+    },
+    "card_limit": {
+      "message": "Zu viele Karten."
     }
   }
 }

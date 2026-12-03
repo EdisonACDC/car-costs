@@ -1,169 +1,675 @@
-/* Car Costs web app: logs in to Home Assistant and shows the Car Costs card. */
+/* Car Costs web app: Overview, Car, Log, Map, Charts, Settings (+ the "＋" sheet in forms.js). */
 
-const ICONS = {
-  "mdi:car-electric": "🚙", "mdi:gas-station": "⛽", "mdi:ev-station": "🔌", "mdi:camera": "📷",
-  "mdi:cash": "💶", "mdi:car-side": "🚗", "mdi:piggy-bank-outline": "🐷", "mdi:file-document-outline": "📄",
-  "mdi:speedometer": "⏱️", "mdi:counter": "🛣️", "mdi:flag-checkered": "🏁", "mdi:home-lightning-bolt": "🏠",
-  "mdi:delete-outline": "🗑️", "mdi:receipt-text-check": "🧾",
+import * as auth from "./auth.js?v=__VERSION__";
+import { LoginRequired, Unreachable, ApiError } from "./auth.js?v=__VERSION__";
+import {
+  t, days, num, eur, signedEur, pct, dateLabel, relativeDay, monthLabel, parseDay,
+  lang, LANGS, LANG_NAMES, setLanguage, languagePreference, setHaLanguage, knowsHaLanguage, setCurrency,
+} from "./i18n.js?v=__VERSION__";
+import { barsChart, lineChart, donut } from "./charts.js?v=__VERSION__";
+import { $, $$, esc, buzz, toast, loadThumbs, confirmDialog, errorText } from "./ui.js?v=__VERSION__";
+import { phoneBox, mountPhones, maybeWelcome } from "./phones.js?v=__VERSION__";
+import { initForms, openAdd, openDetail, openAt } from "./forms.js?v=__VERSION__";
+import { initCar, carHtml, mountCar, leaveCar } from "./car.js?v=__VERSION__";
+import { APP_VERSION, startUpdates, checkVersion, isStarting, showNews } from "./update.js?v=__VERSION__";
+import { initCards, cardsBox, tapCards, cardStats } from "./cards.js?v=__VERSION__";
+import { initMap, mapHtml, mountMap, setCenter, staleMap, putOnMap, savePlace } from "./map.js?v=__VERSION__";
+
+{ const th = new URLSearchParams(location.search).get("theme"); if (th) document.documentElement.dataset.theme = th; }
+const CACHE_KEY = "car_costs_cache";
+const ENTRY_KEY = "car_costs_entry";
+const RING = 2 * Math.PI * 56;
+
+const state = {
+  entry: new URLSearchParams(location.search).get("entry") || localStorage.getItem(ENTRY_KEY) || "",
+  cars: [], ov: null, hist: null,
+  tab: "overview", filter: "all", q: "", range: 12,
+  offline: false, perm: "edit",
+  receipt: new URLSearchParams(location.search).get("receipt") || "",   // opened from the "charge finished" notice
 };
-if (!customElements.get("ha-card")) customElements.define("ha-card", class extends HTMLElement {});
-if (!customElements.get("ha-icon")) {
-  customElements.define("ha-icon", class extends HTMLElement {
-    static get observedAttributes() { return ["icon"]; }
-    attributeChangedCallback() { this.textContent = ICONS[this.getAttribute("icon")] || "•"; }
-    connectedCallback() { this.attributeChangedCallback(); }
-  });
+const root = $("#app");
+let loading = false;
+let emptySince = 0;
+
+document.documentElement.dataset.version = APP_VERSION;
+
+/** Home Assistant's language arrived (or changed): redraw what is on screen, without reloading. */
+function speak(language) {
+  if (!setHaLanguage(language)) return;
+  labelTabs();
+  if (state.ov) render();
+  else if ($("#ask")) showRequest();
 }
+// The panel calls this when the user's profile language changes.
+if (auth.EMBEDDED) window.__carCostsLanguage = speak;
 
-const BASE = location.origin;
-const CLIENT_ID = `${BASE}/`;
-const REDIRECT = `${BASE}${location.pathname}`;
-const KEY = "car_costs_tokens";
-const params = new URLSearchParams(location.search);
-const ENTRY = params.get("entry") || localStorage.getItem("car_costs_entry") || "";
-if (params.get("entry")) localStorage.setItem("car_costs_entry", params.get("entry"));
+// ---------------------------------------------------------------- screens
+function setScreen(html) { leaveCar(); root.innerHTML = html; $("#tabs").hidden = true; }
 
-const main = document.getElementById("main");
-const lang = (navigator.language || "it").slice(0, 2);
-const T = {
-  it: { login: "Accedi a Home Assistant", offline: "Home Assistant non raggiungibile", retry: "Riprova", logout: "Esci", noint: "Car Costs non è configurato in Home Assistant" },
-  de: { login: "Bei Home Assistant anmelden", offline: "Home Assistant nicht erreichbar", retry: "Erneut versuchen", logout: "Abmelden", noint: "Car Costs ist in Home Assistant nicht eingerichtet" },
-  en: { login: "Log in to Home Assistant", offline: "Home Assistant not reachable", retry: "Retry", logout: "Log out", noint: "Car Costs is not set up in Home Assistant" },
-}[lang] || null;
-const t = T || { login: "Log in", offline: "Not reachable", retry: "Retry", logout: "Log out", noint: "Car Costs not set up" };
-
-function toast(msg) {
-  const el = document.getElementById("toast");
-  el.textContent = msg; el.style.display = "block";
-  clearTimeout(toast._t); toast._t = setTimeout(() => (el.style.display = "none"), 4000);
+const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+// index.html has no manifest: Safari reads it while loading, so it can not be taken out later. Only
+// the other browsers get it (iPhone then adds the Home Screen icon from the address of the page).
+if (!isIOS() && !document.querySelector('link[rel="manifest"]')) {
+  const link = document.createElement("link");
+  link.rel = "manifest"; link.href = "manifest.webmanifest";
+  document.head.append(link);
 }
+const standalone = () => navigator.standalone === true || matchMedia("(display-mode: standalone)").matches;
+let installPrompt = null;
+addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); installPrompt = e; $("#install-btn")?.removeAttribute("hidden"); });
 
-function status(text, button, action) {
-  main.innerHTML = `<div class="status"><div>${text}</div>${button ? `<button>${button}</button>` : ""}</div>`;
-  if (button) main.querySelector("button").onclick = action;
+const deviceName = () => (/iPad/.test(navigator.userAgent) ? "iPad" : isIOS() ? "iPhone" : /Android/.test(navigator.userAgent) ? "Android" : t("req_phone"));
+let waitId = 0;
+
+/** No access yet: ask for it by name; an administrator confirms in Home Assistant. */
+function showRequest(reason = "") {
+  waitId++;
+  const msg = { rejected: "req_rejected", expired: "req_expired", off: "req_off", many: "req_many", error: "req_error" }[reason] || "req_text";
+  setScreen(`<div class="center"><div class="logo">🚙</div><h1>${esc(t("req_title"))}</h1><p>${esc(t(msg))}</p>
+    <form class="paste" id="ask"><input id="who" type="text" maxlength="40" autocomplete="off" value="${esc(deviceName())}" aria-label="${esc(t("req_name"))}">
+    <button class="btn" type="submit">${esc(reason && reason !== "off" ? t("req_retry") : t("req_go"))}</button></form>
+    <button class="btn ghost" id="other">${esc(t("req_other"))}</button></div>`);
+  $("#ask").onsubmit = (e) => { e.preventDefault(); askAccess($("#who").value.trim() || deviceName()); };
+  $("#other").onclick = () => showLink();
+  hideSplash();
 }
-
-// ---------------------------------------------------------------- auth
-function login() {
-  const state = Math.random().toString(36).slice(2);
-  sessionStorage.setItem("car_costs_state", state);
-  location.href = `${BASE}/auth/authorize?response_type=code&client_id=${encodeURIComponent(CLIENT_ID)}` +
-    `&redirect_uri=${encodeURIComponent(REDIRECT)}&state=${state}`;
-}
-
-function saveTokens(json) {
-  const tokens = { access: json.access_token, refresh: json.refresh_token, expires: Date.now() + json.expires_in * 1000 };
-  localStorage.setItem(KEY, JSON.stringify(tokens));
-  return tokens;
-}
-
-async function tokenRequest(body) {
-  const res = await fetch(`${BASE}/auth/token`, {
-    method: "POST",
-    headers: { "Content-Type": "application/x-www-form-urlencoded" },
-    body: new URLSearchParams({ client_id: CLIENT_ID, ...body }),
-  });
-  if (!res.ok) { const e = new Error(`auth ${res.status}`); e.status = res.status; throw e; }
-  return res.json();
-}
-
-let tokens = JSON.parse(localStorage.getItem(KEY) || "null");
-
-async function accessToken() {
-  if (!tokens) throw Object.assign(new Error("login"), { login: true });
-  if (Date.now() > tokens.expires - 60000) {
-    try {
-      const json = await tokenRequest({ grant_type: "refresh_token", refresh_token: tokens.refresh });
-      tokens = saveTokens({ ...json, refresh_token: tokens.refresh });
-    } catch (e) {
-      if (e.status === 400 || e.status === 403) { localStorage.removeItem(KEY); tokens = null; throw Object.assign(e, { login: true }); }
-      throw e;
-    }
+async function askAccess(name) {
+  let r;
+  try { r = await auth.requestAccess(name); }
+  catch (e) {
+    if (e instanceof Unreachable) return showMessage(esc(t("unreachable")), () => askAccess(name));
+    return showRequest(e.status === 429 ? "many" : "error");
   }
-  return tokens.access;
+  return showWaiting(r);
 }
-
-async function api(path, options = {}) {
-  const token = await accessToken();
-  const res = await fetch(`${BASE}${path}`, { ...options, headers: { ...(options.headers || {}), Authorization: `Bearer ${token}` } });
-  if (res.status === 401) { localStorage.removeItem(KEY); tokens = null; throw Object.assign(new Error("login"), { login: true }); }
-  return res;
-}
-
-async function json(res) {
-  const body = await res.json().catch(() => ({}));
-  if (!res.ok) throw new Error(body.message || body.error || `HTTP ${res.status}`);
-  return body;
-}
-
-// ----------------------------------------------------------- hass shim
-const listeners = new Set();
-const fire = () => listeners.forEach((cb) => cb({ data: {} }));
-
-const hass = {
-  language: lang, locale: { language: navigator.language || "it" },
-  async callWS(msg) {
-    const q = new URLSearchParams({ limit: msg.limit || 15 });
-    if (msg.config_entry_id || ENTRY) q.set("config_entry_id", msg.config_entry_id || ENTRY);
-    return json(await api(`/api/car_costs/overview?${q}`));
-  },
-  async callService(domain, service, data) {
-    const r = await json(await api(`/api/services/${domain}/${service}`, {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(data),
-    }));
-    fire();
-    return r;
-  },
-  fetchWithAuth: (path, options) => api(path, options),
-  connection: {
-    async subscribeEvents(cb) { listeners.add(cb); return () => listeners.delete(cb); },
-  },
-};
-
-// Refresh when the app comes back to the foreground and every minute while open.
-document.addEventListener("visibilitychange", () => { if (!document.hidden) fire(); });
-setInterval(() => { if (!document.hidden) fire(); }, 60000);
-window.addEventListener("hass-notification", (e) => toast(e.detail.message));
-
-// ---------------------------------------------------------------- start
-async function start() {
-  const code = params.get("code");
-  if (code) {
-    const expected = sessionStorage.getItem("car_costs_state");
-    history.replaceState(null, "", location.pathname);
-    if (!expected || expected === params.get("state")) {
-      try { tokens = saveTokens(await tokenRequest({ grant_type: "authorization_code", code })); }
-      catch (e) { tokens = null; }
+/** "Confirm on Home Assistant's phone – code 4821": look every 3 seconds. */
+function showWaiting(r) {
+  const mine = ++waitId;
+  setScreen(`<div class="center"><div class="logo">🚙</div><h1>${esc(t("req_wait_title"))}</h1><p>${esc(t("req_wait"))}</p>
+    <div class="codebox" aria-label="${esc(t("req_code"))}">${esc(r.code)}</div><div class="spin" aria-hidden="true"></div>
+    <button class="btn ghost" id="cancel-req">${esc(t("req_cancel"))}</button></div>`);
+  $("#cancel-req").onclick = () => { waitId++; auth.cancelRequest(r.id); showRequest(); };
+  hideSplash();
+  const look = async () => {
+    if (mine !== waitId) return;
+    let s;
+    try { s = await auth.checkRequest(r.id); } catch { return setTimeout(look, 3000); }   // no network yet: keep trying
+    if (mine !== waitId) return;
+    if (s.status === "pending") return setTimeout(look, 3000);
+    if (s.status === "approved") {
+      state.cars = []; state.ov = null; state.hist = null; localStorage.removeItem(CACHE_KEY);
+      return !standalone() && !isIOS() ? showInstall(begin) : begin();
     }
-  }
-  if (!tokens) { status("🚙", t.login, login); return; }
+    return showRequest(s.status);
+  };
+  setTimeout(look, 1500);
+}
 
+/** The other way: scan the QR with a link, or paste it. */
+function showLink(reason = "") {
+  const msg = reason === "bad" ? t("link_bad") : reason === "off" ? t("link_off") : t("link_text");
+  setScreen(`<div class="center"><div class="logo">🚙</div><h1>${esc(t("link_title"))}</h1><p>${esc(msg)}</p>
+    <form class="paste" id="paste"><input id="pasted" type="text" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="${esc(t("link_paste"))}" aria-label="${esc(t("link_paste"))}">
+    <button class="btn" type="submit">${esc(t("link_go"))}</button></form></div>`);
+  $("#paste").onsubmit = (e) => {
+    e.preventDefault();
+    const code = auth.linkFrom($("#pasted").value);
+    if (code) openLink(code); else showLink("bad");
+  };
+  hideSplash();
+}
+/** How to put the app on the Home Screen. On iPhone this is where the link waits (it is in the address). */
+function showInstall(onContinue, withOther = false) {
+  setScreen(`<div class="center"><div class="logo">📲</div><h1>${esc(t("install_title"))}</h1>
+    <p>${esc(isIOS() ? t("install_ios") : t("install_android"))}</p>
+    ${!isIOS() ? `<button class="btn" id="install-btn" ${installPrompt ? "" : "hidden"}>${esc(t("install_btn"))}</button>` : ""}
+    ${onContinue ? `<button class="btn ghost" id="install-go">${esc(t("install_continue"))}</button>` : ""}
+    ${withOther ? `<button class="btn ghost" id="other">${esc(t("req_other"))}</button>` : ""}</div>`);
+  const other = $("#other");
+  if (other) other.onclick = () => showLink();
+  const b = $("#install-btn");
+  if (b) b.onclick = () => installPrompt?.prompt();
+  const go = $("#install-go");
+  if (go) go.onclick = onContinue;
+  hideSplash();
+}
+/** The phone opened a link: trade it for this phone's own token (never a Home Assistant login). */
+async function openLink(code) {
+  if (isIOS() && !standalone()) {
+    // The Home Screen app has its own storage, so the link is of no use in Safari. It is never kept in
+    // the address either: the icon remembers the address it was made from, forever. The icon asks
+    // for access (or takes the pasted link).
+    auth.forgetLinkInUrl();
+    return showInstall(null, true);
+  }
+  setScreen(`<div class="center"><div class="logo">🚙</div><p>${esc(t("link_wait"))}</p></div>`);
+  hideSplash();
+  try { await auth.activate(code); }
+  catch (e) {
+    if (e instanceof Unreachable) return showMessage(esc(t("unreachable")), () => openLink(code));
+    auth.forgetLinkInUrl();
+    if (auth.hasTokens()) return begin();   // this phone is linked already: a stale link changes nothing
+    return showLink("bad");
+  }
+  auth.forgetLinkInUrl();
+  state.cars = []; state.ov = null; state.hist = null;
+  localStorage.removeItem(CACHE_KEY);
+  if (!standalone() && !isIOS()) return showInstall(begin);
+  return begin();
+}
+function showWelcome() {
+  if (!auth.EMBEDDED) return showMessage(esc(t("no_cars")), true);   // a phone: nothing was shared with it
+  setScreen(`<div class="center"><div class="logo">🚙</div><h1>${esc(t("welcome_title"))}</h1><p>${esc(t("welcome_text"))}</p>
+    <a class="btn" href="${auth.BASE}/config/integrations/dashboard/add?domain=car_costs" target="_top">${esc(t("welcome_btn"))}</a></div>`);
+  hideSplash();
+}
+function showMessage(text, retry) {
+  setScreen(`<div class="center"><div class="logo">🚙</div><p>${text}</p>${retry ? `<button class="btn" id="retry">${esc(t("retry"))}</button>` : ""}</div>`);
+  if (retry) $("#retry").onclick = typeof retry === "function" ? retry : start;
+  hideSplash();
+}
+function skeleton() {
+  root.innerHTML = `<div class="skeleton"><div class="sk" style="height:44px;width:60%;margin:8px 4px 18px"></div>
+    <div class="sk" style="height:172px"></div><div class="sk" style="height:140px;margin-top:14px"></div>
+    <div class="grid"><div class="sk" style="height:92px"></div><div class="sk" style="height:92px"></div><div class="sk" style="height:92px"></div><div class="sk" style="height:92px"></div></div></div>`;
+}
+function hideSplash() {
+  const s = $("#splash");
+  if (!s) return;
+  s.classList.add("out");
+  setTimeout(() => s.remove(), 500);
+}
+
+// ------------------------------------------------------------------- data
+const q = () => new URLSearchParams({ config_entry_id: state.entry });
+
+async function fetchAll() {
+  const me = await auth.me();
+  state.perm = me.permission || "view";
+  if (!auth.EMBEDDED) setHaLanguage(me.language);
+  // asked every time: a car removed or created again is followed, without reinstalling anything
+  const cars = await auth.apiJson("/api/car_costs/cars");
+  if (!cars.length) {
+    if (state.ov && Date.now() - (emptySince ||= Date.now()) < 60000) throw new Unreachable();   // still loading after a restart
+    state.cars = [];
+    throw new ApiError("none", 404, {});
+  }
+  emptySince = 0;
+  state.cars = cars;
+  if (!state.cars.some((c) => c.config_entry_id === state.entry)) state.entry = state.cars[0].config_entry_id;
+  const [ov, hist] = await Promise.all([
+    auth.apiJson(`/api/car_costs/overview?${q()}&limit=200`),
+    auth.apiJson(`/api/car_costs/history?${q()}&months=0`),
+  ]);
+  if (!auth.EMBEDDED) setHaLanguage(ov.language);
+  state.ov = ov; state.hist = hist; state.offline = false;
+  localStorage.setItem(ENTRY_KEY, state.entry);
+  try { localStorage.setItem(CACHE_KEY, JSON.stringify({ cars: state.cars, entry: state.entry, ov, hist, perm: state.perm, at: Date.now() })); } catch { /* quota */ }
+}
+
+function loadCache() {
   try {
-    await hass.callWS({ limit: 1 });
+    const c = JSON.parse(localStorage.getItem(CACHE_KEY) || "null");
+    if (!c || (state.entry && c.entry !== state.entry && state.cars.length)) return false;
+    Object.assign(state, { cars: c.cars, entry: c.entry, ov: c.ov, hist: c.hist, perm: c.perm || "view", offline: true });
+    return true;
+  } catch { return false; }
+}
+
+/** Reload data and redraw. Returns true when fresh data arrived. */
+async function refresh({ quiet = false } = {}) {
+  if (loading) return false;
+  loading = true;
+  try {
+    await fetchAll();
+    render();
+    maybeWelcome();
+    showReceipt();
+    showNews();
+    return true;
   } catch (e) {
-    if (e.login) { status("🚙", t.login, login); return; }
-    if (/not found/i.test(e.message)) { status(t.noint); return; }
-    status(`${t.offline}<br><small>${e.message}</small>`, t.retry, start);
+    if (e instanceof LoginRequired) { localStorage.removeItem(CACHE_KEY); state.ov = null; showRequest("off"); return false; }
+    if (e instanceof ApiError && e.message === "none") { showWelcome(); return false; }
+    // no answer, or Home Assistant still starting (its addresses are not there yet): not an error
+    if (e instanceof Unreachable || e instanceof TypeError || (e instanceof ApiError && (e.status === 404 || e.status >= 500))) {
+      if (state.ov || loadCache()) { state.offline = !isStarting(); render(); }
+      else showMessage(esc(t(navigator.onLine ? "ha_restarting" : "unreachable")), true);
+      checkVersion();
+      return false;
+    }
+    if (!quiet) toast(e.message);
+    return false;
+  } finally { loading = false; }
+}
+const relogin = () => { showRequest("off"); };
+initForms({ state, refresh, relogin, putOnMap, savePlace });
+initCards({ state, relogin, refresh });
+initCar({ state, relogin, go: (tab, options) => go(tab, options) });
+initMap({ state, relogin, refresh, record: (entry) => openAt(entry), go: (tab) => go(tab) });
+
+/** The "charge finished" notice: show that entry, ready for its receipt. */
+function showReceipt() {
+  if (!state.receipt || !state.ov) return;
+  const m = movements().find((x) => x.id === state.receipt);
+  state.receipt = "";
+  if (m) openDetail(m);
+}
+// The panel calls this when the notice is opened while the app is already there.
+if (auth.EMBEDDED) window.__carCostsOpen = (id) => { state.receipt = id; refresh({ quiet: true }).then((ok) => ok || showReceipt()); };
+
+// ------------------------------------------------------------------ model
+function movements() {
+  const items = state.ov.entries.map((e) => ({
+    id: e.id, kind: e.kind, home: e.location === "home", date: e.date, created: e.created || "", cost: e.total_cost,
+    station: e.station, liters: e.liters, kwh: e.kwh, hasImage: e.has_image, entry: e,
+  }));
+  const meter = (state.hist.home_daily || []).map((h) => ({
+    id: `meter-${h.date}`, kind: "charge", home: true, meter: true, date: h.date, created: "", cost: h.cost, kwh: h.kwh,
+  }));
+  return [...items, ...meter].sort((a, b) => b.date.localeCompare(a.date) || b.created.localeCompare(a.created));
+}
+
+function rowHtml(m) {
+  const refuel = m.kind === "refuel";
+  const title = refuel ? m.station || t("refuel") : m.home ? t("charge_home") : m.station || t("charge");
+  const qty = refuel ? m.liters : m.kwh;
+  const unit = qty ? `${num(qty, 1)} ${refuel ? "L" : "kWh"} · ${eur(m.cost / qty, 3)}/${refuel ? "L" : "kWh"}` : "";
+  const sub = [m.entry?.confirm ? `❗ ${t("to_confirm")}` : "", relativeDay(m.date), unit, m.meter ? t("from_meter") : ""].filter(Boolean).join(" · ");
+  const icon = refuel ? "⛽" : m.home ? "🏠" : "🔌";
+  const lead = m.hasImage ? `<div class="thumb" data-img="${esc(m.id)}">🧾</div>` : `<div class="badge">${icon}</div>`;
+  const body = `${lead}<div class="m"><div class="t">${esc(title)}</div><div class="d">${esc(sub)}</div></div><div class="p">${eur(m.cost, 2)}</div>`;
+  return m.meter ? `<div class="row">${body}</div>` : `<button class="row" data-open="${esc(m.id)}">${body}</button>`;
+}
+
+// ------------------------------------------------------------- overview tab
+/** "VW Passat B8" -> "Passat", "Kodiaq iV" -> "Kodiaq" */
+function shortName(name) {
+  const w = String(name).split(" ");
+  if (w.length > 1 && w[0].length <= 3) w.shift();
+  return w[0];
+}
+
+function breakEvenText(s) {
+  if (s.investment > 0 && s.total_savings >= s.investment) return t("breakeven_reached");
+  if (!s.break_even_date) return t("breakeven_unknown");
+  const d = parseDay(s.break_even_date);
+  const far = (d - new Date()) / 86400000 > 365;
+  return t("breakeven", { when: far ? d.getFullYear() : dateLabel(s.break_even_date) });
+}
+
+/** Money spent against what the km really used, and what is still in the tank and the battery. */
+function realHtml(s) {
+  const measured = (b) => b === "level" || b === "full";
+  if (!s.fuel_liters && !s.electricity_kwh && s.tank_liters == null && s.battery_kwh == null) return "";
+  const row = (id, label, value) => `<div id="${id}"><span>${esc(label)}</span><span>${esc(value)}</span></div>`;
+  const stored = (amount, value) => [amount, value != null ? eur(value) : ""].filter(Boolean).join(" · ");
+  /** Where the number of one kind of energy comes from. */
+  const origin = (kind, unit, used, basis, since, before, km, how, note = "") => {
+    if (!used && !measured(basis)) return "";
+    const lines = [`${num(used, 1)} ${unit} · ${measured(basis) ? t(basis === "level" ? `from_${kind}_level` : "from_hand") : t("from_assumed")}${basis === "level" && since ? ` · ${t("from_since", { date: dateLabel(since) })}` : ""}`];
+    if (how === "none") lines.push(t("from_before_none", { km: num(km, 0) }));
+    else if (before != null && how) lines.push(`${t("from_before", { km: num(km, 0), amount: `${num(before, 1)} ${unit}` })}: ${t(`from_${how}`)}${how === "board" ? note : ""}`);
+    return `<div class="origin" id="origin-${kind}"><b>${esc(t(`legend_${kind === "tank" ? "fuel" : "power"}`))}</b>${lines.map((l) => `<span>${esc(l)}</span>`).join("")}</div>`;
+  };
+  const fuel = state.ov.vehicle_type === "electric" ? "" : origin("tank", "L", s.fuel_used_l, s.fuel_basis, s.fuel_since, s.fuel_before_l, s.fuel_before_km, s.fuel_before_basis, s.fuel_board ? ` (${num(s.fuel_board, 1)} L/100 km${s.fuel_board_trips ? `, ${t("from_trips")}` : ""})` : "");
+  const power = state.ov.vehicle_type === "combustion" ? "" : origin("battery", "kWh", s.electricity_used_kwh, s.electricity_basis, s.electricity_since, s.electricity_before_kwh, s.electricity_before_km, s.electricity_before_basis);
+  return `<section class="real glass" id="realcost"><div class="kv">
+      ${row("r-spent", t("real_spent"), eur(s.energy_cost, 2))}
+      ${row("r-real", t("real_cost"), eur(s.real_cost, 2))}
+      ${s.tank_liters != null ? row("r-tank", t("real_tank"), stored(`${num(s.tank_liters, 0)} L`, s.tank_value)) : ""}
+      ${s.battery_kwh != null ? row("r-battery", t("real_battery"), stored(`${num(s.battery_kwh, 1)} kWh`, s.battery_value)) : ""}
+    </div>${fuel}${power}</section>`;
+}
+
+/** How the car is paid: own money so far, the instalments, what is still to come. */
+function paymentHtml(ov) {
+  const p = ov.payment;
+  if (!p) return "";
+  const s = ov.summary, money = (v) => eur(v, 2);
+  const month = (iso) => `${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
+  const left = [
+    p.remaining_rates > 0 ? t("pay_rates_left", { amount: money(p.remaining_rates) }) : "",
+    p.balloon > 0 && !p.balloon_paid ? t("pay_balloon_left", { amount: money(p.balloon_own), date: month(p.balloon_date) }) : "",
+  ].filter(Boolean).join(" + ");
+  const line = (id, text) => `<p id="${id}">${esc(text)}</p>`;
+  const wrong = Object.entries(p.mismatch || {}).map(([k, v]) => `<div class="note warn">${esc(k === "total"
+    ? t("pay_wrong_total", { paid: money(v.paid), price: money(v.price) })
+    : t("pay_wrong_old", { covered: money(v.covered), sale: money(v.sale) }))}</div>`).join("");
+  return `<section class="payment glass" id="payment"><div class="lbl">${esc(t("pay_title"))}</div>
+    <div class="two"><div id="p-own"><span>${esc(t("pay_own"))}</span><b>${esc(money(p.own_out))}</b></div>
+      <div id="p-saved"><span>${esc(t("saved"))}</span><b class="${s.total_savings < 0 ? "neg" : "pos"}">${esc(signedEur(s.total_savings))}</b></div></div>
+    <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(p.progress_pct)}"><i data-w="${p.progress_pct}" style="background:linear-gradient(90deg,var(--pos),var(--acc))"></i></div>
+    <p class="muted">${esc(t("pay_progress", { x: money(p.paid_total), y: money(p.total), p: num(p.progress_pct, 0) }))}</p>
+    ${p.count > 0 ? line("p-rates", `${t("pay_rates", { n: p.paid_count, m: p.count })} · ${money(p.amount)}${p.next ? ` · ${t("pay_next", { date: dateLabel(p.next) })}` : ""}`) : ""}
+    ${line("p-left", left ? t("pay_left", { list: left }) : t("pay_done"))}
+    ${p.down > 0 ? line("p-down", t("pay_down", { all: money(p.down), old: money(p.down_old), own: money(p.down_own) })) : ""}
+    ${p.balloon > 0 && p.balloon_old > 0 ? line("p-balloon", t("pay_balloon", { all: money(p.balloon), old: money(p.balloon_old), own: money(p.balloon_own) })) : ""}
+    ${p.old_car > 0 ? line("p-old", t("pay_old_car", { ref: ov.ref_name, amount: money(p.old_car) })) : ""}
+    ${wrong}</section>`;
+}
+
+function overviewHtml() {
+  const { ov, hist } = state, s = ov.summary;
+  const ringPct = Math.max(0, Math.min(100, s.amortization ?? 0));
+  const max = Math.max(1, s.real_cost, s.reference_cost);
+  const w = (v) => (v <= 0 ? 0 : Math.max(3, (v / max) * 100));
+  const ev = s.ev_share_pct != null ? ` · ${t(s.ev_share_measured ? "ev_share_real" : "ev_share", { pct: num(s.ev_share_pct, 0) })}`
+    : ov.vehicle_type === "phev" && s.km_driven >= 1 ? ` · ${t("ev_share_unknown")}` : "";
+  // Consumption on each kind of km, once the km sensors tell them apart.
+  const real = s.ev_share_measured ? [
+    s.petrol_consumption != null ? t("petrol_real", { c: num(s.petrol_consumption, 1) }) : "",
+    s.electric_consumption != null ? t("electric_real", { c: num(s.electric_consumption, 1) }) : "",
+  ].filter(Boolean).join(" · ") : "";
+  const per100 = s.cost_per_100km != null && s.reference_cost_per_100km != null
+    ? t("per100", { a: eur(s.cost_per_100km, 2), b: eur(s.reference_cost_per_100km, 2) }) : "";
+  const months = hist.months.slice(-3);
+  const moves = movements().slice(0, 3);
+  const cls = (n) => (n == null ? "" : n < 0 ? "neg" : "pos");
+  const waiting = movements().filter((m) => m.entry?.confirm).slice(0, 3);
+  const banner = waiting.map((m) => `<button class="note warn banner" data-open="${esc(m.id)}"><b>🔌 ${esc(t("confirm_banner", { kwh: num(m.kwh, 1) }))}</b>${esc(relativeDay(m.date))} · ${eur(m.cost, 2)}</button>`).join("");
+  return `<header class="top"><div><h1>${esc(ov.title)}${state.offline ? `<span class="offline-badge">${esc(t("offline"))}</span>` : ""}</h1>
+      <div class="sub">vs ${esc(ov.ref_name)} · ${esc(t("since", { date: dateLabel(ov.start_date) }))} · ${esc(days(s.days))}</div></div><div class="avatar glass">🚙</div></header>
+    ${banner}
+    <section class="hero glass">
+      <div class="ring"><svg width="132" height="132" viewBox="0 0 132 132"><defs><linearGradient id="rg" x1="0" x2="1"><stop offset="0" stop-color="#5ef0a0"/><stop offset="1" stop-color="#7ee8fa"/></linearGradient></defs>
+        <circle cx="66" cy="66" r="56" fill="none" class="ring-track" stroke-width="14"/>
+        <circle class="fg" cx="66" cy="66" r="56" fill="none" stroke="url(#rg)" stroke-width="14" stroke-linecap="round" stroke-dasharray="${RING.toFixed(1)}" stroke-dashoffset="${RING.toFixed(1)}" data-off="${(RING * (1 - ringPct / 100)).toFixed(1)}"/></svg>
+        <div class="c"><b>${s.amortization == null ? "–" : pct(s.amortization)}</b><span>${esc(t("repaid"))}</span></div></div>
+      <div><div class="lbl">${esc(t("saved"))}</div><div class="big ${cls(s.total_savings)}">${signedEur(s.total_savings)}</div>
+        <div class="muted">${esc(t("on_invested", { amount: eur(s.investment) }))}</div>
+        ${ov.payment ? `<div class="muted" id="hero-own">${esc(t("pay_own_hero", { amount: eur(ov.payment.own_out) }))}</div>` : ""}
+        <div class="pill">🏁 ${esc(breakEvenText(s))}</div></div>
+    </section>
+    <section class="vs glass"><div class="lbl">${esc(t("same_km", { km: num(s.km_driven, 0) }))}</div>
+      <div class="vsrow"><div>🚙 ${esc(shortName(ov.title))}</div><div class="bar"><i data-w="${w(s.real_cost)}" style="background:linear-gradient(90deg,var(--pos),var(--acc))"></i></div><div class="n">${eur(s.real_cost)}</div></div>
+      <div class="vsrow"><div>🚗 ${esc(shortName(ov.ref_name))}</div><div class="bar"><i data-w="${w(s.reference_cost)}" style="background:linear-gradient(90deg,#ffb36b,var(--neg))"></i></div><div class="n">${eur(s.reference_cost)}</div></div>
+      <div class="muted">${esc(per100)}${esc(ev)}</div>${real ? `<div class="muted">${esc(real)}</div>` : ""}</section>
+    ${realHtml(s)}
+    ${paymentHtml(ov)}
+    <div class="grid">
+      <div class="tile glass"><div class="ic">⛽</div><div class="v">${eur(s.fuel_cost)}</div><div class="s">${esc(t("tile_fuel"))} · ${esc(t("tile_fuel_sub", { l: num(s.fuel_liters, 0), c: num(s.avg_fuel_consumption, 1) }))}</div></div>
+      <div class="tile glass"><div class="ic">⚡</div><div class="v">${eur(s.electricity_cost)}</div><div class="s">${esc(t("tile_power"))} · ${esc(t("tile_power_sub", { kwh: num(s.electricity_kwh, 0) }))}<br>${esc(t("of_home", { kwh: num(s.home_kwh, 0) }))}</div></div>
+      <div class="tile glass"><div class="ic">📄</div><div class="v ${cls(s.fixed_cost_savings)}">${signedEur(s.fixed_cost_savings)}</div><div class="s">${esc(t("tile_fixed"))}</div></div>
+      <div class="tile glass"><div class="ic">📈</div><div class="v ${cls(s.savings_per_month)}">${signedEur(s.savings_per_month)}</div><div class="s">${esc(t("tile_month"))}</div></div>
+    </div>
+    ${months.length ? `<section class="chart glass"><div class="lbl">${esc(t("spend_month"))}</div>
+      ${barsChart(months, { height: 100, a: { key: "reference_cost", label: ov.ref_name, fill: "rgba(255,138,128,.55)" }, b: { key: "real_cost", label: ov.title, fill: "url(#new)" } })}
+      <div class="readout" data-readout></div></section>` : ""}
+    <div class="sec"><h2>${esc(t("last_moves"))}</h2><button data-goto="log">${esc(t("all"))}</button></div>
+    <section class="list glass">${moves.length ? moves.map(rowHtml).join("") : `<div class="empty">${esc(t("no_moves"))}</div>`}</section>
+    ${includedHtml(ov)}`;
+}
+
+let includedOpen = false;   // stays as the person left it, also across refreshes
+function includedHtml(ov) {
+  const extra = [ov.has_repairs && t("incl_repairs"), ov.has_depreciation && t("incl_depreciation")].filter(Boolean);
+  const lines = [t("incl_energy"), t("incl_ref", { ref: ov.ref_name }), t("incl_fixed"), t("incl_invest"), t("incl_not"),
+    extra.length ? t("incl_with", { list: extra.join(", ") }) : "",
+    ov.summary.card_fees > 0 ? t("card_fees_line", { x: eur(ov.summary.card_fees, 2) }) : ""].filter(Boolean);
+  return `<details class="included glass" id="included" ${includedOpen ? "open" : ""}><summary>${esc(t("incl_title"))}</summary>
+    <ul>${lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul></details>`;
+}
+
+// ------------------------------------------------------------------ log tab
+function logHtml() {
+  const f = state.filter, needle = state.q.trim().toLowerCase();
+  let items = movements().filter((m) => (f === "fuel" ? m.kind === "refuel" : f === "charges" ? m.kind === "charge" : f === "home" ? m.kind === "charge" && m.home : true));
+  if (needle) items = items.filter((m) => (m.station || "").toLowerCase().includes(needle));
+  const groups = new Map();
+  for (const m of items) { const k = m.date.slice(0, 7); (groups.get(k) || groups.set(k, []).get(k)).push(m); }
+  const chip = (id, label) => `<button class="chip ${f === id ? "on" : ""}" data-filter="${id}">${esc(label)}</button>`;
+  const body = [...groups].map(([ym, list]) => `<div class="monthhead"><h3>${esc(monthLabel(ym))}</h3><span>${esc(t("month_total"))} ${eur(list.reduce((a, m) => a + m.cost, 0), 2)}</span></div>
+      <section class="list glass">${list.map(rowHtml).join("")}</section>`).join("");
+  return `<header class="top"><div><h1>${esc(t("nav_log"))}${state.offline ? `<span class="offline-badge">${esc(t("offline"))}</span>` : ""}</h1></div></header>
+    <div class="chips">${chip("all", t("f_all"))}${chip("fuel", t("f_fuel"))}${chip("charges", t("f_charges"))}${chip("home", t("f_home"))}</div>
+    <input class="search" id="search" type="search" placeholder="${esc(t("search"))}" value="${esc(state.q)}" enterkeyhint="search" autocomplete="off">
+    ${body || `<div class="empty">${esc(needle ? t("nothing_found") : t("no_moves"))}</div>`}`;
+}
+
+// --------------------------------------------------------------- charts tab
+function rangeData() {
+  const all = state.hist.months;
+  const months = state.range ? all.slice(-state.range) : all;
+  const from = months.length ? `${months[0].month}-01` : "0000";
+  return { months, daily: state.hist.daily.filter((p) => p.date >= from) };
+}
+
+function chartsHtml() {
+  const { ov, hist } = state;
+  const { months, daily } = rangeData();
+  const chip = (n, label) => `<button class="chip ${state.range === n ? "on" : ""}" data-range="${n}">${esc(label)}</button>`;
+  const dot = (c) => `<i style="background:${c}"></i>`;
+  const pts = (key) => daily.map((p) => ({ t: parseDay(p.date), y: p[key] }));
+  const saved = ov.summary.total_savings, inv = hist.investment;
+  const bestSaved = Math.max(saved, ...daily.map((p) => p.total_savings));
+  // The break-even line only appears once the savings are a visible part of the investment.
+  const showGoal = inv > 0 && bestSaved >= inv * 0.25;
+  const cum = lineChart([{ points: pts("total_savings"), color: "var(--pos)", area: true }], {
+    goal: showGoal ? { y: inv, label: t("ch_goal", { amount: eur(inv) }) } : null,
+    yFmt: (v) => (Math.abs(v) >= 1000 ? `${num(v / 1000, 1)}k` : num(v, 0)),
+  });
+  const per = daily.filter((p) => p.km >= 50);
+  const per100 = lineChart([
+    { points: per.map((p) => ({ t: parseDay(p.date), y: (p.reference_cost / p.km) * 100 })), color: "var(--neg)", dash: true },
+    { points: per.map((p) => ({ t: parseDay(p.date), y: (p.real_cost / p.km) * 100 })), color: "var(--pos)" },
+  ], { yFmt: (v) => num(v, 1) });
+  const sum = (k) => months.reduce((a, m) => a + m[k], 0);
+  const split = [
+    { value: sum("fuel_cost"), color: "#ffb36b", label: t("legend_fuel") },
+    { value: sum("public_cost"), color: "#7ee8fa", label: t("legend_public") },
+    { value: sum("home_cost"), color: "#5ef0a0", label: t("legend_home") },
+  ];
+  const total = split.reduce((a, p) => a + p.value, 0);
+  const none = `<div class="empty">${esc(t("ch_no_data"))}</div>`;
+  const card = (title, inner, extra = "") => `<section class="chart glass"><div class="lbl">${esc(title)}</div>${inner}${extra}<div class="readout" data-readout></div></section>`;
+  return `<header class="top"><div><h1>${esc(t("nav_charts"))}${state.offline ? `<span class="offline-badge">${esc(t("offline"))}</span>` : ""}</h1></div></header>
+    <div class="chips">${chip(3, t("range_3"))}${chip(12, t("range_12"))}${chip(0, t("range_all"))}</div>
+    ${card(t("ch_spend"), months.length ? barsChart(months, { a: { key: "reference_cost", label: ov.ref_name, fill: "rgba(255,138,128,.55)" }, b: { key: "real_cost", label: ov.title, fill: "url(#new)" } }) : none,
+      `<div class="legend"><span>${dot("rgba(255,138,128,.8)")}${esc(ov.ref_name)}</span><span>${dot("var(--pos)")}${esc(ov.title)}</span></div>`)}
+    ${card(t("ch_cum"), (inv > 0 ? `<div class="progress-line">${esc(t("ch_progress", { x: eur(saved), y: eur(inv), p: num((saved / inv) * 100, 0) }))}</div>` : "") + (cum || none))}
+    ${card(t("ch_per100"), per.length > 1 ? per100 : none,
+      `<div class="legend"><span>${dot("var(--neg)")}${esc(ov.ref_name)}</span><span>${dot("var(--pos)")}${esc(ov.title)}</span></div>`)}
+    ${card(t("ch_split"), total > 0 ? `<div class="donut-wrap">${donut(split, eur(total), t("total"))}
+      <div>${split.map((p) => `<div class="legend" style="margin:6px 0"><span>${dot(p.color)}${esc(p.label)} · <b>${eur(p.value)}</b></span></div>`).join("")}</div></div>` : none)}
+    ${cardStats(ov, months, hist.cards || [])}
+    ${paymentHtml(ov)}`;
+}
+
+// ------------------------------------------------------------- settings tab
+function settingsHtml() {
+  const { ov, cars } = state;
+  const fuel = t(`fuel_${ov.ref_fuel}`);
+  const pref = languagePreference();
+  return `<header class="top"><div><h1>${esc(t("nav_settings"))}${state.offline ? `<span class="offline-badge">${esc(t("offline"))}</span>` : ""}</h1></div></header>
+    ${cars.length > 1 ? `<section class="group glass"><div class="row"><span class="k">${esc(t("s_car"))}</span>
+      <select id="car">${cars.map((c) => `<option value="${esc(c.config_entry_id)}" ${c.config_entry_id === state.entry ? "selected" : ""}>${esc(c.title)}</option>`).join("")}</select></div></section>` : ""}
+    <section class="group glass"><h3>${esc(t("s_prices"))}</h3>
+      <div class="row"><span class="k">${esc(t("s_power"))}</span><span class="vv">${num(ov.electricity_price, 3)}</span></div>
+      <div class="row"><span class="k">${esc(t("s_ref_fuel", { fuel }))}</span><span class="vv">${num(ov.ref_fuel_price, 3)}</span></div>
+      ${auth.EMBEDDED ? `<a class="row" href="${auth.BASE}/config/integrations/integration/car_costs" target="_blank" rel="noopener"><span>${esc(t("s_edit_ha"))}</span><span>↗</span></a>` : ""}
+      <div class="footnote">${esc(t("s_prices_note"))}</div></section>
+    ${cardsBox()}
+    ${phoneBox()}
+    ${auth.EMBEDDED && auth.isAdmin() ? `<section class="group glass reset" id="reset"><h3>${esc(t("reset_title"))}</h3>
+      <div class="footnote">${esc(t("reset_text"))}</div>
+      <div class="row"><span class="k">${esc(t("reset_from"))}</span><input id="reset-from" type="date"></div>
+      <div class="row"><button class="btn danger" id="reset-go">${esc(t("reset_btn"))}</button></div></section>` : ""}
+    <section class="group glass"><div class="row"><span class="k">${esc(t("s_language"))}</span>
+      <select id="lang"><option value="auto" ${pref === "auto" ? "selected" : ""}>${esc(t("s_auto_lang"))}</option>
+      ${LANGS.map((l) => `<option value="${l}" ${pref === l ? "selected" : ""}>${LANG_NAMES[l]}</option>`).join("")}</select></div></section>
+    <section class="group glass"><a class="row" id="coffee" href="https://ko-fi.com/edisonacdc" target="_blank" rel="noopener"><span>${esc(t("s_coffee"))}</span><span>↗</span></a></section>
+    <section class="group glass">${auth.EMBEDDED ? "" : `<button class="row" id="logout"><span class="neg">${esc(t("s_logout"))}</span></button>`}
+      <div class="row"><span class="k">${esc(t("s_version"))}</span><span class="vv">${esc(ov.version)}</span></div></section>`;
+}
+
+// ------------------------------------------------------------------ render
+const VIEWS = { overview: overviewHtml, car: carHtml, log: logHtml, map: mapHtml, charts: chartsHtml, settings: settingsHtml };
+const LIVE = ["car", "map"];   // these keep their screen and only update what is in it
+
+function labelTabs() {
+  $$("[data-l]").forEach((el) => (el.textContent = t(el.dataset.l)));
+  const name = t("app_name");
+  document.title = name;
+  const splash = $("#splash b");
+  if (splash) splash.textContent = name;
+  document.querySelector('meta[name="apple-mobile-web-app-title"]')?.setAttribute("content", name);
+}
+
+function render() {
+  if (!state.ov) return;
+  setCurrency(state.ov.currency || "EUR");
+  labelTabs();
+  const y = window.scrollY;
+  if (state.tab === "car" && !state.ov.has_car) state.tab = "overview";
+  $('#tabs [data-tab="car"]').hidden = !state.ov.has_car;
+  const screen = `${state.tab}|${state.entry}|${lang}`;
+  if (!LIVE.includes(state.tab) || root.firstElementChild?.dataset.screen !== screen) {
+    root.innerHTML = `<div class="view v-${state.tab}" data-screen="${esc(screen)}">${VIEWS[state.tab]()}</div>`;
+  }
+  if (state.tab !== "car") leaveCar();
+  $("#tabs").hidden = false;
+  $$("#tabs [data-tab]").forEach((b) => b.classList.toggle("on", b.dataset.tab === state.tab));
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    $$(".ring .fg").forEach((c) => (c.style.strokeDashoffset = c.dataset.off));
+    $$(".bar i").forEach((i) => (i.style.width = `${i.dataset.w}%`));
+  }));
+  loadThumbs(root);
+  const inc = $("#included");
+  if (inc) inc.ontoggle = () => { includedOpen = inc.open; };
+  if (state.tab === "settings") mountPhones();
+  if (state.tab === "car") mountCar();
+  if (state.tab === "map") mountMap();
+  $("#fab").style.visibility = state.perm === "view" ? "hidden" : "";
+  window.scrollTo(0, y);
+  hideSplash();
+}
+
+function go(tab, options = {}) {
+  if (tab === "map" && options.center) setCenter(options.center);
+  if (tab === state.tab) { window.scrollTo({ top: 0, behavior: "smooth" }); return; }
+  buzz(5);
+  if (tab === "log") { state.filter = "all"; state.q = ""; }   // the log always opens on "All"
+  state.tab = tab;
+  render();
+  window.scrollTo(0, 0);
+}
+
+/** Forget the home charging the socket meter counted (administrators, in the panel). */
+async function resetHome() {
+  const from = $("#reset-from").value || null;
+  const yes = await confirmDialog({ title: t("reset_q"), text: from ? t("reset_qt_from", { date: dateLabel(from) }) : t("reset_qt_all"), ok: t("reset_btn") });
+  if (!yes) return;
+  try {
+    const removed = await auth.callWS({ type: "car_costs/reset_home", config_entry_id: state.entry, from_date: from });
+    toast(t("reset_done", { kwh: num(removed.kwh, 1), cost: eur(removed.cost, 2) }));
+  } catch (e) { return toast(t("save_error", { msg: errorText(e?.message || e?.code || "") })); }
+  await refresh({ quiet: true });
+}
+
+// ------------------------------------------------------------------ events
+document.addEventListener("click", (e) => {
+  const el = e.target;
+  const tab = el.closest("[data-tab]");
+  if (tab) return go(tab.dataset.tab);
+  if (el.closest("#fab")) return openAdd();
+  const goto = el.closest("[data-goto]");
+  if (goto) return go(goto.dataset.goto);
+  const open = el.closest("[data-open]");
+  if (open) {
+    const m = movements().find((x) => x.id === open.dataset.open);
+    if (m) { buzz(5); openDetail(m); }
     return;
   }
+  const filter = el.closest("[data-filter]");
+  if (filter) { state.filter = filter.dataset.filter; buzz(4); return render(); }
+  const range = el.closest("[data-range]");
+  if (range) { state.range = Number(range.dataset.range); buzz(4); return render(); }
+  const tip = el.closest("[data-tip]");
+  if (tip) { const r = tip.closest(".chart")?.querySelector("[data-readout]"); if (r) r.textContent = tip.dataset.tip; return; }
+  if (tapCards(el)) return;
+  if (el.closest("#reset-go")) return resetHome();
+  if (el.closest("#logout")) {
+    auth.forget(); state.ov = null; state.hist = null; localStorage.removeItem(CACHE_KEY); showRequest();
+  }
+});
+document.addEventListener("input", (e) => {
+  if (e.target.id !== "search") return;
+  state.q = e.target.value;
+  const pos = e.target.selectionStart;
+  render();
+  const s = $("#search"); s.focus(); s.setSelectionRange(pos, pos);
+});
+document.addEventListener("change", (e) => {
+  if (e.target.id === "car") {
+    state.entry = e.target.value; state.ov = null; localStorage.setItem(ENTRY_KEY, state.entry); skeleton(); refresh();
+  } else if (e.target.id === "lang") { setLanguage(e.target.value); render(); }
+});
 
-  await import("../car-costs-card.js?v=0.2.0");
-  main.innerHTML = "";
-  const card = document.createElement("car-costs-card");
-  card.setConfig({ config_entry_id: ENTRY || undefined, limit: 30 });
-  card.hass = hass;
-  card.addEventListener("hass-notification", (e) => toast(e.detail.message));
-  main.appendChild(card);
-  const foot = document.createElement("div");
-  foot.className = "foot";
-  foot.innerHTML = `<a href="#" id="logout">${t.logout}</a>`;
-  main.appendChild(foot);
-  foot.querySelector("#logout").onclick = async (ev) => {
-    ev.preventDefault();
-    try { await fetch(`${BASE}/auth/token`, { method: "POST", body: new URLSearchParams({ action: "revoke", token: tokens.refresh }) }); } catch (e) {}
-    localStorage.removeItem(KEY); tokens = null; status("🚙", t.login, login);
-  };
+// refresh when coming back to the foreground, and every minute while open
+document.addEventListener("visibilitychange", () => { if (!document.hidden && state.ov) refresh({ quiet: true }); });
+setInterval(() => { if (!document.hidden && state.ov && !document.body.classList.contains("lock")) refresh({ quiet: true }); }, 60000);
+addEventListener("online", () => state.ov && refresh({ quiet: true }));
+
+// pull to refresh
+{
+  const ptr = $("#ptr");
+  let y0 = null, dy = 0;
+  addEventListener("touchstart", (e) => { y0 = window.scrollY <= 0 && !document.body.classList.contains("lock") ? e.touches[0].clientY : null; }, { passive: true });
+  addEventListener("touchmove", (e) => {
+    if (y0 == null) return;
+    dy = e.touches[0].clientY - y0;
+    if (dy > 0) ptr.style.transform = `translate(-50%,${Math.min(dy / 2, 70) - 60}px)`;
+  }, { passive: true });
+  addEventListener("touchend", async () => {
+    if (y0 == null) return;
+    const pulled = dy > 110;
+    y0 = null; dy = 0;
+    if (!pulled) { ptr.style.transform = ""; return; }
+    buzz(10);
+    ptr.classList.add("spin"); ptr.style.transform = "translate(-50%,10px)";
+    await refresh({ quiet: true });
+    ptr.classList.remove("spin"); ptr.style.transform = "";
+  });
 }
 
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
-start();
+// ------------------------------------------------------------------- start
+async function begin() {
+  $("#tabs").hidden = true;
+  if (loadCache()) { render(); state.offline = false; }   // instant first paint, then refresh
+  else skeleton();
+  const ok = await refresh();
+  if (!ok && state.ov && !state.offline) { state.offline = true; render(); }
+}
+
+async function start() {
+  $("#tabs").hidden = true;
+  labelTabs();
+  if (!auth.EMBEDDED) {
+    // The Home Screen icon keeps the address it was made from, code included, for ever. A phone that
+    // has its token ignores any code; the code is only for a phone that has none.
+    const code = auth.readLink();
+    if (code && auth.hasTokens()) auth.forgetLinkInUrl();
+    else if (code) return openLink(code);
+  }
+  if (!auth.hasTokens()) {
+    if (auth.EMBEDDED) return showLink();
+    const waiting = auth.savedRequest();
+    if (waiting) return showWaiting(waiting);   // the app was closed while it waited
+    // iPhone in Safari: the request is made by the Home Screen icon, which has its own storage.
+    if (isIOS() && !standalone()) return showInstall(null, true);
+    return showRequest();
+  }
+  return begin();
+}
+
+if (auth.EMBEDDED) document.documentElement.classList.add("embed");
+startUpdates({
+  language: (language) => { if (!auth.EMBEDDED) speak(language); },
+  down: () => { if (state.ov && state.offline) { state.offline = false; render(); } },
+  back: () => { staleMap(); if (auth.hasTokens()) refresh({ quiet: true }); },
+});
+// The version check (in parallel: it only acts if the files are out of date) also brings Home
+// Assistant's language: a phone that does not know it yet waits for it before the first screen.
+const checked = checkVersion();
+if (auth.EMBEDDED || knowsHaLanguage()) start();
+else checked.then(start);

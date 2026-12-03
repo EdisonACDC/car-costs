@@ -1,48 +1,64 @@
 /* Car Costs card — served by the car_costs integration. */
-const CC_VERSION = "0.2.0";
+const CC_VERSION = "__VERSION__";
+const SYMBOLS = { EUR: "€", CZK: "Kč", GBP: "£" };
+const LOCALES = { it: "it-IT", de: "de-DE", en: "en-GB", cs: "cs-CZ" };
 
 const I18N = {
   it: {
     vs: "rispetto a", paid_back: "ammortizzato", saved: "Risparmiato", of: "su",
     break_even: "Pareggio previsto", never: "non ancora prevedibile", reached: "raggiunto!",
-    spent: "Speso (benzina + corrente)", ref_would: "{ref} avrebbe speso", energy_sav: "Risparmio carburante",
-    fixed_sav: "Costi fissi", per100: "€/100 km", km: "km percorsi", month: "al mese",
+    spent: "Speso (benzina + corrente)", real: "Costo reale dei km", tank: "in serbatoio", battery: "in batteria", ref_would: "{ref} avrebbe speso", energy_sav: "Risparmio carburante",
+    fixed_sav: "Costi fissi", per100: "{cur}/100 km", km: "km percorsi", month: "al mese",
     refuel: "Rifornimento", charge: "Ricarica", receipt: "Scontrino",
-    liters: "Litri", kwh: "kWh", total: "Totale €", odometer: "Km (facoltativo)", date: "Data",
+    liters: "Litri", kwh: "kWh", total: "Totale {cur}", odometer: "Km (facoltativo)", date: "Data",
     station: "Distributore", where: "Dove", home: "Casa", public: "Colonnina",
     save: "Salva", cancel: "Annulla", reading: "Leggo lo scontrino…", check: "Controlla i dati letti e salva",
     incomplete: "Non ho letto tutto: completa i campi mancanti", history: "Ultime voci",
     empty: "Nessuna voce ancora. Aggiungi il primo rifornimento o scatta la foto di uno scontrino.",
     del_confirm: "Eliminare questa voce?", err: "Errore", home_auto: "A casa i kWh arrivano già dalla presa: inserisci a mano solo le ricariche fuori casa.",
-    cost_auto: "vuoto = prezzo di casa", days: "giorni", fuel: "benzina", electricity: "corrente",
+    cost_auto: "vuoto = prezzo di casa", cost_away: "vuoto = prezzo colonnina", days: "giorni", fuel: "benzina", electricity: "corrente",
   },
   en: {
     vs: "compared with", paid_back: "paid back", saved: "Saved", of: "of",
     break_even: "Expected break-even", never: "not predictable yet", reached: "reached!",
-    spent: "Spent (fuel + electricity)", ref_would: "{ref} would have spent", energy_sav: "Fuel savings",
-    fixed_sav: "Fixed costs", per100: "€/100 km", km: "km driven", month: "per month",
+    spent: "Spent (fuel + electricity)", real: "Real cost of the km", tank: "in the tank", battery: "in the battery", ref_would: "{ref} would have spent", energy_sav: "Fuel savings",
+    fixed_sav: "Fixed costs", per100: "{cur}/100 km", km: "km driven", month: "per month",
     refuel: "Refuel", charge: "Charge", receipt: "Receipt",
-    liters: "Litres", kwh: "kWh", total: "Total €", odometer: "Odometer (optional)", date: "Date",
+    liters: "Litres", kwh: "kWh", total: "Total {cur}", odometer: "Odometer (optional)", date: "Date",
     station: "Station", where: "Where", home: "Home", public: "Public",
     save: "Save", cancel: "Cancel", reading: "Reading the receipt…", check: "Check what was read and save",
     incomplete: "Could not read everything: fill in the missing fields", history: "Latest entries",
     empty: "No entries yet. Add your first refuel or take a photo of a receipt.",
     del_confirm: "Delete this entry?", err: "Error", home_auto: "Home kWh already come from the plug: only add charges away from home.",
-    cost_auto: "empty = home price", days: "days", fuel: "fuel", electricity: "electricity",
+    cost_auto: "empty = home price", cost_away: "empty = public price", days: "days", fuel: "fuel", electricity: "electricity",
   },
   de: {
     vs: "im Vergleich zu", paid_back: "amortisiert", saved: "Gespart", of: "von",
     break_even: "Voraussichtlicher Break-even", never: "noch nicht absehbar", reached: "erreicht!",
-    spent: "Ausgegeben (Kraftstoff + Strom)", ref_would: "{ref} hätte gekostet", energy_sav: "Ersparnis Energie",
-    fixed_sav: "Fixkosten", per100: "€/100 km", km: "gefahrene km", month: "pro Monat",
+    spent: "Ausgegeben (Kraftstoff + Strom)", real: "Echte Kosten der km", tank: "im Tank", battery: "in der Batterie", ref_would: "{ref} hätte gekostet", energy_sav: "Ersparnis Energie",
+    fixed_sav: "Fixkosten", per100: "{cur}/100 km", km: "gefahrene km", month: "pro Monat",
     refuel: "Tanken", charge: "Laden", receipt: "Beleg",
-    liters: "Liter", kwh: "kWh", total: "Gesamt €", odometer: "Km-Stand (optional)", date: "Datum",
+    liters: "Liter", kwh: "kWh", total: "Gesamt {cur}", odometer: "Km-Stand (optional)", date: "Datum",
     station: "Tankstelle", where: "Wo", home: "Zu Hause", public: "Öffentlich",
     save: "Speichern", cancel: "Abbrechen", reading: "Beleg wird gelesen…", check: "Gelesene Daten prüfen und speichern",
     incomplete: "Nicht alles lesbar: fehlende Felder ergänzen", history: "Letzte Einträge",
     empty: "Noch keine Einträge. Ersten Tankvorgang hinzufügen oder einen Beleg fotografieren.",
     del_confirm: "Diesen Eintrag löschen?", err: "Fehler", home_auto: "kWh zu Hause kommen schon von der Steckdose: nur Ladungen unterwegs eintragen.",
-    cost_auto: "leer = Hauspreis", days: "Tage", fuel: "Kraftstoff", electricity: "Strom",
+    cost_auto: "leer = Hauspreis", cost_away: "leer = Säulenpreis", days: "Tage", fuel: "Kraftstoff", electricity: "Strom",
+  },
+  cs: {
+    vs: "ve srovnání s", paid_back: "splaceno", saved: "Ušetřeno", of: "z",
+    break_even: "Očekávaná návratnost", never: "zatím nelze odhadnout", reached: "dosaženo!",
+    spent: "Utraceno (palivo + elektřina)", real: "Skutečné náklady na km", tank: "v nádrži", battery: "v baterii", ref_would: "{ref} by stálo", energy_sav: "Úspora na energii",
+    fixed_sav: "Pevné náklady", per100: "{cur}/100 km", km: "ujeté km", month: "měsíčně",
+    refuel: "Tankování", charge: "Nabíjení", receipt: "Účtenka",
+    liters: "Litry", kwh: "kWh", total: "Celkem {cur}", odometer: "Km (volitelné)", date: "Datum",
+    station: "Stanice", where: "Kde", home: "Doma", public: "Veřejné",
+    save: "Uložit", cancel: "Zrušit", reading: "Čtu účtenku…", check: "Zkontrolujte přečtené údaje a uložte",
+    incomplete: "Nepřečetl jsem vše: doplňte chybějící pole", history: "Poslední záznamy",
+    empty: "Zatím žádné záznamy. Přidejte první tankování nebo vyfoťte účtenku.",
+    del_confirm: "Smazat tento záznam?", err: "Chyba", home_auto: "Domácí kWh už přicházejí ze zásuvky: ručně přidávejte jen nabíjení mimo domov.",
+    cost_auto: "prázdné = domácí cena", cost_away: "prázdné = veřejná cena", days: "dní", fuel: "palivo", electricity: "elektřina",
   },
 };
 
@@ -64,15 +80,24 @@ class CarCostsCard extends HTMLElement {
   set hass(hass) {
     const first = !this._hass;
     this._hass = hass;
+    const language = this._code;
+    const changed = this._spoken !== language;
+    this._spoken = language;
     if (first) { this._load(); this._subscribe(); }
+    else if (changed && !this._mode) this._render();   // the profile language changed
   }
 
+  /** The language of the user's Home Assistant profile; English when it is not translated. */
+  get _code() {
+    const code = String(this._hass?.locale?.language || this._hass?.language || "en").slice(0, 2).toLowerCase();
+    return I18N[code] ? code : "en";
+  }
+  get _lang() { return LOCALES[this._code]; }
+  get _currency() { return SYMBOLS[this._data?.currency] ? this._data.currency : "EUR"; }
   get _t() {
-    const lang = (this._hass?.locale?.language || this._hass?.language || "en").slice(0, 2);
-    return I18N[lang] || I18N.en;
+    const cur = SYMBOLS[this._currency];
+    return Object.fromEntries(Object.entries(I18N[this._code]).map(([k, v]) => [k, v.replace("{cur}", cur)]));
   }
-
-  get _lang() { return this._hass?.locale?.language || this._hass?.language || "it"; }
 
   disconnectedCallback() {
     if (this._unsub) { this._unsub.then((u) => u()).catch(() => {}); this._unsub = null; }
@@ -104,7 +129,7 @@ class CarCostsCard extends HTMLElement {
 
   _eur(v, digits = 2) {
     if (v === null || v === undefined) return "–";
-    return new Intl.NumberFormat(this._lang, { style: "currency", currency: "EUR", minimumFractionDigits: digits, maximumFractionDigits: digits }).format(v);
+    return new Intl.NumberFormat(this._lang, { style: "currency", currency: this._currency, minimumFractionDigits: digits, maximumFractionDigits: digits }).format(v);
   }
   _num(v, digits = 0) {
     if (v === null || v === undefined) return "–";
@@ -113,7 +138,7 @@ class CarCostsCard extends HTMLElement {
   _date(iso) {
     if (!iso) return "";
     const [y, m, d] = iso.split("-").map(Number);
-    return new Intl.DateTimeFormat(this._lang, { day: "numeric", month: "short", year: "numeric" }).format(new Date(y, m - 1, d));
+    return new Intl.DateTimeFormat(this._lang, { day: "2-digit", month: "2-digit", year: "numeric" }).format(new Date(y, m - 1, d));
   }
 
   _render() {
@@ -157,7 +182,8 @@ class CarCostsCard extends HTMLElement {
 
       <div class="grid">
         ${this._tile("mdi:cash", t.spent, this._eur(s.energy_cost), `${this._eur(s.fuel_cost)} ${t.fuel} · ${this._eur(s.electricity_cost)} ${t.electricity}`)}
-        ${this._tile("mdi:car-side", t.ref_would.replace("{ref}", d.ref_name), this._eur(s.reference_cost), `${this._num(d.ref_fuel_price, 3)} €/L`)}
+        ${this._tile("mdi:car-clock", t.real, this._eur(s.real_cost), [s.tank_liters != null ? `${t.tank}: ${this._num(s.tank_liters, 0)} L${s.tank_value != null ? ` · ${this._eur(s.tank_value)}` : ""}` : "", s.battery_kwh != null ? `${t.battery}: ${this._num(s.battery_kwh, 1)} kWh` : ""].filter(Boolean).map(esc).join("<br>"))}
+        ${this._tile("mdi:car-side", t.ref_would.replace("{ref}", d.ref_name), this._eur(s.reference_cost), `${this._num(d.ref_fuel_price, 3)} ${SYMBOLS[this._currency]}/L`)}
         ${this._tile("mdi:piggy-bank-outline", t.energy_sav, this._eur(s.energy_savings), "", s.energy_savings >= 0 ? "pos" : "neg")}
         ${this._tile("mdi:file-document-outline", t.fixed_sav, this._eur(s.fixed_cost_savings), "", s.fixed_cost_savings >= 0 ? "pos" : "neg")}
         ${this._tile("mdi:speedometer", t.per100, `${this._eur(s.cost_per_100km)}`, `${esc(d.ref_name)}: ${this._eur(s.reference_cost_per_100km)}`)}
@@ -194,7 +220,7 @@ class CarCostsCard extends HTMLElement {
     const extra = [e.station, e.note].filter(Boolean).join(" · ");
     return `<div class="row">
       <ha-icon icon="${icon}"></ha-icon>
-      <div class="rm"><div>${qty} · <b>${this._eur(e.total_cost)}</b>${unit ? ` <span class="muted">(${this._num(unit, 3)} €/${refuel ? "L" : "kWh"})</span>` : ""}</div>
+      <div class="rm"><div>${qty} · <b>${this._eur(e.total_cost)}</b>${unit ? ` <span class="muted">(${this._num(unit, 3)} ${SYMBOLS[this._currency]}/${refuel ? "L" : "kWh"})</span>` : ""}</div>
       <div class="muted">${this._date(e.date)}${extra ? " · " + esc(extra) : ""}${e.source === "receipt" ? ' · <ha-icon class="mini" icon="mdi:receipt-text-check"></ha-icon>' : ""}</div></div>
       <button class="x" data-del="${esc(e.id)}" title="${esc(t.del_confirm)}"><ha-icon icon="mdi:delete-outline"></ha-icon></button>
     </div>`;
@@ -212,7 +238,7 @@ class CarCostsCard extends HTMLElement {
       ${f.image_url ? "" : ""}
       <div class="fields">
         ${refuel ? input("liters", t.liters) : input("kwh", t.kwh)}
-        ${input("total_cost", t.total, "number", "0.01", refuel ? "" : (f.location === "home" ? t.cost_auto : ""))}
+        ${input("total_cost", t.total, "number", "0.01", refuel ? "" : (f.location === "home" ? t.cost_auto : this._data.away_price > 0 ? t.cost_away : ""))}
         ${input("date", t.date, "date")}
         ${input("odometer", t.odometer, "number", "1")}
         ${input("station", t.station, "text")}
@@ -240,7 +266,7 @@ class CarCostsCard extends HTMLElement {
     const iso = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
     if (act === "refuel" || act === "charge") {
       this._mode = act; this._msg = "";
-      this._form = { date: iso, location: act === "charge" ? (this._data.has_home_meter ? "public" : "home") : undefined };
+      this._form = { date: iso, location: act === "charge" ? "public" : undefined };
       this._render();
     } else if (act === "receipt") {
       this.shadowRoot.querySelector("input[type=file]").click();
@@ -373,6 +399,6 @@ function alertMsg(el, message) {
 if (!customElements.get("car-costs-card")) {
   customElements.define("car-costs-card", CarCostsCard);
   window.customCards = window.customCards || [];
-  window.customCards.push({ type: "car-costs-card", name: "Car Costs", description: "Costi auto, confronto e ammortamento", preview: false });
+  window.customCards.push({ type: "car-costs-card", name: "Car Costs", description: "What your car costs, compared with the old one", preview: false });
   console.info(`%c CAR-COSTS-CARD %c ${CC_VERSION} `, "background:#43a047;color:#fff", "");
 }
