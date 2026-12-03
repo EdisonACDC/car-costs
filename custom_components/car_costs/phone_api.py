@@ -63,6 +63,7 @@ SERVICES = {
     "add_charge": ADD,
     "update_entry": EDIT,
     "delete_entry": EDIT,
+    "settle_double": EDIT,
     "set_charge_card": EDIT,
     "delete_charge_card": EDIT,
     "set_station_penalty": EDIT,

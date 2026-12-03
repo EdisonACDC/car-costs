@@ -167,7 +167,7 @@ def _last_trip(hass: HomeAssistant, roles: dict[str, Any]) -> datetime | None:
     return next((t for k in TRIP_ENDS if (t := _time(state.attributes.get(k)))), None)
 
 
-def _outdated(kept: dict[str, Any]) -> bool:
+def outdated(kept: dict[str, Any]) -> bool:
     """The km rose, or lately the lock changed, after the position: and the position did not."""
     if kept.get("km_at"):
         return True
@@ -209,7 +209,7 @@ def car_location(tracker: CarCostTracker, roles: dict[str, Any]) -> dict[str, An
     result |= {
         "at": kept["at"],
         "status": status,
-        "stale": status == "parked" and _outdated(kept),
+        "stale": status == "parked" and outdated(kept),
         "brand": brand(tracker),
         "address": None,
     }

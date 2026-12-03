@@ -1,5 +1,51 @@
 # Changelog
 
+## 0.5.0b6
+
+Beta: recognised charges that were wrong or counted twice. **Please look at the log after updating.**
+
+### English
+
+- **The estimate:** (battery at the end − at the start) × usable capacity ÷ charging efficiency (90%, can be set under *My car*), from the battery's own readings and Home Assistant's history. A charge the car fell silent in is no longer continued by the next one (its old start made far too many kWh). Without a reading at the start or the end there is no entry, only the notice *I saw a charge: enter the receipt*.
+- **No made-up cost:** the price is what you paid at that place last, or what the station publishes, and the entry says which. Otherwise it has **no cost** and counts nowhere until you enter the amount.
+- **No old position:** taken only if the car reported it for this charge.
+- **One entry:** saving a receipt or a charge by hand on the same day asks *Update the charge recognised at HH:MM?*
+- **To confirm:** a yellow badge in the log with *Confirm / Edit / Delete*, and a reminder the next day.
+- **Already saved twice?** A notice offers *Merge* or *Keep both*. Nothing is removed by itself.
+- **PDF receipts:** the PDF is passed to your AI Task and **never kept**; card and payment data are not asked for and are removed from what is read. Time of the session and the charge point's ID (EVSE ID) are read too; with the ID the price goes to exactly that station. Your AI service must be able to read PDFs; otherwise send a screenshot.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Italiano
+
+- **La stima:** (batteria alla fine − all'inizio) × capacità utile ÷ efficienza di carica (90%, si imposta in *La mia auto*), dalle letture della batteria e dallo storico di Home Assistant. Una ricarica durante la quale l'auto è rimasta muta non viene più continuata da quella dopo (il vecchio inizio dava molti kWh in più). Senza una lettura all'inizio o alla fine non nasce nessuna voce, solo l'avviso *Ho visto una ricarica: inserisci lo scontrino*.
+- **Nessun costo inventato:** il prezzo è quanto hai pagato lì l'ultima volta, o quello pubblicato dalla colonnina, e la voce dice quale. Altrimenti è **senza costo** e non conta da nessuna parte finché non inserisci l'importo.
+- **Nessuna posizione vecchia:** presa solo se l'auto l'ha comunicata per quella ricarica.
+- **Una voce sola:** salvando lo scontrino o una ricarica a mano nello stesso giorno viene chiesto *Aggiorno la ricarica rilevata alle HH:MM?*
+- **Da confermare:** badge giallo nel Registro con *Conferma / Modifica / Elimina*, e un promemoria il giorno dopo.
+- **Già salvate doppie?** Un avviso propone *Unisci* o *Tieni entrambe*. Niente viene cancellato da solo.
+- **Ricevute PDF:** il PDF viene passato al tuo AI Task e **non viene conservato**; i dati della carta e del pagamento non vengono chiesti e sono tolti da ciò che si legge. Sono letti anche l'orario della sessione e l'ID della colonnina (EVSE ID); con l'ID il prezzo va esattamente a quella stazione. Il tuo servizio AI deve saper leggere i PDF; altrimenti manda una schermata.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Deutsch
+
+- **Die Schätzung:** (Batterie am Ende − am Anfang) × nutzbare Kapazität ÷ Ladewirkungsgrad (90 %, einstellbar unter *Mein Auto*), aus den Werten der Batterie und dem Verlauf von Home Assistant. Eine Ladung, bei der das Auto verstummte, wird nicht mehr von der nächsten fortgesetzt. Ohne Wert am Anfang oder Ende gibt es keinen Eintrag, nur den Hinweis, den Beleg einzutragen.
+- **Keine erfundenen Kosten:** der Preis ist der dort zuletzt bezahlte oder der von der Ladesäule veröffentlichte; sonst bleibt der Eintrag **ohne Betrag** und zählt erst, wenn du ihn einträgst.
+- **Keine alte Position.**
+- **Ein Eintrag:** beim Speichern eines Belegs am selben Tag wird gefragt, ob die erkannte Ladung aktualisiert werden soll.
+- **Zu bestätigen:** gelbes Zeichen im Protokoll mit *Bestätigen / Bearbeiten / Löschen*, und eine Erinnerung am nächsten Tag.
+- **Schon doppelt gespeichert?** Ein Hinweis bietet *Zusammenführen* oder *Beide behalten*. Nichts wird von selbst gelöscht.
+- **PDF-Belege:** werden an deinen AI Task gegeben und **nie aufbewahrt**; Zahlungsdaten werden entfernt. Auch Uhrzeit und Ladepunkt-ID (EVSE-ID) werden gelesen. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Čeština
+
+- **Odhad:** (baterie na konci − na začátku) × využitelná kapacita ÷ účinnost nabíjení (90 %, lze nastavit). Bez údaje na začátku nebo na konci záznam nevznikne, jen upozornění na zadání účtenky.
+- **Žádná vymyšlená cena:** buď naposledy zaplacená tam, nebo zveřejněná stanicí; jinak je záznam **bez ceny** a nepočítá se, dokud ji nezadáte.
+- **Žádná stará poloha.**
+- **Jeden záznam:** při uložení účtenky ze stejného dne se aplikace zeptá, zda aktualizovat rozpoznané nabíjení.
+- **K potvrzení:** žlutý štítek v záznamech s tlačítky a připomínka další den.
+- **Už dvakrát uloženo?** Upozornění nabídne sloučit, nebo ponechat obě. Nic se nemaže samo.
+- **Účtenky PDF:** předají se AI Task a **neuchovávají se**; platební údaje se odstraní. Čte se i čas a ID nabíjecího bodu. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
 ## 0.5.0b5
 
 Beta: the map's controls made for the phone.

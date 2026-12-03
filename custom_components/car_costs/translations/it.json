@@ -76,6 +76,7 @@
         "data": {
           "car_device": "Dispositivo dell'auto",
           "battery_capacity": "Capacità utile della batteria",
+          "charge_efficiency": "Efficienza di carica",
           "tank_capacity": "Capacità del serbatoio (per il costo reale dei km)",
           "ocm_key": "Chiave API Open Charge Map (facoltativa, colonnine dove manca una fonte nazionale)",
           "tankerkoenig_key": "Chiave API Tankerkönig (facoltativa, prezzi carburante in Germania senza l'integrazione Tankerkönig)",
@@ -201,6 +202,7 @@
         "data": {
           "car_device": "Dispositivo dell'auto",
           "battery_capacity": "Capacità utile della batteria",
+          "charge_efficiency": "Efficienza di carica",
           "tank_capacity": "Capacità del serbatoio (per il costo reale dei km)",
           "ocm_key": "Chiave API Open Charge Map (facoltativa, colonnine dove manca una fonte nazionale)",
           "tankerkoenig_key": "Chiave API Tankerkönig (facoltativa, prezzi carburante in Germania senza l'integrazione Tankerkönig)",
@@ -445,6 +447,10 @@
         "level_after": {
           "name": "Serbatoio dopo",
           "description": "Livello del serbatoio subito dopo il rifornimento, in % (facoltativo)."
+        },
+        "replace": {
+          "name": "Sostituisce",
+          "description": "ID della voce rilevata che in realtà è questa."
         }
       }
     },
@@ -527,6 +533,26 @@
         "grace_min": {
           "name": "Minuti di tolleranza",
           "description": "Minuti di tolleranza"
+        },
+        "time_start": {
+          "name": "Inizio ricarica",
+          "description": "HH:MM"
+        },
+        "time_end": {
+          "name": "Fine ricarica",
+          "description": "HH:MM"
+        },
+        "evse_id": {
+          "name": "ID colonnina",
+          "description": "EVSE ID come stampato sulla ricevuta."
+        },
+        "replace": {
+          "name": "Sostituisce",
+          "description": "ID della voce rilevata che in realtà è questa."
+        },
+        "separate": {
+          "name": "Un'altra",
+          "description": "Non unirla a una ricarica rilevata."
         }
       }
     },
@@ -627,6 +653,18 @@
         "grace_min": {
           "name": "Minuti di tolleranza",
           "description": "Minuti di tolleranza"
+        },
+        "time_start": {
+          "name": "Inizio ricarica",
+          "description": "HH:MM"
+        },
+        "time_end": {
+          "name": "Fine ricarica",
+          "description": "HH:MM"
+        },
+        "evse_id": {
+          "name": "ID colonnina",
+          "description": "EVSE ID come stampato sulla ricevuta."
         }
       }
     },
@@ -751,6 +789,28 @@
         "grace_min": {
           "name": "Minuti di tolleranza",
           "description": "Minuti di tolleranza"
+        }
+      }
+    },
+    "settle_double": {
+      "name": "Possibile voce doppia",
+      "description": "Unisce una voce rilevata con una inserita, oppure le tiene entrambe.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Serve solo se segui più di un'auto."
+        },
+        "entry_id": {
+          "name": "Voce rilevata",
+          "description": "ID della voce rilevata."
+        },
+        "other_id": {
+          "name": "Altra voce",
+          "description": "ID della voce inserita."
+        },
+        "merge": {
+          "name": "Unisci",
+          "description": "Unirle (restano i numeri inseriti) o tenerle entrambe."
         }
       }
     }

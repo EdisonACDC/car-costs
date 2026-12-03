@@ -737,22 +737,24 @@ class CarCostTracker:
         latitude: float | None = None,
         longitude: float | None = None,
         level_after: float | None = None,
+        replace: str | None = None,
     ) -> dict[str, Any]:
-        return self._add(
-            {
-                **_place(latitude, longitude),
-                **({} if level_after is None else {"level_after": round(float(level_after), 1)}),
-                "kind": KIND_REFUEL,
-                "liters": round(float(liters), 2),
-                "total_cost": round(float(total_cost), 2),
-                "odometer": odometer,
-                "date": day or dt_util.now().date().isoformat(),
-                "station": station,
-                "note": note,
-                "source": source,
-                "image": image,
-            }
-        )
+        fields = {
+            **_place(latitude, longitude),
+            **({} if level_after is None else {"level_after": round(float(level_after), 1)}),
+            "kind": KIND_REFUEL,
+            "liters": round(float(liters), 2),
+            "total_cost": round(float(total_cost), 2),
+            "odometer": odometer,
+            "date": day or dt_util.now().date().isoformat(),
+            "station": station,
+            "note": note,
+            "source": source,
+            "image": image,
+        }
+        if known := self._to_replace(replace, KIND_REFUEL):
+            return self._merge(known, fields)
+        return self._add(fields)
 
     def add_charge(
         self,
@@ -771,6 +773,10 @@ class CarCostTracker:
         confirm: bool = False,
         started: str | None = None,
         card: dict[str, Any] | None = None,
+        estimate: dict[str, Any] | None = None,
+        replace: str | None = None,
+        separate: bool = False,
+        session: dict[str, str] | None = None,
     ) -> dict[str, Any]:
         day = day or dt_util.now().date().isoformat()
         paid = total_cost is not None  # an amount that was really paid, not our estimate
@@ -785,8 +791,12 @@ class CarCostTracker:
                 entry = {**used, "kwh": float(kwh), "station": station}
                 total_cost, blocked = cards.charge_cost(self.data, entry)
                 by_card = paid = total_cost is not None
+        unpriced = False
         if total_cost is None:
-            total_cost = float(kwh) * self.charge_price(location)
+            if source == SOURCE_AUTO and location != LOCATION_HOME:
+                total_cost, unpriced = 0.0, True  # never made up: it waits for the real one
+            else:
+                total_cost = float(kwh) * self.charge_price(location)
         fields: dict[str, Any] = {
             **_place(latitude, longitude),
             "kind": KIND_CHARGE,
@@ -812,7 +822,16 @@ class CarCostTracker:
             fields["named_here"] = True
         if started:
             fields["start_date"] = started
-        if source != SOURCE_AUTO and (known := self._recognised(day, float(kwh))):
+        if estimate:
+            fields.update(estimate)
+            if location == LOCATION_HOME and not by_card:
+                fields["price_source"] = "home"
+        if unpriced:
+            fields["unpriced"] = True
+        fields.update({k: v for k, v in (session or {}).items() if k in SESSION_FIELDS and v})
+        if known := self._to_replace(replace, KIND_CHARGE):
+            return self._merge(known, fields)
+        if source != SOURCE_AUTO and not separate and (known := self._recognised(day, float(kwh))):
             return self._merge(known, fields)
         return self._add(fields)
 
@@ -876,7 +895,8 @@ class CarCostTracker:
         old_image = item.get("image")
         item.update({k: v for k, v in fields.items() if v is not None})
         item["merged"] = True
-        item.pop("confirm", None)
+        for key in ESTIMATE_MARKS:
+            item.pop(key, None)
         if old_image and old_image != item.get("image"):
             self._remove_image(old_image, keep_for=item["id"])
         self.data["log"].sort(key=lambda e: (e.get("date") or "", e["created"]))
@@ -884,6 +904,19 @@ class CarCostTracker:
         self._save()
         self._notify()
         return item
+
+    def _to_replace(self, item_id: str | None, kind: str) -> dict[str, Any] | None:
+        """The recognised entry that the person says the new one really is."""
+        if not item_id:
+            return None
+        return next(
+            (
+                e
+                for e in self.data["log"]
+                if e["id"] == item_id and e["kind"] == kind and e.get("source") == SOURCE_AUTO
+            ),
+            None,
+        )
 
     def manual_charge_since(self, since: str, days: tuple[str, ...], kwh: float) -> bool:
         return any(
@@ -896,14 +929,121 @@ class CarCostTracker:
         )
 
     def confirm_entry(self, item_id: str) -> bool:
-        """ "That's fine" for a recognised charge."""
+        """ "That's fine" for a recognised charge. One without a cost needs its amount first."""
         item = next((e for e in self.data["log"] if e["id"] == item_id), None)
-        if item is None:
+        if item is None or item.get("unpriced"):
             return False
         if item.pop("confirm", None):
+            self._accrue_reference()
             self._save()
             self._notify()
         return True
+
+    def take_reminders(self, today: str) -> list[dict[str, Any]]:
+        """Recognised entries of an earlier day still to be confirmed, each one only once."""
+        due = [
+            e
+            for e in self.data["log"]
+            if e.get("confirm") and not e.get("reminded") and str(e.get("date") or "") < today
+        ]
+        for item in due:
+            item["reminded"] = True
+        if due:
+            self.save()
+        return due
+
+    def last_paid_near(
+        self, latitude: float, longitude: float, within: float
+    ) -> dict[str, Any] | None:
+        """The price per kWh of my last paid charge at that place."""
+        for e in reversed(self.data["log"]):
+            if (
+                e["kind"] == KIND_CHARGE
+                and e.get("location") != LOCATION_HOME
+                and e.get("priced", e.get("source") != SOURCE_AUTO)
+                and e.get("kwh")
+                and e.get("total_cost")
+                and e.get("latitude") is not None
+                and not e.get("place_guess")
+                and km((e["latitude"], e["longitude"]), latitude, longitude) <= within
+            ):
+                return {"price": round(e["total_cost"] / e["kwh"], 3), "station": e.get("station")}
+        return None
+
+    # ------------------------------------------------------- entered twice?
+    def doubles(self) -> list[dict[str, Any]]:
+        """Pairs of a recognised entry and one entered by hand (or from a receipt) that look like
+        the same: on the same day with a like amount (or while the recognised one is still to be
+        confirmed), or with exactly the same amount within a week. Nothing is changed here."""
+        kept = {tuple(pair) for pair in self.data.get("kept_pairs", [])}
+        found: list[dict[str, Any]] = []
+        for auto in self.data["log"]:
+            if auto.get("source") != SOURCE_AUTO:
+                continue
+            amount = _amount(auto)
+            others = [
+                e
+                for e in self.data["log"]
+                if e["kind"] == auto["kind"]
+                and e.get("source") != SOURCE_AUTO
+                and (e["id"], auto["id"]) not in kept
+                and (auto["id"], e["id"]) not in kept
+            ]
+            days = {auto.get("date"), auto.get("start_date")} - {None}
+            same = [
+                e
+                for e in others
+                if e.get("date") in days
+                and (auto.get("confirm") or _like(_amount(e), amount, DOUBLE_ALIKE))
+            ]
+            reason = "same_day"
+            if not same and auto.get("location") != LOCATION_HOME:
+                reason = "same_amount"
+                same = [
+                    e
+                    for e in others
+                    if round(_amount(e), 2) == round(amount, 2)
+                    and _days_apart(e.get("date"), auto.get("date")) <= 7
+                ]
+            if not same:
+                continue
+            other = min(same, key=lambda e: abs(_amount(e) - amount))
+            found.append(
+                {
+                    "auto": auto["id"],
+                    "other": other["id"],
+                    "reason": reason,
+                    "kind": auto["kind"],
+                    "date": auto.get("date"),
+                    "amount": amount,
+                    "cost": None if auto.get("unpriced") else auto.get("total_cost"),
+                    "other_date": other.get("date"),
+                    "other_amount": _amount(other),
+                    "other_cost": other.get("total_cost"),
+                    "other_station": other.get("station"),
+                }
+            )
+        return found
+
+    def settle_double(self, auto_id: str, other_id: str, merge: bool) -> bool:
+        """The answer to "entered twice?": one entry (with the numbers entered), or both."""
+        pair = next(
+            (p for p in self.doubles() if p["auto"] == auto_id and p["other"] == other_id), None
+        )
+        if pair is None:
+            return False
+        if not merge:
+            self.data.setdefault("kept_pairs", []).append([auto_id, other_id])
+            self._save()
+            self._notify()
+            return True
+        auto = next(e for e in self.data["log"] if e["id"] == auto_id)
+        other = next(e for e in self.data["log"] if e["id"] == other_id)
+        for key in ("station", "image", "start_date", "started_at", "ended_at"):
+            if auto.get(key) and not other.get(key):
+                other[key] = auto[key]
+        other["merged"] = True
+        return self.delete(auto_id)
 
     def update(self, item_id: str, fields: dict[str, Any]) -> dict[str, Any] | None:
         """Change an entry. Fields that do not fit its kind are ignored."""
@@ -916,7 +1056,13 @@ class CarCostTracker:
             set(EDITABLE_REFUEL) if item["kind"] == KIND_REFUEL else set(EDITABLE_CHARGE)
         )
         old_image = item.get("image")
-        item.pop("confirm", None)  # looked at and saved: nothing left to confirm
+        waited = item.pop("confirm", None)  # looked at and saved: nothing left to confirm
+        if "total_cost" in fields and fields["total_cost"] is not None:
+            if item.pop("unpriced", None):
+                item["priced"] = True  # also when it was free
+            if round(float(fields["total_cost"]), 2) != item.get("total_cost"):
+                item.pop("price_source", None)
+                item.pop("price", None)
         renamed = "station" in fields and fields["station"] != item.get("station")
         if renamed:
             item.pop("place_rejected", None)
@@ -977,6 +1123,11 @@ class CarCostTracker:
                 else:
                     item.pop("card_cost", None)
                     item.pop("penalty", None)
+        if item.get("unpriced"):
+            if item.get("card_cost"):  # the card says what it costs
+                item.pop("unpriced")
+            elif waited:
+                item["confirm"] = True  # still no cost: still to be confirmed
         self.data["log"].sort(key=lambda e: (e.get("date") or "", e["created"]))
         if old_image and old_image != item.get("image"):
             self._remove_image(old_image, keep_for=item_id)
@@ -988,6 +1139,14 @@ class CarCostTracker:
     def set_guessed_place(self, item: dict[str, Any], latitude: float, longitude: float) -> None:
         """A position found by the station's name: the app asks whether it is the right place."""
         item.update(_place(latitude, longitude), place_guess=True)
+        self._save()
+        self._notify()
+
+    def set_exact_place(self, item: dict[str, Any], latitude: float, longitude: float) -> None:
+        """Where the station with the charge point's ID is: no guess, nothing to ask."""
+        item.update(_place(latitude, longitude), evse_placed=True)
+        item.pop("place_guess", None)
+        item.pop("place_rejected", None)
         self._save()
         self._notify()
 
@@ -1039,9 +1198,13 @@ class CarCostTracker:
         return True
 
     # --------------------------------------------------------------- summary
+    def counted(self) -> list[dict[str, Any]]:
+        """The entries that count: not those recognised without a cost and not yet confirmed."""
+        return [e for e in self.data["log"] if not e.get("unpriced")]
+
     def summary(self, today: date | None = None) -> Summary:
         today = today or dt_util.now().date()
-        log = self.data["log"]
+        log = self.counted()
         refuels = [e for e in log if e["kind"] == KIND_REFUEL]
         charges = [e for e in log if e["kind"] == KIND_CHARGE]
 
@@ -1274,7 +1437,7 @@ class CarCostTracker:
                 },
             )
 
-        for e in self.data["log"]:
+        for e in self.counted():
             b = bucket(e.get("date") or today.isoformat())
             if e["kind"] == KIND_REFUEL:
                 b["fuel_cost"] += e["total_cost"]
@@ -1340,6 +1503,13 @@ class CarCostTracker:
         }
 
 
+# what says that an entry is only recognised from the car, gone once the real one is there
+ESTIMATE_MARKS = ("confirm", "unpriced", "estimated", "price_source", "price", "reminded")
+# what a receipt says about the session: its time and the charge point's ID
+SESSION_FIELDS = ("time_start", "time_end", "evse_id")
+# two amounts this close on one day are asked about
+DOUBLE_ALIKE = 0.25
+
 EDITABLE_COMMON = (
     "total_cost",
     "odometer",
@@ -1351,7 +1521,7 @@ EDITABLE_COMMON = (
     "longitude",
 )
 EDITABLE_REFUEL = ("liters", "level_after")
-EDITABLE_CHARGE = ("kwh", "location", *CARD_FIELDS)
+EDITABLE_CHARGE = ("kwh", "location", *SESSION_FIELDS, *CARD_FIELDS)
 
 
 def _anchor(
@@ -1374,6 +1544,19 @@ def _plausible(per_100_km: float) -> bool:
 
 def _same_energy(a: float, b: float) -> bool:
     return abs(a - b) <= 0.10 * max(a, b) + 1e-9
+
+
+def _amount(entry: dict[str, Any]) -> float:
+    return float(entry.get("liters" if entry["kind"] == KIND_REFUEL else "kwh") or 0)
+
+
+def _like(a: float, b: float, part: float) -> bool:
+    return abs(a - b) <= part * max(a, b) + 1e-9
+
+
+def _days_apart(a: str | None, b: str | None) -> int:
+    first, second = dt_util.parse_date(a or ""), dt_util.parse_date(b or "")
+    return 9999 if first is None or second is None else abs((first - second).days)
 
 
 def _place(latitude: float | None, longitude: float | None) -> dict[str, float]:

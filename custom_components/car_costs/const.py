@@ -39,6 +39,7 @@ CONF_PETROL_KM_ENTITY = "petrol_km_entity"
 CONF_CAR_DEVICE = "car_device"
 CONF_CAR_OVERRIDES = "car_overrides"  # {role: entity} only where it differs from what is found
 CONF_BATTERY_CAPACITY = "battery_capacity"  # usable kWh
+CONF_CHARGE_EFFICIENCY = "charge_efficiency"  # % of the socket's kWh that reach it
 CONF_TANK_CAPACITY = "tank_capacity"  # litres
 CONF_OCM_KEY = "ocm_key"
 CONF_TANKERKOENIG_KEY = "tankerkoenig_key"
@@ -127,6 +128,7 @@ DEFAULTS = {
     CONF_VEHICLE_TYPE: TYPE_PHEV,
     CONF_CURRENCY: DEFAULT_CURRENCY,
     CONF_BATTERY_CAPACITY: 19.7,
+    CONF_CHARGE_EFFICIENCY: 90,
     CONF_TANK_CAPACITY: 45.0,
 }
 
@@ -143,6 +145,7 @@ SOURCE_AUTO = "auto"  # recognised from the car's charging state
 SERVICE_ADD_REFUEL = "add_refuel"
 SERVICE_ADD_CHARGE = "add_charge"
 SERVICE_DELETE_ENTRY = "delete_entry"
+SERVICE_SETTLE_DOUBLE = "settle_double"
 SERVICE_SCAN_RECEIPT = "scan_receipt"
 SERVICE_UPDATE_ENTRY = "update_entry"
 
@@ -150,6 +153,8 @@ ATTR_CONFIG_ENTRY_ID = "config_entry_id"
 ATTR_LITERS = "liters"
 ATTR_KWH = "kwh"
 ATTR_TOTAL_COST = "total_cost"
+ATTR_REPLACE = "replace"  # the recognised entry that this one really is
+ATTR_SEPARATE = "separate"  # another one, although it looks like a recognised one
 ATTR_ODOMETER = "odometer"
 ATTR_DATE = "date"
 ATTR_STATION = "station"

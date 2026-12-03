@@ -39,7 +39,8 @@ async def _settle(hass: HomeAssistant, minutes: int = 3) -> None:
 
 async def _car(hass: HomeAssistant, data=NO_METER, **extra):
     device = make_car(hass)
-    return await _setup(hass, {**data, "car_device": device, **extra})
+    # no losses, so the numbers below are the battery's own; the losses have their own checks
+    return await _setup(hass, {**data, "car_device": device, "charge_efficiency": 100, **extra})
 
 
 async def test_home_charge_without_meter(hass: HomeAssistant) -> None:
@@ -73,13 +74,21 @@ async def test_public_charge_confirm_pause_and_ok(hass: HomeAssistant) -> None:
     await hass.async_block_till_done()
     await _settle(hass)
     item = log[0]
-    assert (item["kwh"], item["total_cost"], item["confirm"]) == (10.0, 6.0, True)
+    # no price is known there: none is made up, not even the usual one away from home
+    assert (item["kwh"], item["total_cost"], item["unpriced"], item["confirm"]) == (
+        10.0,
+        0.0,
+        True,
+        True,
+    )
     assert item["latitude"] == 48.9 and "priced" not in item
     hass.bus.async_fire(
         "mobile_app_notification_action", {"action": f"CAR_COSTS_CHARGE_OK_{item['id']}"}
     )
     await hass.async_block_till_done()
-    assert "confirm" not in item
+    assert item["confirm"]  # "fine" is not enough without an amount
+    entry.runtime_data.update(item["id"], {"total_cost": 6})
+    assert "confirm" not in item and "unpriced" not in item and item["priced"]
 
 
 async def test_meter_counts_the_home_charge(hass: HomeAssistant) -> None:

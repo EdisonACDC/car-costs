@@ -1,29 +1,41 @@
 {
- "version": "0.5.0b5",
+ "version": "0.5.0b6",
  "en": [
-  "One row instead of four: the search with Filters (⚙︎) inside, and one thin line that says what is shown. Radius, chargers and petrol stations, fuel, *All / With a price only / Free only / AC only* and order are in a sheet with *Reset* and *Apply*, kept on the phone. The same on PC and tablet.",
-  "A bigger map: at least 70% of the screen; car, home and destination are round buttons on it. The bar at the bottom is flat there and covers neither the map nor its attribution.",
-  "The list is a sheet you pull up: closed the cheapest station, half a few of them, open the whole list. On the phone *My prices* now follow the stations.",
-  "No more labels on top of each other: nearby prices go into a group that says from which price (*21 · from 0,34 €*), and no price lies on the car or the house.",
-  "Buttons at least 44 px, texts of the map 15 px or more. ☕ ko-fi.com/edisonacdc"
+  "The estimate: (battery at the end − at the start) × usable capacity ÷ charging efficiency (90%, can be set under *My car*), from the battery's own readings and Home Assistant's history. A charge the car fell silent in is no longer continued by the next one (its old start made far too many kWh). Without a reading at the start or the end there is no entry, only the notice *I saw a charge: enter the receipt*.",
+  "No made-up cost: the price is what you paid at that place last, or what the station publishes, and the entry says which. Otherwise it has no cost and counts nowhere until you enter the amount.",
+  "No old position: taken only if the car reported it for this charge.",
+  "One entry: saving a receipt or a charge by hand on the same day asks *Update the charge recognised at HH:MM?*",
+  "To confirm: a yellow badge in the log with *Confirm / Edit / Delete*, and a reminder the next day.",
+  "Already saved twice? A notice offers *Merge* or *Keep both*. Nothing is removed by itself.",
+  "PDF receipts: the PDF is passed to your AI Task and never kept; card and payment data are not asked for and are removed from what is read. Time of the session and the charge point's ID (EVSE ID) are read too; with the ID the price goes to exactly that station. Your AI service must be able to read PDFs; otherwise send a screenshot.",
+  "☕ ko-fi.com/edisonacdc"
  ],
  "it": [
-  "Una riga invece di quattro: la ricerca con dentro i Filtri (⚙︎) e una riga sottile che dice cosa è mostrato. Raggio, colonnine e distributori, carburante, *Tutte / Solo con prezzo / Solo libere / Solo AC* e ordine sono in un foglio con *Ripristina* e *Applica*, salvati sul telefono. Uguale su PC e tablet.",
-  "Mappa più grande: almeno il 70% dello schermo; auto, casa e destinazione sono pulsanti rotondi sopra. Lì la barra in basso è piatta e non copre né la mappa né l'attribuzione.",
-  "L'elenco è un foglio da tirare su: chiuso la stazione più economica, a metà qualche riga, aperto l'elenco completo. Sul telefono *I miei prezzi* ora vengono dopo le stazioni.",
-  "Niente più fumetti sovrapposti: i prezzi vicini entrano in un gruppo che dice da quale prezzo (*21 · da 0,34 €*), e nessun prezzo finisce sull'auto o sulla casa.",
-  "Pulsanti di almeno 44 px, testi della mappa da 15 px in su. ☕ ko-fi.com/edisonacdc"
+  "La stima: (batteria alla fine − all'inizio) × capacità utile ÷ efficienza di carica (90%, si imposta in *La mia auto*), dalle letture della batteria e dallo storico di Home Assistant. Una ricarica durante la quale l'auto è rimasta muta non viene più continuata da quella dopo (il vecchio inizio dava molti kWh in più). Senza una lettura all'inizio o alla fine non nasce nessuna voce, solo l'avviso *Ho visto una ricarica: inserisci lo scontrino*.",
+  "Nessun costo inventato: il prezzo è quanto hai pagato lì l'ultima volta, o quello pubblicato dalla colonnina, e la voce dice quale. Altrimenti è senza costo e non conta da nessuna parte finché non inserisci l'importo.",
+  "Nessuna posizione vecchia: presa solo se l'auto l'ha comunicata per quella ricarica.",
+  "Una voce sola: salvando lo scontrino o una ricarica a mano nello stesso giorno viene chiesto *Aggiorno la ricarica rilevata alle HH:MM?*",
+  "Da confermare: badge giallo nel Registro con *Conferma / Modifica / Elimina*, e un promemoria il giorno dopo.",
+  "Già salvate doppie? Un avviso propone *Unisci* o *Tieni entrambe*. Niente viene cancellato da solo.",
+  "Ricevute PDF: il PDF viene passato al tuo AI Task e non viene conservato; i dati della carta e del pagamento non vengono chiesti e sono tolti da ciò che si legge. Sono letti anche l'orario della sessione e l'ID della colonnina (EVSE ID); con l'ID il prezzo va esattamente a quella stazione. Il tuo servizio AI deve saper leggere i PDF; altrimenti manda una schermata.",
+  "☕ ko-fi.com/edisonacdc"
  ],
  "de": [
-  "Eine Zeile statt vier: die Suche mit den Filtern (⚙︎) darin und eine schmale Zeile mit dem, was gezeigt wird. Umkreis, Ladesäulen und Tankstellen, Kraftstoff, *Alle / Nur mit Preis / Nur freie / Nur AC* und Reihenfolge stehen in einem Blatt mit *Zurücksetzen* und *Anwenden*, auf dem Handy gespeichert. Ebenso auf PC und Tablet.",
-  "Größere Karte: mindestens 70 % des Bildschirms; Auto, Zuhause und Ziel sind runde Knöpfe darauf. Die Leiste unten ist dort flach und verdeckt weder Karte noch Quellenangabe.",
-  "Die Liste ist ein Blatt zum Hochziehen: geschlossen die günstigste Station, halb einige, offen alle. *Meine Preise* stehen auf dem Handy jetzt hinter den Stationen.",
-  "Keine übereinanderliegenden Preise mehr: nahe Preise werden zu einer Gruppe (*21 · ab 0,34 €*). ☕ ko-fi.com/edisonacdc"
+  "Die Schätzung: (Batterie am Ende − am Anfang) × nutzbare Kapazität ÷ Ladewirkungsgrad (90 %, einstellbar unter *Mein Auto*), aus den Werten der Batterie und dem Verlauf von Home Assistant. Eine Ladung, bei der das Auto verstummte, wird nicht mehr von der nächsten fortgesetzt. Ohne Wert am Anfang oder Ende gibt es keinen Eintrag, nur den Hinweis, den Beleg einzutragen.",
+  "Keine erfundenen Kosten: der Preis ist der dort zuletzt bezahlte oder der von der Ladesäule veröffentlichte; sonst bleibt der Eintrag ohne Betrag und zählt erst, wenn du ihn einträgst.",
+  "Keine alte Position.",
+  "Ein Eintrag: beim Speichern eines Belegs am selben Tag wird gefragt, ob die erkannte Ladung aktualisiert werden soll.",
+  "Zu bestätigen: gelbes Zeichen im Protokoll mit *Bestätigen / Bearbeiten / Löschen*, und eine Erinnerung am nächsten Tag.",
+  "Schon doppelt gespeichert? Ein Hinweis bietet *Zusammenführen* oder *Beide behalten*. Nichts wird von selbst gelöscht.",
+  "PDF-Belege: werden an deinen AI Task gegeben und nie aufbewahrt; Zahlungsdaten werden entfernt. Auch Uhrzeit und Ladepunkt-ID (EVSE-ID) werden gelesen. ☕ ko-fi.com/edisonacdc"
  ],
  "cs": [
-  "Jeden řádek místo čtyř: hledání s Filtry (⚙︎) uvnitř a úzký řádek s tím, co je zobrazeno. Okruh, nabíječky a čerpací stanice, palivo, *Všechny / Jen s cenou / Jen volné / Jen AC* a řazení jsou v listu s tlačítky *Obnovit* a *Použít*, uložené v telefonu. Stejně na PC a tabletu.",
-  "Větší mapa: alespoň 70 % obrazovky; auto, domov a cíl jsou kulatá tlačítka na mapě. Spodní lišta nezakrývá mapu ani uvedení zdrojů.",
-  "Seznam je list, který se vytahuje: zavřený ukazuje nejlevnější stanici, napůl několik, otevřený všechny. *Moje ceny* jsou v telefonu až za stanicemi.",
-  "Ceny se už nepřekrývají: blízké se spojí do skupiny (*21 · od 0,34 €*). ☕ ko-fi.com/edisonacdc"
+  "Odhad: (baterie na konci − na začátku) × využitelná kapacita ÷ účinnost nabíjení (90 %, lze nastavit). Bez údaje na začátku nebo na konci záznam nevznikne, jen upozornění na zadání účtenky.",
+  "Žádná vymyšlená cena: buď naposledy zaplacená tam, nebo zveřejněná stanicí; jinak je záznam bez ceny a nepočítá se, dokud ji nezadáte.",
+  "Žádná stará poloha.",
+  "Jeden záznam: při uložení účtenky ze stejného dne se aplikace zeptá, zda aktualizovat rozpoznané nabíjení.",
+  "K potvrzení: žlutý štítek v záznamech s tlačítky a připomínka další den.",
+  "Už dvakrát uloženo? Upozornění nabídne sloučit, nebo ponechat obě. Nic se nemaže samo.",
+  "Účtenky PDF: předají se AI Task a neuchovávají se; platební údaje se odstraní. Čte se i čas a ID nabíjecího bodu. ☕ ko-fi.com/edisonacdc"
  ]
 }

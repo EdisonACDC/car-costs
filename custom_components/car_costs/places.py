@@ -30,6 +30,8 @@ from .sources.base import (
     TIMEOUT,
     USER_AGENT,
     SourceError,
+    evse_key,
+    same_evse,
 )
 from .sources.base import get_json as _get_json
 from .sources.base import km as _km
@@ -252,6 +254,7 @@ def my_prices(tracker: CarCostTracker) -> list[dict[str, Any]]:
             "card": bool(e.get("card")),
             "car": _charged_away(e),
             "matched": False,
+            **({"evse": k} if (k := evse_key(e.get("evse_id"))) else {}),
         }
     return sorted(seen.values(), key=lambda p: p["date"] or "", reverse=True)[:MINE_MAX]
 
@@ -332,15 +335,38 @@ def match_station(
     return best[1] if best else None
 
 
+def station_of_evse(key: str, stations: list[dict[str, Any]]) -> dict[str, Any] | None:
+    """The charging station that has this charge point."""
+    return next(
+        (
+            s
+            for s in stations
+            if s.get("lat") is not None and any(same_evse(key, k) for k in s.get("evse") or [])
+        ),
+        None,
+    )
+
+
 def place_by_name(mine: list[dict[str, Any]], stations: list[dict[str, Any]]) -> None:
     """Put a paid price on the station its name speaks of: where it has no position, where the
     position was only a guess, or where it is close by (the car or the phone, not the pump)."""
     for paid in mine:
         here = (paid["lat"], paid["lon"]) if paid["lat"] is not None else None
-        found = match_station(paid["name"], stations, here) if paid["name"] else None
+        known = stations
+        exact = None
+        if paid.get("evse"):
+            exact = station_of_evse(paid["evse"], stations)
+            # the ID says which one: a name may then only speak of a station that gives no IDs
+            known = [s for s in stations if not s.get("evse")]
+        found = exact or (match_station(paid["name"], known, here) if paid["name"] else None)
         if not found:
             continue
-        if here and not paid.get("guess") and _km(here, found["lat"], found["lon"]) > MATCH_KM:
+        if (
+            not exact
+            and here
+            and not paid.get("guess")
+            and _km(here, found["lat"], found["lon"]) > MATCH_KM
+        ):
             continue  # set by hand somewhere else
         moved = here is None or _km(here, found["lat"], found["lon"]) > 0.03
         paid.update(

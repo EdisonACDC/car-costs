@@ -20,6 +20,7 @@ from .const import (
     CONF_CAR_ADDRESS,
     CONF_CAR_DEVICE,
     CONF_CAR_OVERRIDES,
+    CONF_CHARGE_EFFICIENCY,
     CONF_CURRENCY,
     CONF_ELECTRICITY_PRICE,
     CONF_ELECTRICITY_PRICE_ENTITY,
@@ -263,6 +264,12 @@ def vehicle_schema(hass: HomeAssistant, v: dict[str, Any]) -> dict[Any, Any]:
             CONF_BATTERY_CAPACITY,
             description={"suggested_value": DEFAULTS[CONF_BATTERY_CAPACITY]},
         ): _number("kWh", 300, 0.1),
+        _opt(CONF_CHARGE_EFFICIENCY, v)
+        if v.get(CONF_CHARGE_EFFICIENCY)
+        else vol.Optional(
+            CONF_CHARGE_EFFICIENCY,
+            description={"suggested_value": DEFAULTS[CONF_CHARGE_EFFICIENCY]},
+        ): _number("%", 100, 1),
         _opt(CONF_TANK_CAPACITY, v)
         if v.get(CONF_TANK_CAPACITY)
         else vol.Optional(

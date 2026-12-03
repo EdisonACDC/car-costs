@@ -44,7 +44,8 @@ class CarCostsPanel extends HTMLElement {
     if (spoke) { this._lang = language; this._name(); }
     if (first) {
       this._followNotice();
-      this._frame.src = `${APP}?embed=1&v=${VERSION}&${this._params()}${this._receipt ? `&receipt=${this._receipt}` : ""}`;
+      const open = !this._receipt ? "" : this._receipt === "add" ? "&add=charge" : `&receipt=${this._receipt}`;
+      this._frame.src = `${APP}?embed=1&v=${VERSION}&${this._params()}${open}`;
       this._receipt = null;
     }
     // Home Assistant sets `hass` on every state change in the house: only a changed theme is written
@@ -63,8 +64,9 @@ class CarCostsPanel extends HTMLElement {
 
   /** /costi-auto?receipt=<id>: the "charge finished" notice was tapped. */
   _followNotice() {
-    const id = new URLSearchParams(window.location.search).get("receipt");
-    if (!id || !/^[0-9a-f]{6,32}$/.test(id)) return;
+    const asked = new URLSearchParams(window.location.search);
+    const id = asked.get("add") === "charge" ? "add" : asked.get("receipt");
+    if (!id || (id !== "add" && !/^[0-9a-f]{6,32}$/.test(id))) return;
     try { history.replaceState(history.state, "", window.location.pathname); } catch { /* not allowed */ }
     if (this._frame.contentWindow?.__carCostsOpen) this._frame.contentWindow.__carCostsOpen(id);
     else this._receipt = id;

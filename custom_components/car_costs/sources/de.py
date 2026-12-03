@@ -20,6 +20,7 @@ from .base import (
     area,
     cached,
     charger,
+    evse_key,
     get_json,
     km,
     number,
@@ -105,12 +106,14 @@ def parse_mobidata(
         connectors: list[tuple[str, float, bool]] = []
         statuses: list[str] = []
         prices: list[tuple[float, bool]] = []
+        ids: set[str] = set()
         for pool in item.get("charging_pool") or []:
             for evse in pool.get("evses") or []:
                 status = str(evse.get("status") or "").upper()
                 if status == "REMOVED" or str(evse.get("presence")).upper() == "REMOVED":
                     continue
                 statuses.append(status)
+                ids |= {k for f in ("evse_id", "evseid", "uid") if (k := evse_key(evse.get(f)))}
                 for c in evse.get("connectors") or []:
                     connectors.append(
                         (
@@ -143,6 +146,7 @@ def parse_mobidata(
                 extra_fees=low[1] if low else False,
                 price_text=None,
                 source=str(item.get("source") or "mobidata"),
+                **({"evse": sorted(ids)} if ids else {}),
             )
         )
     return result

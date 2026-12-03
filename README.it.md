@@ -194,6 +194,10 @@ In alto nella mappa, **Cerca un luogo o un indirizzo** propone i posti mentre sc
 (vedi sotto: fuori dalla Germania per la maggior parte delle colonnine serve la chiave gratuita di Open Charge Map), distanze dalla destinazione, stessi ordinamenti e filtri. 🚙 *Auto* · 🏠 *Casa* · 📍 *Destinazione* passano dall'uno all'altro.
 **Portami qui** apre Apple o Google Maps con la navigazione; **Salva come preferita** tiene una colonnina. Le ultime 5 destinazioni e le preferite restano solo in quel telefono o browser, e si possono cancellare.
 
+### Ricariche rilevate e scontrini
+
+Con l'auto collegata, una ricarica fuori casa compare da sola, **da confermare**. I kWh sono stimati dalla batteria: (fine − inizio) × capacità utile ÷ efficienza di carica (90% se non impostata). Un prezzo è usato solo se è noto (quanto hai pagato lì, o quello pubblicato dalla colonnina); altrimenti la voce è senza costo e non conta finché non lo inserisci. Salvando lo scontrino lo stesso giorno viene proposto di aggiornare quella voce, così resta una sola. Lo scontrino può essere una foto o un **PDF**; il PDF viene letto dal tuo AI Task e non conservato.
+
 ### La mappa sul telefono
 
 Una sola riga: la ricerca, con a destra i **Filtri** (⚙︎, con il numero delle scelte diverse dal solito), e sotto una riga sottile che dice cosa è mostrato. Nei **Filtri**: raggio, colonnine e distributori, carburante, *Tutte / Solo con prezzo / Solo libere / Solo AC*, ordine; *Applica* li prende e restano salvati su quel telefono.

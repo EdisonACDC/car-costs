@@ -25,6 +25,7 @@ from .base import (
     SourceError,
     charger,
     download,
+    evse_key,
     number,
     text,
 )
@@ -132,8 +133,14 @@ def read_register(path: Path) -> tuple[list[tuple[float, float, dict[str, Any]]]
                     "address": text(street, (row.get("Ort") or "").strip()),
                     "points": 0,
                     "connectors": [],
+                    "evse": set(),
                 }
             connectors = _connectors(row)
+            for column, written in row.items():
+                if column and column.upper().replace("_", "-").startswith("EVSE"):
+                    station["evse"] |= {
+                        k for one in str(written or "").split(";") if (k := evse_key(one))
+                    }
             station["points"] += int(number(row.get("Anzahl Ladepunkte")) or 0) or 1
             station["connectors"] += connectors
     rows = [
@@ -152,6 +159,7 @@ def read_register(path: Path) -> tuple[list[tuple[float, float, dict[str, Any]]]
                 extra_fees=False,
                 price_text=None,
                 source="bnetza",
+                **({"evse": sorted(s["evse"])} if s["evse"] else {}),
             ),
         )
         for s in stations.values()

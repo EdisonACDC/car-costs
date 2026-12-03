@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import re
 import time
 from collections import OrderedDict
 from collections.abc import Awaitable, Callable
@@ -282,6 +283,22 @@ def charger(connectors: list[tuple[str, float, bool]], **fields: Any) -> dict[st
     ac = max((kw for _t, kw, dc in connectors if not dc), default=0.0)
     dc = max((kw for _t, kw, is_dc in connectors if is_dc), default=0.0)
     return {**fields, "ac_kw": ac or None, "dc_kw": dc or None, "plugs": plugs(connectors)}
+
+
+_EVSE = re.compile(r"[A-Z]{2}[A-Z0-9]{3}E[A-Z0-9]{1,30}")
+
+
+def evse_key(value: Any) -> str | None:
+    """The ID of a charge point (EVSE ID, "DE*ABC*E1234*1") as it is compared: letters and
+    digits only. None: not such an ID."""
+    plain = re.sub(r"[*\- ]", "", str(value or "").strip().upper())
+    return plain if _EVSE.fullmatch(plain) else None
+
+
+def same_evse(a: str, b: str) -> bool:
+    """The same point, or a station's ID and that of one of its connectors."""
+    short, long = sorted((a, b), key=len)
+    return long.startswith(short) and len(long) - len(short) <= 3 and len(short) >= 8
 
 
 def plug_name(standard: str) -> str:

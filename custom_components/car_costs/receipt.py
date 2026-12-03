@@ -23,6 +23,7 @@ from .const import (
     MEDIA_SUBDIR,
 )
 from .lang import text
+from .sources.base import evse_key
 
 if TYPE_CHECKING:
     from .tracker import CarCostTracker
@@ -42,6 +43,10 @@ Receipts are usually German, Italian, Czech or English. Extract:
 - date: purchase date as YYYY-MM-DD
 - station: station or operator name and town, short
 - fuel: product name (e.g. "Super E10", "Diesel")
+- time_start, time_end: begin and end of the charging session as HH:MM (charging receipts)
+- evse_id: the ID of the charge point (EVSE ID, like "DE*ABC*E1234567*1"), if printed
+Never report card numbers, expiry dates, account numbers, names of the payer or any other
+payment data, in no field.
 Use a dot as decimal separator. If a value is not readable, leave it out.
 Never invent values."""
 
@@ -136,6 +141,9 @@ def structure(currency: str) -> dict[str, Any]:
         "date": {"description": "Date YYYY-MM-DD", "selector": {"text": {}}},
         "station": {"description": "Station name and town", "selector": {"text": {}}},
         "fuel": {"description": "Fuel product name", "selector": {"text": {}}},
+        "time_start": {"description": "Charging began, HH:MM", "selector": {"text": {}}},
+        "time_end": {"description": "Charging ended, HH:MM", "selector": {"text": {}}},
+        "evse_id": {"description": "EVSE ID of the charge point", "selector": {"text": {}}},
     }
 
 
@@ -150,6 +158,7 @@ def media_dir(hass: HomeAssistant) -> tuple[str, Path]:
 
 
 MEDIA_PREFIX = "media-source://media_source/"
+PDF = "application/pdf"
 MIME_BY_SUFFIX = {
     ".jpg": "image/jpeg",
     ".jpeg": "image/jpeg",
@@ -260,7 +269,8 @@ async def async_read_receipt(
                     ) from None
                 last = detail
             else:
-                return normalise(data, media_content_id)
+                # a PDF often carries payment data: it is never kept with an entry
+                return normalise(data, None if mime == PDF else media_content_id)
         if attempt < len(waits):
             await asyncio.sleep(waits[attempt])
     # busy to the end; if it spoke of a quota, that may be the reason
@@ -289,7 +299,7 @@ async def async_keep_pending(tracker: CarCostTracker, image: str, mime: str) -> 
     tracker.data[PENDING] = kept[-PENDING_KEPT:]
     tracker.save()
     for old in kept[:-PENDING_KEPT]:
-        await _async_delete(tracker.hass, old["image"])
+        await async_delete_file(tracker.hass, old["image"])
 
 
 async def async_discard_pending(tracker: CarCostTracker, image: str) -> bool:
@@ -298,11 +308,11 @@ async def async_discard_pending(tracker: CarCostTracker, image: str) -> bool:
         return False
     tracker.data[PENDING] = [p for p in tracker.data[PENDING] if p["image"] != image]
     tracker.save()
-    await _async_delete(tracker.hass, image)
+    await async_delete_file(tracker.hass, image)
     return True
 
 
-async def _async_delete(hass: HomeAssistant, image: str) -> None:
+async def async_delete_file(hass: HomeAssistant, image: str) -> None:
     if path := image_path(hass, image):
         await hass.async_add_executor_job(lambda: path.unlink(missing_ok=True))
 
@@ -314,6 +324,25 @@ def _num(value: Any) -> float | None:
         return round(float(str(value).replace(",", ".")), 3)
     except (TypeError, ValueError):
         return None
+
+
+# card numbers (also half hidden), IBANs and other long runs of digits
+_PAYMENT = re.compile(
+    r"\b[A-Z]{2}\d{2}(?: ?[A-Z0-9]{4}){3,7}\b|(?:[*xX•#]{2,}[ -]*)+\d{2,6}|\d(?:[ -]?\d){7,}"
+)
+# not a date: "03.02.2026" has no time in it
+_TIME = re.compile(r"(?<![\d.])([01]?\d|2[0-3])[:.]([0-5]\d)(?![\d.])")
+
+
+def _words(value: Any) -> str | None:
+    """A name from the receipt, without anything that could be payment data."""
+    clean = " ".join(_PAYMENT.sub(" ", str(value or "")).split()).strip(" ,;-")
+    return clean[:80] or None
+
+
+def _clock(value: Any) -> str | None:
+    found = _TIME.search(str(value or ""))
+    return f"{int(found[1]):02d}:{found[2]}" if found else None
 
 
 def normalise(raw: dict[str, Any], media_content_id: str | None = None) -> dict[str, Any]:
@@ -336,8 +365,8 @@ def normalise(raw: dict[str, Any], media_content_id: str | None = None) -> dict[
         "total_cost": None if total is None else round(total, 2),
         "price_per_unit": unit,
         "date": parsed.isoformat() if parsed else dt_util.now().date().isoformat(),
-        "station": (raw.get("station") or None),
-        "fuel": (raw.get("fuel") or None),
+        "station": _words(raw.get("station")),
+        "fuel": _words(raw.get("fuel")),
         "image": media_content_id,
     }
     if kind == KIND_REFUEL:
@@ -345,5 +374,11 @@ def normalise(raw: dict[str, Any], media_content_id: str | None = None) -> dict[
     else:
         result["kwh"] = qty
         result["location"] = LOCATION_PUBLIC
+        for key in ("time_start", "time_end"):
+            if when := _clock(raw.get(key)):
+                result[key] = when
+        written = str(raw.get("evse_id") or "").strip().upper()[:48]
+        if evse_key(written):
+            result["evse_id"] = written.replace(" ", "")
     result["complete"] = bool(qty) and result["total_cost"] is not None
     return result

@@ -9,7 +9,7 @@ import {
 import { barsChart, lineChart, donut } from "./charts.js?v=__VERSION__";
 import { $, $$, esc, buzz, toast, loadThumbs, confirmDialog, errorText } from "./ui.js?v=__VERSION__";
 import { phoneBox, mountPhones, maybeWelcome } from "./phones.js?v=__VERSION__";
-import { initForms, openAdd, openDetail, openAt, askWhere } from "./forms.js?v=__VERSION__";
+import { initForms, openAdd, openDetail, openAt, askWhere, entryAction, settleDouble } from "./forms.js?v=__VERSION__";
 import { initCar, carHtml, mountCar, leaveCar } from "./car.js?v=__VERSION__";
 import { APP_VERSION, startUpdates, checkVersion, isStarting, showNews } from "./update.js?v=__VERSION__";
 import { initCards, cardsBox, tapCards, cardStats } from "./cards.js?v=__VERSION__";
@@ -26,6 +26,7 @@ const state = {
   tab: "overview", filter: "all", q: "", range: 12,
   offline: false, perm: "edit",
   receipt: new URLSearchParams(location.search).get("receipt") || "",   // opened from the "charge finished" notice
+  add: new URLSearchParams(location.search).get("add") === "charge",    // from "I saw a charge: enter the receipt"
 };
 const root = $("#app");
 let loading = false;
@@ -249,18 +250,19 @@ initMap({ state, relogin, refresh, record: (entry) => openAt(entry), go: (tab) =
 
 /** The "charge finished" notice: show that entry, ready for its receipt. */
 function showReceipt() {
+  if (state.add && state.ov) { state.add = false; if (state.perm !== "view") openAdd(); }
   if (!state.receipt || !state.ov) return;
   const m = movements().find((x) => x.id === state.receipt);
   state.receipt = "";
   if (m) openDetail(m);
 }
 // The panel calls this when the notice is opened while the app is already there.
-if (auth.EMBEDDED) window.__carCostsOpen = (id) => { state.receipt = id; refresh({ quiet: true }).then((ok) => ok || showReceipt()); };
+if (auth.EMBEDDED) window.__carCostsOpen = (id) => { if (id === "add") state.add = true; else state.receipt = id; refresh({ quiet: true }).then((ok) => ok || showReceipt()); };
 
 // ------------------------------------------------------------------ model
 function movements() {
   const items = state.ov.entries.map((e) => ({
-    id: e.id, kind: e.kind, home: e.location === "home", date: e.date, created: e.created || "", cost: e.total_cost,
+    id: e.id, kind: e.kind, home: e.location === "home", date: e.date, created: e.created || "", cost: e.unpriced ? 0 : e.total_cost, unpriced: !!e.unpriced,
     station: e.station, liters: e.liters, kwh: e.kwh, hasImage: e.has_image, entry: e,
   }));
   const meter = (state.hist.home_daily || []).map((h) => ({
@@ -269,16 +271,22 @@ function movements() {
   return [...items, ...meter].sort((a, b) => b.date.localeCompare(a.date) || b.created.localeCompare(a.created));
 }
 
-function rowHtml(m) {
+function rowHtml(m, { actions = false } = {}) {
   const refuel = m.kind === "refuel";
   const title = refuel ? m.station || t("refuel") : m.home ? t("charge_home") : m.station || t("charge");
   const qty = refuel ? m.liters : m.kwh;
-  const unit = qty ? `${num(qty, 1)} ${refuel ? "L" : "kWh"} · ${eur(m.cost / qty, 3)}/${refuel ? "L" : "kWh"}` : "";
-  const sub = [m.entry?.confirm ? `❗ ${t("to_confirm")}` : "", relativeDay(m.date), unit, m.meter ? t("from_meter") : ""].filter(Boolean).join(" · ");
+  const per = m.unpriced ? t("no_cost") : `${eur(m.cost / qty, 3)}/${refuel ? "L" : "kWh"}`;
+  const unit = qty ? `${num(qty, 1)} ${refuel ? "L" : "kWh"} · ${per}` : "";
+  const sub = [relativeDay(m.date), unit, m.meter ? t("from_meter") : ""].filter(Boolean).join(" · ");
+  const wait = m.entry?.confirm ? `<span class="waitbadge">${esc(t("to_confirm"))}</span>` : "";
   const icon = refuel ? "⛽" : m.home ? "🏠" : "🔌";
   const lead = m.hasImage ? `<div class="thumb" data-img="${esc(m.id)}">🧾</div>` : `<div class="badge">${icon}</div>`;
-  const body = `${lead}<div class="m"><div class="t">${esc(title)}</div><div class="d">${esc(sub)}</div></div><div class="p">${eur(m.cost, 2)}</div>`;
-  return m.meter ? `<div class="row">${body}</div>` : `<button class="row" data-open="${esc(m.id)}">${body}</button>`;
+  const body = `${lead}<div class="m"><div class="t">${esc(title)}</div><div class="d">${wait}${esc(sub)}</div></div><div class="p">${m.unpriced ? "—" : eur(m.cost, 2)}</div>`;
+  if (m.meter) return `<div class="row">${body}</div>`;
+  const row = `<button class="row" data-open="${esc(m.id)}">${body}</button>`;
+  if (!(actions && m.entry.confirm && state.perm === "edit")) return row;
+  const button = (action, label, cls) => `<button class="btn ${cls}" data-act="${action}" data-id="${esc(m.id)}">${esc(t(label))}</button>`;
+  return `<div class="waiting">${row}<div class="waitbar">${button("confirm", "confirm_btn", "")}${button("edit", "edit", "ghost")}${button("delete", "delete", "ghost")}</div></div>`;
 }
 
 // ------------------------------------------------------------- overview tab
@@ -366,10 +374,10 @@ function overviewHtml() {
   const moves = movements().slice(0, 3);
   const cls = (n) => (n == null ? "" : n < 0 ? "neg" : "pos");
   const waiting = movements().filter((m) => m.entry?.confirm).slice(0, 3);
-  const banner = waiting.map((m) => `<button class="note warn banner" data-open="${esc(m.id)}"><b>🔌 ${esc(t("confirm_banner", { kwh: num(m.kwh, 1) }))}</b>${esc(relativeDay(m.date))} · ${eur(m.cost, 2)}</button>`).join("");
+  const banner = waiting.map((m) => `<button class="note warn banner" data-open="${esc(m.id)}"><b>🔌 ${esc(t("confirm_banner", { kwh: num(m.kwh, 1) }))}</b>${esc(relativeDay(m.date))} · ${m.unpriced ? esc(t("no_cost")) : eur(m.cost, 2)}</button>`).join("");
   return `<header class="top"><div><h1>${esc(ov.title)}${state.offline ? `<span class="offline-badge">${esc(t("offline"))}</span>` : ""}</h1>
       <div class="sub">vs ${esc(ov.ref_name)} · ${esc(t("since", { date: dateLabel(ov.start_date) }))} · ${esc(days(s.days))}</div></div><div class="avatar glass">🚙</div></header>
-    ${banner}${whereBanner()}
+    ${doublesHtml()}${banner}${whereBanner()}
     <section class="hero glass">
       <div class="ring"><svg width="132" height="132" viewBox="0 0 132 132"><defs><linearGradient id="rg" x1="0" x2="1"><stop offset="0" stop-color="#5ef0a0"/><stop offset="1" stop-color="#7ee8fa"/></linearGradient></defs>
         <circle cx="66" cy="66" r="56" fill="none" class="ring-track" stroke-width="14"/>
@@ -396,8 +404,22 @@ function overviewHtml() {
       ${barsChart(months, { height: 100, a: { key: "reference_cost", label: ov.ref_name, fill: "rgba(255,138,128,.55)" }, b: { key: "real_cost", label: ov.title, fill: "url(#new)" } })}
       <div class="readout" data-readout></div></section>` : ""}
     <div class="sec"><h2>${esc(t("last_moves"))}</h2><button data-goto="log">${esc(t("all"))}</button></div>
-    <section class="list glass">${moves.length ? moves.map(rowHtml).join("") : `<div class="empty">${esc(t("no_moves"))}</div>`}</section>
+    <section class="list glass">${moves.length ? moves.map((m) => rowHtml(m)).join("") : `<div class="empty">${esc(t("no_moves"))}</div>`}</section>
     ${includedHtml(ov)}`;
+}
+
+/** Two entries that look like one charge: asked, nothing is removed by itself. */
+function doublesHtml() {
+  if (state.perm !== "edit") return "";
+  const day = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
+  return (state.ov.doubles || []).slice(0, 3).map((d) => {
+    const unit = d.kind === "refuel" ? "L" : "kWh";
+    const line = (label, date, amount, cost, name = "") => `<span class="dline">${esc(t(label))}: ${esc([day(date), `${num(amount, 2)} ${unit}`, name].filter(Boolean).join(" · "))} · ${cost == null ? esc(t("no_cost")) : eur(cost, 2)}</span>`;
+    const button = (merge, label, cls) => `<button class="btn ${cls}" data-settle="${merge}" data-auto="${esc(d.auto)}" data-other="${esc(d.other)}">${esc(t(label))}</button>`;
+    return `<div class="note warn double"><b>⚠️ ${esc(t(d.kind === "refuel" ? "double_fuel" : "double_charge", { date: day(d.date) }))}</b>
+      ${line("double_auto", d.date, d.amount, d.cost)}${line("double_other", d.other_date, d.other_amount, d.other_cost, d.other_station)}
+      <div class="btns two">${button(1, "double_merge", "")}${button(0, "double_keep", "ghost")}</div></div>`;
+  }).join("");
 }
 
 /** Charges where no source has a station: their name is asked, once each. */
@@ -426,9 +448,10 @@ function logHtml() {
   for (const m of items) { const k = m.date.slice(0, 7); (groups.get(k) || groups.set(k, []).get(k)).push(m); }
   const chip = (id, label) => `<button class="chip ${f === id ? "on" : ""}" data-filter="${id}">${esc(label)}</button>`;
   const body = [...groups].map(([ym, list]) => `<div class="monthhead"><h3>${esc(monthLabel(ym))}</h3><span>${esc(t("month_total"))} ${eur(list.reduce((a, m) => a + m.cost, 0), 2)}</span></div>
-      <section class="list glass">${list.map(rowHtml).join("")}</section>`).join("");
+      <section class="list glass">${list.map((m) => rowHtml(m, { actions: true })).join("")}</section>`).join("");
   return `<header class="top"><div><h1>${esc(t("nav_log"))}${state.offline ? `<span class="offline-badge">${esc(t("offline"))}</span>` : ""}</h1></div></header>
     <div class="chips">${chip("all", t("f_all"))}${chip("fuel", t("f_fuel"))}${chip("charges", t("f_charges"))}${chip("home", t("f_home"))}</div>
+    ${doublesHtml()}
     <input class="search" id="search" type="search" placeholder="${esc(t("search"))}" value="${esc(state.q)}" enterkeyhint="search" autocomplete="off">
     ${body || `<div class="empty">${esc(needle ? t("nothing_found") : t("no_moves"))}</div>`}`;
 }
@@ -580,6 +603,10 @@ document.addEventListener("click", (e) => {
   const tab = el.closest("[data-tab]");
   if (tab) return go(tab.dataset.tab);
   if (el.closest("#fab")) return openAdd();
+  const settle = el.closest("[data-settle]");
+  if (settle) { settle.disabled = true; return settleDouble(settle.dataset.auto, settle.dataset.other, settle.dataset.settle === "1"); }
+  const act = el.closest("[data-act]");
+  if (act) { const m = movements().find((x) => x.id === act.dataset.id); if (m) { buzz(5); entryAction(m, act.dataset.act); } return; }
   const goto = el.closest("[data-goto]");
   if (goto) return go(goto.dataset.goto);
   const open = el.closest("[data-open]");

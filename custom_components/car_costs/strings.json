@@ -76,6 +76,7 @@
         "data": {
           "car_device": "Car device",
           "battery_capacity": "Usable battery capacity",
+          "charge_efficiency": "Charging efficiency",
           "tank_capacity": "Fuel tank capacity (for the real cost of the km)",
           "ocm_key": "Open Charge Map API key (optional, chargers where there is no national source)",
           "tankerkoenig_key": "Tankerkönig API key (optional, fuel prices in Germany without the Tankerkönig integration)",
@@ -201,6 +202,7 @@
         "data": {
           "car_device": "Car device",
           "battery_capacity": "Usable battery capacity",
+          "charge_efficiency": "Charging efficiency",
           "tank_capacity": "Fuel tank capacity (for the real cost of the km)",
           "ocm_key": "Open Charge Map API key (optional, chargers where there is no national source)",
           "tankerkoenig_key": "Tankerkönig API key (optional, fuel prices in Germany without the Tankerkönig integration)",
@@ -445,6 +447,10 @@
         "level_after": {
           "name": "Tank level after",
           "description": "Tank level right after this refuel, in % (optional)."
+        },
+        "replace": {
+          "name": "Replaces",
+          "description": "ID of the recognised entry that this one really is."
         }
       }
     },
@@ -527,6 +533,26 @@
         "grace_min": {
           "name": "Minutes before the blocking fee",
           "description": "Minutes before the blocking fee"
+        },
+        "time_start": {
+          "name": "Charging began",
+          "description": "HH:MM"
+        },
+        "time_end": {
+          "name": "Charging ended",
+          "description": "HH:MM"
+        },
+        "evse_id": {
+          "name": "Charge point ID",
+          "description": "EVSE ID as printed on the receipt."
+        },
+        "replace": {
+          "name": "Replaces",
+          "description": "ID of the recognised entry that this one really is."
+        },
+        "separate": {
+          "name": "Another one",
+          "description": "Do not merge it with a recognised charge."
         }
       }
     },
@@ -627,6 +653,18 @@
         "grace_min": {
           "name": "Minutes before the blocking fee",
           "description": "Minutes before the blocking fee"
+        },
+        "time_start": {
+          "name": "Charging began",
+          "description": "HH:MM"
+        },
+        "time_end": {
+          "name": "Charging ended",
+          "description": "HH:MM"
+        },
+        "evse_id": {
+          "name": "Charge point ID",
+          "description": "EVSE ID as printed on the receipt."
         }
       }
     },
@@ -751,6 +789,28 @@
         "grace_min": {
           "name": "Minutes before the blocking fee",
           "description": "Minutes before the blocking fee"
+        }
+      }
+    },
+    "settle_double": {
+      "name": "Possible double entry",
+      "description": "Merge a recognised entry with one entered, or keep both.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Car",
+          "description": "Only needed with more than one car."
+        },
+        "entry_id": {
+          "name": "Recognised entry",
+          "description": "ID of the recognised entry."
+        },
+        "other_id": {
+          "name": "Other entry",
+          "description": "ID of the entry entered."
+        },
+        "merge": {
+          "name": "Merge",
+          "description": "Merge them (the numbers entered stay), or keep both."
         }
       }
     }
