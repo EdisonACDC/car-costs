@@ -403,8 +403,8 @@
           "description": "Date of the refuel/charge (default today)."
         },
         "station": {
-          "name": "Station",
-          "description": "Station or operator."
+          "name": "Charging station (name)",
+          "description": "Charging station (name)"
         },
         "note": {
           "name": "Note",
@@ -465,8 +465,8 @@
           "description": "Date of the refuel/charge (default today)."
         },
         "station": {
-          "name": "Station",
-          "description": "Station or operator."
+          "name": "Charging station (name)",
+          "description": "Charging station (name)"
         },
         "note": {
           "name": "Note",
@@ -491,6 +491,30 @@
         "phone_longitude": {
           "name": "Phone longitude",
           "description": "Used only if the car's position is unknown (today, away from home)."
+        },
+        "card": {
+          "name": "Charging card (its id)",
+          "description": "Charging card (its id)"
+        },
+        "card_network": {
+          "name": "Own network or another operator",
+          "description": "Own network or another operator"
+        },
+        "current": {
+          "name": "AC or DC",
+          "description": "AC or DC"
+        },
+        "duration_min": {
+          "name": "Plugged in (minutes)",
+          "description": "Plugged in (minutes)"
+        },
+        "penalty_per_min": {
+          "name": "Blocking fee per minute",
+          "description": "Blocking fee per minute"
+        },
+        "grace_min": {
+          "name": "Minutes before the blocking fee",
+          "description": "Minutes before the blocking fee"
         }
       }
     },
@@ -545,8 +569,8 @@
           "description": "Date of the refuel/charge (default today)."
         },
         "station": {
-          "name": "Station",
-          "description": "Station or operator."
+          "name": "Charging station (name)",
+          "description": "Charging station (name)"
         },
         "note": {
           "name": "Note",
@@ -567,6 +591,30 @@
         "level_after": {
           "name": "Tank level after",
           "description": "Tank level right after this refuel, in % (optional)."
+        },
+        "card": {
+          "name": "Charging card (its id)",
+          "description": "Charging card (its id)"
+        },
+        "card_network": {
+          "name": "Own network or another operator",
+          "description": "Own network or another operator"
+        },
+        "current": {
+          "name": "AC or DC",
+          "description": "AC or DC"
+        },
+        "duration_min": {
+          "name": "Plugged in (minutes)",
+          "description": "Plugged in (minutes)"
+        },
+        "penalty_per_min": {
+          "name": "Blocking fee per minute",
+          "description": "Blocking fee per minute"
+        },
+        "grace_min": {
+          "name": "Minutes before the blocking fee",
+          "description": "Minutes before the blocking fee"
         }
       }
     },
@@ -587,6 +635,108 @@
           "description": "Add the entry if the receipt was read completely."
         }
       }
+    },
+    "set_charge_card": {
+      "name": "Add or change a charging card",
+      "description": "Prices and fees of a card; only what is given changes.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Car",
+          "description": "Needed only if you track more than one car."
+        },
+        "card_id": {
+          "name": "Card id (empty: a new card)",
+          "description": "Card id (empty: a new card)"
+        },
+        "name": {
+          "name": "Name",
+          "description": "Name"
+        },
+        "network": {
+          "name": "Own network (names, comma separated)",
+          "description": "Own network (names, comma separated)"
+        },
+        "monthly_fee": {
+          "name": "Monthly fee",
+          "description": "Monthly fee"
+        },
+        "price_ac": {
+          "name": "AC per kWh, own network",
+          "description": "AC per kWh, own network"
+        },
+        "price_dc": {
+          "name": "DC per kWh, own network",
+          "description": "DC per kWh, own network"
+        },
+        "roaming_ac": {
+          "name": "AC per kWh, other operators",
+          "description": "AC per kWh, other operators"
+        },
+        "roaming_dc": {
+          "name": "DC per kWh, other operators",
+          "description": "DC per kWh, other operators"
+        },
+        "penalty_ac": {
+          "name": "AC blocking fee per minute",
+          "description": "AC blocking fee per minute"
+        },
+        "grace_ac": {
+          "name": "AC minutes before it",
+          "description": "AC minutes before it"
+        },
+        "penalty_dc": {
+          "name": "DC blocking fee per minute",
+          "description": "DC blocking fee per minute"
+        },
+        "grace_dc": {
+          "name": "DC minutes before it",
+          "description": "DC minutes before it"
+        },
+        "since": {
+          "name": "Since (the fee counts from here)",
+          "description": "Since (the fee counts from here)"
+        },
+        "default": {
+          "name": "The card I usually use",
+          "description": "The card I usually use"
+        }
+      }
+    },
+    "delete_charge_card": {
+      "name": "Delete a charging card",
+      "description": "Charges made with it and past fees stay.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Car",
+          "description": "Needed only if you track more than one car."
+        },
+        "card_id": {
+          "name": "Card id (empty: a new card)",
+          "description": "Card id (empty: a new card)"
+        }
+      }
+    },
+    "set_station_penalty": {
+      "name": "Blocking fee of a station",
+      "description": "Where a station asks its own blocking fee. Both empty: forget it.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Car",
+          "description": "Needed only if you track more than one car."
+        },
+        "station": {
+          "name": "Charging station (name)",
+          "description": "Charging station (name)"
+        },
+        "penalty_per_min": {
+          "name": "Blocking fee per minute",
+          "description": "Blocking fee per minute"
+        },
+        "grace_min": {
+          "name": "Minutes before the blocking fee",
+          "description": "Minutes before the blocking fee"
+        }
+      }
     }
   },
   "exceptions": {
@@ -598,6 +748,15 @@
     },
     "log_entry_not_found": {
       "message": "Car Costs: log entry not found."
+    },
+    "card_not_found": {
+      "message": "This charging card does not exist."
+    },
+    "card_name": {
+      "message": "The card needs a name."
+    },
+    "card_limit": {
+      "message": "Too many cards."
     }
   }
 }

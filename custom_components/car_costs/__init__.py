@@ -31,12 +31,17 @@ from homeassistant.helpers.typing import ConfigType
 from homeassistant.util import dt as dt_util
 from homeassistant.util.location import distance
 
-from . import geocode, payment, vehicle
+from . import cards, geocode, payment, vehicle
 from .const import (
     ATTR_AUTO_ADD,
+    ATTR_CARD,
+    ATTR_CARD_NETWORK,
     ATTR_CONFIG_ENTRY_ID,
+    ATTR_CURRENT,
     ATTR_DATE,
+    ATTR_DURATION,
     ATTR_ENTRY_ID,
+    ATTR_GRACE,
     ATTR_IMAGE,
     ATTR_KWH,
     ATTR_LATITUDE,
@@ -46,10 +51,12 @@ from .const import (
     ATTR_LONGITUDE,
     ATTR_NOTE,
     ATTR_ODOMETER,
+    ATTR_PENALTY_PER_MIN,
     ATTR_PHONE_LATITUDE,
     ATTR_PHONE_LONGITUDE,
     ATTR_STATION,
     ATTR_TOTAL_COST,
+    CARD_FIELDS,
     CARD_FILENAME,
     CONF_AI_TASK_ENTITY,
     CONF_EV_CONSUMPTION,
@@ -72,9 +79,12 @@ from .const import (
     NEAR_HOME_KM,
     SERVICE_ADD_CHARGE,
     SERVICE_ADD_REFUEL,
+    SERVICE_DELETE_CARD,
     SERVICE_DELETE_ENTRY,
     SERVICE_SCAN_RECEIPT,
+    SERVICE_SET_CARD,
     SERVICE_SET_PAYMENT,
+    SERVICE_SET_STATION_PENALTY,
     SERVICE_UPDATE_ENTRY,
     SOURCE_RECEIPT,
     STORAGE_VERSION,
@@ -114,6 +124,35 @@ _COMMON: dict[Any, Any] = {
     vol.Inclusive(ATTR_PHONE_LONGITUDE, "phone"): cv.longitude,
 }
 _LEVEL = vol.All(vol.Coerce(float), vol.Range(min=0, max=100))
+_ZERO_UP = vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0, max=100_000)))
+_ON_A_CARD = {
+    vol.Optional(ATTR_CARD): vol.Any(None, cv.string),
+    vol.Optional(ATTR_CARD_NETWORK): vol.Any(None, vol.In(cards.NETWORKS)),
+    vol.Optional(ATTR_CURRENT): vol.Any(None, vol.In(cards.CURRENTS)),
+    vol.Optional(ATTR_DURATION): _ZERO_UP,
+    vol.Optional(ATTR_PENALTY_PER_MIN): _ZERO_UP,
+    vol.Optional(ATTR_GRACE): _ZERO_UP,
+}
+CARD_SCHEMA = vol.Schema(
+    {
+        **_BASE,
+        vol.Optional("card_id"): cv.string,
+        vol.Optional("name"): cv.string,
+        vol.Optional("network"): vol.Any(None, cv.string),
+        **{vol.Optional(k): _ZERO_UP for k in cards.NUMBERS},
+        vol.Optional("since"): vol.All(cv.date, lambda d: d.isoformat()),
+        vol.Optional("default"): cv.boolean,
+    }
+)
+DELETE_CARD_SCHEMA = vol.Schema({**_BASE, vol.Required("card_id"): cv.string})
+STATION_PENALTY_SCHEMA = vol.Schema(
+    {
+        **_BASE,
+        vol.Required("station"): cv.string,
+        vol.Optional("penalty_per_min"): _ZERO_UP,
+        vol.Optional("grace_min"): _ZERO_UP,
+    }
+)
 REFUEL_SCHEMA = vol.Schema(
     {
         **_BASE,
@@ -132,6 +171,7 @@ CHARGE_SCHEMA = vol.Schema(
         vol.Optional(ATTR_LOCATION, default=LOCATION_PUBLIC): vol.In(
             [LOCATION_HOME, LOCATION_PUBLIC]
         ),
+        **_ON_A_CARD,
     }
 )
 DELETE_SCHEMA = vol.Schema({**_BASE, vol.Required(ATTR_ENTRY_ID): cv.string})
@@ -153,6 +193,7 @@ UPDATE_SCHEMA = vol.Schema(
         vol.Inclusive(ATTR_LATITUDE, "place"): vol.Any(None, cv.latitude),
         vol.Inclusive(ATTR_LONGITUDE, "place"): vol.Any(None, cv.longitude),
         vol.Optional(ATTR_LEVEL_AFTER): vol.Any(None, _LEVEL),
+        **_ON_A_CARD,
     }
 )
 _MONEY = vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0, max=5_000_000)))
@@ -225,10 +266,14 @@ async def async_setup_entry(hass: HomeAssistant, entry: CarCostsConfigEntry) -> 
     entry.runtime_data = tracker
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     from .autocharge import ChargeWatcher  # noqa: PLC0415
+    from .plugged import PluggedWatcher  # noqa: PLC0415
 
     watcher = ChargeWatcher(tracker)
     watcher.async_start()
     entry.async_on_unload(watcher.async_stop)
+    plugged = PluggedWatcher(tracker)
+    plugged.async_start()
+    entry.async_on_unload(plugged.async_stop)
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))
     await async_sync_panel(hass)
     if HUB_KEY in hass.data:
@@ -295,6 +340,11 @@ def _place_now(
     if meters is None or meters <= NEAR_HOME_KM * 1000:
         return {}  # entered at home, not at the station
     return {"latitude": phone[0], "longitude": phone[1]}
+
+
+def _check_card(tracker: CarCostTracker, data: Any) -> None:
+    if data.get(ATTR_CARD) and cards.by_id(tracker.data, data[ATTR_CARD]) is None:
+        raise ServiceValidationError(translation_domain=DOMAIN, translation_key="card_not_found")
 
 
 def get_tracker(hass: HomeAssistant, entry_id: str | None) -> CarCostTracker:
@@ -378,6 +428,7 @@ def _register_services(hass: HomeAssistant) -> None:
     async def add_charge(call: ServiceCall) -> ServiceResponse:
         d = call.data
         tracker = get_tracker(hass, d.get(ATTR_CONFIG_ENTRY_ID))
+        _check_card(tracker, d)
         item = tracker.add_charge(
             d[ATTR_KWH],
             d.get(ATTR_TOTAL_COST),
@@ -387,6 +438,7 @@ def _register_services(hass: HomeAssistant) -> None:
             station=d.get(ATTR_STATION),
             note=d.get(ATTR_NOTE),
             image=d.get(ATTR_IMAGE),
+            card={k: d[k] for k in CARD_FIELDS if k in d},
             **_place_of(hass, tracker, d),
         )
         geocode.locate_later(tracker)
@@ -397,6 +449,7 @@ def _register_services(hass: HomeAssistant) -> None:
         fields = {
             k: v for k, v in call.data.items() if k not in (ATTR_CONFIG_ENTRY_ID, ATTR_ENTRY_ID)
         }
+        _check_card(tracker, fields)
         item = tracker.update(call.data[ATTR_ENTRY_ID], fields)
         if item is None:
             raise ServiceValidationError(
@@ -440,6 +493,46 @@ def _register_services(hass: HomeAssistant) -> None:
         values = {**entry.data, **options}
         return {"mismatch": payment.mismatches(values)}
 
+    async def set_card(call: ServiceCall) -> ServiceResponse:
+        tracker = get_tracker(hass, call.data.get(ATTR_CONFIG_ENTRY_ID))
+        fields = {k: v for k, v in call.data.items() if k != ATTR_CONFIG_ENTRY_ID}
+        known = cards.by_id(tracker.data, fields.get("card_id"))
+        if fields.get("card_id") and known is None:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="card_not_found"
+            )
+        if not str(fields.get("name", known["name"] if known else "")).strip():
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="card_name")
+        try:
+            card = cards.save(tracker.data, fields, dt_util.now().date())
+        except ValueError:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="card_limit"
+            ) from None
+        tracker.changed()
+        return {"card": card}
+
+    async def delete_card(call: ServiceCall) -> None:
+        tracker = get_tracker(hass, call.data.get(ATTR_CONFIG_ENTRY_ID))
+        if not cards.delete(tracker.data, call.data["card_id"], dt_util.now().date()):
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="card_not_found"
+            )
+        tracker.changed()
+
+    async def set_station_penalty(call: ServiceCall) -> None:
+        tracker = get_tracker(hass, call.data.get(ATTR_CONFIG_ENTRY_ID))
+        d = call.data
+        cards.set_station(tracker.data, d["station"], d.get("penalty_per_min"), d.get("grace_min"))
+        tracker.changed()
+
+    hass.services.async_register(
+        DOMAIN, SERVICE_SET_CARD, set_card, CARD_SCHEMA, SupportsResponse.OPTIONAL
+    )
+    hass.services.async_register(DOMAIN, SERVICE_DELETE_CARD, delete_card, DELETE_CARD_SCHEMA)
+    hass.services.async_register(
+        DOMAIN, SERVICE_SET_STATION_PENALTY, set_station_penalty, STATION_PENALTY_SCHEMA
+    )
     hass.services.async_register(
         DOMAIN, SERVICE_SET_PAYMENT, set_payment, PAYMENT_SCHEMA, SupportsResponse.OPTIONAL
     )
@@ -505,7 +598,15 @@ def overview(tracker: CarCostTracker, limit: int = 50) -> dict[str, Any]:
     """Everything the card and the web app show."""
     s = tracker.summary()
     summary = {k: (v.isoformat() if hasattr(v, "isoformat") else v) for k, v in vars(s).items()}
-    entries = [{**e, "has_image": bool(e.get("image"))} for e in tracker.recent(limit)]
+    entries = [
+        {
+            **e,
+            "has_image": bool(e.get("image")),
+            # also of a card that is not used any more
+            **({"card_name": c["name"]} if (c := cards.by_id(tracker.data, e.get("card"))) else {}),
+        }
+        for e in tracker.recent(limit)
+    ]
     last_station = next(
         (
             e["station"]
@@ -539,6 +640,9 @@ def overview(tracker: CarCostTracker, limit: int = 50) -> dict[str, Any]:
         "last_station": last_station,
         "summary": summary,
         "payment": payment.plan(tracker),
+        "cards": cards.active(tracker.data),
+        "station_penalties": tracker.data.get("station_penalties", {}),
+        "usual_card": (cards.usual(tracker.data) or {}).get("id"),
         "entries": entries,
     }
 

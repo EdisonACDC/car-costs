@@ -150,6 +150,25 @@ Bei mehreren Autos fügst du die Integration einmal pro Auto hinzu; Panel und Ap
   hat, gehen **Name und Ort der Station, wie dort geschrieben**, an Nominatim (einmal, höchstens eine Anfrage pro
   Sekunde). Keine Fahrzeugdaten, Positionen oder Beträge. *Navigieren* öffnet Apple oder Google Maps.
 
+### Ladekarten
+
+- **Einstellungen → Ladekarten** (App und Panel): Name, Grundgebühr pro Monat, Preis je kWh AC und DC im eigenen
+  Netz und bei anderen Betreibern, die Namen dieses Netzes und bei Bedarf eine Blockiergebühr pro Minute nach
+  Freiminuten. Eine Vorlage (*ADAC e-Charge*: eigenes Netz Aral pulse / bp pulse 0,55, andere 0,75, keine Gebühr)
+  ist nur ein Ausgangspunkt: Prüfe deinen Tarif. Kein Preis steckt in der Berechnung.
+- **Ladung mit Karte:** Karte, eigenes Netz oder anderer Betreiber (aus der Ladesäule vorgeschlagen), AC oder DC,
+  Minuten angesteckt. Kosten = kWh × dieser Preis, plus Blockiergebühr, falls gesetzt. Ein von Hand geänderter
+  Betrag bleibt; der Betrag des Belegs gewinnt. Die Grundgebühr zählt zu den Monatskosten und mindert das
+  Ersparte; die Diagramme zeigen je Karte kWh, Kosten, Preis je kWh und je 100 elektrische km.
+- **Auf der Karte** zeigt jede Säule den Preis jeder Ladekarte neben dem öffentlichen, die Liste ist nach dem
+  günstigsten Weg sortiert. Ohne öffentlichen Preis erscheint dein bezahlter. Dort lässt sich auch die
+  Blockiergebühr dieser Säule setzen.
+- **Hinweise** (braucht ein verknüpftes Auto mit Ladestatus und Position): Endet eine Ladung unterwegs und das Auto
+  hängt noch an der Säule, *bitte abstecken*; hat die meist genutzte Karte dort eine Blockiergebühr, ein Hinweis
+  zehn Minuten vorher und einer zum Beginn.
+- Antwortet eine Quelle für Ladesäulen nicht, wird erneut gefragt (dreimal, dann nach einer Minute) und die letzte
+  gute Antwort mit Uhrzeit gezeigt.
+
 ## Was in die Amortisation eingeht
 
 **Ausgegeben** ist das gezahlte Geld. Der Vergleich mit dem alten Auto und die Amortisation nutzen die **echten
@@ -244,8 +263,13 @@ Neustart, lädt dann die neue Version und zeigt einmal die Neuerungen. Bei offen
 | `car_costs.add_charge` | `kwh`, `total_cost` (leer = Hauspreis, bei öffentlicher Ladung der Ladesäulenpreis), `location` home/public |
 | `car_costs.scan_receipt` | `image` (Medien oder Dateipfad), `auto_add` |
 | `car_costs.set_payment_plan` | wie das Auto bezahlt wird (`pay_down`, `pay_down_old`, `pay_count`, `pay_amount`, `pay_first`, `pay_balloon`, `pay_balloon_old`) |
+| `car_costs.set_charge_card` | Ladekarte anlegen oder ändern (`card_id` zum Ändern, `name`, `network`, `monthly_fee`, `price_ac`, `price_dc`, `roaming_ac`, `roaming_dc`, `penalty_ac`, `grace_ac`, `penalty_dc`, `grace_dc`, `since`, `default`) |
+| `car_costs.delete_charge_card` | `card_id` |
+| `car_costs.set_station_penalty` | Blockiergebühr einer Säule: `station`, `penalty_per_min`, `grace_min` |
 | `car_costs.update_entry` | `entry_id` + die zu ändernden Felder |
 | `car_costs.delete_entry` | `entry_id` (löscht auch das Foto) |
+
+`add_charge` und `update_entry` nehmen auch `card`, `card_network` (own/roaming), `current` (ac/dc), `duration_min`, `penalty_per_min`, `grace_min`.
 
 Das Ereignis `car_costs_receipt_scanned` wird nach jedem Bon ausgelöst (praktisch für eine Benachrichtigung).
 

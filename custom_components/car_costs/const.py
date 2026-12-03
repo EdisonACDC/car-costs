@@ -49,6 +49,25 @@ CONF_REF_FUEL_PRICE = "ref_fuel_price"
 CONF_REF_FUEL_PRICE_ENTITY = "ref_fuel_price_entity"
 CONF_OLD_CAR_SALE_PRICE = "old_car_sale_price"
 
+# --- charging cards (cards.py) --------------------------------------------
+ATTR_CARD = "card"
+ATTR_CARD_NETWORK = "card_network"
+ATTR_CURRENT = "current"
+ATTR_DURATION = "duration_min"
+ATTR_PENALTY_PER_MIN = "penalty_per_min"
+ATTR_GRACE = "grace_min"
+CARD_FIELDS = (
+    ATTR_CARD,
+    ATTR_CARD_NETWORK,
+    ATTR_CURRENT,
+    ATTR_DURATION,
+    ATTR_PENALTY_PER_MIN,
+    ATTR_GRACE,
+)
+SERVICE_SET_CARD = "set_charge_card"
+SERVICE_DELETE_CARD = "delete_charge_card"
+SERVICE_SET_STATION_PENALTY = "set_station_penalty"
+
 # --- how the car is paid (payment.py) --------------------------------------
 CONF_PAY_DOWN = "pay_down"
 CONF_PAY_DOWN_OLD = "pay_down_old"

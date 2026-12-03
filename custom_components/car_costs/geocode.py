@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import asyncio
 import logging
-import re
 import time
 from typing import Any
 
@@ -30,18 +29,12 @@ NO_TOWN_KM = 150  # a name alone is only believed this close to home
 _LOCK = f"{DOMAIN}_geocode_lock"
 _LAST = f"{DOMAIN}_geocode_last"
 
-_LEGAL = re.compile(
-    r"(?<!\w)(gmbh\s*&\s*co\.?\s*kg|gmbh|mbh|kgaa|ohg|kg|ag|ug|e\.\s?k\.|e\.\s?v\.|"
-    r"s\.r\.l\.|srl|s\.p\.a\.|spa|a\.s\.|s\.r\.o\.|ltd\.?|handels|& co\.?)(?!\w)",
-    re.IGNORECASE,
-)
-
 
 def queries(station: str) -> list[str]:
     """What is asked, best first: the name as written, then without the company's legal form."""
     text = " ".join(station.split())[:80]
     parts = [p.strip() for p in text.split(",")]
-    clean = ", ".join(" ".join(_LEGAL.sub(" ", p).split()) for p in parts)
+    clean = ", ".join(" ".join(places.LEGAL.sub(" ", p).split()) for p in parts)
     clean = clean.strip(" ,&-")
     found = [q for q in (text, clean) if places._tokens(q)]
     return list(dict.fromkeys(found))
@@ -52,7 +45,7 @@ def pick(
 ) -> tuple[float, float] | None:
     """The first answer that is a place of that name, not just the town it speaks of."""
     named, _comma, town = station.partition(",")
-    wanted = places._tokens(_LEGAL.sub(" ", named))
+    wanted = places._tokens(places.LEGAL.sub(" ", named))
     wanted -= places._tokens(town)
     for item in results:
         lat, lon = places._float(item.get("lat")), places._float(item.get("lon"))
@@ -131,13 +124,27 @@ def _wanting(tracker: CarCostTracker) -> list[dict[str, Any]]:
     return result
 
 
+async def known_station(
+    tracker: CarCostTracker, kind: str, name: str
+) -> tuple[float, float] | None:
+    """A charging or petrol station of the map around home that has that name."""
+    home = (tracker.hass.config.latitude, tracker.hass.config.longitude)
+    around = (round(home[0], 2), round(home[1], 2), max(places.RADII))
+    if kind == KIND_CHARGE:
+        found = (await places.chargers_around(tracker, *around))[0]
+    else:
+        found = (await places.fuel_around(tracker, *around))[0]
+    item = places.match_station(name, found, home)
+    return (item["lat"], item["lon"]) if item else None
+
+
 async def locate(tracker: CarCostTracker) -> int:
     """Look up the places that are missing. Returns how many entries got one."""
     done = 0
     for entry in _wanting(tracker)[:PER_RUN]:
         name = str(entry["station"]).strip()
         try:
-            spot = await find(tracker, name)
+            spot = await known_station(tracker, entry["kind"], name) or await find(tracker, name)
         except places.SourceError as err:
             _LOGGER.info("The places of the stations could not be looked up: %s", err)
             break  # another time

@@ -12,6 +12,7 @@ import { phoneBox, mountPhones, maybeWelcome } from "./phones.js?v=__VERSION__";
 import { initForms, openAdd, openDetail, openAt } from "./forms.js?v=__VERSION__";
 import { initCar, carHtml, mountCar, leaveCar } from "./car.js?v=__VERSION__";
 import { APP_VERSION, startUpdates, checkVersion, isStarting, showNews } from "./update.js?v=__VERSION__";
+import { initCards, cardsBox, tapCards, cardStats } from "./cards.js?v=__VERSION__";
 import { initMap, mapHtml, mountMap, setCenter, staleMap, putOnMap, savePlace } from "./map.js?v=__VERSION__";
 
 { const th = new URLSearchParams(location.search).get("theme"); if (th) document.documentElement.dataset.theme = th; }
@@ -242,6 +243,7 @@ async function refresh({ quiet = false } = {}) {
 }
 const relogin = () => { showRequest("off"); };
 initForms({ state, refresh, relogin, putOnMap, savePlace });
+initCards({ state, relogin, refresh });
 initCar({ state, relogin, go: (tab, options) => go(tab, options) });
 initMap({ state, relogin, refresh, record: (entry) => openAt(entry), go: (tab) => go(tab) });
 
@@ -402,7 +404,8 @@ let includedOpen = false;   // stays as the person left it, also across refreshe
 function includedHtml(ov) {
   const extra = [ov.has_repairs && t("incl_repairs"), ov.has_depreciation && t("incl_depreciation")].filter(Boolean);
   const lines = [t("incl_energy"), t("incl_ref", { ref: ov.ref_name }), t("incl_fixed"), t("incl_invest"), t("incl_not"),
-    extra.length ? t("incl_with", { list: extra.join(", ") }) : ""].filter(Boolean);
+    extra.length ? t("incl_with", { list: extra.join(", ") }) : "",
+    ov.summary.card_fees > 0 ? t("card_fees_line", { x: eur(ov.summary.card_fees, 2) }) : ""].filter(Boolean);
   return `<details class="included glass" id="included" ${includedOpen ? "open" : ""}><summary>${esc(t("incl_title"))}</summary>
     <ul>${lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul></details>`;
 }
@@ -468,6 +471,7 @@ function chartsHtml() {
       `<div class="legend"><span>${dot("var(--neg)")}${esc(ov.ref_name)}</span><span>${dot("var(--pos)")}${esc(ov.title)}</span></div>`)}
     ${card(t("ch_split"), total > 0 ? `<div class="donut-wrap">${donut(split, eur(total), t("total"))}
       <div>${split.map((p) => `<div class="legend" style="margin:6px 0"><span>${dot(p.color)}${esc(p.label)} · <b>${eur(p.value)}</b></span></div>`).join("")}</div></div>` : none)}
+    ${cardStats(ov, months, hist.cards || [])}
     ${paymentHtml(ov)}`;
 }
 
@@ -484,6 +488,7 @@ function settingsHtml() {
       <div class="row"><span class="k">${esc(t("s_ref_fuel", { fuel }))}</span><span class="vv">${num(ov.ref_fuel_price, 3)}</span></div>
       ${auth.EMBEDDED ? `<a class="row" href="${auth.BASE}/config/integrations/integration/car_costs" target="_blank" rel="noopener"><span>${esc(t("s_edit_ha"))}</span><span>↗</span></a>` : ""}
       <div class="footnote">${esc(t("s_prices_note"))}</div></section>
+    ${cardsBox()}
     ${phoneBox()}
     ${auth.EMBEDDED && auth.isAdmin() ? `<section class="group glass reset" id="reset"><h3>${esc(t("reset_title"))}</h3>
       <div class="footnote">${esc(t("reset_text"))}</div>
@@ -581,6 +586,7 @@ document.addEventListener("click", (e) => {
   if (range) { state.range = Number(range.dataset.range); buzz(4); return render(); }
   const tip = el.closest("[data-tip]");
   if (tip) { const r = tip.closest(".chart")?.querySelector("[data-readout]"); if (r) r.textContent = tip.dataset.tip; return; }
+  if (tapCards(el)) return;
   if (el.closest("#reset-go")) return resetHome();
   if (el.closest("#logout")) {
     auth.forget(); state.ov = null; state.hist = null; localStorage.removeItem(CACHE_KEY); showRequest();

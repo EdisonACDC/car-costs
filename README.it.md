@@ -153,6 +153,25 @@ Con più auto aggiungi l'integrazione una volta per auto; il pannello e l'app of
   come scritti nella voce** vanno a Nominatim (una volta, al massimo una richiesta al secondo). Nessun dato
   dell'auto, posizione o importo. *Naviga* apre Apple o Google Maps.
 
+### Tessere di ricarica
+
+- **Impostazioni → Tessere di ricarica** (app e pannello): nome, canone mensile, prezzo al kWh AC e DC sulla rete
+  propria e presso altri gestori, nomi di quella rete e, se c'è, penale di sosta al minuto dopo alcuni minuti
+  gratis. Un modello (*ADAC e-Charge*: rete propria Aral pulse / bp pulse 0,55, altri 0,75, nessuna penale) è solo
+  un punto di partenza da cambiare: controlla la tua tariffa. Nessun prezzo è scritto nel calcolo.
+- **Ricarica con tessera:** tessera, rete propria o altro gestore (proposto dalla colonnina), AC o DC, minuti
+  collegato. Il costo è kWh × quel prezzo, più la penale se impostata. Un totale scritto a mano resta; il totale
+  dello scontrino vince. Il canone entra nei costi del mese e scala il risparmio; nei Grafici vedi per tessera
+  kWh, costo, prezzo al kWh e per 100 km elettrici.
+- **Sulla mappa** ogni colonnina mostra quanto chiede ogni tessera accanto al prezzo pubblico e l'elenco è
+  ordinato per il modo più economico. Dove non c'è un prezzo pubblico si vede il tuo. Lì puoi impostare la penale
+  di quella colonnina.
+- **Notifiche** (serve un'auto collegata con stato di ricarica e posizione): quando una ricarica fuori casa finisce
+  e l'auto è ancora collegata, *stacca l'auto*; se la tessera che usi di solito lì ha una penale, un avviso dieci
+  minuti prima e uno quando inizia.
+- Se una fonte delle colonnine non risponde viene richiesta di nuovo (tre volte, poi dopo un minuto) e si mostra
+  l'ultima risposta buona con la sua ora.
+
 ## Cosa entra nell'ammortamento
 
 **Speso** sono i soldi usciti. Il confronto con la vecchia auto e l'ammortamento usano il **costo reale dei km
@@ -245,8 +264,13 @@ compilando un modulo. Venendo dalla 0.4.0b1 o precedenti, chiudi e riapri l'app 
 | `car_costs.add_charge` | `kwh`, `total_cost` (vuoto = prezzo di casa, o prezzo colonnina per una ricarica pubblica), `location` home/public |
 | `car_costs.scan_receipt` | `image` (media o percorso file), `auto_add` |
 | `car_costs.set_payment_plan` | come è pagata l'auto (`pay_down`, `pay_down_old`, `pay_count`, `pay_amount`, `pay_first`, `pay_balloon`, `pay_balloon_old`) |
+| `car_costs.set_charge_card` | aggiunge o cambia una tessera (`card_id` per cambiarla, `name`, `network`, `monthly_fee`, `price_ac`, `price_dc`, `roaming_ac`, `roaming_dc`, `penalty_ac`, `grace_ac`, `penalty_dc`, `grace_dc`, `since`, `default`) |
+| `car_costs.delete_charge_card` | `card_id` |
+| `car_costs.set_station_penalty` | penale di una colonnina: `station`, `penalty_per_min`, `grace_min` |
 | `car_costs.update_entry` | `entry_id` + i campi da cambiare |
 | `car_costs.delete_entry` | `entry_id` (cancella anche la foto) |
+
+`add_charge` e `update_entry` accettano anche `card`, `card_network` (own/roaming), `current` (ac/dc), `duration_min`, `penalty_per_min`, `grace_min`.
 
 L'evento `car_costs_receipt_scanned` parte dopo ogni scontrino (utile per una notifica).
 

@@ -63,6 +63,9 @@ SERVICES = {
     "add_charge": ADD,
     "update_entry": EDIT,
     "delete_entry": EDIT,
+    "set_charge_card": EDIT,
+    "delete_charge_card": EDIT,
+    "set_station_penalty": EDIT,
 }
 
 
@@ -359,7 +362,12 @@ class ServiceView(_PhoneView):
             data.pop("image")  # only a photo that is in <media>/car_costs
         try:
             result = await hass.services.async_call(
-                DOMAIN, service, data, blocking=True, return_response=service != "delete_entry"
+                DOMAIN,
+                service,
+                data,
+                blocking=True,
+                return_response=service
+                in ("add_refuel", "add_charge", "update_entry", "set_charge_card"),
             )
         except vol.Invalid:
             return _fail(PhoneError("invalid", 422))

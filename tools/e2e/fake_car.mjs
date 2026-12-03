@@ -49,7 +49,7 @@ export const newVehicle = () => ({ car: newCar(), activity: [], version: 0, dela
 export const PICTURE = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300"><path d="M60 210 Q70 160 140 150 L215 90 Q240 72 280 72 L430 72 Q470 74 500 105 L545 150 Q600 158 600 195 L600 215 Q598 228 580 228 L80 228 Q60 228 60 210 Z" fill="#5b7f9e"/><path d="M228 98 L172 150 L320 150 L320 90 L262 90 Q242 90 228 98 Z M340 90 L340 150 L500 150 L468 108 Q452 90 424 90 Z" fill="#cfe6f5"/><g fill="#1c242c"><circle cx="175" cy="228" r="45"/><circle cx="475" cy="228" r="45"/></g><g fill="#c9d1d8"><circle cx="175" cy="228" r="20"/><circle cx="475" cy="228" r="20"/></g></svg>`;
 
 // ------------------------------------------------------------------- the map
-export function mapData(url, log, station = {}) {
+export function mapData(url, log, station = {}, db = {}) {
   const radius = Number(url.searchParams.get("radius") || 10);
   const kind = url.searchParams.get("center") === "home" ? "home" : "car";
   const home = { lat: 49.623, lon: 9.69 }, car = { lat: 49.621, lon: 9.662 };
@@ -69,7 +69,24 @@ export function mapData(url, log, station = {}) {
   const lost = station.unplaced && log.find((e) => e.id === "e4");
   if (lost) paidList.push({ id: lost.id, name: "Muster Handels KG Tauberbischofsheim", lat: lost.latitude ?? null, lon: lost.longitude ?? null, km: lost.latitude ? 1.2 : null, price: 0.49, date: lost.date, matched: false, kind: "charge", guess: !!lost.place_guess });
   const now = new Date().toISOString();
+  // the cards, as places.py adds them: Home Assistant says what each asks at each station
+  if (db.cards?.length) for (const c of chargers) {
+    c.cards = db.cards.map((k) => { const own = String(k.network || "").toLowerCase().split(",").some((n) => n.trim() && c.name.toLowerCase().includes(n.trim()));
+      const head = own ? "price" : "roaming", ac = c.ac_kw ? k[`${head}_ac`] : null, dc = c.dc_kw ? k[`${head}_dc`] : null;
+      return { id: k.id, name: k.name, network: own ? "own" : "roaming", ac, dc, best: Math.min(...[ac, dc].filter((v) => v != null)) }; }).sort((a, b) => a.best - b.best);
+    c.penalty = db.penalties?.[c.name.toLowerCase()] || null;
+    c.best_price = Math.min(...[c.price, ...c.cards.map((o) => o.best)].filter((v) => v != null));
+  }
+  if (db.cards?.length && chargers[4]) { chargers[4].price = 0.89; chargers[4].best_price = 0.75; }
+  if (db.cards?.length && chargers[3]) chargers[3].mine = { price: 0.49, date: now.slice(0, 10) };
+  if (db.cards?.length && chargers[3]) { chargers[3].cards = []; chargers[3].best_price = null; }
+  if (station.chargersDown) return {
+    center: { ...(kind === "car" ? car : home), kind }, car, home, radius, chargers: [], fuel,
+    mine: paidList, updated: { chargers: null, fuel: now }, stale: { chargers: null },
+    sources: ["tankerkoenig"], errors: ["chargers_failed"],
+  };
   return {
+    stale: { chargers: null },
     center: { ...(kind === "car" ? car : home), kind }, car, home, radius, chargers, fuel,
     mine: paidList, updated: { chargers: now, fuel: now },
     sources: ["mobidata", "tankerkoenig"], errors: [],

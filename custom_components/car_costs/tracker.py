@@ -20,8 +20,9 @@ from homeassistant.helpers.event import (
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 
-from . import consumption, vehicle
+from . import cards, consumption, vehicle
 from .const import (
+    CARD_FIELDS,
     CONF_AWAY_PRICE,
     CONF_BATTERY_CAPACITY,
     CONF_CURRENCY,
@@ -128,6 +129,7 @@ class Summary:
     electricity_used_cost: float = 0.0
     fuel_board: float | None = None  # the car's average, L/100 km
     fuel_board_trips: bool = False  # ... of the last trips: no overall one
+    card_fees: float = 0.0  # monthly fees of the charging cards
     fuel_basis: str = consumption.BASIS_SPENT  # level | full | spent (assumed)
     electricity_basis: str = consumption.BASIS_SPENT
     fuel_since: str | None = None  # measured from this day
@@ -165,6 +167,8 @@ def empty_data() -> dict[str, Any]:
         "rises": {},  # "fuel"/"battery" -> days on which the level went up
         "board": {},  # the car's average consumption, last seen
         "trips": [],  # ... and of the last trips
+        "cards": [],  # charging cards (cards.py)
+        "station_penalties": {},  # blocking fees set for single charging stations
     }
 
 
@@ -305,6 +309,12 @@ class CarCostTracker:
     @callback
     def save(self) -> None:
         self._save()
+
+    @callback
+    def changed(self) -> None:
+        """Something the numbers depend on was changed from outside."""
+        self._save()
+        self._notify()
 
     @callback
     def async_add_listener(self, update: Callable[[], None]) -> Callable[[], None]:
@@ -749,9 +759,18 @@ class CarCostTracker:
         longitude: float | None = None,
         confirm: bool = False,
         started: str | None = None,
+        card: dict[str, Any] | None = None,
     ) -> dict[str, Any]:
         day = day or dt_util.now().date().isoformat()
         paid = total_cost is not None  # an amount that was really paid, not our estimate
+        used = self._card_fields(card or {}, station)
+        blocked, by_card = 0.0, False
+        if used:
+            location = "public"
+            if total_cost is None:
+                entry = {**used, "kwh": float(kwh), "station": station}
+                total_cost, blocked = cards.charge_cost(self.data, entry)
+                by_card = paid = total_cost is not None
         if total_cost is None:
             total_cost = float(kwh) * self.charge_price(location)
         fields: dict[str, Any] = {
@@ -766,7 +785,11 @@ class CarCostTracker:
             "note": note,
             "source": source,
             "image": image,
+            **used,
         }
+        if by_card:
+            fields["card_cost"] = True
+            fields["penalty"] = blocked
         if source != SOURCE_AUTO:
             fields["priced"] = paid
         if confirm:
@@ -776,6 +799,23 @@ class CarCostTracker:
         if source != SOURCE_AUTO and (known := self._recognised(day, float(kwh))):
             return self._merge(known, fields)
         return self._add(fields)
+
+    def _card_fields(self, given: dict[str, Any], station: str | None) -> dict[str, Any]:
+        """The card of a charge, with its network proposed from the station and AC unless said."""
+        card = cards.by_id(self.data, given.get("card"))
+        if card is None:
+            return {}
+        used = {k: v for k, v in given.items() if k in CARD_FIELDS and v is not None}
+        used.setdefault("card_network", cards.OWN if cards.is_own(card, station) else cards.ROAMING)
+        used.setdefault("current", cards.AC)
+        return used
+
+    def _price_by_card(self, item: dict[str, Any]) -> None:
+        cost, blocked = cards.charge_cost(self.data, item)
+        if cost is None:
+            return
+        item.update(total_cost=cost, penalty=blocked, card_cost=True, priced=True)
+        item["location"] = "public"
 
     def _recognised(self, day: str, kwh: float) -> dict[str, Any] | None:
         """The automatically recognised charge that this one really is (same day, kWh ±10 %)."""
@@ -867,12 +907,29 @@ class CarCostTracker:
                 if value is None:
                     continue
                 value = round(float(value), 5)
+            elif key in CARD_FIELDS:
+                if value in (None, ""):
+                    item.pop(key, None)
+                    continue
             elif key == "level_after":
                 if value is None:
                     item.pop(key, None)
                     continue
                 value = round(float(value), 1)
             item[key] = value
+        if item["kind"] == KIND_CHARGE:
+            if "total_cost" in fields:  # written by hand: it stays
+                item.pop("card_cost", None)
+                item.pop("penalty", None)
+            elif not item.get("image") and (  # a receipt's amount wins
+                set(fields) & set(CARD_FIELDS) or ("kwh" in fields and item.get("card_cost"))
+            ):
+                if item.get("card"):
+                    item.update(self._card_fields(item, item.get("station")))
+                    self._price_by_card(item)
+                else:
+                    item.pop("card_cost", None)
+                    item.pop("penalty", None)
         self.data["log"].sort(key=lambda e: (e.get("date") or "", e["created"]))
         if old_image and old_image != item.get("image"):
             self._remove_image(old_image, keep_for=item_id)
@@ -957,6 +1014,7 @@ class CarCostTracker:
         new_fixed = sum(self._num(k) for k in new_keys)  # empty optional values count as 0
         ref_fixed = sum(self._num(k) for k in ref_keys)
         fixed_savings = (ref_fixed - new_fixed) * days / 365
+        card_fees = cards.fees(self.data, self.start_date, today)
 
         levels = self.levels()
         anchors, rises = self.data.get("anchors", {}), self.data.get("rises", {})
@@ -992,7 +1050,7 @@ class CarCostTracker:
 
         # compared with the old car: what the km used, not what is still in the tank
         energy_savings = ref_cost - real_cost
-        total_savings = energy_savings + fixed_savings
+        total_savings = energy_savings + fixed_savings - card_fees
         investment = (
             self._num(CONF_PURCHASE_PRICE)
             + self._num(CONF_EXTRA_INVESTMENT)
@@ -1054,6 +1112,7 @@ class CarCostTracker:
             reference_cost_per_100km=_round(per100(ref_cost)),
             energy_savings=round(energy_savings, 2),
             fixed_cost_savings=round(fixed_savings, 2),
+            card_fees=card_fees,
             total_savings=round(total_savings, 2),
             investment=round(investment, 2),
             amortization=_round(amortization),
@@ -1183,6 +1242,12 @@ class CarCostTracker:
             b = bucket(day)
             b["home_cost"] += v["cost"]
             b["home_kwh"] += v["kwh"]
+        card_rows = cards.statistics(self.data, today)
+        fees: dict[str, float] = {}
+        for item in card_rows:
+            if item["fee"]:
+                fees[item["month"]] = fees.get(item["month"], 0.0) + item["fee"]
+                bucket(item["month"] + "-01")
         bucket(today.isoformat())
 
         first = min(min(buckets), daily[0]["date"][:7])
@@ -1198,6 +1263,7 @@ class CarCostTracker:
             ref_start = before[-1]["reference_cost"] if before else 0.0
             ref_end = upto[-1]["reference_cost"] if upto else 0.0
             energy = b["fuel_cost"] + b["public_cost"] + b["home_cost"]
+            fee = fees.get(name, 0.0)
             real_start = before[-1]["real_cost"] if before else 0.0
             real_end = upto[-1]["real_cost"] if upto else 0.0
             out.append(
@@ -1205,7 +1271,8 @@ class CarCostTracker:
                     "month": name,
                     **{k: round(v, 2) for k, v in b.items()},
                     "energy_cost": round(energy, 2),
-                    "real_cost": round(max(0.0, real_end - real_start), 2),
+                    "real_cost": round(max(0.0, real_end - real_start) + fee, 2),
+                    "card_fee": round(fee, 2),
                     "reference_cost": round(max(0.0, ref_end - ref_start), 2),
                 }
             )
@@ -1221,6 +1288,7 @@ class CarCostTracker:
             "months": out,
             "daily": daily,
             "home_daily": home_daily,
+            "cards": [r for r in card_rows if not out or r["month"] >= out[0]["month"]],
             "investment": self.summary(today).investment,
         }
 
@@ -1236,7 +1304,7 @@ EDITABLE_COMMON = (
     "longitude",
 )
 EDITABLE_REFUEL = ("liters", "level_after")
-EDITABLE_CHARGE = ("kwh", "location")
+EDITABLE_CHARGE = ("kwh", "location", *CARD_FIELDS)
 
 
 def _anchor(

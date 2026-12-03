@@ -2,20 +2,12 @@
 
 import { api, apiJson, ApiError, LoginRequired } from "./auth.js?v=__VERSION__";
 import { t, num, eur, dateLabel, todayIso, symbol } from "./i18n.js?v=__VERSION__";
-import { $, $$, esc, buzz, toast, openSheet, sheetHead, closeAllSheets, errorText, confirmDialog, receiptUrl, forgetReceipt, viewImage, shrinkImage } from "./ui.js?v=__VERSION__";
+import { $, $$, esc, buzz, toast, openSheet, sheetHead, closeAllSheets, errorText, confirmDialog, receiptUrl, forgetReceipt, viewImage, shrinkImage, parseNum } from "./ui.js?v=__VERSION__";
 import { myPosition } from "./locate.js?v=__VERSION__";
+import { cardFields, cardAuto, cardPreview, cardData, cardRows, CARD_KEYS } from "./cards.js?v=__VERSION__";
 
 let ctx; // { state, refresh, relogin, putOnMap, savePlace }
 export function initForms(c) { ctx = c; }
-
-export function parseNum(value) {
-  let s = String(value ?? "").trim().replace(/\s/g, "");
-  if (!s) return NaN;
-  const comma = s.lastIndexOf(","), dot = s.lastIndexOf(".");
-  if (comma > -1 && dot > -1) s = comma > dot ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "");
-  else if (comma > -1) s = s.replace(",", ".");
-  return Number(s);
-}
 
 const service = (name, data) => apiJson(`/api/services/car_costs/${name}`, {
   method: "POST", headers: { "Content-Type": "application/json" },
@@ -45,6 +37,7 @@ export function openAt(spot) {
     mode: "add", kind: spot.kind, location: "public", unitPrice: spot.price || 0,
     place: spot.lat != null ? { latitude: spot.lat, longitude: spot.lon } : null,
     values: { station: spot.station, note: spot.note || "" },
+    operator: spot.operator || "", ac: spot.ac, dc: spot.dc,
   });
 }
 
@@ -135,7 +128,8 @@ function formHtml(f) {
   const flag = (k) => (f.read.has(k) ? "read" : f.missing.has(k) ? "missing" : "");
   const title = f.mode === "edit" ? t("edit") : f.scan ? t("scan_check") : refuel ? t("add_refuel") : t("add_charge");
   const price = refuel ? 0 : emptyPrice(home);
-  const optional = home || price > 0;
+  const card = !refuel && !home && !!v.card;
+  const optional = home || price > 0 || card;
   return `<h2>${esc(title)}</h2>
   ${f.scan ? `<p class="muted" style="margin:-6px 2px 12px">${esc(f.missing.size ? t("scan_missing") : "✓ " + t("scan_hint_read"))}</p>` : ""}
   <form class="form" novalidate>
@@ -146,10 +140,11 @@ function formHtml(f) {
       ${field({ id: "qty", label: refuel ? t("f_liters") : t("f_kwh"), value: v.qty, mode: "decimal", cls: flag("qty") })}
     </div>
     <div class="two">
-      ${field({ id: "total", label: optional ? t("f_total_opt") : t("f_total"), value: v.total, mode: "decimal", cls: flag("total"), hint: optional ? t(home ? "home_cost_hint" : "away_cost_hint", { price: num(price, 3) }) : "" })}
+      ${field({ id: "total", label: optional ? t("f_total_opt") : t("f_total"), value: v.total, mode: "decimal", cls: flag("total"), hint: card ? t("card_total_hint") : optional ? t(home ? "home_cost_hint" : "away_cost_hint", { price: num(price, 3) }) : "" })}
       ${field({ id: "km", label: t("f_km"), value: v.km ?? "", mode: "numeric" })}
     </div>
     ${home ? "" : field({ id: "station", label: t("f_station"), value: v.station, list: "stations", cls: flag("station") })}
+    ${refuel || home ? "" : cardFields(ctx.state.ov, f)}
     ${refuel && ctx.state.ov.vehicle_type !== "electric" ? field({ id: "level", label: t("f_level"), value: v.level ?? "", mode: "decimal", hint: t("f_level_hint") }) : ""}
     ${f.unitPrice > 0 && !home ? `<div class="muted herePrice">${esc(t("price_here", { price: `${num(f.unitPrice, 3)} ${symbol()}/${refuel ? "L" : "kWh"}` }))}</div>` : ""}
     <datalist id="stations">${stationList().map((s) => `<option value="${esc(s)}">`).join("")}</datalist>
@@ -161,7 +156,7 @@ function formHtml(f) {
 }
 
 function collect(sheet, f) {
-  for (const k of ["date", "qty", "total", "km", "station", "level"]) {
+  for (const k of ["date", "qty", "total", "km", "station", "level", ...CARD_KEYS]) {
     const el = $(`#f_${k}`, sheet.el);
     if (el) f.values[k] = el.value;
   }
@@ -187,6 +182,7 @@ function openForm(sheet, init) {
     ...init,
     values: { date: todayIso(), qty: "", total: "", km: "", station: "", note: "", ...(init.values || {}) },
   };
+  if (f.mode === "add" && f.values.card === undefined) f.values.card = f.kind === "charge" && !f.scan ? ctx.state.ov.usual_card || "" : "";
   if (f.mode === "add" && !f.values.station && !init.values?.station) {
     f.values.station = lastStation(f.kind);
     f.suggested = f.values.station;   // only a proposal: a photo may replace it
@@ -198,26 +194,43 @@ function openForm(sheet, init) {
       const q = parseNum($("#f_qty", sheet.el).value), c = parseNum($("#f_total", sheet.el).value);
       $("#priceLine", sheet.el).textContent = q > 0 && c > 0 ? t(f.kind === "refuel" ? "price_l" : "price_kwh", { p: num(c / q, 3) }) : "";
     };
-    const total = () => {   // a price from the map: the total follows the quantity until typed over
-      if (!(f.unitPrice > 0) || f.totalTyped || f.location === "home") return;
+    const keep = () => f.totalTyped || f.read.has("total");   // typed over, or from the receipt
+    const total = () => {   // from a card, or a price from the map: the total follows until typed over
+      const charge = f.kind === "charge";
+      if (charge && f.location === "home") return;
+      const card = charge ? cardPreview(ctx.state.ov, f, sheet.el) : false;
+      if (keep() || (card === false && !(f.unitPrice > 0))) return;
       const q = parseNum($("#f_qty", sheet.el).value);
-      $("#f_total", sheet.el).value = q > 0 ? (Math.round(q * f.unitPrice * 100) / 100).toFixed(2) : "";
+      const cost = card ? card.cost : card === false && q > 0 ? Math.round(q * f.unitPrice * 100) / 100 : null;
+      $("#f_total", sheet.el).value = cost != null ? cost.toFixed(2) : "";
     };
     form.addEventListener("input", (e) => {
       if (e.target.id === "f_photo") return;
       e.target.closest(".field")?.classList.remove("read", "missing", "bad");
       if (e.target.id === "f_total") f.totalTyped = e.target.value !== "";
       if (e.target.id === "f_date") f.dateTyped = true;
-      if (e.target.id === "f_qty") total();
+      if (e.target.id === "f_station") cardAuto(ctx.state.ov, f, sheet.el);
+      if (["f_qty", "f_station", "f_duration_min", "f_penalty_per_min", "f_grace_min", "f_total"].includes(e.target.id)) total();
       priceLine();
     });
+    const select = $("#f_card", sheet.el);
+    if (select) select.onchange = () => {
+      collect(sheet, f);
+      if (!f.values.card && f.values.hadCard && !keep()) f.values.total = "";
+      buzz(6); render();
+    };
+    if (f.kind === "charge") cardAuto(ctx.state.ov, f, sheet.el);
+    total();
     const photo = $("#f_photo", sheet.el);
     if (photo) photo.onchange = () => { if (photo.files[0]) takePhoto(photo.files[0]); };
     priceLine();
     sheet.el.querySelectorAll("[data-seg] button").forEach((b) => (b.onclick = () => {
       collect(sheet, f);
       const seg = b.parentElement.dataset.seg;
-      if (seg === "kind") {
+      if (seg === "card_network" || seg === "current") {
+        f.values[seg] = b.dataset.v;
+        (f.chosen ||= new Set()).add(seg);
+      } else if (seg === "kind") {
         f.kind = b.dataset.v;
         if (f.mode === "add" && !f.read.has("station")) f.values.station = lastStation(f.kind);
         f.read.delete("qty"); f.missing.delete("qty");
@@ -248,7 +261,10 @@ async function submit(sheet, f) {
   const v = f.values, refuel = f.kind === "refuel", home = !refuel && f.location === "home";
   const qty = parseNum(v.qty), total = parseNum(v.total), km = parseNum(v.km);
   const price = refuel ? 0 : emptyPrice(home);
-  const optional = home || price > 0;
+  const card = !refuel && !home && !!v.card;
+  const preview = card ? cardPreview(ctx.state.ov, f, sheet.el) : false;
+  const byCard = card && !f.totalTyped && !f.read.has("total");   // Home Assistant works it out
+  const optional = home || price > 0 || (card && (!byCard || !!preview));
   const bad = [];
   if (!(qty > 0)) bad.push("qty");
   if (!optional && !(total > 0)) bad.push("total");
@@ -263,13 +279,13 @@ async function submit(sheet, f) {
   const station = home ? null : (v.station || "").trim() || null;
   const odometer = Number.isFinite(km) && km > 0 ? km : null;
   const data = { [refuel ? "liters" : "kwh"]: qty, date: v.date, station, odometer };
-  if (!optional || Number.isFinite(total)) data.total_cost = total;
-  if (!refuel) data.location = f.location;
+  if (!byCard && (!optional || Number.isFinite(total))) data.total_cost = total;
+  if (!refuel) Object.assign(data, { location: f.location }, cardData(f, home));
   const btn = $("#save", sheet.el);
   btn.disabled = true;
   try {
     if (f.mode === "edit") {
-      if (optional && !Number.isFinite(total)) data.total_cost = Math.round(qty * price * 100) / 100;
+      if (!byCard && optional && !Number.isFinite(total)) data.total_cost = Math.round(qty * price * 100) / 100;
       if (f.newImage) data.image = f.newImage;
       if (refuel) data.level_after = noLevel ? null : level;
       await service("update_entry", { entry_id: f.id, ...data });
@@ -325,6 +341,7 @@ export function openDetail(m) {
     [refuel ? t("f_liters") : t("f_kwh"), qty],
     [`${symbol()}/${refuel ? "L" : "kWh"}`, unit],
     !refuel && [t("f_place"), home ? t("place_home") : t("place_public")],
+    ...cardRows(e).map(([k, val]) => [esc(k), esc(val)]),
     e.odometer && [t("f_km"), `${num(e.odometer, 0)} km`],
     refuel && e.level_after != null && [t("f_level"), `${num(e.level_after, 0)} %`],
     e.note && [refuel ? t("f_fuel_name") : t("f_note"), esc(e.note)],
@@ -347,8 +364,11 @@ export function openDetail(m) {
     });
   }
   if (ctx.state.perm === "edit") {
-  const current = () => ({ date: e.date, qty: refuel ? e.liters : e.kwh, total: e.total_cost, km: e.odometer ?? "", station: e.station || "", note: e.note || "" });
-  const edit = (extra = {}) => openForm(sheet, { mode: "edit", id: e.id, kind: e.kind, location: e.location || "public", image: e.image, values: current(), ...extra });
+  const current = () => ({ date: e.date, qty: refuel ? e.liters : e.kwh, total: e.total_cost, km: e.odometer ?? "", station: e.station || "", note: e.note || "",
+    ...Object.fromEntries(CARD_KEYS.map((k) => [k, e[k] ?? ""])), hadCard: !!e.card });
+  const edit = (extra = {}) => openForm(sheet, { mode: "edit", id: e.id, kind: e.kind, location: e.location || "public", image: e.image, values: current(),
+    before: current(), chosen: new Set(e.card ? ["card_network", "current"] : []),
+    totalTyped: !!e.image || (!!e.card && !e.card_cost), ...extra });
   $("#edit", sheet.el).onclick = () => edit();
   const change = async (data, message) => {
     try { await service("update_entry", { entry_id: e.id, ...data }); }

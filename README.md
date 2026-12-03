@@ -147,6 +147,24 @@ With several cars, add the integration once per car; the panel and the app offer
   written in it** go to Nominatim (once, at most one request a second). No car data, positions or amounts.
   Tapping *Navigate* opens Apple or Google Maps.
 
+### Charging cards
+
+- **Settings → Charging cards** (app and panel): name, monthly fee, price per kWh AC and DC on the card's own
+  network and at other operators, the names of that network, and optionally a blocking fee per minute after some
+  free minutes. A preset (*ADAC e-Charge*: own network Aral pulse / bp pulse 0.55, others 0.75, no fee) gives a
+  starting point to change: check your own tariff. No price is built into the calculation.
+- **A charge with a card:** card, own network or other operator (proposed from the station), AC or DC, minutes
+  plugged in. The cost is kWh × that price, plus the blocking fee if one is set. A total typed by hand stays; a
+  receipt's total wins. The monthly fee counts in the month's costs and against the savings; Charts shows each
+  card's kWh, cost, price per kWh and per 100 electric km.
+- **On the map** each station shows what each card asks next to the public price, and the list is ordered by the
+  cheapest way. Where there is no public price, yours is shown. A station's own blocking fee can be set there.
+- **Notices** (needs a linked car with charging state and position): when a charge away from home ends and the
+  car is still plugged in, *unplug*; if the card you usually use has a blocking fee there, one notice ten minutes
+  before it starts and one when it starts.
+- If a source of chargers does not answer, it is asked again (three times, then after a minute) and the last good
+  answer is shown with its time.
+
 ## What goes into the payback
 
 **Spent** is the money that went out. The comparison with the old car and the payback use the **real cost of the
@@ -237,8 +255,13 @@ From 0.4.0b1 or older, close and reopen the app once.
 | `car_costs.add_charge` | `kwh`, `total_cost` (empty = home price, or the public price for a public charge), `location` home/public |
 | `car_costs.scan_receipt` | `image` (media or file path), `auto_add` |
 | `car_costs.set_payment_plan` | how the car is paid (`pay_down`, `pay_down_old`, `pay_count`, `pay_amount`, `pay_first`, `pay_balloon`, `pay_balloon_old`) |
+| `car_costs.set_charge_card` | add or change a card (`card_id` to change, `name`, `network`, `monthly_fee`, `price_ac`, `price_dc`, `roaming_ac`, `roaming_dc`, `penalty_ac`, `grace_ac`, `penalty_dc`, `grace_dc`, `since`, `default`) |
+| `car_costs.delete_charge_card` | `card_id` |
+| `car_costs.set_station_penalty` | blocking fee of one station: `station`, `penalty_per_min`, `grace_min` |
 | `car_costs.update_entry` | `entry_id` + the fields to change |
 | `car_costs.delete_entry` | `entry_id` (also deletes the photo) |
+
+`add_charge` and `update_entry` also take `card`, `card_network` (own/roaming), `current` (ac/dc), `duration_min`, `penalty_per_min`, `grace_min`.
 
 The event `car_costs_receipt_scanned` fires after every receipt (handy for a notification).
 

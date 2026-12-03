@@ -403,8 +403,8 @@
           "description": "Data del rifornimento/ricarica (predefinito oggi)."
         },
         "station": {
-          "name": "Distributore",
-          "description": "Distributore o gestore."
+          "name": "Colonnina (nome)",
+          "description": "Colonnina (nome)"
         },
         "note": {
           "name": "Nota",
@@ -465,8 +465,8 @@
           "description": "Data del rifornimento/ricarica (predefinito oggi)."
         },
         "station": {
-          "name": "Distributore",
-          "description": "Distributore o gestore."
+          "name": "Colonnina (nome)",
+          "description": "Colonnina (nome)"
         },
         "note": {
           "name": "Nota",
@@ -491,6 +491,30 @@
         "phone_longitude": {
           "name": "Longitudine del telefono",
           "description": "Usata solo se la posizione dell'auto non è nota (oggi, fuori casa)."
+        },
+        "card": {
+          "name": "Tessera di ricarica (id)",
+          "description": "Tessera di ricarica (id)"
+        },
+        "card_network": {
+          "name": "Rete propria o altro gestore",
+          "description": "Rete propria o altro gestore"
+        },
+        "current": {
+          "name": "AC o DC",
+          "description": "AC o DC"
+        },
+        "duration_min": {
+          "name": "Collegata (minuti)",
+          "description": "Collegata (minuti)"
+        },
+        "penalty_per_min": {
+          "name": "Penale di sosta al minuto",
+          "description": "Penale di sosta al minuto"
+        },
+        "grace_min": {
+          "name": "Minuti di tolleranza",
+          "description": "Minuti di tolleranza"
         }
       }
     },
@@ -545,8 +569,8 @@
           "description": "Data del rifornimento/ricarica (predefinito oggi)."
         },
         "station": {
-          "name": "Distributore",
-          "description": "Distributore o gestore."
+          "name": "Colonnina (nome)",
+          "description": "Colonnina (nome)"
         },
         "note": {
           "name": "Nota",
@@ -567,6 +591,30 @@
         "level_after": {
           "name": "Serbatoio dopo",
           "description": "Livello del serbatoio subito dopo il rifornimento, in % (facoltativo)."
+        },
+        "card": {
+          "name": "Tessera di ricarica (id)",
+          "description": "Tessera di ricarica (id)"
+        },
+        "card_network": {
+          "name": "Rete propria o altro gestore",
+          "description": "Rete propria o altro gestore"
+        },
+        "current": {
+          "name": "AC o DC",
+          "description": "AC o DC"
+        },
+        "duration_min": {
+          "name": "Collegata (minuti)",
+          "description": "Collegata (minuti)"
+        },
+        "penalty_per_min": {
+          "name": "Penale di sosta al minuto",
+          "description": "Penale di sosta al minuto"
+        },
+        "grace_min": {
+          "name": "Minuti di tolleranza",
+          "description": "Minuti di tolleranza"
         }
       }
     },
@@ -587,6 +635,108 @@
           "description": "Aggiunge la voce se lo scontrino è stato letto completamente."
         }
       }
+    },
+    "set_charge_card": {
+      "name": "Aggiungi o modifica una tessera",
+      "description": "Prezzi e canone di una tessera; cambia solo ciò che indichi.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Serve solo se segui più di un'auto."
+        },
+        "card_id": {
+          "name": "Id tessera (vuoto: nuova)",
+          "description": "Id tessera (vuoto: nuova)"
+        },
+        "name": {
+          "name": "Nome",
+          "description": "Nome"
+        },
+        "network": {
+          "name": "Rete propria (nomi separati da virgola)",
+          "description": "Rete propria (nomi separati da virgola)"
+        },
+        "monthly_fee": {
+          "name": "Canone mensile",
+          "description": "Canone mensile"
+        },
+        "price_ac": {
+          "name": "AC al kWh, rete propria",
+          "description": "AC al kWh, rete propria"
+        },
+        "price_dc": {
+          "name": "DC al kWh, rete propria",
+          "description": "DC al kWh, rete propria"
+        },
+        "roaming_ac": {
+          "name": "AC al kWh, altri gestori",
+          "description": "AC al kWh, altri gestori"
+        },
+        "roaming_dc": {
+          "name": "DC al kWh, altri gestori",
+          "description": "DC al kWh, altri gestori"
+        },
+        "penalty_ac": {
+          "name": "Penale AC al minuto",
+          "description": "Penale AC al minuto"
+        },
+        "grace_ac": {
+          "name": "Tolleranza AC (minuti)",
+          "description": "Tolleranza AC (minuti)"
+        },
+        "penalty_dc": {
+          "name": "Penale DC al minuto",
+          "description": "Penale DC al minuto"
+        },
+        "grace_dc": {
+          "name": "Tolleranza DC (minuti)",
+          "description": "Tolleranza DC (minuti)"
+        },
+        "since": {
+          "name": "Dal (il canone conta da qui)",
+          "description": "Dal (il canone conta da qui)"
+        },
+        "default": {
+          "name": "La tessera che uso di solito",
+          "description": "La tessera che uso di solito"
+        }
+      }
+    },
+    "delete_charge_card": {
+      "name": "Elimina una tessera",
+      "description": "Le ricariche fatte e i canoni passati restano.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Serve solo se segui più di un'auto."
+        },
+        "card_id": {
+          "name": "Id tessera (vuoto: nuova)",
+          "description": "Id tessera (vuoto: nuova)"
+        }
+      }
+    },
+    "set_station_penalty": {
+      "name": "Penale di una colonnina",
+      "description": "Dove una colonnina ha la sua penale. Entrambi vuoti: dimenticala.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Serve solo se segui più di un'auto."
+        },
+        "station": {
+          "name": "Colonnina (nome)",
+          "description": "Colonnina (nome)"
+        },
+        "penalty_per_min": {
+          "name": "Penale di sosta al minuto",
+          "description": "Penale di sosta al minuto"
+        },
+        "grace_min": {
+          "name": "Minuti di tolleranza",
+          "description": "Minuti di tolleranza"
+        }
+      }
     }
   },
   "exceptions": {
@@ -598,6 +748,15 @@
     },
     "log_entry_not_found": {
       "message": "Costi Auto: voce del registro non trovata."
+    },
+    "card_not_found": {
+      "message": "Questa tessera non esiste."
+    },
+    "card_name": {
+      "message": "La tessera deve avere un nome."
+    },
+    "card_limit": {
+      "message": "Troppe tessere."
     }
   }
 }

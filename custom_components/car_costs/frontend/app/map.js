@@ -8,7 +8,7 @@
 import * as auth from "./auth.js?v=__VERSION__";
 import { LoginRequired, ApiError } from "./auth.js?v=__VERSION__";
 import { t, num, symbol, shortDate, clockLabel } from "./i18n.js?v=__VERSION__";
-import { $, $$, esc, buzz, openSheet, toast, errorText } from "./ui.js?v=__VERSION__";
+import { $, $$, esc, buzz, openSheet, toast, errorText, parseNum } from "./ui.js?v=__VERSION__";
 import { myPosition } from "./locate.js?v=__VERSION__";
 
 let ctx; // { state, relogin, record, go }
@@ -18,6 +18,7 @@ const RADII = [5, 10, 25];
 const FUELS = ["e10", "e5", "diesel"];
 const CHARGERS_EVERY = 15 * 60000;
 const FUEL_EVERY = 5 * 60000;
+const AGAIN_AFTER = 61000;   // chargers that could not be asked: once more, by itself
 const SHOWN = 12;
 const MINE_SHOWN = 4;
 const GROUP_X = 62, GROUP_Y = 32;     // pins closer than this (in screen points) become one
@@ -167,9 +168,10 @@ export function mountMap() {
   if (!busy && old()) load({ quiet: dataKey === key() }); else draw();
 }
 
+const again = () => !!data && (missing() || !!data.stale?.chargers) && Date.now() - fetched >= AGAIN_AFTER;
 setInterval(() => {
-  if (!document.hidden && !busy && data && $("#mapview") && old()) load({ quiet: true });
-}, 15000);
+  if (!document.hidden && !busy && data && $("#mapview") && (old() || again())) load({ quiet: true });
+}, 5000);
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && view.full && !$("#layer .sheet")) setFull(false); });
 
 // ----------------------------------------------------------------- the lists
@@ -177,7 +179,17 @@ const euro = (p) => `${num(p, 3)} €`;
 const unit = (kind) => (kind === "refuel" ? "L" : "kWh");
 const paid = (m) => t("map_paid", { price: `${num(m.price, m.kind === "refuel" ? 3 : 2)} ${symbol()}/${unit(m.kind)}`, date: shortDate(m.date) });
 const mineName = (m) => m.name || t(m.kind === "refuel" ? "refuel" : "charge");
-const priceOf = (kind, item) => (kind === "fuel" ? item.prices[view.grade] : kind === "mine" ? item.price : item.price);
+/** A charger costs what is cheapest there: the public price or one of my cards. */
+const priceOf = (kind, item) => (kind === "fuel" ? item.prices[view.grade] : kind === "mine" ? item.price : item.best_price ?? item.price);
+/** The card that makes a charger cheaper than its public price, if any. */
+const byCard = (item) => { const first = item.cards?.[0]; return first && (item.price == null || first.best < item.price) ? first : null; };
+const cardLine = (o) => `💳 ${o.name} (${t(o.network === "own" ? "net_own" : "net_roaming")}): ${[o.ac != null ? `AC ${euro(o.ac)}` : "", o.dc != null ? `DC ${euro(o.dc)}` : ""].filter(Boolean).join(" · ")}`;
+/** The public price and each card's, the cheapest marked. */
+function priceLines(item) {
+  const low = item.best_price ?? item.price;
+  const mark = (value, text) => `${value != null && value === low && item.cards?.length ? "✓ " : ""}${text}`;
+  return [mark(item.price, priceText(item)), ...(item.cards || []).map((o) => mark(o.best, cardLine(o)))];
+}
 const byPrice = (kind) => (a, b) => (priceOf(kind, a) ?? 99) - (priceOf(kind, b) ?? 99) || (a.km ?? 999) - (b.km ?? 999);
 const byDistance = (kind) => (a, b) => (a.km ?? 999) - (b.km ?? 999) || (priceOf(kind, a) ?? 99) - (priceOf(kind, b) ?? 99);
 function cheapest(kind, list) {
@@ -205,6 +217,7 @@ const priceText = (c) => (c.price != null ? `${euro(c.price)}/kWh${c.extra_fees 
 const shownPrice = (kind, item) => {
   const price = priceOf(kind, item);
   if (kind === "fuel") return price != null ? euro(price) : "–";
+  if (kind === "chargers" && byCard(item)) return `${euro(price)} 💳`;
   return price != null ? `${euro(price)}${item.extra_fees ? " +" : ""}` : "";
 };
 const subline = (kind, item) => [item.km != null ? `${num(item.km, 1)} km` : "",
@@ -214,11 +227,15 @@ const isSelected = (kind, id) => selected?.kind === kind && selected.id === id;
 
 function row(kind, item, best) {
   const fuel = kind === "fuel";
-  const note = !fuel && priceOf(kind, item) == null ? item.price_text || t("map_no_price") : "";
+  const unpriced = !fuel && priceOf(kind, item) == null;
+  const card = !fuel && byCard(item);
+  // without a public price, what I paid there is its price
+  const note = unpriced && !item.mine ? item.price_text || t("map_no_price")
+    : card ? [card.name, item.price != null ? t("map_public", { price: euro(item.price) }) : ""].filter(Boolean).join(" · ") : "";
   const mine = !fuel && item.mine ? paid(item.mine) : "";
   return `<button class="row place ${item.id === best ? "best" : ""} ${isSelected(kind, item.id) ? "sel" : ""}" data-place="${esc(item.id)}" data-kind="${kind}"><div class="badge">${fuel ? "⛽" : item.free === 0 ? "⛔" : "🔌"}</div>
     <div class="m"><div class="t">${esc(item.name)}</div><div class="d">${esc(subline(kind, item))}</div>${note || mine ? `<div class="d">${esc([note, mine].filter(Boolean).join(" · "))}</div>` : ""}</div>
-    <div class="p">${esc(shownPrice(kind, item))}${item.id === best ? `<small>${esc(t("map_cheapest"))}</small>` : ""}</div></button>`;
+    <div class="p">${unpriced && item.mine ? `${esc(euro(item.mine.price))}` : esc(shownPrice(kind, item))}${item.id === best ? `<small>${esc(t("map_cheapest"))}</small>` : ""}</div></button>`;
 }
 
 function section(kind, title) {
@@ -226,8 +243,11 @@ function section(kind, title) {
   const best = cheapest(kind, sorted);
   const shown = view.more[kind] ? sorted : sorted.slice(0, SHOWN);
   return `<div class="sec"><h2>${esc(title)}</h2>${sorted.length > SHOWN ? `<button data-more="${kind}">${esc(view.more[kind] ? t("map_less") : t("map_more", { n: sorted.length }))}</button>` : ""}</div>
-    <section class="list glass" id="list-${kind}">${shown.length ? shown.map((i) => row(kind, i, best)).join("") : `<div class="empty">${esc(t(data[kind].length ? "map_filtered" : "map_none"))}</div>`}</section>`;
+    <section class="list glass" id="list-${kind}">${shown.length ? shown.map((i) => row(kind, i, best)).join("") : `<div class="empty">${esc(t(data[kind].length ? "map_filtered" : kind === "chargers" && missing() ? "map_again" : "map_none"))}</div>`}</section>`;
 }
+
+/** The chargers could not be asked: nothing is known, which is not "none here". */
+const missing = () => !!data?.errors.includes("chargers_failed");
 
 const fuelPriced = () => view.fuel && !!data?.fuel.some((f) => Object.values(f.prices).some((p) => p != null));
 
@@ -250,7 +270,9 @@ function mineSection() {
 function lists() {
   if (failed) return `<div class="empty">${esc(failed)}<div class="btns"><button class="btn ghost" data-again>${esc(t("retry"))}</button></div></div>`;
   if (!data) return `<div class="empty"><div class="spin"></div>${esc(t("loading"))}</div>`;
-  const notes = data.errors.map((e) => `<div class="note warn">${esc(t(`map_${e}`))}</div>`).join("");
+  const stale = data.stale?.chargers;
+  const notes = [...new Set(data.errors)].map((e) => `<div class="note warn">${esc(t(`map_${e}`))}</div>`).join("")
+    + (view.chargers && stale ? `<div class="note warn" id="map-stale">${esc(t("map_stale", { time: clockLabel(stale) }))}</div>` : "");
   const mine = mineSection();
   const others = data.sources.filter((s) => s !== "tankerkoenig").map((s) => (s === "mobidata" ? "MobiData BW (AFIR, Bundesnetzagentur)" : NAMES[s])).filter(Boolean);
   return `${notes}${mine}${view.chargers ? section("chargers", t("map_chargers")) : ""}${view.fuel ? section("fuel", t("map_fuel")) : ""}
@@ -357,7 +379,8 @@ function label(p) {
   if (p.kind === "mine") return `💶 ${num(p.price, 2)} · ${shortDate(p.item.date)}`;
   const icon = p.kind === "fuel" ? "⛽" : p.item.free === 0 ? "⛔" : "⚡";
   const mine = p.kind === "chargers" && p.item.mine ? ` · 💶 ${num(p.item.mine.price, 2)} · ${shortDate(p.item.mine.date)}` : "";
-  return `${icon}${p.price != null ? ` ${num(p.price, 2)}` : ""}${mine}`;
+  const card = p.kind === "chargers" && byCard(p.item) ? " 💳" : "";
+  return `${icon}${p.price != null ? ` ${num(p.price, 2)}${card}` : ""}${mine}`;
 }
 
 function onePin(L, p, dy = 0) {
@@ -455,7 +478,8 @@ function choose(kind, id, from) {
   selected = { kind, id };
   const node = document.createElement("div");
   node.className = "pop";
-  const info = kind === "mine" ? paid(item) : [kind === "fuel" ? (item.prices[view.grade] != null ? `${euro(item.prices[view.grade])}/L` : "") : priceText(item), subline(kind, item)].filter(Boolean).join("\n");
+  const info = kind === "mine" ? paid(item) : [...(kind === "fuel" ? [item.prices[view.grade] != null ? `${euro(item.prices[view.grade])}/L` : ""]
+    : [...priceLines(item), item.mine ? paid(item.mine) : ""]), subline(kind, item)].filter(Boolean).join("\n");
   node.innerHTML = `<b>${esc(kind === "mine" ? mineName(item) : item.name)}</b><p>${esc(info)}</p><button type="button" class="btn" data-open>${esc(t("map_details"))}</button>`;
   $("[data-open]", node).onclick = () => details(kind, item);
   popup.setLatLng([item.lat, item.lon]).setContent(node).openOn(map);
@@ -505,7 +529,10 @@ function pointSheet(title, rows, spot, entry, extra = null) {
     ${extra?.note ? `<p class="note">${esc(extra.note)}</p>` : ""}${go}
     ${write ? `<div class="btns"><button class="btn" id="record">＋ ${esc(t("map_record"))}</button></div>` : ""}
     ${extra?.confirm ? `<div class="btns two"><button class="btn" id="place-yes">✓ ${esc(t("place_yes"))}</button><button class="btn ghost" id="place-no">✕ ${esc(t("place_no"))}</button></div>` : ""}
-    ${extra?.place ? `<div class="btns"><button class="btn ghost" id="putonmap">📍 ${esc(t(spot.lat == null ? "map_put" : "map_move"))}</button></div>` : ""}`);
+    ${extra?.place ? `<div class="btns"><button class="btn ghost" id="putonmap">📍 ${esc(t(spot.lat == null ? "map_put" : "map_move"))}</button></div>` : ""}
+    ${extra?.penalty ? `<div class="btns"><button class="btn ghost" id="stationfee">⏱️ ${esc(t("station_fee"))}</button></div>` : ""}`);
+  const fee = $("#stationfee", sheet.el);
+  if (fee) fee.onclick = () => { sheet.close(); stationFee(extra.penalty); };
   const record = $("#record", sheet.el);
   if (record) record.onclick = () => { sheet.close(); ctx.record(entry); };
   const move = $("#putonmap", sheet.el);
@@ -513,6 +540,24 @@ function pointSheet(title, rows, spot, entry, extra = null) {
   const yes = $("#place-yes", sheet.el), no = $("#place-no", sheet.el);
   if (yes) yes.onclick = () => { sheet.close(); savePlace(extra.confirm.id, extra.confirm.lat, extra.confirm.lon); };
   if (no) no.onclick = async () => { sheet.close(); if (await savePlace(extra.confirm.id, null, null)) putOnMap(extra.confirm); };
+}
+
+const penaltyText = (p) => [p.per_min != null ? `${euro(p.per_min)} ${t("card_penalty_min")}` : "", p.grace_min != null ? `${num(p.grace_min, 0)} ${t("card_grace")}` : ""].filter(Boolean).join(" · ");
+
+/** The blocking fee of one station (both empty: the card's own terms count again). */
+function stationFee(item) {
+  const p = item.penalty || {};
+  const field = (id, label, value) => `<div class="field"><label for="${id}">${esc(label)}</label><input id="${id}" value="${esc(value ?? "")}" inputmode="decimal" autocomplete="off"></div>`;
+  const sheet = openSheet(`<h2>${esc(t("station_fee"))}</h2><p class="muted">${esc(item.name)}</p>
+    <form class="form" novalidate><div class="two">${field("sf_min", `${symbol()} ${t("card_penalty_min")}`, p.per_min)}${field("sf_grace", t("card_grace"), p.grace_min)}</div>
+    <p class="note">${esc(t("station_fee_hint"))}</p><div class="btns"><button class="btn" type="submit">${esc(t("save"))}</button></div></form>`);
+  $("form", sheet.el).onsubmit = async (e) => {
+    e.preventDefault();
+    const read = (id) => { const raw = $(`#${id}`, sheet.el).value.trim(); return raw ? parseNum(raw) : null; };
+    const per = read("sf_min"), grace = read("sf_grace");
+    if ([per, grace].some((n) => n !== null && !(n >= 0))) return toast(t("err_required"));
+    if (await post("set_station_penalty", { station: item.name, penalty_per_min: per, grace_min: grace })) sheet.close();
+  };
 }
 
 function details(kind, item) {
@@ -528,15 +573,20 @@ function details(kind, item) {
         [t("map_availability"), availability(item)],
         [t("map_price"), priceText(item)],
         item.extra_fees && ["+", t("map_extra_fees")],
+        ...(item.cards || []).map((o) => [`${o.best === item.best_price ? "✓ " : ""}💳 ${o.name} · ${t(o.network === "own" ? "net_own" : "net_roaming")}`,
+          [o.ac != null ? `AC ${euro(o.ac)}` : "", o.dc != null ? `DC ${euro(o.dc)}` : ""].filter(Boolean).join(" · ")]),
+        item.penalty && [t("card_blocked_row"), penaltyText(item.penalty)],
         item.mine && [t("map_my_price"), paid(item.mine)],
       ]),
     fuel && item.open != null && [t("map_availability"), t(item.open ? "map_open_now" : "map_closed")],
   ];
   const price = fuel ? item.prices[view.grade] : item.price;
+  const fee = !fuel && ctx.state.perm === "edit" && ctx.state.ov?.cards?.length ? { penalty: item } : null;
   pointSheet(item.name, rows, item, {
     kind: fuel ? "refuel" : "charge", station: stationName(item), price: price ?? null, lat: item.lat, lon: item.lon,
     note: fuel ? t(`grade_${view.grade}`) : "",
-  });
+    ...(fuel ? {} : { operator: item.operator || item.name, ac: !!item.ac_kw, dc: !!item.dc_kw }),
+  }, fee);
 }
 
 function openMine(m) {
@@ -575,11 +625,13 @@ async function here(button) {
   if (placing) put(where.latitude, where.longitude);
 }
 /** Save the place of an entry (both empty: it was wrong). */
-export async function savePlace(id, latitude, longitude) {
+export const savePlace = (id, latitude, longitude) => post("update_entry", { entry_id: id, latitude, longitude });
+/** Save something, then show the map as it is with it. */
+async function post(service, data) {
   try {
-    await auth.apiJson("/api/services/car_costs/update_entry", {
+    await auth.apiJson(`/api/services/car_costs/${service}`, {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ config_entry_id: ctx.state.entry, entry_id: id, latitude, longitude }),
+      body: JSON.stringify({ config_entry_id: ctx.state.entry, ...data }),
     });
   } catch (e) {
     if (e instanceof LoginRequired) ctx.relogin(); else toast(t("save_error", { msg: errorText(e.message) }));

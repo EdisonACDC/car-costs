@@ -403,8 +403,8 @@
           "description": "Datum (Standard heute)."
         },
         "station": {
-          "name": "Tankstelle",
-          "description": "Tankstelle oder Anbieter."
+          "name": "Ladestation (Name)",
+          "description": "Ladestation (Name)"
         },
         "note": {
           "name": "Notiz",
@@ -465,8 +465,8 @@
           "description": "Datum (Standard heute)."
         },
         "station": {
-          "name": "Tankstelle",
-          "description": "Tankstelle oder Anbieter."
+          "name": "Ladestation (Name)",
+          "description": "Ladestation (Name)"
         },
         "note": {
           "name": "Notiz",
@@ -491,6 +491,30 @@
         "phone_longitude": {
           "name": "Längengrad des Handys",
           "description": "Nur verwendet, wenn die Position des Autos unbekannt ist (heute, unterwegs)."
+        },
+        "card": {
+          "name": "Ladekarte (ID)",
+          "description": "Ladekarte (ID)"
+        },
+        "card_network": {
+          "name": "Eigenes Netz oder anderer Betreiber",
+          "description": "Eigenes Netz oder anderer Betreiber"
+        },
+        "current": {
+          "name": "AC oder DC",
+          "description": "AC oder DC"
+        },
+        "duration_min": {
+          "name": "Angesteckt (Minuten)",
+          "description": "Angesteckt (Minuten)"
+        },
+        "penalty_per_min": {
+          "name": "Blockiergebühr pro Minute",
+          "description": "Blockiergebühr pro Minute"
+        },
+        "grace_min": {
+          "name": "Minuten vor der Gebühr",
+          "description": "Minuten vor der Gebühr"
         }
       }
     },
@@ -545,8 +569,8 @@
           "description": "Datum (Standard heute)."
         },
         "station": {
-          "name": "Tankstelle",
-          "description": "Tankstelle oder Anbieter."
+          "name": "Ladestation (Name)",
+          "description": "Ladestation (Name)"
         },
         "note": {
           "name": "Notiz",
@@ -567,6 +591,30 @@
         "level_after": {
           "name": "Tankstand danach",
           "description": "Tankstand direkt nach dem Tanken in % (optional)."
+        },
+        "card": {
+          "name": "Ladekarte (ID)",
+          "description": "Ladekarte (ID)"
+        },
+        "card_network": {
+          "name": "Eigenes Netz oder anderer Betreiber",
+          "description": "Eigenes Netz oder anderer Betreiber"
+        },
+        "current": {
+          "name": "AC oder DC",
+          "description": "AC oder DC"
+        },
+        "duration_min": {
+          "name": "Angesteckt (Minuten)",
+          "description": "Angesteckt (Minuten)"
+        },
+        "penalty_per_min": {
+          "name": "Blockiergebühr pro Minute",
+          "description": "Blockiergebühr pro Minute"
+        },
+        "grace_min": {
+          "name": "Minuten vor der Gebühr",
+          "description": "Minuten vor der Gebühr"
         }
       }
     },
@@ -587,6 +635,108 @@
           "description": "Eintrag hinzufügen, wenn der Beleg vollständig gelesen wurde."
         }
       }
+    },
+    "set_charge_card": {
+      "name": "Ladekarte anlegen oder ändern",
+      "description": "Preise und Gebühr einer Karte; nur Angegebenes ändert sich.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Nur nötig, wenn mehrere Autos erfasst werden."
+        },
+        "card_id": {
+          "name": "Karten-ID (leer: neue Karte)",
+          "description": "Karten-ID (leer: neue Karte)"
+        },
+        "name": {
+          "name": "Name",
+          "description": "Name"
+        },
+        "network": {
+          "name": "Eigenes Netz (Namen, mit Komma)",
+          "description": "Eigenes Netz (Namen, mit Komma)"
+        },
+        "monthly_fee": {
+          "name": "Grundgebühr pro Monat",
+          "description": "Grundgebühr pro Monat"
+        },
+        "price_ac": {
+          "name": "AC je kWh, eigenes Netz",
+          "description": "AC je kWh, eigenes Netz"
+        },
+        "price_dc": {
+          "name": "DC je kWh, eigenes Netz",
+          "description": "DC je kWh, eigenes Netz"
+        },
+        "roaming_ac": {
+          "name": "AC je kWh, andere Betreiber",
+          "description": "AC je kWh, andere Betreiber"
+        },
+        "roaming_dc": {
+          "name": "DC je kWh, andere Betreiber",
+          "description": "DC je kWh, andere Betreiber"
+        },
+        "penalty_ac": {
+          "name": "AC-Blockiergebühr pro Minute",
+          "description": "AC-Blockiergebühr pro Minute"
+        },
+        "grace_ac": {
+          "name": "AC Minuten davor",
+          "description": "AC Minuten davor"
+        },
+        "penalty_dc": {
+          "name": "DC-Blockiergebühr pro Minute",
+          "description": "DC-Blockiergebühr pro Minute"
+        },
+        "grace_dc": {
+          "name": "DC Minuten davor",
+          "description": "DC Minuten davor"
+        },
+        "since": {
+          "name": "Seit (ab hier zählt die Grundgebühr)",
+          "description": "Seit (ab hier zählt die Grundgebühr)"
+        },
+        "default": {
+          "name": "Meine übliche Karte",
+          "description": "Meine übliche Karte"
+        }
+      }
+    },
+    "delete_charge_card": {
+      "name": "Ladekarte löschen",
+      "description": "Ladungen und frühere Gebühren bleiben.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Nur nötig, wenn mehrere Autos erfasst werden."
+        },
+        "card_id": {
+          "name": "Karten-ID (leer: neue Karte)",
+          "description": "Karten-ID (leer: neue Karte)"
+        }
+      }
+    },
+    "set_station_penalty": {
+      "name": "Blockiergebühr einer Station",
+      "description": "Wo eine Station ihre eigene Gebühr hat. Beides leer: vergessen.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Nur nötig, wenn mehrere Autos erfasst werden."
+        },
+        "station": {
+          "name": "Ladestation (Name)",
+          "description": "Ladestation (Name)"
+        },
+        "penalty_per_min": {
+          "name": "Blockiergebühr pro Minute",
+          "description": "Blockiergebühr pro Minute"
+        },
+        "grace_min": {
+          "name": "Minuten vor der Gebühr",
+          "description": "Minuten vor der Gebühr"
+        }
+      }
     }
   },
   "exceptions": {
@@ -598,6 +748,15 @@
     },
     "log_entry_not_found": {
       "message": "Car Costs: Eintrag nicht gefunden."
+    },
+    "card_not_found": {
+      "message": "Diese Ladekarte gibt es nicht."
+    },
+    "card_name": {
+      "message": "Die Karte braucht einen Namen."
+    },
+    "card_limit": {
+      "message": "Zu viele Karten."
     }
   }
 }

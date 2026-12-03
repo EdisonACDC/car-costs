@@ -403,8 +403,8 @@
           "description": "Datum (výchozí dnes)."
         },
         "station": {
-          "name": "Stanice",
-          "description": "Čerpací stanice nebo provozovatel."
+          "name": "Nabíjecí stanice (název)",
+          "description": "Nabíjecí stanice (název)"
         },
         "note": {
           "name": "Poznámka",
@@ -465,8 +465,8 @@
           "description": "Datum (výchozí dnes)."
         },
         "station": {
-          "name": "Stanice",
-          "description": "Čerpací stanice nebo provozovatel."
+          "name": "Nabíjecí stanice (název)",
+          "description": "Nabíjecí stanice (název)"
         },
         "note": {
           "name": "Poznámka",
@@ -491,6 +491,30 @@
         "phone_longitude": {
           "name": "Délka telefonu",
           "description": "Použije se jen, když poloha auta není známa (dnes, mimo domov)."
+        },
+        "card": {
+          "name": "Nabíjecí karta (ID)",
+          "description": "Nabíjecí karta (ID)"
+        },
+        "card_network": {
+          "name": "Vlastní síť nebo jiný provozovatel",
+          "description": "Vlastní síť nebo jiný provozovatel"
+        },
+        "current": {
+          "name": "AC nebo DC",
+          "description": "AC nebo DC"
+        },
+        "duration_min": {
+          "name": "Připojeno (minuty)",
+          "description": "Připojeno (minuty)"
+        },
+        "penalty_per_min": {
+          "name": "Poplatek za blokování za minutu",
+          "description": "Poplatek za blokování za minutu"
+        },
+        "grace_min": {
+          "name": "Minuty před poplatkem",
+          "description": "Minuty před poplatkem"
         }
       }
     },
@@ -545,8 +569,8 @@
           "description": "Datum (výchozí dnes)."
         },
         "station": {
-          "name": "Stanice",
-          "description": "Čerpací stanice nebo provozovatel."
+          "name": "Nabíjecí stanice (název)",
+          "description": "Nabíjecí stanice (název)"
         },
         "note": {
           "name": "Poznámka",
@@ -567,6 +591,30 @@
         "level_after": {
           "name": "Stav nádrže po",
           "description": "Stav nádrže hned po tankování v % (volitelné)."
+        },
+        "card": {
+          "name": "Nabíjecí karta (ID)",
+          "description": "Nabíjecí karta (ID)"
+        },
+        "card_network": {
+          "name": "Vlastní síť nebo jiný provozovatel",
+          "description": "Vlastní síť nebo jiný provozovatel"
+        },
+        "current": {
+          "name": "AC nebo DC",
+          "description": "AC nebo DC"
+        },
+        "duration_min": {
+          "name": "Připojeno (minuty)",
+          "description": "Připojeno (minuty)"
+        },
+        "penalty_per_min": {
+          "name": "Poplatek za blokování za minutu",
+          "description": "Poplatek za blokování za minutu"
+        },
+        "grace_min": {
+          "name": "Minuty před poplatkem",
+          "description": "Minuty před poplatkem"
         }
       }
     },
@@ -587,6 +635,108 @@
           "description": "Přidá záznam, pokud byla účtenka přečtena celá."
         }
       }
+    },
+    "set_charge_card": {
+      "name": "Přidat nebo upravit kartu",
+      "description": "Ceny a poplatek karty; mění se jen uvedené.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Potřeba jen při sledování více aut."
+        },
+        "card_id": {
+          "name": "ID karty (prázdné: nová)",
+          "description": "ID karty (prázdné: nová)"
+        },
+        "name": {
+          "name": "Název",
+          "description": "Název"
+        },
+        "network": {
+          "name": "Vlastní síť (názvy oddělené čárkou)",
+          "description": "Vlastní síť (názvy oddělené čárkou)"
+        },
+        "monthly_fee": {
+          "name": "Měsíční poplatek",
+          "description": "Měsíční poplatek"
+        },
+        "price_ac": {
+          "name": "AC za kWh, vlastní síť",
+          "description": "AC za kWh, vlastní síť"
+        },
+        "price_dc": {
+          "name": "DC za kWh, vlastní síť",
+          "description": "DC za kWh, vlastní síť"
+        },
+        "roaming_ac": {
+          "name": "AC za kWh, jiní provozovatelé",
+          "description": "AC za kWh, jiní provozovatelé"
+        },
+        "roaming_dc": {
+          "name": "DC za kWh, jiní provozovatelé",
+          "description": "DC za kWh, jiní provozovatelé"
+        },
+        "penalty_ac": {
+          "name": "AC poplatek za minutu",
+          "description": "AC poplatek za minutu"
+        },
+        "grace_ac": {
+          "name": "AC minuty před ním",
+          "description": "AC minuty před ním"
+        },
+        "penalty_dc": {
+          "name": "DC poplatek za minutu",
+          "description": "DC poplatek za minutu"
+        },
+        "grace_dc": {
+          "name": "DC minuty před ním",
+          "description": "DC minuty před ním"
+        },
+        "since": {
+          "name": "Od (od tohoto data běží poplatek)",
+          "description": "Od (od tohoto data běží poplatek)"
+        },
+        "default": {
+          "name": "Karta, kterou obvykle používám",
+          "description": "Karta, kterou obvykle používám"
+        }
+      }
+    },
+    "delete_charge_card": {
+      "name": "Smazat kartu",
+      "description": "Nabíjení a minulé poplatky zůstávají.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Potřeba jen při sledování více aut."
+        },
+        "card_id": {
+          "name": "ID karty (prázdné: nová)",
+          "description": "ID karty (prázdné: nová)"
+        }
+      }
+    },
+    "set_station_penalty": {
+      "name": "Poplatek za blokování stanice",
+      "description": "Pro stanici s vlastním poplatkem. Obojí prázdné: zapomenout.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Potřeba jen při sledování více aut."
+        },
+        "station": {
+          "name": "Nabíjecí stanice (název)",
+          "description": "Nabíjecí stanice (název)"
+        },
+        "penalty_per_min": {
+          "name": "Poplatek za blokování za minutu",
+          "description": "Poplatek za blokování za minutu"
+        },
+        "grace_min": {
+          "name": "Minuty před poplatkem",
+          "description": "Minuty před poplatkem"
+        }
+      }
     }
   },
   "exceptions": {
@@ -598,6 +748,15 @@
     },
     "log_entry_not_found": {
       "message": "Náklady na auto: záznam nenalezen."
+    },
+    "card_not_found": {
+      "message": "Tato karta neexistuje."
+    },
+    "card_name": {
+      "message": "Karta potřebuje název."
+    },
+    "card_limit": {
+      "message": "Příliš mnoho karet."
     }
   }
 }

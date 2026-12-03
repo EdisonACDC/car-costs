@@ -7,6 +7,16 @@ export const $ = (sel, root = document) => root.querySelector(sel);
 export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 export const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
+/** "1.234,5", "1,234.5", "0,49" */
+export function parseNum(value) {
+  let s = String(value ?? "").trim().replace(/\s/g, "");
+  if (!s) return NaN;
+  const comma = s.lastIndexOf(","), dot = s.lastIndexOf(".");
+  if (comma > -1 && dot > -1) s = comma > dot ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "");
+  else if (comma > -1) s = s.replace(",", ".");
+  return Number(s);
+}
+
 export function buzz(ms = 8) { try { navigator.vibrate?.(ms); } catch { /* not supported */ } }
 
 /** A refusal of the phone API is a short code: say it in the app's language. */

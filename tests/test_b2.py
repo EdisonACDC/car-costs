@@ -109,20 +109,27 @@ async def test_update_time_and_refresh(hass: HomeAssistant, hass_client, aioclie
     # the button asks again, but not more than every half minute
     await client.get(url + "&force=1")
     assert len(aioclient_mock.mock_calls) == asked
-    cache = hass.data[places._CACHE]
-    for key, (until, at, stamp, value) in list(cache.items()):
-        cache[key] = (until, at - places.FORCE_AFTER - 1, stamp, value)
+
+    def older(stamp: str | None = None) -> None:
+        cache = hass.data[places._CACHE]
+        for key, (until, at, kept, value) in list(cache.items()):
+            cache[key] = (until, at - places.FORCE_AFTER - 1, stamp or kept, value)
+        for area in hass.data[places._AREAS]:
+            area["at"] -= places.FORCE_AFTER + 1
+            area["stamp"] = stamp or area["stamp"]
+
+    older()
     await client.get(url + "&force=1")
     assert len(aioclient_mock.mock_calls) == asked * 2
 
     # when asking again fails, what is known stays, with its own time
-    for key, (until, at, _stamp, value) in list(cache.items()):
-        cache[key] = (until, at - places.FORCE_AFTER - 1, "2026-01-01T00:00:00+00:00", value)
+    older("2026-01-01T00:00:00+00:00")
     aioclient_mock.clear_requests()
     aioclient_mock.get(re.compile(r".*"), status=500)
     kept = await (await client.get(url + "&force=1")).json()
     assert kept["chargers"] and kept["fuel"] and kept["errors"] == []
     assert kept["updated"]["chargers"].startswith("2026-01-01")
+    assert kept["stale"]["chargers"].startswith("2026-01-01")
 
 
 async def test_a_car_created_again_keeps_its_phones(

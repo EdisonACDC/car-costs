@@ -393,3 +393,19 @@ label.btn{position:relative;cursor:pointer;text-align:center}
   #maplist{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:4px}
   #maplist .sec:first-child{margin-top:10px}
 }
+
+/* charging cards */
+.field select{color:var(--t1)}
+.cardbtns{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px}
+.group .row.dev:disabled{color:inherit}
+.row.dev .t small{display:inline;color:var(--gold)}
+details.override summary{cursor:pointer;font-size:14px;color:var(--t2);padding:4px 0}
+details.override>.two,details.override>.hint{margin-top:10px}
+details.override .hint{font-size:12px;color:var(--t3)}
+.check{display:flex;gap:10px;align-items:center;font-size:15px}
+.check input{width:20px;height:20px;flex:none}
+#cardLine{text-align:center}
+.cardstat{padding:8px 0}.cardstat+.cardstat{border-top:1px solid var(--stroke)}
+.cardstat>div{display:flex;justify-content:space-between;gap:12px}
+.cardstat small{color:var(--t2);font-size:13px}
+.monthlbl{margin-top:14px}

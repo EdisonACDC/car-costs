@@ -30,6 +30,18 @@ TEXTS: dict[str, dict[str, str]] = {
         "charge_done": "Charge finished: {kwh} kWh – add the receipt?",
         "add_receipt": "Add receipt",
         "charge_ok": "That's fine",
+        "penalty_soon": (
+            "{station}: the blocking fee starts in {min} minutes ({fee} per minute with "
+            "{card}). Unplug the car."
+        ),
+        "penalty_started": (
+            "{station}: the blocking fee has started ({fee} per minute with {card}). Unplug "
+            "the car."
+        ),
+        "unplug_full": "{station}: the battery is at its charge limit ({level} %). Unplug the car.",
+        "unplug_done": "{station}: charging has ended at {level} %. Unplug the car.",
+        "unplug_ended": "{station}: charging has ended. Unplug the car.",
+        "a_charger": "Charging station",
         "decimal": ".",
         "role_image": "Picture",
         "role_location": "Position",
@@ -77,6 +89,17 @@ TEXTS: dict[str, dict[str, str]] = {
         "charge_done": "Ricarica finita: {kwh} kWh – aggiungi lo scontrino?",
         "add_receipt": "Aggiungi scontrino",
         "charge_ok": "Va bene così",
+        "penalty_soon": (
+            "{station}: tra {min} minuti inizia la penale di sosta ({fee} al minuto con "
+            "{card}). Stacca l'auto."
+        ),
+        "penalty_started": (
+            "{station}: la penale di sosta è iniziata ({fee} al minuto con {card}). Stacca l'auto."
+        ),
+        "unplug_full": "{station}: batteria al limite di carica ({level} %). Stacca l'auto.",
+        "unplug_done": "{station}: ricarica terminata al {level} %. Stacca l'auto.",
+        "unplug_ended": "{station}: ricarica terminata. Stacca l'auto.",
+        "a_charger": "Colonnina",
         "decimal": ",",
         "role_image": "Immagine",
         "role_location": "Posizione",
@@ -125,6 +148,17 @@ TEXTS: dict[str, dict[str, str]] = {
         "charge_done": "Laden beendet: {kwh} kWh – Beleg hinzufügen?",
         "add_receipt": "Beleg hinzufügen",
         "charge_ok": "Passt so",
+        "penalty_soon": (
+            "{station}: In {min} Minuten beginnt die Blockiergebühr ({fee} pro Minute mit "
+            "{card}). Bitte abstecken."
+        ),
+        "penalty_started": (
+            "{station}: Die Blockiergebühr läuft ({fee} pro Minute mit {card}). Bitte abstecken."
+        ),
+        "unplug_full": "{station}: Akku an der Ladegrenze ({level} %). Bitte abstecken.",
+        "unplug_done": "{station}: Laden bei {level} % beendet. Bitte abstecken.",
+        "unplug_ended": "{station}: Laden beendet. Bitte abstecken.",
+        "a_charger": "Ladesäule",
         "decimal": ",",
         "role_image": "Bild",
         "role_location": "Position",
@@ -172,6 +206,17 @@ TEXTS: dict[str, dict[str, str]] = {
         "charge_done": "Nabíjení dokončeno: {kwh} kWh – přidat účtenku?",
         "add_receipt": "Přidat účtenku",
         "charge_ok": "V pořádku",
+        "penalty_soon": (
+            "{station}: za {min} minut začne poplatek za blokování ({fee} za minutu s kartou "
+            "{card}). Odpojte auto."
+        ),
+        "penalty_started": (
+            "{station}: poplatek za blokování běží ({fee} za minutu s kartou {card}). Odpojte auto."
+        ),
+        "unplug_full": "{station}: baterie je na limitu nabíjení ({level} %). Odpojte auto.",
+        "unplug_done": "{station}: nabíjení skončilo na {level} %. Odpojte auto.",
+        "unplug_ended": "{station}: nabíjení skončilo. Odpojte auto.",
+        "a_charger": "Nabíjecí stanice",
         "decimal": ",",
         "role_image": "Obrázek",
         "role_location": "Poloha",

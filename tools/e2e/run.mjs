@@ -1144,6 +1144,88 @@ for (const scheme of ["light", "dark"]) {
   fake.reset();
 }
 
+// --------------------------------------------- 0.4.0b5: charging cards, chargers not answering
+for (const scheme of ["light", "dark"]) {
+  console.log(`\n== charging cards, ${scheme} ==`);
+  fake.reset();
+  const { context, page, errors } = await newPage(scheme);
+  await openApp(page);
+  const sentTo = (service) => fake.calls.filter((c) => c.service === service).at(-1)?.data;
+  const done = () => page.waitForSelector(".sheet", { state: "detached" });
+  await page.click('#tabs [data-tab="settings"]');
+  await page.click("#card-preset");
+  await page.locator(".sheet.in #c_name").waitFor(); await wait(400);
+  ok(await page.inputValue("#c_roaming_ac") === "0.75" && await page.inputValue("#c_penalty_ac") === "" && await page.inputValue("#c_grace_ac") === "", "the preset: prices to change, no blocking fee invented");
+  await shot(page, `${scheme}-60-card-form`);
+  await page.click("#card-save"); await done();
+  const card = sentTo("set_charge_card");
+  ok(card.price_ac === 0.55 && card.roaming_dc === 0.75 && card.monthly_fee === 0 && card.penalty_ac === null && card.default === true, `saved as shown: ${JSON.stringify(card)}`);
+  await page.locator("#cards .row", { hasText: "ADAC e-Charge" }).waitFor();
+  await page.locator("#cards").scrollIntoViewIfNeeded(); await wait(400);
+  await shot(page, `${scheme}-61-cards`);
+
+  await page.click("#fab"); await page.click('.sheet [data-kind="charge"]');
+  await page.locator(".sheet.in #f_card").waitFor();
+  ok(await page.inputValue("#f_card") === "c1", "the usual card is proposed");
+  await page.fill("#f_station", "Muster Energie"); await page.fill("#f_qty", "16,75");
+  ok(await page.inputValue("#f_total") === "12.56" && (await page.locator('[data-seg="card_network"] .on').innerText()).includes("Altro"), "another operator: roaming price");
+  await page.fill("#f_station", "Aral pulse Lauda");
+  ok(await page.inputValue("#f_total") === "9.21" && (await page.locator('[data-seg="card_network"] .on').innerText()).includes("propria"), "the card's own network is recognised: its price");
+  await page.fill("#f_duration_min", "90");
+  await page.locator("#cardLine").scrollIntoViewIfNeeded(); await wait(400);
+  await shot(page, `${scheme}-62-charge-with-card`);
+  await page.click("#save"); await done();
+  const charge = sentTo("add_charge");
+  ok(charge.card === "c1" && charge.card_network === "own" && charge.current === "ac" && charge.duration_min === 90 && charge.total_cost === undefined, `Home Assistant works the cost out: ${JSON.stringify(charge)}`);
+
+  await page.click("#fab"); await page.click('.sheet [data-kind="charge"]');
+  await page.locator(".sheet.in #f_card").waitFor();
+  await page.fill("#f_qty", "10"); await page.fill("#f_total", "4,44"); await page.fill("#f_qty", "11");
+  ok(await page.inputValue("#f_total") === "4,44", "a total typed over stays");
+  await page.click("#save"); await done();
+  ok(sentTo("add_charge").total_cost === 4.44, "and is sent");
+
+  await page.click('#tabs [data-tab="charts"]');
+  const stats = await page.locator("#cardstats").innerText();
+  ok(stats.includes("ADAC e-Charge") && stats.includes("kWh") && stats.includes("/100 km"), `per card: ${stats.replace(/\n/g, " ")}`);
+  await page.locator("#cardstats").scrollIntoViewIfNeeded(); await wait(900);
+  await shot(page, `${scheme}-63-card-stats`);
+
+  await page.click('#tabs [data-tab="map"]');
+  await page.waitForSelector("#list-chargers .row.place");
+  const list = await page.locator("#list-chargers").innerText();
+  ok(list.includes("💳") && list.includes("pagato 0,49 €/kWh"), `card prices and my own where there is no public one: ${list.replace(/\n/g, " ")}`);
+  await page.locator("#list-chargers").scrollIntoViewIfNeeded(); await wait(900);
+  await shot(page, `${scheme}-64-map-cards`);
+  await page.locator("#list-chargers .row.place", { hasText: "EnBW" }).click();
+  await page.locator(".sheet.in #stationfee").waitFor();
+  ok((await page.locator(".sheet.in .kv").innerText()).includes("ADAC e-Charge"), "each card's price at the station");
+  await wait(400); await shot(page, `${scheme}-65-station`);
+  await page.click("#stationfee");
+  await page.locator(".sheet.in #sf_min").waitFor();
+  await page.fill("#sf_min", "0,1"); await page.fill("#sf_grace", "45");
+  await page.click('.sheet.in button[type="submit"]'); await done();
+  const fee = sentTo("set_station_penalty");
+  ok(fee.station === "EnBW Lauda" && fee.penalty_per_min === 0.1 && fee.grace_min === 45, "the blocking fee of one station");
+
+  fake.station.chargersDown = true;
+  await page.click("#mapbar [data-refresh]");
+  await page.locator("#list-chargers .empty").waitFor();
+  const down = await page.locator("#maplist").innerText();
+  ok(down.split("non sono raggiungibili").length === 2 && down.includes("Nuovo tentativo") && !down.includes("Niente in questo raggio"), `said once, and not as "nothing here": ${down.replace(/\n/g, " ")}`);
+  await page.locator("#maplist").scrollIntoViewIfNeeded(); await wait(400);
+  await shot(page, `${scheme}-66-chargers-down`);
+  fake.station.chargersDown = false;
+  const asked = fake.calls.filter((c) => c.action === "map").length;
+  if (scheme === "light") {
+    await page.locator("#list-chargers .row.place").first().waitFor({ timeout: 80000 });
+    ok(!fake.calls.filter((c) => c.action === "map").slice(asked).at(-1).query.includes("force"), "and asked again by itself after a minute");
+  }
+  ok(errors.length === 0, `no errors ${errors.join(" | ")}`);
+  await context.close();
+  fake.reset();
+}
+
 // --------------------------------------------- the Car tab, the Map tab, receipt photos (phone)
 const go = (page, tab) => page.click(`#tabs [data-tab="${tab}"]`);
 const yes = async (page) => { await page.locator(".dialog.in [data-r='1']").click(); await page.locator(".dialog").waitFor({ state: "detached" }); };

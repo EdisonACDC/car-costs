@@ -89,6 +89,26 @@ add_charge:
     phone_longitude:
       selector:
         number: {min: -180, max: 180, step: any, mode: box}
+    card:
+      selector:
+        text:
+    card_network:
+      selector:
+        select:
+          options: [own, roaming]
+    current:
+      selector:
+        select:
+          options: [ac, dc]
+    duration_min:
+      selector:
+        number: {min: 0, max: 100000, step: 1, mode: box}
+    penalty_per_min:
+      selector:
+        number: {min: 0, max: 100000, step: 0.001, mode: box}
+    grace_min:
+      selector:
+        number: {min: 0, max: 100000, step: 1, mode: box}
 
 delete_entry:
   fields:
@@ -149,6 +169,26 @@ update_entry:
     level_after:
       selector:
         number: {min: 0, max: 100, step: 0.1, unit_of_measurement: "%", mode: box}
+    card:
+      selector:
+        text:
+    card_network:
+      selector:
+        select:
+          options: [own, roaming]
+    current:
+      selector:
+        select:
+          options: [ac, dc]
+    duration_min:
+      selector:
+        number: {min: 0, max: 100000, step: 1, mode: box}
+    penalty_per_min:
+      selector:
+        number: {min: 0, max: 100000, step: 0.001, mode: box}
+    grace_min:
+      selector:
+        number: {min: 0, max: 100000, step: 1, mode: box}
 
 scan_receipt:
   fields:
@@ -193,3 +233,80 @@ set_payment_plan:
     pay_balloon_old:
       selector:
         number: {min: 0, max: 5000000, step: 0.01, mode: box}
+
+set_charge_card:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: car_costs
+    card_id:
+      selector:
+        text:
+    name:
+      selector:
+        text:
+    network:
+      selector:
+        text:
+    monthly_fee:
+      selector:
+        number: {min: 0, max: 100000, step: 0.001, mode: box}
+    price_ac:
+      selector:
+        number: {min: 0, max: 100000, step: 0.001, mode: box}
+    price_dc:
+      selector:
+        number: {min: 0, max: 100000, step: 0.001, mode: box}
+    roaming_ac:
+      selector:
+        number: {min: 0, max: 100000, step: 0.001, mode: box}
+    roaming_dc:
+      selector:
+        number: {min: 0, max: 100000, step: 0.001, mode: box}
+    penalty_ac:
+      selector:
+        number: {min: 0, max: 100000, step: 0.001, mode: box}
+    grace_ac:
+      selector:
+        number: {min: 0, max: 100000, step: 0.001, mode: box}
+    penalty_dc:
+      selector:
+        number: {min: 0, max: 100000, step: 0.001, mode: box}
+    grace_dc:
+      selector:
+        number: {min: 0, max: 100000, step: 0.001, mode: box}
+    since:
+      selector:
+        date:
+    default:
+      selector:
+        boolean:
+
+delete_charge_card:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: car_costs
+    card_id:
+      required: true
+      selector:
+        text:
+
+set_station_penalty:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: car_costs
+    station:
+      required: true
+      selector:
+        text:
+    penalty_per_min:
+      selector:
+        number: {min: 0, max: 100000, step: 0.001, mode: box}
+    grace_min:
+      selector:
+        number: {min: 0, max: 100000, step: 1, mode: box}
