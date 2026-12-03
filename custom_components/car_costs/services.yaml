@@ -282,6 +282,9 @@ set_charge_card:
     default:
       selector:
         boolean:
+    active:
+      selector:
+        boolean:
 
 delete_charge_card:
   fields:

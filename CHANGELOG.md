@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.5.0b3
+
+Beta: charging stations that were missing, and charging cards you can switch off.
+
+### English
+
+- **Germany:** the official *Ladesäulenregister* of the Bundesnetzagentur (CC BY 4.0) adds the public chargers MobiData BW does not have, without price or availability. The same station appears once (30 m, or the same operator at the same address); live data and prices win. With a key, Open Charge Map is asked in Germany too.
+- **A charge where no source has a station** becomes a point of your own with what you paid; the app asks *Where did you charge?* and knows it the next time. Map filter *All / With a price only*.
+- **Cards** have an **Active** switch: switched off they are left out of the map, the calculations and the notices. *No card (app/bank card at the charger)* is the default of recognised charges, and an amount really paid is never replaced by a card's price.
+- **Compare:** the map takes the best of public price, active cards and what you paid there and says *cheaper without a card*; a paid charge says what a card would have cost. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Italiano
+
+- **Germania:** il *Ladesäulenregister* ufficiale della Bundesnetzagentur (CC BY 4.0) aggiunge le colonnine pubbliche che MobiData BW non ha, senza prezzo né disponibilità. La stessa colonnina compare una volta (30 m, o stesso gestore allo stesso indirizzo); vincono i dati dal vivo e i prezzi. Con la chiave, Open Charge Map è chiesta anche in Germania.
+- **Una ricarica dove nessuna fonte ha una colonnina** diventa un punto tuo con quello che hai pagato; l'app chiede *Dove hai caricato?* e la volta dopo lo sa. Filtro in mappa *Tutte / Solo con prezzo*.
+- **Le tessere** hanno l'interruttore **Attiva**: spente non compaiono in mappa, nei calcoli e negli avvisi. *Nessuna tessera (app/carta alla colonnina)* è il default delle ricariche riconosciute, e un totale davvero pagato non viene mai sostituito dal prezzo di una tessera.
+- **Confronto:** la mappa prende il migliore tra prezzo pubblico, tessere attive e quello che hai pagato lì e dice *più conveniente senza tessera*; una ricarica pagata dice quanto sarebbe costata con la tessera. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Deutsch
+
+- **Deutschland:** das amtliche *Ladesäulenregister* der Bundesnetzagentur (CC BY 4.0) ergänzt die öffentlichen Ladesäulen, die MobiData BW fehlen, ohne Preis und Verfügbarkeit. Dieselbe Säule erscheint einmal (30 m, oder derselbe Betreiber an derselben Adresse); Live-Daten und Preise gewinnen. Mit Schlüssel wird Open Charge Map auch in Deutschland gefragt.
+- **Eine Ladung, wo keine Quelle eine Säule kennt,** wird ein eigener Punkt mit deinem bezahlten Preis; die App fragt *Wo haben Sie geladen?* und weiß es beim nächsten Mal. Kartenfilter *Alle / Nur mit Preis*.
+- **Karten** haben den Schalter **Aktiv**: Ausgeschaltet fehlen sie auf der Karte, in Berechnungen und Hinweisen. *Keine Karte* ist die Vorgabe erkannter Ladungen, und ein wirklich bezahlter Betrag wird nie durch einen Kartenpreis ersetzt.
+- **Vergleich:** Die Karte nimmt das Beste aus öffentlichem Preis, aktiven Karten und deinem bezahlten Preis und sagt *ohne Karte günstiger*; eine bezahlte Ladung zeigt, was eine Karte gekostet hätte. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Čeština
+
+- **Německo:** úřední *Ladesäulenregister* agentury Bundesnetzagentur (CC BY 4.0) doplňuje veřejné nabíječky, které MobiData BW nemá, bez ceny a dostupnosti. Stejná stanice se zobrazí jednou (30 m, nebo stejný provozovatel na stejné adrese); živá data a ceny mají přednost. S klíčem se Open Charge Map ptá i v Německu.
+- **Nabití tam, kde žádný zdroj nemá nabíječku,** se stane vaším bodem se zaplacenou cenou; aplikace se zeptá *Kde jste nabíjeli?* a příště to ví. Filtr mapy *Všechny / Jen s cenou*.
+- **Karty** mají přepínač **Aktivní**: vypnuté se nezobrazují na mapě, ve výpočtech ani v upozorněních. *Bez karty* je výchozí u rozpoznaných nabití a skutečně zaplacenou částku cena karty nikdy nenahradí.
+- **Srovnání:** mapa bere nejlepší z veřejné ceny, aktivních karet a vámi zaplacené ceny a řekne *bez karty levnější*; zaplacené nabití ukáže, kolik by stála karta. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
 ## 0.5.0b2
 
 Beta: reading receipts when the AI is busy, and where the car was parked.

@@ -711,6 +711,10 @@
         "default": {
           "name": "Meine übliche Karte",
           "description": "Meine übliche Karte"
+        },
+        "active": {
+          "name": "Aktiv",
+          "description": "Eine ausgeschaltete Karte fehlt auf der Karte, in Berechnungen und Hinweisen."
         }
       }
     },

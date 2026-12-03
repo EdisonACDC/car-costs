@@ -37,6 +37,7 @@ const view = {
   sort: store("car_costs_map_sort") === "km" ? "km" : "price",
   free: store("car_costs_map_free") === "1",
   ac: store("car_costs_map_ac") === "1",
+  priced: store("car_costs_map_priced") === "1",
   full: false,
   more: { chargers: false, fuel: false, mine: false },
 };
@@ -167,9 +168,9 @@ async function load({ force = false, quiet = false } = {}) {
 export const mapHtml = () => `<header class="top"><div><h1>${esc(t("nav_map"))}</h1></div></header><div id="mapview"></div>`;
 
 export function mountMap() {
-  const entries = JSON.stringify((ctx.state.ov?.entries || []).map((e) => [e.id, e.total_cost, e.station, e.latitude, e.longitude, e.place_guess]));
-  if (signature && signature !== entries) staleMap();   // a new price of mine shows at once
-  signature = entries;
+  const mine = JSON.stringify([(ctx.state.ov?.entries || []).map((e) => [e.id, e.total_cost, e.station, e.latitude, e.longitude, e.place_guess, e.card]), ctx.state.ov?.cards || []]);
+  if (signature && signature !== mine) staleMap();   // a new price of mine, or a changed card, shows at once
+  signature = mine;
   if (!busy && old()) load({ quiet: dataKey === key() }); else draw();
 }
 
@@ -183,8 +184,9 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape" && view.ful
 /** What is known about a source of prices (its name, licence and the words it asks for). */
 const provider = (id) => data?.providers?.find((p) => p.id === id) || { id, name: id, attribution: id, kind: TANKERKOENIG.includes(id) ? "fuel" : "charger" };
 const sourceOf = (item) => item.provider || item.source;
-/** "IT · MIMIT" */
-const origin = (item) => [item.country, provider(sourceOf(item)).name].filter(Boolean).join(" · ");
+/** "IT · MIMIT"; a place of my own comes from my charges. */
+const origin = (item) => (item.own ? t("map_own_source") : [item.country, provider(sourceOf(item)).name].filter(Boolean).join(" · "));
+const chargerName = (item) => item.name || t("map_unknown_station");
 /** "yesterday at 08:00"; a source that only knows the day gives the day. */
 export function whenLabel(iso) {
   if (!iso) return "";
@@ -215,16 +217,18 @@ const euro = (p, currency = "EUR") => `${num(p, 3)} ${!currency || currency === 
 const unit = (kind) => (kind === "refuel" ? "L" : "kWh");
 const paid = (m) => t("map_paid", { price: `${num(m.price, m.kind === "refuel" ? 3 : 2)} ${symbol()}/${unit(m.kind)}`, date: shortDate(m.date) });
 const mineName = (m) => m.name || t(m.kind === "refuel" ? "refuel" : "charge");
-/** A charger costs what is cheapest there: the public price or one of my cards. */
+/** A charger costs what is cheapest there: the public price, one of my cards or what I paid. */
 const priceOf = (kind, item) => (kind === "fuel" ? item.prices[grade()] ?? null : kind === "mine" ? item.price : item.best_price ?? item.price);
-/** The card that makes a charger cheaper than its public price, if any. */
-const byCard = (item) => { const first = item.cards?.[0]; return first && (item.price == null || first.best < item.price) ? first : null; };
+/** The card that makes a charger cheaper than anything else there, if any. */
+const byCard = (item) => { const first = item.cards?.[0]; return first && first.best <= (item.best_price ?? first.best) && (item.price == null || first.best < item.price) ? first : null; };
+/** What I paid there last is the cheapest known. */
+const byMine = (item) => !byCard(item) && !!item.mine && item.mine.price === item.best_price && (item.price == null || item.mine.price < item.price);
 const cardLine = (o) => `💳 ${o.name} (${t(o.network === "own" ? "net_own" : "net_roaming")}): ${[o.ac != null ? `AC ${euro(o.ac)}` : "", o.dc != null ? `DC ${euro(o.dc)}` : ""].filter(Boolean).join(" · ")}`;
 /** The public price and each card's, the cheapest marked. */
 function priceLines(item) {
   const low = item.best_price ?? item.price;
   const mark = (value, text) => `${value != null && value === low && item.cards?.length ? "✓ " : ""}${text}`;
-  return [mark(item.price, priceText(item)), ...(item.cards || []).map((o) => mark(o.best, cardLine(o)))];
+  return [mark(item.price, priceText(item)), ...(item.cards || []).map((o) => mark(o.best, cardLine(o))), item.direct_wins ? t("map_direct_wins") : ""].filter(Boolean);
 }
 const byPrice = (kind) => (a, b) => (priceOf(kind, a) ?? 99) - (priceOf(kind, b) ?? 99) || (a.km ?? 999) - (b.km ?? 999);
 const byDistance = (kind) => (a, b) => (a.km ?? 999) - (b.km ?? 999) || (priceOf(kind, a) ?? 99) - (priceOf(kind, b) ?? 99);
@@ -235,7 +239,7 @@ function cheapest(kind, list) {
 /** The places of one kind that pass the filters, in the chosen order. */
 function listed(kind) {
   let list = data[kind];
-  if (kind === "chargers") list = list.filter((c) => (!view.free || c.free > 0) && (!view.ac || c.ac_kw));
+  if (kind === "chargers") list = list.filter((c) => (!view.free || c.free > 0) && (!view.ac || c.ac_kw) && (!view.priced || priceOf(kind, c) != null));
   return [...list].sort((view.sort === "km" ? byDistance : byPrice)(kind));
 }
 /** Green for the cheapest of what is shown, red for the dearest. */
@@ -248,12 +252,13 @@ function colours(kind, list) {
 function power(c) {
   return [c.dc_kw ? `DC ${num(c.dc_kw, 0)} kW` : "", c.ac_kw ? `AC ${num(c.ac_kw, 0)} kW` : ""].filter(Boolean).join(" · ");
 }
-const availability = (c) => (c.free == null ? t("map_unknown_free", { n: c.total }) : t("map_free", { free: c.free, n: c.total }));
+const availability = (c) => (c.total == null ? "" : c.free == null ? t("map_unknown_free", { n: c.total }) : t("map_free", { free: c.free, n: c.total }));
 const priceText = (c) => (c.price != null ? `${euro(c.price, c.currency)}/kWh${c.extra_fees ? " +" : ""}` : c.price_text || t("map_no_price"));
 const shownPrice = (kind, item) => {
   const price = priceOf(kind, item);
   if (kind === "fuel") return price != null ? euro(price, item.currency) : "–";
   if (kind === "chargers" && byCard(item)) return `${euro(price)} 💳`;
+  if (kind === "chargers" && byMine(item)) return `${euro(price)} 💶`;
   return price != null ? `${euro(price, item.currency)}${item.extra_fees ? " +" : ""}` : "";
 };
 const subline = (kind, item) => [item.km != null ? `${num(item.km, 1)} km` : "",
@@ -266,12 +271,14 @@ function row(kind, item, best) {
   const unpriced = !fuel && priceOf(kind, item) == null;
   const card = !fuel && byCard(item);
   // without a public price, what I paid there is its price
-  const note = unpriced && !item.mine ? item.price_text || t("map_no_price")
-    : card ? [card.name, item.price != null ? t("map_public", { price: euro(item.price) }) : ""].filter(Boolean).join(" · ") : "";
+  const note = [unpriced ? item.price_text || t("map_no_price")
+    : card ? [card.name, item.price != null ? t("map_public", { price: euro(item.price) }) : ""].filter(Boolean).join(" · ")
+      : !fuel && !item.own && item.price == null ? item.price_text || t("map_no_price") : "",
+  !fuel && item.direct_wins ? t("map_direct_wins") : ""].filter(Boolean).join(" · ");
   const mine = !fuel && item.mine ? paid(item.mine) : "";
   return `<button class="row place ${item.id === best ? "best" : ""} ${isSelected(kind, item.id) ? "sel" : ""}" data-place="${esc(item.id)}" data-kind="${kind}"><div class="badge">${fuel ? "⛽" : item.free === 0 ? "⛔" : "🔌"}</div>
-    <div class="m"><div class="t">${esc(item.name)}</div><div class="d">${esc(subline(kind, item))}</div>${note || mine ? `<div class="d">${esc([note, mine].filter(Boolean).join(" · "))}</div>` : ""}${metaLine(kind, item)}</div>
-    <div class="p">${unpriced && item.mine ? `${esc(euro(item.mine.price))}` : esc(shownPrice(kind, item))}${item.id === best ? `<small>${esc(t("map_cheapest"))}</small>` : ""}</div></button>`;
+    <div class="m"><div class="t">${esc(fuel ? item.name : chargerName(item))}</div><div class="d">${esc(subline(kind, item))}</div>${note || mine ? `<div class="d">${esc([note, mine].filter(Boolean).join(" · "))}</div>` : ""}${metaLine(kind, item)}</div>
+    <div class="p">${esc(shownPrice(kind, item))}${item.id === best ? `<small>${esc(t("map_cheapest"))}</small>` : ""}</div></button>`;
 }
 
 function section(kind, title) {
@@ -357,7 +364,8 @@ function controls() {
     <div class="chips">${chip("layer", "chargers", view.chargers, `🔌 ${t("map_chargers")}`)}${chip("layer", "fuel", view.fuel, `⛽ ${t("map_fuel")}`)}
       ${view.fuel ? grades().map((f) => chip("grade", f, grade() === f, t(`grade_${f}`))).join("") : ""}</div>
     <div class="chips">${chip("sort", "price", view.sort === "price", `↕ ${t("map_sort_price")}`)}${chip("sort", "km", view.sort === "km", `📍 ${t("map_distance")}`)}
-      ${view.chargers ? chip("filter", "free", view.free, t("map_only_free")) + chip("filter", "ac", view.ac, t("map_only_ac")) : ""}</div>`;
+      ${view.chargers ? chip("filter", "free", view.free, t("map_only_free")) + chip("filter", "ac", view.ac, t("map_only_ac")) : ""}</div>
+    ${view.chargers ? `<div class="chips">${chip("priced", "0", !view.priced, t("map_all"))}${chip("priced", "1", view.priced, t("map_only_priced"))}</div>` : ""}`;
 }
 
 /** "Prices updated at 14:05 · MobiData BW", with the button that asks again. */
@@ -447,6 +455,7 @@ function points() {
 function label(p) {
   if (p.kind === "mine") return `💶 ${num(p.price, 2)} · ${shortDate(p.item.date)}`;
   const icon = p.kind === "fuel" ? "⛽" : p.item.free === 0 ? "⛔" : "⚡";
+  if (p.kind === "chargers" && byMine(p.item)) return `${icon} 💶 ${num(p.price, 2)} · ${shortDate(p.item.mine.date)}`;
   const mine = p.kind === "chargers" && p.item.mine ? ` · 💶 ${num(p.item.mine.price, 2)} · ${shortDate(p.item.mine.date)}` : "";
   const card = p.kind === "chargers" && byCard(p.item) ? " 💳" : "";
   return `${icon}${p.price != null ? ` ${num(p.price, 2)}${card}` : ""}${mine}`;
@@ -518,7 +527,7 @@ function openCluster(L, items) {
   for (const p of items) {
     const b = document.createElement("button");
     b.type = "button"; b.className = "popline";
-    b.textContent = `${p.kind === "mine" ? mineName(p.item) : p.item.name} ${p.price != null ? `· ${euro(p.price)}` : ""}`;
+    b.textContent = `${p.kind === "mine" ? mineName(p.item) : p.kind === "chargers" ? chargerName(p.item) : p.item.name} ${p.price != null ? `· ${euro(p.price)}` : ""}`;
     b.onclick = () => { map.closePopup(); choose(p.kind, p.item.id, "map"); };
     node.append(b);
   }
@@ -550,7 +559,7 @@ function choose(kind, id, from) {
   node.className = "pop";
   const info = kind === "mine" ? paid(item) : [...(kind === "fuel" ? [item.prices[grade()] != null ? `${euro(item.prices[grade()], item.currency)}/${fuelUnit(grade())}` : ""]
     : [...priceLines(item), item.mine ? paid(item.mine) : ""]), subline(kind, item), origin(item), priceTime(kind, item)].filter(Boolean).join("\n");
-  node.innerHTML = `<b>${esc(kind === "mine" ? mineName(item) : item.name)}</b><p>${esc(info)}</p><button type="button" class="btn" data-open>${esc(t("map_details"))}</button>`;
+  node.innerHTML = `<b>${esc(kind === "mine" ? mineName(item) : kind === "chargers" ? chargerName(item) : item.name)}</b><p>${esc(info)}</p><button type="button" class="btn" data-open>${esc(t("map_details"))}</button>`;
   $("[data-open]", node).onclick = () => details(kind, item);
   popup.setLatLng([item.lat, item.lon]).setContent(node).openOn(map);
   markers(window.L);
@@ -581,6 +590,7 @@ function tap(e) {
   if (d.grade) { view.grade = d.grade; store("car_costs_fuel", d.grade); unselect(); buzz(4); return draw(); }
   if (d.sort) { view.sort = d.sort; store("car_costs_map_sort", d.sort); buzz(4); return draw(); }
   if (d.filter) { view[d.filter] = !view[d.filter]; store(`car_costs_map_${d.filter}`, view[d.filter] ? "1" : "0"); unselect(); buzz(4); return draw(); }
+  if (d.priced) { view.priced = d.priced === "1"; store("car_costs_map_priced", d.priced); unselect(); buzz(4); return draw(); }
   if (d.more) { view.more[d.more] = !view.more[d.more]; return draw(); }
   if (d.mine !== undefined) return choose("mine", d.mine, "list");
   if (d.place) return choose(d.kind, d.place, "list");
@@ -600,7 +610,10 @@ function pointSheet(title, rows, spot, entry, extra = null) {
     ${write ? `<div class="btns"><button class="btn" id="record">＋ ${esc(t("map_record"))}</button></div>` : ""}
     ${extra?.confirm ? `<div class="btns two"><button class="btn" id="place-yes">✓ ${esc(t("place_yes"))}</button><button class="btn ghost" id="place-no">✕ ${esc(t("place_no"))}</button></div>` : ""}
     ${extra?.place ? `<div class="btns"><button class="btn ghost" id="putonmap">📍 ${esc(t(spot.lat == null ? "map_put" : "map_move"))}</button></div>` : ""}
-    ${extra?.penalty ? `<div class="btns"><button class="btn ghost" id="stationfee">⏱️ ${esc(t("station_fee"))}</button></div>` : ""}`);
+    ${extra?.penalty ? `<div class="btns"><button class="btn ghost" id="stationfee">⏱️ ${esc(t("station_fee"))}</button></div>` : ""}
+    ${extra?.where ? `<div class="btns"><button class="btn ghost" id="namestation">✏️ ${esc(t("where_title"))}</button></div>` : ""}`);
+  const named = $("#namestation", sheet.el);
+  if (named) named.onclick = () => { sheet.close(); ctx.askWhere(extra.where); };
   const fee = $("#stationfee", sheet.el);
   if (fee) fee.onclick = () => { sheet.close(); stationFee(extra.penalty); };
   const record = $("#record", sheet.el);
@@ -641,13 +654,14 @@ function details(kind, item) {
       : [
         item.operator && item.operator !== item.name && [t("map_operator"), item.operator],
         ...item.plugs.map((p) => [`${p.count}× ${p.type}`, `${p.kw ? `${num(p.kw, 0)} kW ` : ""}${p.dc ? "DC" : "AC"}`]),
-        [t("map_availability"), availability(item)],
+        availability(item) && [t("map_availability"), availability(item)],
         [t("map_price"), priceText(item)],
         item.extra_fees && ["+", t("map_extra_fees")],
         ...(item.cards || []).map((o) => [`${o.best === item.best_price ? "✓ " : ""}💳 ${o.name} · ${t(o.network === "own" ? "net_own" : "net_roaming")}`,
           [o.ac != null ? `AC ${euro(o.ac)}` : "", o.dc != null ? `DC ${euro(o.dc)}` : ""].filter(Boolean).join(" · ")]),
         item.penalty && [t("card_blocked_row"), penaltyText(item.penalty)],
         item.mine && [t("map_my_price"), paid(item.mine)],
+        item.direct_wins && ["✓", t("map_direct_wins")],
       ]),
     fuel && item.open != null && [t("map_availability"), t(item.open ? "map_open_now" : "map_closed")],
     item.price_sources?.kwh && [t("map_price_from"), provider(item.price_sources.kwh).name],
@@ -656,12 +670,14 @@ function details(kind, item) {
     item.credit && [t("map_credit"), item.credit],
   ];
   const price = fuel ? item.prices[grade()] : item.price;
-  const fee = !fuel && ctx.state.perm === "edit" && ctx.state.ov?.cards?.length ? { penalty: item } : null;
-  pointSheet(item.name, rows, item, {
+  const write = !fuel && ctx.state.perm === "edit";
+  const fee = write && item.name && ctx.state.ov?.cards?.some((c) => !c.off) ? { penalty: item } : null;
+  const unnamed = write && item.own && !item.name ? { where: item.entry } : null;
+  pointSheet(fuel ? item.name : chargerName(item), rows, item, {
     kind: fuel ? "refuel" : "charge", station: stationName(item), price: price ?? null, lat: item.lat, lon: item.lon,
     note: fuel ? t(`grade_${grade()}`) : "",
     ...(fuel ? {} : { operator: item.operator || item.name, ac: !!item.ac_kw, dc: !!item.dc_kw }),
-  }, fee);
+  }, unnamed || fee);
 }
 
 function openMine(m) {

@@ -711,6 +711,10 @@
         "default": {
           "name": "The card I usually use",
           "description": "The card I usually use"
+        },
+        "active": {
+          "name": "Active",
+          "description": "A card switched off is left out of the map, the calculations and the notices."
         }
       }
     },

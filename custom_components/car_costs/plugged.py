@@ -233,6 +233,8 @@ class PluggedWatcher:
             session = self.session
             if session is None or kind in session["sent"]:
                 return
+            if not any(c["name"] == session["card"] for c in cards.active(self.tracker.data)):
+                return  # the card was switched off meanwhile
             left = max(1, round((begins - dt_util.utcnow()).total_seconds() / 60))
             fee = f"{session['per_min']:.2f}".replace(".", text(self.hass, "decimal"))
             self._tell(

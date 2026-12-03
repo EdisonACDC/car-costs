@@ -147,6 +147,7 @@ CARD_SCHEMA = vol.Schema(
         **{vol.Optional(k): _ZERO_UP for k in cards.NUMBERS},
         vol.Optional("since"): vol.All(cv.date, lambda d: d.isoformat()),
         vol.Optional("default"): cv.boolean,
+        vol.Optional("active"): cv.boolean,
     }
 )
 DELETE_CARD_SCHEMA = vol.Schema({**_BASE, vol.Required("card_id"): cv.string})
@@ -620,6 +621,7 @@ def overview(tracker: CarCostTracker, limit: int = 50) -> dict[str, Any]:
             "has_image": bool(e.get("image")),
             # also of a card that is not used any more
             **({"card_name": c["name"]} if (c := cards.by_id(tracker.data, e.get("card"))) else {}),
+            **({"compare": v} if (v := cards.compare(tracker.data, e)) else {}),
         }
         for e in tracker.recent(limit)
     ]
@@ -660,7 +662,7 @@ def overview(tracker: CarCostTracker, limit: int = 50) -> dict[str, Any]:
         "last_station": last_station,
         "summary": summary,
         "payment": payment.plan(tracker),
-        "cards": cards.active(tracker.data),
+        "cards": cards.held(tracker.data),  # also those switched off, marked "off"
         "station_penalties": tracker.data.get("station_penalties", {}),
         "usual_card": (cards.usual(tracker.data) or {}).get("id"),
         "entries": entries,

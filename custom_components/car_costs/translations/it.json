@@ -711,6 +711,10 @@
         "default": {
           "name": "La tessera che uso di solito",
           "description": "La tessera che uso di solito"
+        },
+        "active": {
+          "name": "Attiva",
+          "description": "Una tessera spenta non compare nella mappa, nei calcoli e negli avvisi."
         }
       }
     },

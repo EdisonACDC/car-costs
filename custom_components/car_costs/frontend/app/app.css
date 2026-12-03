@@ -431,3 +431,8 @@ p.photokept { text-align: center; margin: 12px 4px 8px; }
 .pin .at { position: absolute; left: 50%; top: calc(100% + 2px); transform: translateX(-50%); font-size: 11px; line-height: 1.4; font-weight: 600; font-style: normal; white-space: nowrap; padding: 0 5px; border-radius: 8px; background: rgba(0, 0, 0, .72); color: #fff; }
 #position-maps { display: flex; align-items: center; justify-content: center; }
 #card-position .wherebtn .t { white-space: normal; }
+.cardrow{display:flex;align-items:center;gap:10px}.cardrow .row.dev{flex:1;min-width:0}.cardrow.off .row.dev{opacity:.55}
+.switch{display:flex;flex:none;padding:6px 0;cursor:pointer}
+.switch input{appearance:none;-webkit-appearance:none;position:relative;width:46px;height:28px;margin:0;border-radius:999px;background:rgba(127,127,127,.4);border:0;cursor:pointer;transition:background .2s}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.4);transition:transform .2s}
+.switch input:checked{background:var(--pos)}.switch input:checked::after{transform:translateX(18px)}

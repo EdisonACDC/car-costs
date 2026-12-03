@@ -36,6 +36,10 @@ _STATE = f"{DOMAIN}_national"
 Rows = Iterable[tuple[float, float, dict[str, Any]]]
 
 
+class Unchanged(Exception):
+    """The source has nothing newer than what is kept: nothing was downloaded."""
+
+
 def folder(hass: HomeAssistant) -> Path:
     return Path(hass.config.path("car_costs_cache"))
 
@@ -82,6 +86,16 @@ def write(path: Path, rows: Rows, meta: dict[str, Any]) -> int:
             new.unlink(missing_ok=True)
     new.replace(path)
     return count
+
+
+def touch(path: Path, fetched: float) -> None:
+    """The kept data was looked at again and is still the newest."""
+    db = sqlite3.connect(path)
+    try:
+        db.execute("UPDATE meta SET value = ? WHERE key = 'fetched'", (json.dumps(fetched),))
+        db.commit()
+    finally:
+        db.close()
 
 
 def query(path: Path, lat: float, lon: float, radius: float) -> list[dict[str, Any]]:
@@ -177,6 +191,11 @@ class National:
                 return {**meta, "schema": SCHEMA}
 
             state["meta"] = await hass.async_add_executor_job(build)
+            state.update(fails=0, failed=0.0)
+        except Unchanged:
+            now = time.time()
+            await hass.async_add_executor_job(touch, self.path(hass), now)
+            state["meta"] = await hass.async_add_executor_job(read_meta, self.path(hass))
             state.update(fails=0, failed=0.0)
         except Exception as err:  # a broken file must not break the map
             state.update(fails=state["fails"] + 1, failed=time.time())

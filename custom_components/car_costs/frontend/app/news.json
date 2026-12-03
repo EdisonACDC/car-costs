@@ -1,27 +1,27 @@
 {
- "version": "0.5.0b2",
+ "version": "0.5.0b3",
  "en": [
-  "Receipts: when the AI service is busy (503, 429, timeout) the app tries again by itself after 2, 5 and 12 seconds and says so. If it still fails: a plain message in Home Assistant's language, Try again with the same photo (also after closing the sheet) or enter by hand with the photo attached. A wrong key or a used-up quota says what to check.",
-  "Backup AI Task (optional, step *Electricity and receipts*): asked while the first one is busy.",
-  "Position: *Parked here at …* instead of a distance without a time; within 150 m it is *At home*. *On the road* with the last parking when the car moves or a trip ended later; a note when km or lock changed but the position did not.",
-  "Update position (at most once every 10 minutes) and Open in Maps; the car on the map carries the time. Optional approximate address (off by default; it sends the car's position to OpenStreetMap). ☕ ko-fi.com/edisonacdc"
+  "Germany: the official *Ladesäulenregister* of the Bundesnetzagentur (CC BY 4.0) adds the public chargers MobiData BW does not have, without price or availability. The same station appears once (30 m, or the same operator at the same address); live data and prices win. With a key, Open Charge Map is asked in Germany too.",
+  "A charge where no source has a station becomes a point of your own with what you paid; the app asks *Where did you charge?* and knows it the next time. Map filter *All / With a price only*.",
+  "Cards have an Active switch: switched off they are left out of the map, the calculations and the notices. *No card (app/bank card at the charger)* is the default of recognised charges, and an amount really paid is never replaced by a card's price.",
+  "Compare: the map takes the best of public price, active cards and what you paid there and says *cheaper without a card*; a paid charge says what a card would have cost. ☕ ko-fi.com/edisonacdc"
  ],
  "it": [
-  "Scontrini: quando il servizio AI è occupato (503, 429, timeout) l'app riprova da sola dopo 2, 5 e 12 secondi e lo dice. Se non riesce: un messaggio chiaro nella lingua di Home Assistant, Riprova con la stessa foto (anche dopo aver chiuso il foglio) o Inserisci a mano con la foto allegata. Chiave sbagliata o quota finita: dice cosa controllare.",
-  "AI Task di riserva (facoltativo, passo *Corrente e scontrini*): usato quando il primo è occupato.",
-  "Posizione: *Parcheggiata qui alle …* invece di una distanza senza ora; entro 150 m è *A casa*. *In viaggio* con l'ultimo parcheggio se l'auto si muove o un viaggio è finito dopo; un avviso se km o serratura cambiano ma la posizione no.",
-  "Aggiorna posizione (al massimo una volta ogni 10 minuti) e Apri in Mappe; l'auto sulla mappa porta l'ora. Indirizzo approssimato facoltativo (spento all'inizio; manda la posizione dell'auto a OpenStreetMap). ☕ ko-fi.com/edisonacdc"
+  "Germania: il *Ladesäulenregister* ufficiale della Bundesnetzagentur (CC BY 4.0) aggiunge le colonnine pubbliche che MobiData BW non ha, senza prezzo né disponibilità. La stessa colonnina compare una volta (30 m, o stesso gestore allo stesso indirizzo); vincono i dati dal vivo e i prezzi. Con la chiave, Open Charge Map è chiesta anche in Germania.",
+  "Una ricarica dove nessuna fonte ha una colonnina diventa un punto tuo con quello che hai pagato; l'app chiede *Dove hai caricato?* e la volta dopo lo sa. Filtro in mappa *Tutte / Solo con prezzo*.",
+  "Le tessere hanno l'interruttore Attiva: spente non compaiono in mappa, nei calcoli e negli avvisi. *Nessuna tessera (app/carta alla colonnina)* è il default delle ricariche riconosciute, e un totale davvero pagato non viene mai sostituito dal prezzo di una tessera.",
+  "Confronto: la mappa prende il migliore tra prezzo pubblico, tessere attive e quello che hai pagato lì e dice *più conveniente senza tessera*; una ricarica pagata dice quanto sarebbe costata con la tessera. ☕ ko-fi.com/edisonacdc"
  ],
  "de": [
-  "Belege: Ist der KI-Dienst ausgelastet (503, 429, Zeitüberschreitung), versucht es die App nach 2, 5 und 12 Sekunden selbst erneut und sagt das. Klappt es nicht: eine klare Meldung in der Sprache von Home Assistant, Erneut versuchen mit demselben Foto (auch nach dem Schließen) oder von Hand eingeben mit angehängtem Foto. Falscher Schlüssel oder aufgebrauchtes Kontingent: Es steht da, was zu prüfen ist.",
-  "Ersatz-AI-Task (optional, Schritt *Strom und Belege*): gefragt, wenn die erste ausgelastet ist.",
-  "Position: *Hier geparkt um …* statt einer Entfernung ohne Zeit; innerhalb von 150 m heißt es *Zu Hause*. *Unterwegs* mit der letzten Parkposition, wenn das Auto fährt oder später eine Fahrt endete; ein Hinweis, wenn sich km oder Schloss ändern, die Position aber nicht.",
-  "Position aktualisieren (höchstens alle 10 Minuten) und In Karten öffnen; das Auto auf der Karte trägt die Zeit. Ungefähre Adresse optional (anfangs aus; sendet die Position des Autos an OpenStreetMap). ☕ ko-fi.com/edisonacdc"
+  "Deutschland: das amtliche *Ladesäulenregister* der Bundesnetzagentur (CC BY 4.0) ergänzt die öffentlichen Ladesäulen, die MobiData BW fehlen, ohne Preis und Verfügbarkeit. Dieselbe Säule erscheint einmal (30 m, oder derselbe Betreiber an derselben Adresse); Live-Daten und Preise gewinnen. Mit Schlüssel wird Open Charge Map auch in Deutschland gefragt.",
+  "Eine Ladung, wo keine Quelle eine Säule kennt, wird ein eigener Punkt mit deinem bezahlten Preis; die App fragt *Wo haben Sie geladen?* und weiß es beim nächsten Mal. Kartenfilter *Alle / Nur mit Preis*.",
+  "Karten haben den Schalter Aktiv: Ausgeschaltet fehlen sie auf der Karte, in Berechnungen und Hinweisen. *Keine Karte* ist die Vorgabe erkannter Ladungen, und ein wirklich bezahlter Betrag wird nie durch einen Kartenpreis ersetzt.",
+  "Vergleich: Die Karte nimmt das Beste aus öffentlichem Preis, aktiven Karten und deinem bezahlten Preis und sagt *ohne Karte günstiger*; eine bezahlte Ladung zeigt, was eine Karte gekostet hätte. ☕ ko-fi.com/edisonacdc"
  ],
  "cs": [
-  "Účtenky: když je AI služba vytížená (503, 429, vypršení času), aplikace to po 2, 5 a 12 sekundách zkusí sama znovu a řekne to. Když se to nepovede: srozumitelná zpráva v jazyce Home Assistantu, Zkusit znovu se stejnou fotkou (i po zavření) nebo zadat ručně s přiloženou fotkou. Špatný klíč nebo vyčerpaná kvóta: řekne, co zkontrolovat.",
-  "Záložní AI Task (volitelný, krok *Elektřina a účtenky*): použije se, když je první vytížený.",
-  "Poloha: *Zaparkováno zde v …* místo vzdálenosti bez času; do 150 m je to *Doma*. *Na cestě* s posledním parkováním, když auto jede nebo později skončila jízda; upozornění, když se změní km nebo zámek, ale poloha ne.",
-  "Aktualizovat polohu (nejvýše jednou za 10 minut) a Otevřít v Mapách; auto na mapě nese čas. Přibližná adresa volitelně (zpočátku vypnutá; posílá polohu auta do OpenStreetMap). ☕ ko-fi.com/edisonacdc"
+  "Německo: úřední *Ladesäulenregister* agentury Bundesnetzagentur (CC BY 4.0) doplňuje veřejné nabíječky, které MobiData BW nemá, bez ceny a dostupnosti. Stejná stanice se zobrazí jednou (30 m, nebo stejný provozovatel na stejné adrese); živá data a ceny mají přednost. S klíčem se Open Charge Map ptá i v Německu.",
+  "Nabití tam, kde žádný zdroj nemá nabíječku, se stane vaším bodem se zaplacenou cenou; aplikace se zeptá *Kde jste nabíjeli?* a příště to ví. Filtr mapy *Všechny / Jen s cenou*.",
+  "Karty mají přepínač Aktivní: vypnuté se nezobrazují na mapě, ve výpočtech ani v upozorněních. *Bez karty* je výchozí u rozpoznaných nabití a skutečně zaplacenou částku cena karty nikdy nenahradí.",
+  "Srovnání: mapa bere nejlepší z veřejné ceny, aktivních karet a vámi zaplacené ceny a řekne *bez karty levnější*; zaplacené nabití ukáže, kolik by stála karta. ☕ ko-fi.com/edisonacdc"
  ]
 }

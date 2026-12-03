@@ -377,6 +377,25 @@ function placeHtml(e) {
   return `${ask}${ctx.state.perm === "edit" ? `<div class="btns"><button class="btn ghost" id="d_place">📍 ${esc(t(known ? "map_move" : "map_put"))}</button></div>` : ""}`;
 }
 
+/** "Where did you charge?": a name for a place no source knows; the next time it is there. */
+export function askWhere(id) {
+  buzz(5);
+  const sheet = openSheet(`<h2>${esc(t("where_title"))}</h2><p class="muted">${esc(t("where_hint"))}</p>
+    <form class="form" id="whereform" novalidate><div class="field"><label for="w_name">${esc(t("where_label"))}</label><input id="w_name" maxlength="80" autocomplete="off"></div>
+    <div class="btns"><button class="btn" type="submit" id="where-save">${esc(t("save"))}</button></div></form>`);
+  $("#whereform", sheet.el).onsubmit = async (ev) => {
+    ev.preventDefault();
+    const station = $("#w_name", sheet.el).value.trim();
+    if (!station) return toast(t("err_required"));
+    try { await service("update_entry", { entry_id: id, station }); }
+    catch (err) { if (err instanceof LoginRequired) return ctx.relogin(); return toast(t("save_error", { msg: errorText(err.message) })); }
+    buzz([12, 40, 12]);
+    sheet.close();
+    toast(t("saved_toast"));
+    await ctx.refresh();
+  };
+}
+
 export function openDetail(m) {
   const e = m.entry;
   const refuel = e.kind === "refuel", home = e.location === "home";
@@ -400,6 +419,7 @@ export function openDetail(m) {
     <div id="receipt"></div>
     <div class="kv">${rows.map(([k, val]) => `<div><span>${k}</span><span>${val}</span></div>`).join("")}</div>
     ${placeHtml(e)}
+    ${e.ask_station && !e.station && ctx.state.perm === "edit" ? `<div class="note ask" id="d_where"><b>${esc(t("where_title"))}</b>${esc(t("where_hint"))}<div class="btns"><button class="btn" id="d_name">✏️ ${esc(t("where_name"))}</button></div></div>` : ""}
     ${ctx.state.perm === "edit" ? `${e.confirm ? `<div class="btns two"><label class="btn" id="receipt-add">📷 ${esc(t("add_receipt"))}<input class="vh" id="d_photo" type="file" accept="image/*" aria-label="${esc(t("add_receipt"))}"></label>
       <button class="btn ghost" id="fine">${esc(t("confirm_ok"))}</button></div>`
       : `<div class="btns ${e.has_image ? "two" : ""}"><label class="btn ghost">📷 ${esc(t(e.has_image ? "photo_change" : "photo_add"))}<input class="vh" id="d_photo" type="file" accept="image/*" aria-label="${esc(t(e.has_image ? "photo_change" : "photo_add"))}"></label>
@@ -411,12 +431,14 @@ export function openDetail(m) {
       $("#receipt img", sheet.el).onclick = () => viewImage(url);
     });
   }
+  const name = $("#d_name", sheet.el);
+  if (name) name.onclick = () => { sheet.close(); askWhere(e.id); };
   if (ctx.state.perm === "edit") {
   const current = () => ({ date: e.date, qty: refuel ? e.liters : e.kwh, total: e.total_cost, km: e.odometer ?? "", station: e.station || "", note: e.note || "",
     ...Object.fromEntries(CARD_KEYS.map((k) => [k, e[k] ?? ""])), hadCard: !!e.card });
   const edit = (extra = {}) => openForm(sheet, { mode: "edit", id: e.id, kind: e.kind, location: e.location || "public", image: e.image, values: current(),
     before: current(), chosen: new Set(e.card ? ["card_network", "current"] : []),
-    totalTyped: !!e.image || (!!e.card && !e.card_cost), ...extra });
+    totalTyped: !!e.image || (!e.card_cost && (e.priced ?? e.source !== "auto")), ...extra });   // what was paid stays
   $("#edit", sheet.el).onclick = () => edit();
   const change = async (data, message) => {
     try { await service("update_entry", { entry_id: e.id, ...data }); }

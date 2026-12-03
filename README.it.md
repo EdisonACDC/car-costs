@@ -192,7 +192,7 @@ Con più auto aggiungi l'integrazione una volta per auto; il pannello e l'app of
 
 | Paese | Prezzi carburante | Colonnine | Chiave | Licenza / condizioni |
 |---|---|---|---|---|
-| Germania | [Tankerkönig](https://creativecommons.tankerkoenig.de/) e/o l'integrazione di Home Assistant | [MobiData BW](https://www.mobidata-bw.de/): dati AFIR e registro, stato in tempo reale, prezzi ad hoc dove pubblicati | Tankerkönig: gratuita; colonnine: nessuna | CC BY 4.0; per ogni insieme di dati |
+| Germania | [Tankerkönig](https://creativecommons.tankerkoenig.de/) e/o l'integrazione di Home Assistant | [MobiData BW](https://www.mobidata-bw.de/): dati AFIR e registro, stato in tempo reale, prezzi ad hoc dove pubblicati + il [Ladesäulenregister](https://www.bundesnetzagentur.de/DE/Fachthemen/ElektrizitaetundGas/E-Mobilitaet/Ladesaeulenkarte/start.html) della Bundesnetzagentur (statico: senza prezzi né disponibilità) + Open Charge Map con la tua chiave | Tankerkönig: gratuita; colonnine: nessuna (Open Charge Map: gratuita) | CC BY 4.0; per ogni insieme di dati |
 | Italia | [MIMIT Osservaprezzi](https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti): prezzi delle 8:00, una volta al giorno | Open Charge Map | colonnine: gratuita | IODL 2.0 |
 | Francia | [Prix des carburants](https://www.data.gouv.fr/datasets/prix-des-carburants-en-france-flux-instantane-v2-amelioree), circa ogni 10 minuti | [Registro IRVE](https://www.data.gouv.fr/datasets/beta-bases-nationales-des-points-de-recharge-pour-vehicules-electriques-en-france-irve): statico, prezzo solo come testo del gestore, senza disponibilità | nessuna | Licence Ouverte 2.0 |
 | Spagna | [Servizio del Ministero](https://datos.gob.es/es/catalogo/e05068001-precio-de-carburantes-en-las-gasolineras-espanolas), ogni 30 minuti | Open Charge Map | colonnine: gratuita | riuso permesso citando la fonte |
@@ -206,8 +206,8 @@ Con più auto aggiungi l'integrazione una volta per auto; il pannello e l'app of
   [ladestellen.at](https://www.ladestellen.at/) in Austria e la Mobilithek in Germania).
 - **Le fonti si spengono** nelle opzioni, passo *La mia auto*; accanto a ognuna c'è il suo stato. Nelle
   *Impostazioni* dell'app c'è l'elenco con le attribuzioni.
-- **I file di un intero paese** (Italia, Paesi Bassi, Finlandia, colonnine francesi, Portogallo e l'elenco delle
-  province spagnole) sono scaricati in sottofondo nella cartella `car_costs_cache` della configurazione, mai più
+- **I file di un intero paese** (Italia, Paesi Bassi, Finlandia, colonnine francesi, Portogallo l'elenco delle
+  province spagnole e il registro tedesco delle colonnine: circa 55 MB, controllato una volta al giorno e scaricato solo se è nuovo) sono scaricati in sottofondo nella cartella `car_costs_cache` della configurazione, mai più
   spesso del necessario; la prima volta può volerci un minuto. Se una fonte non risponde si vede l'ultimo dato
   buono con la sua ora. I file francesi e olandesi occupano circa 30 MB l'uno (fino a 200 MB durante la lettura).
 - I prezzi sono nella valuta della fonte; nessuna conversione.
@@ -222,6 +222,10 @@ Con più auto aggiungi l'integrazione una volta per auto; il pannello e l'app of
   collegato. Il costo è kWh × quel prezzo, più la penale se impostata. Un totale scritto a mano resta; il totale
   dello scontrino vince. Il canone entra nei costi del mese e scala il risparmio; nei Grafici vedi per tessera
   kWh, costo, prezzo al kWh e per 100 km elettrici.
+- Ogni tessera ha l'interruttore **Attiva** (spenta: non compare in mappa, calcoli e avvisi). Le ricariche
+  riconosciute partono da *Nessuna tessera*, un totale pagato non viene sostituito, e la ricarica dice quanto
+  sarebbe costata con la tessera. Dove nessuna fonte ha una colonnina, la ricarica diventa un punto tuo a cui
+  l'app chiede il nome.
 - **Sulla mappa** ogni colonnina mostra quanto chiede ogni tessera accanto al prezzo pubblico e l'elenco è
   ordinato per il modo più economico. Dove non c'è un prezzo pubblico si vede il tuo. Lì puoi impostare la penale
   di quella colonnina.
@@ -281,10 +285,10 @@ server o statistiche di Car Costs.
 
 | Verso | Cosa | Quando |
 |---|---|---|
-| [MobiData BW](https://www.mobidata-bw.de/) / [Open Charge Map](https://openchargemap.org/) | le coordinate della zona arrotondate a circa 1 km e il raggio (a Open Charge Map anche la tua chiave) | scheda Mappa, colonnine in Germania / dove manca una fonte nazionale |
+| [MobiData BW](https://www.mobidata-bw.de/) / [Open Charge Map](https://openchargemap.org/) | le coordinate della zona arrotondate a circa 1 km e il raggio (a Open Charge Map anche la tua chiave) | scheda Mappa, colonnine in Germania / dove manca una fonte nazionale (Open Charge Map in entrambi i casi) |
 | [Tankerkönig](https://creativecommons.tankerkoenig.de/) / [data.economie.gouv.fr](https://data.economie.gouv.fr/) | la stessa zona arrotondata e il raggio (a Tankerkönig anche la tua chiave) | scheda Mappa, distributori in Germania con la tua chiave / in Francia |
 | Ministero spagnolo | i numeri delle province vicine, nessuna coordinata | scheda Mappa, distributori in Spagna |
-| MIMIT, DGEG, NDW, data.gouv.fr, Digitraffic | nulla su di te o sulla posizione: si scarica il file dell'intero paese | scheda Mappa, in quel paese o vicino |
+| MIMIT, DGEG, NDW, data.gouv.fr, Digitraffic, Bundesnetzagentur | nulla su di te o sulla posizione: si scarica il file dell'intero paese | scheda Mappa, in quel paese o vicino |
 | Tasselli [OpenStreetMap](https://www.openstreetmap.org/) | i riquadri di mappa guardati (scaricati da Home Assistant, non dal telefono) | schede Auto e Mappa |
 | [Nominatim](https://nominatim.openstreetmap.org/) | nome e città del distributore come scritti in una voce | da solo, per un distributore scritto in una voce senza posizione; prima lo cerca tra le colonnine o pompe intorno a casa (righe sopra) |
 | [Nominatim](https://nominatim.openstreetmap.org/) | la posizione dell'auto parcheggiata (circa 10 m) e la lingua | solo se accendi *indirizzo approssimato* (spento all'inizio), per un parcheggio lontano da casa; ogni posto è chiesto una volta |
@@ -299,7 +303,7 @@ di contratto o targhe.
 - Colonnine e carburante: le fonti di [Paesi e fonti](#paesi-e-fonti), citate sulla mappa e nelle impostazioni
   dell'app. Carburante in Germania: Daten: [Tankerkönig](https://creativecommons.tankerkoenig.de/) / MTS-K,
   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Italia: Fonte: MIMIT, IODL 2.0. Francia: Licence
-  Ouverte 2.0. Finlandia: Source: Fintraffic / digitraffic.fi, license CC 4.0 BY (adattato).
+  Ouverte 2.0. Registro tedesco delle colonnine: Bundesnetzagentur.de, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Finlandia: Source: Fintraffic / digitraffic.fi, license CC 4.0 BY (adattato).
 
 ## Lingua
 

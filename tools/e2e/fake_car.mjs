@@ -94,16 +94,26 @@ export function mapData(url, log, station = {}, db = {}) {
   if (lost) paidList.push({ id: lost.id, name: "Muster Handels KG Beispielhausen", lat: lost.latitude ?? null, lon: lost.longitude ?? null, km: lost.latitude ? 1.2 : null, price: 0.49, date: lost.date, matched: false, kind: "charge", guess: !!lost.place_guess });
   const now = new Date().toISOString();
   // the cards, as places.py adds them: Home Assistant says what each asks at each station
-  if (db.cards?.length) for (const c of chargers) {
-    c.cards = db.cards.map((k) => { const own = String(k.network || "").toLowerCase().split(",").some((n) => n.trim() && c.name.toLowerCase().includes(n.trim()));
+  const switched = (db.cards || []).filter((k) => !k.off);
+  if (switched.length) for (const c of chargers) {
+    c.cards = switched.map((k) => { const own = String(k.network || "").toLowerCase().split(",").some((n) => n.trim() && c.name.toLowerCase().includes(n.trim()));
       const head = own ? "price" : "roaming", ac = c.ac_kw ? k[`${head}_ac`] : null, dc = c.dc_kw ? k[`${head}_dc`] : null;
       return { id: k.id, name: k.name, network: own ? "own" : "roaming", ac, dc, best: Math.min(...[ac, dc].filter((v) => v != null)) }; }).sort((a, b) => a.best - b.best);
     c.penalty = db.penalties?.[c.name.toLowerCase()] || null;
-    c.best_price = Math.min(...[c.price, ...c.cards.map((o) => o.best)].filter((v) => v != null));
+    c.best_price = Math.min(...[c.price, c.mine?.price, ...c.cards.map((o) => o.best)].filter((v) => v != null));
+    const direct = Math.min(...[c.price, c.mine?.price].filter((v) => v != null));
+    c.direct_wins = c.cards.length > 0 && direct < c.cards[0].best;
   }
   if (db.cards?.length && chargers[4]) { chargers[4].price = 0.89; chargers[4].best_price = 0.75; }
   if (db.cards?.length && chargers[3]) chargers[3].mine = { price: 0.49, date: now.slice(0, 10) };
   if (db.cards?.length && chargers[3]) { chargers[3].cards = []; chargers[3].best_price = null; }
+  if (station.own) {   // places.py: where the car charged and no source has a station
+    const e = log.find((x) => x.id === "a0f1e2d3c4");
+    const price = Math.round((e.total_cost / e.kwh) * 1000) / 1000;
+    const offers = switched.map((k) => ({ id: k.id, name: k.name, network: "roaming", ac: k.roaming_ac, dc: null, best: k.roaming_ac }));
+    chargers.push(charger("owna0f1e2d3c4", e.station || "", 0.0012, -0.0015, { own: true, entry: e.id, operator: null, address: "", source: "own", provider: "own", km: 0.3, total: null, free: null, ac_kw: null, plugs: [], mine: { price, date: e.date, card: false }, cards: offers, best_price: price, direct_wins: offers.length > 0 && price < offers[0].best }));
+    chargers.push(charger("mb9", "Ohne Preis", 0.002, 0.003, { km: 0.4, cards: [], best_price: null }));
+  }
   if (station.chargersDown) return {
     center: { ...(kind === "car" ? car : home), kind }, car, home, radius, chargers: [], fuel,
     mine: paidList, updated: { chargers: null, fuel: now }, stale: { chargers: null },

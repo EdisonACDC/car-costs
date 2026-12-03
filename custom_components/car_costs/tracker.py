@@ -70,6 +70,7 @@ from .const import (
     VEHICLE_TYPES,
 )
 from .receipt import image_path, media_dir
+from .sources.base import km
 
 ORPHAN_MAX_AGE = timedelta(days=1)
 ACTIVITY_KEPT = 100
@@ -773,6 +774,9 @@ class CarCostTracker:
     ) -> dict[str, Any]:
         day = day or dt_util.now().date().isoformat()
         paid = total_cost is not None  # an amount that was really paid, not our estimate
+        named = None
+        if source == SOURCE_AUTO and not station and location != LOCATION_HOME:
+            station = named = self._named_near(latitude, longitude)
         used = self._card_fields(card or {}, station)
         blocked, by_card = 0.0, False
         if used:
@@ -804,11 +808,39 @@ class CarCostTracker:
             fields["priced"] = paid
         if confirm:
             fields["confirm"] = True
+        if named:
+            fields["named_here"] = True
         if started:
             fields["start_date"] = started
         if source != SOURCE_AUTO and (known := self._recognised(day, float(kwh))):
             return self._merge(known, fields)
         return self._add(fields)
+
+    def _named_near(self, latitude: float | None, longitude: float | None) -> str | None:
+        """The name given before to this place, where no source has a station."""
+        if latitude is None or longitude is None:
+            return None
+        return next(
+            (
+                e["station"]
+                for e in reversed(self.data["log"])
+                if e.get("named_here")
+                and e.get("station")
+                and e.get("latitude") is not None
+                and km((e["latitude"], e["longitude"]), latitude, longitude) <= 0.15
+            ),
+            None,
+        )
+
+    def ask_where(self, item_ids: list[str]) -> None:
+        """No source has a station where these charges were: the app asks for its name."""
+        asked = False
+        for item in self.data["log"]:
+            if item["id"] in item_ids and not item.get("station") and not item.get("ask_station"):
+                item["ask_station"] = asked = True
+        if asked:
+            self._save()
+            self._notify()
 
     def _card_fields(self, given: dict[str, Any], station: str | None) -> dict[str, Any]:
         """The card of a charge, with its network proposed from the station and AC unless said."""
@@ -927,6 +959,8 @@ class CarCostTracker:
                     continue
                 value = round(float(value), 1)
             item[key] = value
+        if item.get("station") and item.pop("ask_station", None):
+            item["named_here"] = True  # known from now on, also for the next charge there
         if item["kind"] == KIND_CHARGE:
             if "total_cost" in fields:  # written by hand: it stays
                 item.pop("card_cost", None)
@@ -936,7 +970,10 @@ class CarCostTracker:
             ):
                 if item.get("card"):
                     item.update(self._card_fields(item, item.get("station")))
-                    self._price_by_card(item)
+                    # what was really paid wins over what the card would have asked
+                    paid = item.get("priced", item.get("source") != SOURCE_AUTO)
+                    if item.get("card_cost") or not paid:
+                        self._price_by_card(item)
                 else:
                     item.pop("card_cost", None)
                     item.pop("penalty", None)

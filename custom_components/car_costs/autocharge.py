@@ -148,6 +148,9 @@ class ChargeWatcher:
             latitude=where.get("lat") if where else None,
             longitude=where.get("lon") if where else None,
         )
+        from .places import look_later  # noqa: PLC0415 - places needs the tracker
+
+        look_later(self.tracker, item)
         self.hass.async_create_task(notify_charge(self.hass, self.tracker, item))
 
 

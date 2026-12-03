@@ -184,7 +184,7 @@ With several cars, add the integration once per car; the panel and the app offer
 
 | Country | Fuel prices | Charging stations | Key | Licence / terms |
 |---|---|---|---|---|
-| Germany | [Tankerkönig](https://creativecommons.tankerkoenig.de/) and/or Home Assistant's integration | [MobiData BW](https://www.mobidata-bw.de/): AFIR feeds and register, live status, ad-hoc prices where published | Tankerkönig: free key; chargers: none | CC BY 4.0; per data set |
+| Germany | [Tankerkönig](https://creativecommons.tankerkoenig.de/) and/or Home Assistant's integration | [MobiData BW](https://www.mobidata-bw.de/): AFIR feeds and register, live status, ad-hoc prices where published + the Bundesnetzagentur's [Ladesäulenregister](https://www.bundesnetzagentur.de/DE/Fachthemen/ElektrizitaetundGas/E-Mobilitaet/Ladesaeulenkarte/start.html) (static: no price, no availability) + Open Charge Map with your key | Tankerkönig: free key; chargers: none | CC BY 4.0; per data set |
 | Italy | [MIMIT Osservaprezzi](https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti): prices at 8:00, once a day | Open Charge Map | chargers: free key | IODL 2.0 |
 | France | [Prix des carburants](https://www.data.gouv.fr/datasets/prix-des-carburants-en-france-flux-instantane-v2-amelioree), about every 10 minutes | [IRVE register](https://www.data.gouv.fr/datasets/beta-bases-nationales-des-points-de-recharge-pour-vehicules-electriques-en-france-irve): static, price only as the operator's text, no availability | none | Licence Ouverte 2.0 |
 | Spain | [Ministry's service](https://datos.gob.es/es/catalogo/e05068001-precio-de-carburantes-en-las-gasolineras-espanolas), every 30 minutes | Open Charge Map | chargers: free key | reuse allowed, source named |
@@ -199,7 +199,7 @@ With several cars, add the integration once per car; the panel and the app offer
 - **Switch sources off** in the options, step *My car*; each shows its state. *Settings* in the app lists them
   with their credits.
 - **Whole-country files** (Italy, Netherlands, Finland, French chargers, Portugal, and Spain's list of
-  provinces) are downloaded in the background to the folder `car_costs_cache` of your configuration, never more
+  provinces, Germany's charger register: about 55 MB, looked at once a day and downloaded only when newer) are downloaded in the background to the folder `car_costs_cache` of your configuration, never more
   often than needed; the first time can take a minute. If a source fails, the last good data is shown with its
   time. The French and Dutch files need about 30 MB each on disk (up to 200 MB while being read).
 - Prices are shown in the source's currency; nothing is converted.
@@ -212,7 +212,9 @@ With several cars, add the integration once per car; the panel and the app offer
   starting point to change: check your own tariff. No price is built into the calculation.
 - **A charge with a card:** card, own network or other operator (proposed from the station), AC or DC, minutes
   plugged in. The cost is kWh × that price, plus the blocking fee if one is set. A total typed by hand stays; a
-  receipt's total wins. The monthly fee counts in the month's costs and against the savings; Charts shows each
+  receipt's total wins. Each card has an **Active** switch (off: not on the map, in calculations or notices);
+  recognised charges start with *No card*, a paid charge says what a card would have cost, and a charge
+  where no source has a station becomes a point of your own that the app asks you to name. The monthly fee counts in the month's costs and against the savings; Charts shows each
   card's kWh, cost, price per kWh and per 100 electric km.
 - **On the map** each station shows what each card asks next to the public price, and the list is ordered by the
   cheapest way. Where there is no public price, yours is shown. A station's own blocking fee can be set there.
@@ -270,10 +272,10 @@ analytics.
 
 | To | What | When |
 |---|---|---|
-| [MobiData BW](https://www.mobidata-bw.de/) / [Open Charge Map](https://openchargemap.org/) | the area's coordinates rounded to about 1 km and the radius (Open Charge Map also your key) | Map tab, chargers in Germany / where there is no national source |
+| [MobiData BW](https://www.mobidata-bw.de/) / [Open Charge Map](https://openchargemap.org/) | the area's coordinates rounded to about 1 km and the radius (Open Charge Map also your key) | Map tab, chargers in Germany / where there is no national source (Open Charge Map in both) |
 | [Tankerkönig](https://creativecommons.tankerkoenig.de/) / [data.economie.gouv.fr](https://data.economie.gouv.fr/) | the same rounded area and radius (Tankerkönig also your key) | Map tab, petrol stations in Germany with your key / in France |
 | Spain's Ministry | the numbers of the provinces around, no coordinates | Map tab, petrol stations in Spain |
-| MIMIT, DGEG, NDW, data.gouv.fr, Digitraffic | nothing about you or your position: the country's whole file is downloaded | Map tab, in or near that country |
+| MIMIT, DGEG, NDW, data.gouv.fr, Digitraffic, Bundesnetzagentur | nothing about you or your position: the country's whole file is downloaded | Map tab, in or near that country |
 | [OpenStreetMap](https://www.openstreetmap.org/) tiles | the map squares being looked at (fetched by Home Assistant, not by the phone) | Car and Map tab |
 | [Nominatim](https://nominatim.openstreetmap.org/) | the station's name and town as written in an entry | by itself, for a station written in an entry without a position; first it is looked for among the chargers or pumps around home (rows above) |
 | [Nominatim](https://nominatim.openstreetmap.org/) | the parked car's position (about 10 m) and the language | only if you switch on *approximate address* (off by default), for a parking away from home; each place is asked once |
@@ -289,7 +291,7 @@ asked.
   map and in the app's settings. Germany's petrol prices: Daten:
   [Tankerkönig](https://creativecommons.tankerkoenig.de/) / MTS-K,
   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Italy: Fonte: MIMIT, IODL 2.0. France: Licence
-  Ouverte 2.0. Finland: Source: Fintraffic / digitraffic.fi, license CC 4.0 BY (adapted).
+  Ouverte 2.0. Germany's charger register: Bundesnetzagentur.de, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Finland: Source: Fintraffic / digitraffic.fi, license CC 4.0 BY (adapted).
 
 ## Language
 

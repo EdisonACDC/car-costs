@@ -711,6 +711,10 @@
         "default": {
           "name": "Karta, kterou obvykle používám",
           "description": "Karta, kterou obvykle používám"
+        },
+        "active": {
+          "name": "Aktivní",
+          "description": "Vypnutá karta se nezobrazuje na mapě, ve výpočtech ani v upozorněních."
         }
       }
     },

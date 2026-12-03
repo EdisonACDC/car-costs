@@ -9,7 +9,7 @@ import {
 import { barsChart, lineChart, donut } from "./charts.js?v=__VERSION__";
 import { $, $$, esc, buzz, toast, loadThumbs, confirmDialog, errorText } from "./ui.js?v=__VERSION__";
 import { phoneBox, mountPhones, maybeWelcome } from "./phones.js?v=__VERSION__";
-import { initForms, openAdd, openDetail, openAt } from "./forms.js?v=__VERSION__";
+import { initForms, openAdd, openDetail, openAt, askWhere } from "./forms.js?v=__VERSION__";
 import { initCar, carHtml, mountCar, leaveCar } from "./car.js?v=__VERSION__";
 import { APP_VERSION, startUpdates, checkVersion, isStarting, showNews } from "./update.js?v=__VERSION__";
 import { initCards, cardsBox, tapCards, cardStats } from "./cards.js?v=__VERSION__";
@@ -245,7 +245,7 @@ const relogin = () => { showRequest("off"); };
 initForms({ state, refresh, relogin, putOnMap, savePlace });
 initCards({ state, relogin, refresh });
 initCar({ state, relogin, go: (tab, options) => go(tab, options) });
-initMap({ state, relogin, refresh, record: (entry) => openAt(entry), go: (tab) => go(tab) });
+initMap({ state, relogin, refresh, record: (entry) => openAt(entry), go: (tab) => go(tab), askWhere });
 
 /** The "charge finished" notice: show that entry, ready for its receipt. */
 function showReceipt() {
@@ -369,7 +369,7 @@ function overviewHtml() {
   const banner = waiting.map((m) => `<button class="note warn banner" data-open="${esc(m.id)}"><b>🔌 ${esc(t("confirm_banner", { kwh: num(m.kwh, 1) }))}</b>${esc(relativeDay(m.date))} · ${eur(m.cost, 2)}</button>`).join("");
   return `<header class="top"><div><h1>${esc(ov.title)}${state.offline ? `<span class="offline-badge">${esc(t("offline"))}</span>` : ""}</h1>
       <div class="sub">vs ${esc(ov.ref_name)} · ${esc(t("since", { date: dateLabel(ov.start_date) }))} · ${esc(days(s.days))}</div></div><div class="avatar glass">🚙</div></header>
-    ${banner}
+    ${banner}${whereBanner()}
     <section class="hero glass">
       <div class="ring"><svg width="132" height="132" viewBox="0 0 132 132"><defs><linearGradient id="rg" x1="0" x2="1"><stop offset="0" stop-color="#5ef0a0"/><stop offset="1" stop-color="#7ee8fa"/></linearGradient></defs>
         <circle cx="66" cy="66" r="56" fill="none" class="ring-track" stroke-width="14"/>
@@ -398,6 +398,13 @@ function overviewHtml() {
     <div class="sec"><h2>${esc(t("last_moves"))}</h2><button data-goto="log">${esc(t("all"))}</button></div>
     <section class="list glass">${moves.length ? moves.map(rowHtml).join("") : `<div class="empty">${esc(t("no_moves"))}</div>`}</section>
     ${includedHtml(ov)}`;
+}
+
+/** Charges where no source has a station: their name is asked, once each. */
+function whereBanner() {
+  if (state.perm !== "edit") return "";
+  return movements().filter((m) => m.entry?.ask_station && !m.entry.station).slice(0, 1)
+    .map((m) => `<button class="note banner" data-askwhere="${esc(m.id)}"><b>📍 ${esc(t("where_title"))}</b>${esc(`${num(m.kwh, 1)} kWh · ${relativeDay(m.date)}`)}</button>`).join("");
 }
 
 let includedOpen = false;   // stays as the person left it, also across refreshes
@@ -588,6 +595,8 @@ document.addEventListener("click", (e) => {
   const tip = el.closest("[data-tip]");
   if (tip) { const r = tip.closest(".chart")?.querySelector("[data-readout]"); if (r) r.textContent = tip.dataset.tip; return; }
   if (tapCards(el)) return;
+  const where = el.closest("[data-askwhere]");
+  if (where) return askWhere(where.dataset.askwhere);
   if (el.closest("#reset-go")) return resetHome();
   if (el.closest("#logout")) {
     auth.forget(); state.ov = null; state.hist = null; localStorage.removeItem(CACHE_KEY); showRequest();
