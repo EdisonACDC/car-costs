@@ -21,7 +21,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.http import HomeAssistantView
 
-from . import places, vehicle
+from . import places, search, vehicle
 from .car_api import TILE_HEADERS, car_picture, map_query, parse_command
 from .const import DOMAIN, VERSION
 from .devices import ADD, EDIT, REQUEST_MINUTES, VIEW, DeviceHub, PhoneError, allows, hub_of
@@ -458,6 +458,22 @@ class MapView(_PhoneView):
         return _json(await places.map_data(tracker, *map_query(request)))
 
 
+class PlacesView(_PhoneView):
+    """POST {q}: places that fit what is being typed."""
+
+    url = f"{BASE}/places"
+    name = "api:car_costs:app:places"
+
+    async def post(self, request: web.Request) -> web.Response:
+        hass: HomeAssistant = request.app["hass"]
+        try:
+            self._device(request)
+            body = await _body(request)
+        except PhoneError as err:
+            return _fail(err)
+        return _json(await search.answer(hass, body))
+
+
 class TileView(_PhoneView):
     """GET one map tile (its own, wider rate limit)."""
 
@@ -560,6 +576,7 @@ def register_views(hass: HomeAssistant) -> None:
         VehicleCommandView,
         VehicleImageView,
         MapView,
+        PlacesView,
         TileView,
     ):
         hass.http.register_view(view())

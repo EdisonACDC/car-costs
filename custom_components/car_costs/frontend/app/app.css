@@ -436,3 +436,30 @@ p.photokept { text-align: center; margin: 12px 4px 8px; }
 .switch input{appearance:none;-webkit-appearance:none;position:relative;width:46px;height:28px;margin:0;border-radius:999px;background:rgba(127,127,127,.4);border:0;cursor:pointer;transition:background .2s}
 .switch input::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.4);transition:transform .2s}
 .switch input:checked{background:var(--pos)}.switch input:checked::after{transform:translateX(18px)}
+
+/* the search box of the map, and the place it found */
+#mapsearch{position:relative;z-index:20;flex:none;margin-bottom:8px}
+.searchbox{display:flex;align-items:center;gap:10px;padding:0 8px 0 16px;border-radius:999px}
+.searchbox input{flex:1;min-width:0;min-height:48px;border:0;background:none;color:var(--t1);font:inherit;font-size:16px;outline:none;-webkit-appearance:none;appearance:none}
+.searchbox input::placeholder{color:var(--t2)}
+.searchbox input::-webkit-search-cancel-button{display:none}
+.searchbox:focus-within{box-shadow:0 0 0 2px var(--acc)}
+.searchbox button,.psdrop{min-width:40px;min-height:40px;color:var(--t2)}
+#placelist{position:absolute;left:0;right:0;top:calc(100% + 6px);max-height:55vh;overflow-y:auto;border-radius:20px;background:linear-gradient(var(--sheet),var(--sheet)),var(--bg1);box-shadow:0 14px 34px rgba(0,0,0,.35);overscroll-behavior:contain}
+.psrow{display:flex;align-items:center}
+.psrow+.psrow{border-top:1px solid var(--stroke)}
+.psrow .row{flex:1;min-width:0;border:0}
+.psdrop{margin-right:8px}
+.pshead{display:flex;justify-content:space-between;align-items:center;padding:10px 16px 2px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--t2)}
+.pshead button{min-height:32px;color:var(--acc);font-weight:600}
+.pscredit{padding:8px 16px 10px;font-size:11.5px;color:var(--t3);border-top:1px solid var(--stroke)}
+.pscredit a{color:inherit}
+.destline{display:flex;align-items:center;gap:8px;padding:10px 12px 10px 16px;border-radius:18px;margin-top:4px;flex-basis:100%}
+.destline .m{flex:1;min-width:0}
+.destline .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.destline .t{font-weight:650}.destline .d{font-size:12.5px;color:var(--t2)}
+.destline a.chip{text-decoration:none;color:var(--t1)}
+.pin.dest{border-color:#d64545;font-size:13px;padding:4px 10px}
+.pop a.btn{display:block;text-align:center;text-decoration:none;color:#fff}
+.popbtns{margin-top:4px}
+.popbtns .popline{min-width:200px}

@@ -180,6 +180,12 @@ With several cars, add the integration once per car; the panel and the app offer
   (except for the *approximate address*, if you switch it on).
   Tapping *Navigate* opens Apple or Google Maps.
 
+### Looking for a place before you leave
+
+Above the map, **Search a place or an address** suggests places while you type. Choose one and the map goes there: a 📍 *Destination* pin, chargers and petrol stations within 5, 10 or 25 km of it from the sources of
+**that** country (see below: outside Germany most chargers need the free Open Charge Map key), distances from the destination, the same sorting and filters. 🚙 *Car* · 🏠 *Home* · 📍 *Destination* switch between them.
+**Take me there** opens Apple or Google Maps with navigation; **Save as favourite** keeps a station. The last 5 destinations and your favourites stay in that phone or browser only, and can be deleted.
+
 ### Countries and sources
 
 | Country | Fuel prices | Charging stations | Key | Licence / terms |
@@ -279,6 +285,7 @@ analytics.
 | [OpenStreetMap](https://www.openstreetmap.org/) tiles | the map squares being looked at (fetched by Home Assistant, not by the phone) | Car and Map tab |
 | [Nominatim](https://nominatim.openstreetmap.org/) | the station's name and town as written in an entry | by itself, for a station written in an entry without a position; first it is looked for among the chargers or pumps around home (rows above) |
 | [Nominatim](https://nominatim.openstreetmap.org/) | the parked car's position (about 10 m) and the language | only if you switch on *approximate address* (off by default), for a parking away from home; each place is asked once |
+| [Photon](https://photon.komoot.io/) (komoot) | what you type in the search box (at least 3 letters) and a language; no position and no address of home | only while you type there; at most one request a second, answers kept in memory for a day, nothing written to disk |
 | The AI you chose | the receipt photo and the instruction to read it | when you scan a receipt |
 
 *Navigate* opens Apple or Google Maps with the station's position. No IBAN, contract number or number plate is
@@ -286,7 +293,7 @@ asked.
 
 ## Attributions
 
-- Map: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors; search by Nominatim.
+- Map: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors; search by Nominatim; suggestions while typing by [Photon](https://photon.komoot.io/) (komoot) over the same data (Nominatim's [usage policy](https://operations.osmfoundation.org/policies/nominatim/) does not allow autocomplete).
 - Chargers and fuel prices: the sources of [Countries and sources](#countries-and-sources), each named on the
   map and in the app's settings. Germany's petrol prices: Daten:
   [Tankerkönig](https://creativecommons.tankerkoenig.de/) / MTS-K,

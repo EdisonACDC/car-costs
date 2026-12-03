@@ -42,7 +42,7 @@ export const DEVICE_TOKEN = "dev-token-for-tests";
 export function startFake({ port = 0, ai = true, aiResult = null } = {}) {
   let db = seed();
   const calls = [];
-  const station = { ai, aiResult, app: { url: "https://demo.ui.nabu.casa/car-costs", external: true }, perm: "edit", revoked: false, strictLinks: false, notify: [], limited: false, language: "it", currency: "EUR", awayPrice: null, root: FRONTEND, version: "0.5.0b3", control: false, hasCar: true };
+  const station = { ai, aiResult, app: { url: "https://demo.ui.nabu.casa/car-costs", external: true }, perm: "edit", revoked: false, strictLinks: false, notify: [], limited: false, language: "it", currency: "EUR", awayPrice: null, root: FRONTEND, version: "0.5.0b4", control: false, hasCar: true };
   let vehicle = newVehicle();
   const panelState = () => ({ ...vehicle.car, can_control: true, activity: vehicle.activity.slice(0, 15) });
   const usedLinks = new Set();
@@ -113,7 +113,7 @@ export function startFake({ port = 0, ai = true, aiResult = null } = {}) {
     };
   };
   const overview = () => ({
-    config_entry_id: "car1", title: "Kodiaq iV", version: "0.5.0b3", sources: SOURCES, app: station.app, start_date: iso(ago(92)), ref_name: "VW Passat B8", ref_fuel: "diesel", ref_consumption: 5.8,
+    config_entry_id: "car1", title: "Kodiaq iV", version: "0.5.0b4", sources: SOURCES, app: station.app, start_date: iso(ago(92)), ref_name: "VW Passat B8", ref_fuel: "diesel", ref_consumption: 5.8,
     electricity_price: 0.32, ref_fuel_price: 1.65, ev_consumption: 22, vehicle_type: "phev", currency: station.currency, away_price: station.awayPrice, language: station.language, has_repairs: false, has_depreciation: false, has_home_meter: true, has_car: station.hasCar, car_position: station.hasCar, ai_task_available: station.ai, pending_receipts: station.pending || [],
     last_station: db.log.filter((e) => e.kind === "refuel" && e.station).sort((a, b) => b.date.localeCompare(a.date))[0]?.station || null,
     cards: db.cards || [], usual_card: (db.cards || []).find((c) => c.default && !c.off)?.id || null, station_penalties: db.penalties || {},
@@ -249,6 +249,16 @@ export function startFake({ port = 0, ai = true, aiResult = null } = {}) {
         calls.push({ path: p, action: `photo ${req.method}` });
         return send(res, 200, { status: "ok" });
       }
+      if (p === "/api/car_costs/places" && req.method === "POST") {
+        const body = JSON.parse((await readBody(req)).toString() || "{}");
+        calls.push({ path: p, action: "search", body });
+        if (body.q.includes("rotto")) return send(res, 200, { places: [], failed: true });
+        if (body.q.includes("nulla")) return send(res, 200, { places: [] });
+        return send(res, 200, { places: [
+          { name: "Borgo Esempio", detail: "00001, Regione Prova, Italia", lat: 44.9, lon: 8.9, country: "IT" },
+          { name: "Via Inventata 3", detail: "Borgo Esempio, Italia", lat: 44.91, lon: 8.91, country: "IT" },
+        ] });
+      }
       if (p === "/api/car_costs/map") { calls.push({ path: p, action: "map", query: url.search }); return send(res, 200, mapData(url, db.log, station, db)); }
       if (p.startsWith("/api/car_costs/tile/")) { calls.push({ path: p, action: "tile" }); return send(res, 200, TILE, "image/png"); }
       if (p.startsWith("/api/car_costs/image/")) {
@@ -307,7 +317,7 @@ export function startFake({ port = 0, ai = true, aiResult = null } = {}) {
     send(res, 404, "not found", "text/plain");
   });
   return new Promise((resolve) => server.listen(port, "127.0.0.1", () => {
-    resolve({ url: `http://127.0.0.1:${server.address().port}`, calls, station, decide: (status) => { for (const r of requests.values()) if (r.status === "pending") r.status = status; }, addUnknown: () => { station.own = true; db.log.push({ id: "a0f1e2d3c4", kind: "charge", date: iso(new Date()), created: new Date().toISOString(), kwh: 10, total_cost: 4.6, location: "public", station: null, odometer: null, note: null, source: "auto", priced: true, ask_station: true, compare: { name: "ADAC e-Charge", total: 7.5, diff: 2.9 }, image: null, has_image: false, latitude: 51.6222, longitude: 10.6605 }); }, addConfirm: () => db.log.push({ id: "a0f1e2d3c4", kind: "charge", date: iso(new Date()), created: new Date().toISOString(), kwh: 12.4, total_cost: 6.82, location: "public", station: null, odometer: null, note: null, source: "auto", confirm: true, image: null, has_image: false }), entry: (id) => db.log.find((e) => e.id === id), vehicle: () => vehicle, reset: () => { db = seed(); vehicle = newVehicle(); station.control = false; station.hasCar = true; phones = newPhones(); station.app = { url: "https://demo.ui.nabu.casa/car-costs", external: true }; usedLinks.clear(); requests.clear(); station.notify = []; station.limited = false; station.root = FRONTEND; station.version = "0.5.0b3"; station.files = null; station.italy = false; station.down = false; station.unplaced = false; calls.length = 0; station.perm = "edit"; station.revoked = false; station.strictLinks = false; station.ai = true; station.aiResult = null; station.busy = 0; station.pending = []; station.own = false; station.noCars = false; station.language = "it"; station.currency = "EUR"; station.awayPrice = null; station.chargersDown = false; }, close: () => new Promise((r) => server.close(r)) });
+    resolve({ url: `http://127.0.0.1:${server.address().port}`, calls, station, decide: (status) => { for (const r of requests.values()) if (r.status === "pending") r.status = status; }, addUnknown: () => { station.own = true; db.log.push({ id: "a0f1e2d3c4", kind: "charge", date: iso(new Date()), created: new Date().toISOString(), kwh: 10, total_cost: 4.6, location: "public", station: null, odometer: null, note: null, source: "auto", priced: true, ask_station: true, compare: { name: "ADAC e-Charge", total: 7.5, diff: 2.9 }, image: null, has_image: false, latitude: 51.6222, longitude: 10.6605 }); }, addConfirm: () => db.log.push({ id: "a0f1e2d3c4", kind: "charge", date: iso(new Date()), created: new Date().toISOString(), kwh: 12.4, total_cost: 6.82, location: "public", station: null, odometer: null, note: null, source: "auto", confirm: true, image: null, has_image: false }), entry: (id) => db.log.find((e) => e.id === id), vehicle: () => vehicle, reset: () => { db = seed(); vehicle = newVehicle(); station.control = false; station.hasCar = true; phones = newPhones(); station.app = { url: "https://demo.ui.nabu.casa/car-costs", external: true }; usedLinks.clear(); requests.clear(); station.notify = []; station.limited = false; station.root = FRONTEND; station.version = "0.5.0b4"; station.files = null; station.italy = false; station.down = false; station.unplaced = false; calls.length = 0; station.perm = "edit"; station.revoked = false; station.strictLinks = false; station.ai = true; station.aiResult = null; station.busy = 0; station.pending = []; station.own = false; station.noCars = false; station.language = "it"; station.currency = "EUR"; station.awayPrice = null; station.chargersDown = false; }, close: () => new Promise((r) => server.close(r)) });
   }));
 }
 

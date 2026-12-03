@@ -186,6 +186,12 @@ Bei mehreren Autos fügst du die Integration einmal pro Auto hinzu; Panel und Ap
   Aktualisierung*). Älter als 15 Minuten warnt sie und bietet **↻ Status aktualisieren**, das das Auto höchstens
   einmal in 10 Minuten weckt. Offener Kofferraum, Motorhaube, Tür oder Fenster stehen rot da.
 
+### Einen Ort suchen, bevor du losfährst
+
+Über der Karte schlägt **Ort oder Adresse suchen** beim Tippen Orte vor. Wähle einen, und die Karte springt dorthin: eine 📍 *Ziel*-Markierung, Ladesäulen und Tankstellen im Umkreis von 5, 10 oder 25 km aus den Quellen **dieses** Landes
+(siehe unten: außerhalb Deutschlands braucht es für die meisten Ladesäulen den kostenlosen Open-Charge-Map-Schlüssel), Entfernungen vom Ziel, dieselbe Sortierung und dieselben Filter. 🚙 *Auto* · 🏠 *Zuhause* · 📍 *Ziel* wechseln dazwischen.
+**Dorthin führen** öffnet Apple oder Google Maps mit Navigation; **Als Favorit speichern** merkt sich eine Station. Die letzten 5 Ziele und deine Favoriten bleiben nur auf diesem Handy oder Browser und lassen sich löschen.
+
 ### Länder und Quellen
 
 | Land | Spritpreise | Ladesäulen | Schlüssel | Lizenz / Bedingungen |
@@ -293,6 +299,7 @@ und keine Statistik.
 | [OpenStreetMap](https://www.openstreetmap.org/)-Kacheln | die angesehenen Kartenausschnitte (von Home Assistant geholt, nicht vom Handy) | Reiter Auto und Karte |
 | [Nominatim](https://nominatim.openstreetmap.org/) | Name und Ort der Tankstelle, wie im Eintrag geschrieben | von selbst, für eine Station im Eintrag ohne Position; zuerst wird sie unter den Säulen oder Tankstellen um das Zuhause gesucht (Zeilen oben) |
 | [Nominatim](https://nominatim.openstreetmap.org/) | die Position des geparkten Autos (etwa 10 m) und die Sprache | nur mit eingeschalteter *ungefährer Adresse* (anfangs aus), für einen Parkplatz fern von zu Hause; jeder Ort wird einmal gefragt |
+| [Photon](https://photon.komoot.io/) (komoot) | was du ins Suchfeld tippst (mindestens 3 Buchstaben) und eine Sprache; keine Position und keine Adresse von zu Hause | nur während du dort tippst; höchstens eine Anfrage pro Sekunde, Antworten einen Tag im Speicher, nichts auf der Platte |
 | Die gewählte KI | das Bonfoto und die Anweisung, es zu lesen | beim Scannen eines Bons |
 
 *Navigieren* öffnet Apple Karten oder Google Maps mit der Position der Station. IBAN, Vertragsnummern oder
@@ -300,7 +307,7 @@ Kennzeichen werden nicht abgefragt.
 
 ## Quellenangaben
 
-- Karte: © [OpenStreetMap](https://www.openstreetmap.org/copyright)-Mitwirkende; Suche mit Nominatim.
+- Karte: © [OpenStreetMap](https://www.openstreetmap.org/copyright)-Mitwirkende; Suche mit Nominatim; Vorschläge beim Tippen von [Photon](https://photon.komoot.io/) (komoot) über dieselben Daten (die [Nutzungsregeln von Nominatim](https://operations.osmfoundation.org/policies/nominatim/) verbieten Autovervollständigung).
 - Ladesäulen und Kraftstoff: die Quellen unter [Länder und Quellen](#länder-und-quellen), genannt auf der Karte
   und in den Einstellungen der App. Spritpreise in Deutschland: Daten:
   [Tankerkönig](https://creativecommons.tankerkoenig.de/) / MTS-K,

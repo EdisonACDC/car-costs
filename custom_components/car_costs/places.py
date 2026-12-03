@@ -401,8 +401,13 @@ def _near(
 
 
 async def map_data(
-    tracker: CarCostTracker, radius: int, center_on: str, force: bool = False
+    tracker: CarCostTracker,
+    radius: int,
+    center_on: str,
+    force: bool = False,
+    place: tuple[float, float] | None = None,
 ) -> dict[str, Any]:
+    """What is around the car, home or a place looked at (which is not remembered)."""
     hass = tracker.hass
     radius = radius if radius in RADII else 10
     home = {"lat": hass.config.latitude, "lon": hass.config.longitude}
@@ -411,8 +416,11 @@ async def map_data(
     if where and "lat" in where:
         car = {"lat": where["lat"], "lon": where["lon"]}
         car |= {k: where.get(k) for k in ("at", "status")}
-    kind = "car" if center_on == "car" and car else "home"
-    spot = car if kind == "car" and car else home
+    if center_on == "place" and place:
+        kind, spot = "place", {"lat": place[0], "lon": place[1]}
+    else:
+        kind = "car" if center_on == "car" and car else "home"
+        spot = car if kind == "car" and car else home
     center = (spot["lat"], spot["lon"])
     lat, lon = round(center[0], 2), round(center[1], 2)  # about a kilometre: all that is sent
 

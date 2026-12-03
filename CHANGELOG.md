@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.5.0b4
+
+Beta: look for a place on the map before you leave.
+
+### English
+
+- **Search above the map:** *Search a place or an address* with suggestions while you type. The map goes there with a 📍 *Destination* pin and shows chargers and petrol stations within 5, 10 or 25 km from the sources of that country; distances from the destination, same sorting and filters. 🚙 *Car* · 🏠 *Home* · 📍 *Destination*. Outside Germany most chargers need the free Open Charge Map key.
+- **Take me there** (Apple or Google Maps) and **Save as favourite** from a station; the last 5 destinations and the favourites are kept on that phone or browser only.
+- **Privacy:** suggestions come from Photon (komoot, OpenStreetMap data), because Nominatim does not allow autocomplete. Only what you type and a language are sent, only while you type; nothing is written to disk.
+- *Along the route* is not there yet: it needs a routing service and many more questions to the sources. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Italiano
+
+- **Ricerca sopra la mappa:** *Cerca un luogo o un indirizzo* con suggerimenti mentre scrivi. La mappa va lì con il segnaposto 📍 *Destinazione* e mostra colonnine e distributori entro 5, 10 o 25 km dalle fonti di quel paese; distanze dalla destinazione, stessi ordinamenti e filtri. 🚙 *Auto* · 🏠 *Casa* · 📍 *Destinazione*. Fuori dalla Germania per la maggior parte delle colonnine serve la chiave gratuita di Open Charge Map.
+- **Portami qui** (Apple o Google Maps) e **Salva come preferita** da una colonnina; le ultime 5 destinazioni e le preferite restano solo su quel telefono o browser.
+- **Privacy:** i suggerimenti vengono da Photon (komoot, dati OpenStreetMap), perché Nominatim vieta il completamento automatico. Partono solo quello che scrivi e una lingua, solo mentre scrivi; niente è scritto su disco.
+- *Lungo il percorso* non c'è ancora: richiede un servizio di percorsi e molte più richieste alle fonti. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Deutsch
+
+- **Suche über der Karte:** *Ort oder Adresse suchen* mit Vorschlägen beim Tippen. Die Karte springt mit einer 📍 *Ziel*-Markierung dorthin und zeigt Ladesäulen und Tankstellen im Umkreis von 5, 10 oder 25 km aus den Quellen dieses Landes; Entfernungen vom Ziel, dieselbe Sortierung und dieselben Filter. Außerhalb Deutschlands braucht es für die meisten Ladesäulen den kostenlosen Open-Charge-Map-Schlüssel.
+- **Dorthin führen** (Apple oder Google Maps) und **Als Favorit speichern**; die letzten 5 Ziele und die Favoriten bleiben nur auf diesem Handy oder Browser.
+- **Datenschutz:** Die Vorschläge kommen von Photon (komoot, OpenStreetMap-Daten), weil Nominatim Autovervollständigung verbietet. Gesendet werden nur das Getippte und eine Sprache, nur beim Tippen; nichts wird auf die Platte geschrieben.
+- *Entlang der Route* gibt es noch nicht. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Čeština
+
+- **Hledání nad mapou:** *Hledat místo nebo adresu* s návrhy během psaní. Mapa se tam přesune se značkou 📍 *Cíl* a ukáže nabíječky a čerpací stanice do 5, 10 nebo 25 km ze zdrojů dané země; vzdálenosti od cíle, stejné řazení a filtry. Mimo Německo je pro většinu nabíječek potřeba bezplatný klíč Open Charge Map.
+- **Navigovat sem** (Apple nebo Google Maps) a **Uložit mezi oblíbená**; posledních 5 cílů a oblíbená zůstávají jen v tomto telefonu nebo prohlížeči.
+- **Soukromí:** návrhy dává Photon (komoot, data OpenStreetMap), protože Nominatim automatické doplňování zakazuje. Odesílá se jen napsaný text a jazyk, jen během psaní; nic se neukládá na disk.
+- *Podél trasy* zatím chybí. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
 ## 0.5.0b3
 
 Beta: charging stations that were missing, and charging cards you can switch off.

@@ -19,7 +19,7 @@ from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.http import HomeAssistantView
 
-from . import places, vehicle
+from . import places, search, vehicle
 from .lang import text
 from .receipt import MIME_BY_SUFFIX, async_save_image, image_path
 from .tracker import CarCostTracker
@@ -74,14 +74,17 @@ async def car_picture(hass: HomeAssistant, tracker: CarCostTracker) -> tuple[byt
     return picture.content, content_type
 
 
-def map_query(request: web.Request) -> tuple[int, str, bool]:
-    """(radius, centre) of a map request."""
+def map_query(request: web.Request) -> tuple[int, str, bool, tuple[float, float] | None]:
+    """(radius, centre, ask again, the place looked at) of a map request."""
     try:
         radius = int(request.query.get("radius", 10))
     except ValueError:
         radius = 10
-    center = "home" if request.query.get("center") == "home" else "car"
-    return radius, center, request.query.get("force") == "1"
+    center = request.query.get("center")
+    place = search.spot(request.query.get("lat"), request.query.get("lon"))
+    if center != "home" and not (center == "place" and place):
+        center = "car"
+    return radius, str(center), request.query.get("force") == "1", place
 
 
 TILE_HEADERS = {"Cache-Control": "private, max-age=604800", "X-Content-Type-Options": "nosniff"}
@@ -101,6 +104,22 @@ class MapView(HomeAssistantView):
         except ServiceValidationError:
             return self.json_message(text(hass, "car_not_found"), 404)
         return self.json(await places.map_data(tracker, *map_query(request)))
+
+
+class PlacesView(HomeAssistantView):
+    """POST {q}: places that fit what is being typed (a body, so no log keeps the words)."""
+
+    url = "/api/car_costs/places"
+    name = "api:car_costs:places"
+    requires_auth = True
+
+    async def post(self, request: web.Request) -> web.Response:
+        hass: HomeAssistant = request.app["hass"]
+        try:
+            body = json.loads(await request.text())
+        except ValueError:
+            return self.json({"error": "invalid", "message": "invalid"}, 422)
+        return self.json(await search.answer(hass, body))
 
 
 class TileView(HomeAssistantView):
@@ -277,6 +296,7 @@ def register(hass: HomeAssistant) -> None:
         VehicleImageView,
         VehiclePhotoView,
         MapView,
+        PlacesView,
         TileView,
     ):
         hass.http.register_view(view())

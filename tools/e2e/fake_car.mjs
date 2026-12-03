@@ -72,7 +72,19 @@ function italy(url, now) {
   };
 }
 
+/** Around a place that was searched for: the same stations, moved there. */
+function there(url, data) {
+  if (url.searchParams.get("center") !== "place") return data;
+  const at = { lat: Number(url.searchParams.get("lat")), lon: Number(url.searchParams.get("lon")) };
+  const moved = (i) => ({ ...i, lat: at.lat + (i.lat - data.center.lat), lon: at.lon + (i.lon - data.center.lon) });
+  return { ...data, center: { ...at, kind: "place" }, chargers: data.chargers.map(moved), fuel: data.fuel.map(moved), mine: [] };
+}
+
 export function mapData(url, log, station = {}, db = {}) {
+  return there(url, aroundHome(url, log, station, db));
+}
+
+function aroundHome(url, log, station, db) {
   if (station.italy) return italy(url, new Date().toISOString());
   const radius = Number(url.searchParams.get("radius") || 10);
   const kind = url.searchParams.get("center") === "home" ? "home" : "car";
