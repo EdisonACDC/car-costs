@@ -62,6 +62,7 @@
         "data": {
           "car_device": "Gerät des Autos",
           "battery_capacity": "Nutzbare Batteriekapazität",
+          "tank_capacity": "Tankinhalt (für die echten Kosten der km)",
           "ocm_key": "API-Schlüssel Open Charge Map (optional, Ladesäulen außerhalb Deutschlands)",
           "tankerkoenig_key": "API-Schlüssel Tankerkönig (optional, Spritpreise ohne Tankerkönig-Integration)"
         }
@@ -160,6 +161,7 @@
         "data": {
           "car_device": "Gerät des Autos",
           "battery_capacity": "Nutzbare Batteriekapazität",
+          "tank_capacity": "Tankinhalt (für die echten Kosten der km)",
           "ocm_key": "API-Schlüssel Open Charge Map (optional, Ladesäulen außerhalb Deutschlands)",
           "tankerkoenig_key": "API-Schlüssel Tankerkönig (optional, Spritpreise ohne Tankerkönig-Integration)"
         }
@@ -259,6 +261,9 @@
       "energy_cost": {
         "name": "Energiekosten"
       },
+      "real_cost": {
+        "name": "Echte Kosten der km"
+      },
       "reference_cost": {
         "name": "Kosten altes Auto (gleiche km)"
       },
@@ -338,6 +343,18 @@
         "longitude": {
           "name": "Längengrad",
           "description": "Wo es war (optional, für die Karte)."
+        },
+        "phone_latitude": {
+          "name": "Breitengrad des Handys",
+          "description": "Nur verwendet, wenn die Position des Autos unbekannt ist (heute, unterwegs)."
+        },
+        "phone_longitude": {
+          "name": "Längengrad des Handys",
+          "description": "Nur verwendet, wenn die Position des Autos unbekannt ist (heute, unterwegs)."
+        },
+        "level_after": {
+          "name": "Tankstand danach",
+          "description": "Tankstand direkt nach dem Tanken in % (optional)."
         }
       }
     },
@@ -388,6 +405,14 @@
         "longitude": {
           "name": "Längengrad",
           "description": "Wo es war (optional, für die Karte)."
+        },
+        "phone_latitude": {
+          "name": "Breitengrad des Handys",
+          "description": "Nur verwendet, wenn die Position des Autos unbekannt ist (heute, unterwegs)."
+        },
+        "phone_longitude": {
+          "name": "Längengrad des Handys",
+          "description": "Nur verwendet, wenn die Position des Autos unbekannt ist (heute, unterwegs)."
         }
       }
     },
@@ -460,6 +485,10 @@
         "longitude": {
           "name": "Längengrad",
           "description": "Wo es war (optional, für die Karte)."
+        },
+        "level_after": {
+          "name": "Tankstand danach",
+          "description": "Tankstand direkt nach dem Tanken in % (optional)."
         }
       }
     },

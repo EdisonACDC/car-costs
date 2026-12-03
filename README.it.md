@@ -142,11 +142,30 @@ Con più auto aggiungi l'integrazione una volta per auto; il pannello e l'app of
   la foto di una voce salvata.
 - **Azzera ricariche di casa** (Impostazioni nel pannello, amministratori): cancella kWh e costo contati dal
   sensore di casa, tutto o da una data. Le voci inserite a mano restano.
+- **Posti delle voci:** un rifornimento o una ricarica di oggi fuori casa prende la posizione dell'auto (o, se non
+  c'è, quella del telefono, se la permetti). In una voce, **📍 Metti sulla mappa**: tocca il punto, *Usa la mia
+  posizione* o scegli una stazione dell'elenco. Una stazione senza posizione viene cercata dal nome in
+  OpenStreetMap (Nominatim); la voce poi chiede *È questo il posto?* In mappa, **I miei prezzi** elenca quello che
+  hai pagato, con o senza posizione.
 - **Cosa esce da casa** quando apri queste schede: le coordinate dell'area arrotondate a circa 1 km e il raggio
   (ai servizi di colonnine e carburante) e le tessere di mappa guardate (a OpenStreetMap, scaricate da Home
-  Assistant, non dal telefono). Nessun nome, dato dell'auto o importo. *Naviga* apre Apple o Google Maps.
+  Assistant, non dal telefono). Per una voce la cui stazione non ha posizione, **il nome e la città della stazione
+  come scritti nella voce** vanno a Nominatim (una volta, al massimo una richiesta al secondo). Nessun dato
+  dell'auto, posizione o importo. *Naviga* apre Apple o Google Maps.
 
 ## Cosa entra nell'ammortamento
+
+**Speso** sono i soldi usciti. Il confronto con la vecchia auto e l'ammortamento usano il **costo reale dei km
+fatti**: l'energia davvero consumata, al prezzo medio che hai pagato. Quella ancora in serbatoio o in batteria è
+mostrata a parte.
+
+- Il primo rifornimento e la prima ricarica dalla data di inizio sono il riferimento, non consumo.
+- Con il sensore del serbatoio: litri comprati dopo − (livello ora − livello dopo il primo) × capacità del
+  serbatoio (45 L, cambiala in *La mia auto*). Per la corrente lo stesso con il livello e la capacità utile della
+  batteria.
+- Il livello dopo il primo pieno è il più alto che Home Assistant ha visto allora. Se non ne ha visto nessuno, si
+  presume 100 % e la Panoramica lo dice; puoi scriverlo nella voce (*Serbatoio dopo (%)*).
+- Benzina o diesel senza sensore: pieno‑pieno, dal secondo pieno in poi. Prima conta lo speso.
 
 | Incluso | Non incluso |
 |---|---|

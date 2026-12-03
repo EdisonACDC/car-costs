@@ -37,6 +37,7 @@ CONF_PETROL_KM_ENTITY = "petrol_km_entity"
 CONF_CAR_DEVICE = "car_device"
 CONF_CAR_OVERRIDES = "car_overrides"  # {role: entity} only where it differs from what is found
 CONF_BATTERY_CAPACITY = "battery_capacity"  # usable kWh
+CONF_TANK_CAPACITY = "tank_capacity"  # litres
 CONF_OCM_KEY = "ocm_key"
 CONF_TANKERKOENIG_KEY = "tankerkoenig_key"
 
@@ -94,6 +95,7 @@ DEFAULTS = {
     CONF_VEHICLE_TYPE: TYPE_PHEV,
     CONF_CURRENCY: DEFAULT_CURRENCY,
     CONF_BATTERY_CAPACITY: 19.7,
+    CONF_TANK_CAPACITY: 45.0,
 }
 
 # --- log entries ---------------------------------------------------------
@@ -126,6 +128,12 @@ ATTR_IMAGE = "image"
 ATTR_AUTO_ADD = "auto_add"
 ATTR_LATITUDE = "latitude"
 ATTR_LONGITUDE = "longitude"
+ATTR_PHONE_LATITUDE = "phone_latitude"  # only if the car's position is not known
+ATTR_PHONE_LONGITUDE = "phone_longitude"
+ATTR_LEVEL_AFTER = "level_after"  # tank level right after a refuel, %
+
+# A position closer to home than this says nothing about a station away from home.
+NEAR_HOME_KM = 0.15
 
 EVENT_UPDATED = f"{DOMAIN}_updated"
 EVENT_RECEIPT_SCANNED = f"{DOMAIN}_receipt_scanned"

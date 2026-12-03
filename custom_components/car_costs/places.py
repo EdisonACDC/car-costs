@@ -34,9 +34,9 @@ from .const import (
     CONF_TANKERKOENIG_KEY,
     DOMAIN,
     KIND_CHARGE,
+    KIND_REFUEL,
     LOCATION_HOME,
     SOURCE_AUTO,
-    SOURCE_RECEIPT,
     VERSION,
 )
 from .tracker import CarCostTracker
@@ -528,47 +528,56 @@ async def fuel_around(
 
 
 # -------------------------------------------------------------- prices paid
-def _was_paid(tracker: CarCostTracker, entry: dict[str, Any]) -> bool:
-    """Whether the amount of a charge is one really paid, not our own estimate."""
+MINE_MAX = 40
+
+
+def _is_paid(entry: dict[str, Any]) -> bool:
+    """An amount really paid away from home, not our own estimate."""
+    if entry.get("location") == LOCATION_HOME:
+        return False
     if "priced" in entry:
         return bool(entry["priced"])
-    # saved before 0.4.0b1, without the mark
-    if entry.get("source") == SOURCE_AUTO:
-        return False
-    if entry.get("source") == SOURCE_RECEIPT:
-        return True
-    estimate = float(entry["kwh"]) * tracker.charge_price(str(entry.get("location")))
-    return abs(float(entry["total_cost"]) - estimate) > 0.02  # an amount that was typed in
+    # without the mark: a refuel, or a charge saved before 0.4.0b1 by hand or from a receipt
+    return entry.get("source") != SOURCE_AUTO
 
 
 def my_prices(tracker: CarCostTracker) -> list[dict[str, Any]]:
-    """€/kWh paid at public stations, the latest per station."""
-    log = [e for e in tracker.data["log"] if e["kind"] == KIND_CHARGE and e.get("station")]
+    """What I paid per kWh or litre away from home, the latest per station; placed or not."""
+    log = [e for e in tracker.data["log"] if _is_paid(e)]
     # where a station is, from any of its entries: placing one places them all
     known = {
-        str(e["station"]).strip().lower(): (e["latitude"], e["longitude"])
+        (e["kind"], _station(e).lower()): e
         for e in log
-        if e.get("latitude") is not None and e.get("longitude") is not None
+        if _station(e) and e.get("latitude") is not None and e.get("longitude") is not None
     }
     seen: dict[str, dict[str, Any]] = {}
     for e in log:
-        if e.get("location") == LOCATION_HOME or not e.get("kwh") or not _was_paid(tracker, e):
+        amount = e.get("liters") if e["kind"] == KIND_REFUEL else e.get("kwh")
+        if not amount:
             continue
-        name = str(e["station"]).strip()
-        lat, lon = e.get("latitude"), e.get("longitude")
-        if lat is None or lon is None:
-            lat, lon = known.get(name.lower(), (None, None))
-        at = f"{lat:.3f},{lon:.3f}" if lat is not None and lon is not None else ""
-        seen[f"{name.lower()}|{at}"] = {
+        name = _station(e)
+        at = e
+        if (e.get("latitude") is None or e.get("longitude") is None) and name:
+            at = known.get((e["kind"], name.lower()), e)
+        lat, lon = at.get("latitude"), at.get("longitude")
+        spot = f"{lat:.3f},{lon:.3f}" if lat is not None and lon is not None else ""
+        key = f"{e['kind']}|{name.lower()}|{spot}" if name or spot else e["id"]
+        seen[key] = {
             "id": e["id"],
+            "kind": e["kind"],
             "name": name[:80],
             "lat": lat,
             "lon": lon,
-            "price": round(e["total_cost"] / e["kwh"], 3),
+            "price": round(e["total_cost"] / amount, 3),
             "date": e.get("date"),
+            "guess": bool(at.get("place_guess")),
             "matched": False,
         }
-    return sorted(seen.values(), key=lambda p: p["date"] or "", reverse=True)
+    return sorted(seen.values(), key=lambda p: p["date"] or "", reverse=True)[:MINE_MAX]
+
+
+def _station(entry: dict[str, Any]) -> str:
+    return str(entry.get("station") or "").strip()
 
 
 # words that say nothing about which station it is
@@ -642,7 +651,8 @@ async def map_data(
         fuel_around(tracker, lat, lon, radius, force),
     )
     paid_prices = my_prices(tracker)
-    place_by_name(paid_prices, chargers)
+    place_by_name([p for p in paid_prices if p["kind"] == KIND_CHARGE], chargers)
+    place_by_name([p for p in paid_prices if p["kind"] == KIND_REFUEL], fuel)
     mine = _near(paid_prices, center, 100000, True)  # all of them, wherever they are
     shown = _near(chargers, center, radius, False)[:MAX_CHARGERS]
     for charger in shown:
@@ -650,7 +660,8 @@ async def map_data(
             (
                 p
                 for p in mine
-                if p["km"] is not None
+                if p["kind"] == KIND_CHARGE
+                and p["km"] is not None
                 and _km((charger["lat"], charger["lon"]), p["lat"], p["lon"]) <= 0.06
             ),
             None,

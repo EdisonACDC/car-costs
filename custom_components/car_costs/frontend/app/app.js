@@ -12,7 +12,7 @@ import { phoneBox, mountPhones, maybeWelcome } from "./phones.js?v=__VERSION__";
 import { initForms, openAdd, openDetail, openAt } from "./forms.js?v=__VERSION__";
 import { initCar, carHtml, mountCar, leaveCar } from "./car.js?v=__VERSION__";
 import { APP_VERSION, startUpdates, checkVersion, isStarting, showNews } from "./update.js?v=__VERSION__";
-import { initMap, mapHtml, mountMap, setCenter, staleMap } from "./map.js?v=__VERSION__";
+import { initMap, mapHtml, mountMap, setCenter, staleMap, putOnMap, savePlace } from "./map.js?v=__VERSION__";
 
 { const th = new URLSearchParams(location.search).get("theme"); if (th) document.documentElement.dataset.theme = th; }
 const CACHE_KEY = "car_costs_cache";
@@ -241,9 +241,9 @@ async function refresh({ quiet = false } = {}) {
   } finally { loading = false; }
 }
 const relogin = () => { showRequest("off"); };
-initForms({ state, refresh, relogin });
+initForms({ state, refresh, relogin, putOnMap, savePlace });
 initCar({ state, relogin, go: (tab, options) => go(tab, options) });
-initMap({ state, relogin, record: (entry) => openAt(entry) });
+initMap({ state, relogin, refresh, record: (entry) => openAt(entry), go: (tab) => go(tab) });
 
 /** The "charge finished" notice: show that entry, ready for its receipt. */
 function showReceipt() {
@@ -295,10 +295,31 @@ function breakEvenText(s) {
   return t("breakeven", { when: far ? d.getFullYear() : dateLabel(s.break_even_date) });
 }
 
+/** Money spent against what the km really used, and what is still in the tank and the battery. */
+function realHtml(s) {
+  const measured = [s.fuel_basis, s.electricity_basis];
+  const waiting = s.fuel_basis === "waiting";
+  if (!waiting && !measured.includes("level") && !measured.includes("full") && s.tank_liters == null && s.battery_kwh == null) return "";
+  const row = (id, label, value) => `<div id="${id}"><span>${esc(label)}</span><span>${esc(value)}</span></div>`;
+  const stored = (amount, value) => [amount, value != null ? eur(value) : ""].filter(Boolean).join(" · ");
+  const used = [
+    measured[0] === "level" || measured[0] === "full" ? `${num(s.fuel_used_l, 1)} L` : "",
+    measured[1] === "level" ? `${num(s.electricity_used_kwh, 1)} kWh` : "",
+  ].filter(Boolean).join(" · ");
+  const notes = [waiting ? t("real_waiting") : "", s.level_assumed_full ? t("real_assumed") : ""].filter(Boolean);
+  return `<section class="real glass" id="realcost"><div class="kv">
+      ${row("r-spent", t("real_spent"), eur(s.energy_cost, 2))}
+      ${row("r-real", t("real_cost"), eur(s.real_cost, 2))}
+      ${used ? row("r-used", t("real_used"), used) : ""}
+      ${s.tank_liters != null ? row("r-tank", t("real_tank"), stored(`${num(s.tank_liters, 0)} L`, s.tank_value)) : ""}
+      ${s.battery_kwh != null ? row("r-battery", t("real_battery"), stored(`${num(s.battery_kwh, 1)} kWh`, s.battery_value)) : ""}
+    </div>${notes.map((n) => `<div class="muted">${esc(n)}</div>`).join("")}</section>`;
+}
+
 function overviewHtml() {
   const { ov, hist } = state, s = ov.summary;
   const ringPct = Math.max(0, Math.min(100, s.amortization ?? 0));
-  const max = Math.max(1, s.energy_cost, s.reference_cost);
+  const max = Math.max(1, s.real_cost, s.reference_cost);
   const w = (v) => (v <= 0 ? 0 : Math.max(3, (v / max) * 100));
   const ev = s.ev_share_pct != null ? ` · ${t(s.ev_share_measured ? "ev_share_real" : "ev_share", { pct: num(s.ev_share_pct, 0) })}` : "";
   // Consumption on each kind of km, once the km sensors tell them apart.
@@ -326,9 +347,10 @@ function overviewHtml() {
         <div class="pill">🏁 ${esc(breakEvenText(s))}</div></div>
     </section>
     <section class="vs glass"><div class="lbl">${esc(t("same_km", { km: num(s.km_driven, 0) }))}</div>
-      <div class="vsrow"><div>🚙 ${esc(shortName(ov.title))}</div><div class="bar"><i data-w="${w(s.energy_cost)}" style="background:linear-gradient(90deg,var(--pos),var(--acc))"></i></div><div class="n">${eur(s.energy_cost)}</div></div>
+      <div class="vsrow"><div>🚙 ${esc(shortName(ov.title))}</div><div class="bar"><i data-w="${w(s.real_cost)}" style="background:linear-gradient(90deg,var(--pos),var(--acc))"></i></div><div class="n">${eur(s.real_cost)}</div></div>
       <div class="vsrow"><div>🚗 ${esc(shortName(ov.ref_name))}</div><div class="bar"><i data-w="${w(s.reference_cost)}" style="background:linear-gradient(90deg,#ffb36b,var(--neg))"></i></div><div class="n">${eur(s.reference_cost)}</div></div>
       <div class="muted">${esc(per100)}${esc(ev)}</div>${real ? `<div class="muted">${esc(real)}</div>` : ""}</section>
+    ${realHtml(s)}
     <div class="grid">
       <div class="tile glass"><div class="ic">⛽</div><div class="v">${eur(s.fuel_cost)}</div><div class="s">${esc(t("tile_fuel"))} · ${esc(t("tile_fuel_sub", { l: num(s.fuel_liters, 0), c: num(s.avg_fuel_consumption, 1) }))}</div></div>
       <div class="tile glass"><div class="ic">⚡</div><div class="v">${eur(s.electricity_cost)}</div><div class="s">${esc(t("tile_power"))} · ${esc(t("tile_power_sub", { kwh: num(s.electricity_kwh, 0) }))}<br>${esc(t("of_home", { kwh: num(s.home_kwh, 0) }))}</div></div>
@@ -336,7 +358,7 @@ function overviewHtml() {
       <div class="tile glass"><div class="ic">📈</div><div class="v ${cls(s.savings_per_month)}">${signedEur(s.savings_per_month)}</div><div class="s">${esc(t("tile_month"))}</div></div>
     </div>
     ${months.length ? `<section class="chart glass"><div class="lbl">${esc(t("spend_month"))}</div>
-      ${barsChart(months, { height: 100, a: { key: "reference_cost", label: ov.ref_name, fill: "rgba(255,138,128,.55)" }, b: { key: "energy_cost", label: ov.title, fill: "url(#new)" } })}
+      ${barsChart(months, { height: 100, a: { key: "reference_cost", label: ov.ref_name, fill: "rgba(255,138,128,.55)" }, b: { key: "real_cost", label: ov.title, fill: "url(#new)" } })}
       <div class="readout" data-readout></div></section>` : ""}
     <div class="sec"><h2>${esc(t("last_moves"))}</h2><button data-goto="log">${esc(t("all"))}</button></div>
     <section class="list glass">${moves.length ? moves.map(rowHtml).join("") : `<div class="empty">${esc(t("no_moves"))}</div>`}</section>
@@ -393,7 +415,7 @@ function chartsHtml() {
   const per = daily.filter((p) => p.km >= 50);
   const per100 = lineChart([
     { points: per.map((p) => ({ t: parseDay(p.date), y: (p.reference_cost / p.km) * 100 })), color: "var(--neg)", dash: true },
-    { points: per.map((p) => ({ t: parseDay(p.date), y: (p.energy_cost / p.km) * 100 })), color: "var(--pos)" },
+    { points: per.map((p) => ({ t: parseDay(p.date), y: (p.real_cost / p.km) * 100 })), color: "var(--pos)" },
   ], { yFmt: (v) => num(v, 1) });
   const sum = (k) => months.reduce((a, m) => a + m[k], 0);
   const split = [
@@ -406,7 +428,7 @@ function chartsHtml() {
   const card = (title, inner, extra = "") => `<section class="chart glass"><div class="lbl">${esc(title)}</div>${inner}${extra}<div class="readout" data-readout></div></section>`;
   return `<header class="top"><div><h1>${esc(t("nav_charts"))}${state.offline ? `<span class="offline-badge">${esc(t("offline"))}</span>` : ""}</h1></div></header>
     <div class="chips">${chip(3, t("range_3"))}${chip(12, t("range_12"))}${chip(0, t("range_all"))}</div>
-    ${card(t("ch_spend"), months.length ? barsChart(months, { a: { key: "reference_cost", label: ov.ref_name, fill: "rgba(255,138,128,.55)" }, b: { key: "energy_cost", label: ov.title, fill: "url(#new)" } }) : none,
+    ${card(t("ch_spend"), months.length ? barsChart(months, { a: { key: "reference_cost", label: ov.ref_name, fill: "rgba(255,138,128,.55)" }, b: { key: "real_cost", label: ov.title, fill: "url(#new)" } }) : none,
       `<div class="legend"><span>${dot("rgba(255,138,128,.8)")}${esc(ov.ref_name)}</span><span>${dot("var(--pos)")}${esc(ov.title)}</span></div>`)}
     ${card(t("ch_cum"), (inv > 0 ? `<div class="progress-line">${esc(t("ch_progress", { x: eur(saved), y: eur(inv), p: num((saved / inv) * 100, 0) }))}</div>` : "") + (cum || none))}
     ${card(t("ch_per100"), per.length > 1 ? per100 : none,

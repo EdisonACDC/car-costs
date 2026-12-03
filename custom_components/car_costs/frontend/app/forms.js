@@ -3,8 +3,9 @@
 import { api, apiJson, ApiError, LoginRequired } from "./auth.js?v=__VERSION__";
 import { t, num, eur, dateLabel, todayIso, symbol } from "./i18n.js?v=__VERSION__";
 import { $, $$, esc, buzz, toast, openSheet, sheetHead, closeAllSheets, errorText, confirmDialog, receiptUrl, forgetReceipt, viewImage, shrinkImage } from "./ui.js?v=__VERSION__";
+import { myPosition } from "./locate.js?v=__VERSION__";
 
-let ctx; // { state, refresh }
+let ctx; // { state, refresh, relogin, putOnMap, savePlace }
 export function initForms(c) { ctx = c; }
 
 export function parseNum(value) {
@@ -149,6 +150,7 @@ function formHtml(f) {
       ${field({ id: "km", label: t("f_km"), value: v.km ?? "", mode: "numeric" })}
     </div>
     ${home ? "" : field({ id: "station", label: t("f_station"), value: v.station, list: "stations", cls: flag("station") })}
+    ${refuel && ctx.state.ov.vehicle_type !== "electric" ? field({ id: "level", label: t("f_level"), value: v.level ?? "", mode: "decimal", hint: t("f_level_hint") }) : ""}
     ${f.unitPrice > 0 && !home ? `<div class="muted herePrice">${esc(t("price_here", { price: `${num(f.unitPrice, 3)} ${symbol()}/${refuel ? "L" : "kWh"}` }))}</div>` : ""}
     <datalist id="stations">${stationList().map((s) => `<option value="${esc(s)}">`).join("")}</datalist>
     ${f.mode === "add" && !f.scan ? `<label class="btn ghost photo" id="photo">${f.photoBusy ? `<span class="spin small"></span>${esc(t("photo_reading"))}` : f.image ? `✓ ${esc(t("photo_attached"))} · ${esc(t("photo_change"))}` : `📷 ${esc(t("photo_receipt"))}`}
@@ -159,7 +161,7 @@ function formHtml(f) {
 }
 
 function collect(sheet, f) {
-  for (const k of ["date", "qty", "total", "km", "station"]) {
+  for (const k of ["date", "qty", "total", "km", "station", "level"]) {
     const el = $(`#f_${k}`, sheet.el);
     if (el) f.values[k] = el.value;
   }
@@ -252,6 +254,9 @@ async function submit(sheet, f) {
   if (!optional && !(total > 0)) bad.push("total");
   if (optional && v.total !== "" && !(total >= 0)) bad.push("total");
   if (!v.date) bad.push("date");
+  const level = parseNum(v.level);
+  const noLevel = String(v.level ?? "").trim() === "";
+  if (refuel && !noLevel && !(level >= 0 && level <= 100)) bad.push("level");
   $$(".field", sheet.el).forEach((el) => el.classList.toggle("bad", bad.includes(el.dataset.f)));
   if (bad.length) { buzz([20, 30, 20]); sheet.el.classList.remove("shake"); void sheet.el.offsetWidth; $("form", sheet.el).classList.add("shake"); toast(t("err_required")); return; }
 
@@ -266,6 +271,7 @@ async function submit(sheet, f) {
     if (f.mode === "edit") {
       if (optional && !Number.isFinite(total)) data.total_cost = Math.round(qty * price * 100) / 100;
       if (f.newImage) data.image = f.newImage;
+      if (refuel) data.level_after = noLevel ? null : level;
       await service("update_entry", { entry_id: f.id, ...data });
       if (f.newImage) forgetReceipt(f.id);
     } else {
@@ -273,7 +279,13 @@ async function submit(sheet, f) {
       if (v.note && refuel) data.note = v.note;
       if (station === null) delete data.station;
       if (odometer === null) delete data.odometer;
+      if (refuel && !noLevel) data.level_after = level;
       if (f.place && !home) Object.assign(data, f.place);
+      else if (!home && v.date === todayIso() && !ctx.state.ov.car_position) {
+        // entered today away from home and the car cannot say where it is: the phone may, if allowed
+        const here = await myPosition(6000);
+        if (here) Object.assign(data, { phone_latitude: here.latitude, phone_longitude: here.longitude });
+      }
       await service(refuel ? "add_refuel" : "add_charge", data);
     }
   } catch (e) {
@@ -289,6 +301,18 @@ async function submit(sheet, f) {
 }
 
 // ------------------------------------------------------------------- details
+/** Where an entry away from home happened: the button to put it on the map, and the question
+ * about a place that was only found by the station's name. */
+function placeHtml(e) {
+  if (e.kind === "charge" && e.location === "home") return "";
+  const known = e.latitude != null && e.longitude != null;
+  const see = known ? `<a class="seeplace" target="_blank" rel="noopener" href="https://www.openstreetmap.org/?mlat=${Number(e.latitude)}&mlon=${Number(e.longitude)}#map=17/${Number(e.latitude)}/${Number(e.longitude)}">${esc(t("place_see"))}</a>` : "";
+  const ask = known && e.place_guess ? `<div class="note ask" id="placeask"><b>📍 ${esc(t("place_ask"))}</b>${esc(t("place_ask_text"))} ${see}
+    ${ctx.state.perm === "edit" ? `<div class="btns two"><button class="btn" id="d_place_yes">✓ ${esc(t("place_yes"))}</button><button class="btn ghost" id="d_place_no">✕ ${esc(t("place_no"))}</button></div>` : ""}</div>`
+    : known ? `<div class="muted placeline">📍 ${esc(t("place_saved"))} · ${see}</div>` : "";
+  return `${ask}${ctx.state.perm === "edit" ? `<div class="btns"><button class="btn ghost" id="d_place">📍 ${esc(t(known ? "map_move" : "map_put"))}</button></div>` : ""}`;
+}
+
 export function openDetail(m) {
   const e = m.entry;
   const refuel = e.kind === "refuel", home = e.location === "home";
@@ -302,6 +326,7 @@ export function openDetail(m) {
     [`${symbol()}/${refuel ? "L" : "kWh"}`, unit],
     !refuel && [t("f_place"), home ? t("place_home") : t("place_public")],
     e.odometer && [t("f_km"), `${num(e.odometer, 0)} km`],
+    refuel && e.level_after != null && [t("f_level"), `${num(e.level_after, 0)} %`],
     e.note && [refuel ? t("f_fuel_name") : t("f_note"), esc(e.note)],
     [" ", e.source === "receipt" ? `🧾 ${t("source_receipt")}` : e.source === "auto" ? `🚙 ${t("source_auto")}${e.confirm ? ` · ${t("to_confirm")}` : ""}` : t("source_manual")],
   ].filter(Boolean);
@@ -309,6 +334,7 @@ export function openDetail(m) {
     <div class="detail-amount">${eur(e.total_cost, 2)}</div>
     <div id="receipt"></div>
     <div class="kv">${rows.map(([k, val]) => `<div><span>${k}</span><span>${val}</span></div>`).join("")}</div>
+    ${placeHtml(e)}
     ${ctx.state.perm === "edit" ? `${e.confirm ? `<div class="btns two"><label class="btn" id="receipt-add">📷 ${esc(t("add_receipt"))}<input class="vh" id="d_photo" type="file" accept="image/*" aria-label="${esc(t("add_receipt"))}"></label>
       <button class="btn ghost" id="fine">${esc(t("confirm_ok"))}</button></div>`
       : `<div class="btns ${e.has_image ? "two" : ""}"><label class="btn ghost">📷 ${esc(t(e.has_image ? "photo_change" : "photo_add"))}<input class="vh" id="d_photo" type="file" accept="image/*" aria-label="${esc(t(e.has_image ? "photo_change" : "photo_add"))}"></label>
@@ -333,6 +359,11 @@ export function openDetail(m) {
     toast(message);
     await ctx.refresh();
   };
+  const onMap = $("#d_place", sheet.el);
+  if (onMap) onMap.onclick = () => { sheet.close(); ctx.putOnMap(e); };
+  const yes = $("#d_place_yes", sheet.el), no = $("#d_place_no", sheet.el);
+  if (yes) yes.onclick = async () => { if (await ctx.savePlace(e.id, e.latitude, e.longitude)) sheet.close(); };
+  if (no) no.onclick = async () => { if (await ctx.savePlace(e.id, null, null)) { sheet.close(); ctx.putOnMap(e); } };
   const fine = $("#fine", sheet.el);
   if (fine) fine.onclick = () => change({}, t("saved_toast"));
   $("#d_photo", sheet.el).onchange = async (ev) => {

@@ -35,7 +35,7 @@ CS = {
     "location": {"home": "Doma", "public": "Veřejné / účtenka"},
     "sensors": {
         "km_driven": "Ujeté km", "fuel_liters": "Litry paliva", "electricity_kwh": "Elektřina kWh",
-        "fuel_cost": "Náklady na palivo", "electricity_cost": "Náklady na elektřinu", "energy_cost": "Náklady na energii",
+        "fuel_cost": "Náklady na palivo", "electricity_cost": "Náklady na elektřinu", "energy_cost": "Náklady na energii", "real_cost": "Skutečné náklady na ujeté km",
         "reference_cost": "Palivo starého auta (stejné km)", "energy_savings": "Úspora na energii",
         "fixed_cost_savings": "Úspora na pevných nákladech", "total_savings": "Celková úspora",
         "savings_per_month": "Úspora za měsíc", "investment": "Investice",
@@ -98,7 +98,7 @@ T = {
         "sensors": {
             "ev_km": "Electric km", "petrol_km": "Petrol/diesel km", "petrol_consumption": "Consumption on petrol km", "electric_consumption": "Electric consumption", "ev_share": "Electric share", "fuel_cost_per_100km": "Fuel cost per 100 petrol km", "electricity_cost_per_100km": "Electricity cost per 100 electric km",
             "km_driven": "Km driven", "fuel_liters": "Fuel litres", "electricity_kwh": "Electricity kWh",
-            "fuel_cost": "Fuel cost", "electricity_cost": "Electricity cost", "energy_cost": "Energy cost",
+            "fuel_cost": "Fuel cost", "electricity_cost": "Electricity cost", "energy_cost": "Energy cost", "real_cost": "Real cost of the km driven",
             "reference_cost": "Old car fuel cost (same km)", "energy_savings": "Energy savings",
             "fixed_cost_savings": "Fixed cost savings", "total_savings": "Total savings",
             "savings_per_month": "Savings per month", "investment": "Investment",
@@ -155,7 +155,7 @@ T = {
         "sensors": {
             "ev_km": "Km elettrici", "petrol_km": "Km a benzina", "petrol_consumption": "Consumo sui km a benzina", "electric_consumption": "Consumo elettrico", "ev_share": "Quota elettrica", "fuel_cost_per_100km": "Costo benzina per 100 km a benzina", "electricity_cost_per_100km": "Costo corrente per 100 km elettrici",
             "km_driven": "Km percorsi", "fuel_liters": "Litri benzina", "electricity_kwh": "kWh corrente",
-            "fuel_cost": "Spesa benzina", "electricity_cost": "Spesa corrente", "energy_cost": "Spesa energia",
+            "fuel_cost": "Spesa benzina", "electricity_cost": "Spesa corrente", "energy_cost": "Spesa energia", "real_cost": "Costo reale dei km fatti",
             "reference_cost": "Spesa vecchia auto (stessi km)", "energy_savings": "Risparmio carburante",
             "fixed_cost_savings": "Risparmio costi fissi", "total_savings": "Risparmio totale",
             "savings_per_month": "Risparmio al mese", "investment": "Investimento",
@@ -212,7 +212,7 @@ T = {
         "sensors": {
             "ev_km": "Elektrische km", "petrol_km": "Benzin-km", "petrol_consumption": "Verbrauch auf Benzin-km", "electric_consumption": "Stromverbrauch", "ev_share": "Elektrischer Anteil", "fuel_cost_per_100km": "Kraftstoffkosten pro 100 Benzin-km", "electricity_cost_per_100km": "Stromkosten pro 100 elektrische km",
             "km_driven": "Gefahrene km", "fuel_liters": "Liter Kraftstoff", "electricity_kwh": "Strom kWh",
-            "fuel_cost": "Kraftstoffkosten", "electricity_cost": "Stromkosten", "energy_cost": "Energiekosten",
+            "fuel_cost": "Kraftstoffkosten", "electricity_cost": "Stromkosten", "energy_cost": "Energiekosten", "real_cost": "Echte Kosten der km",
             "reference_cost": "Kosten altes Auto (gleiche km)", "energy_savings": "Ersparnis Energie",
             "fixed_cost_savings": "Ersparnis Fixkosten", "total_savings": "Ersparnis gesamt",
             "savings_per_month": "Ersparnis pro Monat", "investment": "Investition",
@@ -261,6 +261,7 @@ NEW = {
   [
    "Car device",
    "Usable battery capacity",
+   "Fuel tank capacity (for the real cost of the km)",
    "Open Charge Map API key (optional, chargers outside Germany)",
    "Tankerkönig API key (optional, fuel prices without the Tankerkönig integration)"
   ],
@@ -287,6 +288,7 @@ NEW = {
   [
    "Dispositivo dell'auto",
    "Capacità utile della batteria",
+   "Capacità del serbatoio (per il costo reale dei km)",
    "Chiave API Open Charge Map (facoltativa, colonnine fuori dalla Germania)",
    "Chiave API Tankerkönig (facoltativa, prezzi carburante senza l'integrazione Tankerkönig)"
   ],
@@ -313,6 +315,7 @@ NEW = {
   [
    "Gerät des Autos",
    "Nutzbare Batteriekapazität",
+   "Tankinhalt (für die echten Kosten der km)",
    "API-Schlüssel Open Charge Map (optional, Ladesäulen außerhalb Deutschlands)",
    "API-Schlüssel Tankerkönig (optional, Spritpreise ohne Tankerkönig-Integration)"
   ],
@@ -339,6 +342,7 @@ NEW = {
   [
    "Zařízení auta",
    "Využitelná kapacita baterie",
+   "Objem nádrže (pro skutečné náklady na km)",
    "Klíč API Open Charge Map (volitelný, nabíječky mimo Německo)",
    "Klíč API Tankerkönig (volitelný, ceny paliv bez integrace Tankerkönig)"
   ],
@@ -354,7 +358,7 @@ NEW = {
   ]
  ]
 }
-VEHICLE_FIELDS = ["car_device", "battery_capacity", "ocm_key", "tankerkoenig_key"]
+VEHICLE_FIELDS = ["car_device", "battery_capacity", "tank_capacity", "ocm_key", "tankerkoenig_key"]
 ROLE_FIELDS = [
     "odometer_entity", "image", "location", "battery", "charge_state", "charge_power", "charge_time",
     "range_electric", "range_fuel", "range_total", "fuel_level", "outside_temperature", "climate",
@@ -378,11 +382,28 @@ FIELDS_BY_STEP = {
     "vehicle": VEHICLE_FIELDS,
     "roles": ROLE_FIELDS,
 }
+EXTRA_SFIELDS = {
+    "en": (("Tank level after", "Tank level right after this refuel, in % (optional)."),
+           ("Phone latitude", "Used only if the car's position is unknown (today, away from home)."),
+           ("Phone longitude", "Used only if the car's position is unknown (today, away from home).")),
+    "it": (("Serbatoio dopo", "Livello del serbatoio subito dopo il rifornimento, in % (facoltativo)."),
+           ("Latitudine del telefono", "Usata solo se la posizione dell'auto non è nota (oggi, fuori casa)."),
+           ("Longitudine del telefono", "Usata solo se la posizione dell'auto non è nota (oggi, fuori casa).")),
+    "de": (("Tankstand danach", "Tankstand direkt nach dem Tanken in % (optional)."),
+           ("Breitengrad des Handys", "Nur verwendet, wenn die Position des Autos unbekannt ist (heute, unterwegs)."),
+           ("Längengrad des Handys", "Nur verwendet, wenn die Position des Autos unbekannt ist (heute, unterwegs).")),
+    "cs": (("Stav nádrže po", "Stav nádrže hned po tankování v % (volitelné)."),
+           ("Šířka telefonu", "Použije se jen, když poloha auta není známa (dnes, mimo domov)."),
+           ("Délka telefonu", "Použije se jen, když poloha auta není známa (dnes, mimo domov).")),
+}
+for _code, _extra in EXTRA_SFIELDS.items():
+    T[_code]["sfields"].update(zip(("level_after", "phone_latitude", "phone_longitude"), _extra))
+
 SERVICE_FIELDS = {
-    "add_refuel": ["config_entry_id", "liters", "total_cost", "odometer", "date", "station", "note", "image", "latitude", "longitude"],
-    "add_charge": ["config_entry_id", "kwh", "total_cost", "location", "odometer", "date", "station", "note", "image", "latitude", "longitude"],
+    "add_refuel": ["config_entry_id", "liters", "total_cost", "odometer", "date", "station", "note", "image", "latitude", "longitude", "phone_latitude", "phone_longitude", "level_after"],
+    "add_charge": ["config_entry_id", "kwh", "total_cost", "location", "odometer", "date", "station", "note", "image", "latitude", "longitude", "phone_latitude", "phone_longitude"],
     "delete_entry": ["config_entry_id", "entry_id"],
-    "update_entry": ["config_entry_id", "entry_id", "liters", "kwh", "total_cost", "location", "odometer", "date", "station", "note", "image", "latitude", "longitude"],
+    "update_entry": ["config_entry_id", "entry_id", "liters", "kwh", "total_cost", "location", "odometer", "date", "station", "note", "image", "latitude", "longitude", "level_after"],
     "scan_receipt": ["config_entry_id", "image", "auto_add"],
 }
 

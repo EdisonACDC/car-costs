@@ -27,7 +27,7 @@ class CarCostsPanel extends HTMLElement {
       </style>
       <div class="wrap">
         <div class="bar"><button aria-label="Menu" id="menu">☰</button><b></b></div>
-        <iframe title="Car Costs" allow="camera; clipboard-write"></iframe>
+        <iframe title="Car Costs" allow="camera; clipboard-write; geolocation"></iframe>
       </div>`;
     this.shadowRoot.getElementById("menu").addEventListener("click", () =>
       this.dispatchEvent(new Event("hass-toggle-menu", { bubbles: true, composed: true })));

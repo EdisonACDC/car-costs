@@ -9,8 +9,9 @@ import * as auth from "./auth.js?v=__VERSION__";
 import { LoginRequired, ApiError } from "./auth.js?v=__VERSION__";
 import { t, num, symbol, shortDate, clockLabel } from "./i18n.js?v=__VERSION__";
 import { $, $$, esc, buzz, openSheet, toast, errorText } from "./ui.js?v=__VERSION__";
+import { myPosition } from "./locate.js?v=__VERSION__";
 
-let ctx; // { state, relogin, record, refresh }
+let ctx; // { state, relogin, record, go }
 export function initMap(c) { ctx = c; }
 
 const RADII = [5, 10, 25];
@@ -18,6 +19,7 @@ const FUELS = ["e10", "e5", "diesel"];
 const CHARGERS_EVERY = 15 * 60000;
 const FUEL_EVERY = 5 * 60000;
 const SHOWN = 12;
+const MINE_SHOWN = 4;
 const GROUP_X = 62, GROUP_Y = 32;     // pins closer than this (in screen points) become one
 const NAMES = { mobidata: "MobiData BW", openchargemap: "Open Charge Map", tankerkoenig: "Tankerkönig", home_assistant: "Home Assistant" };
 const FUEL_CREDIT = "Daten: Tankerkönig / MTS-K, CC BY 4.0";
@@ -34,12 +36,12 @@ const view = {
   free: store("car_costs_map_free") === "1",
   ac: store("car_costs_map_ac") === "1",
   full: false,
-  more: { chargers: false, fuel: false },
+  more: { chargers: false, fuel: false, mine: false },
 };
 let data = null, dataKey = "", fetched = 0, failed = "", job = 0, busy = false, signature = "";
 let box = null, map = null, layer = null, popup = null, fitted = "";
 let selected = null;      // {kind, id}: the place whose bubble is open
-let placing = null;       // a paid price that is being put on the map by hand
+let placing = null;       // {id, kind, name}: an entry that is being put on the map
 
 export function setCenter(center) { view.center = center === "home" ? "home" : "car"; }
 /** What is shown may be old (new entry, Home Assistant restarted): ask again the next time. */
@@ -159,7 +161,7 @@ async function load({ force = false, quiet = false } = {}) {
 export const mapHtml = () => `<header class="top"><div><h1>${esc(t("nav_map"))}</h1></div></header><div id="mapview"></div>`;
 
 export function mountMap() {
-  const entries = JSON.stringify((ctx.state.ov?.entries || []).map((e) => [e.id, e.total_cost, e.station]));
+  const entries = JSON.stringify((ctx.state.ov?.entries || []).map((e) => [e.id, e.total_cost, e.station, e.latitude, e.longitude, e.place_guess]));
   if (signature && signature !== entries) staleMap();   // a new price of mine shows at once
   signature = entries;
   if (!busy && old()) load({ quiet: dataKey === key() }); else draw();
@@ -172,7 +174,9 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape" && view.ful
 
 // ----------------------------------------------------------------- the lists
 const euro = (p) => `${num(p, 3)} €`;
-const paid = (m) => t("map_paid", { price: `${num(m.price, 2)} ${symbol()}/kWh`, date: shortDate(m.date) });
+const unit = (kind) => (kind === "refuel" ? "L" : "kWh");
+const paid = (m) => t("map_paid", { price: `${num(m.price, m.kind === "refuel" ? 3 : 2)} ${symbol()}/${unit(m.kind)}`, date: shortDate(m.date) });
+const mineName = (m) => m.name || t(m.kind === "refuel" ? "refuel" : "charge");
 const priceOf = (kind, item) => (kind === "fuel" ? item.prices[view.grade] : kind === "mine" ? item.price : item.price);
 const byPrice = (kind) => (a, b) => (priceOf(kind, a) ?? 99) - (priceOf(kind, b) ?? 99) || (a.km ?? 999) - (b.km ?? 999);
 const byDistance = (kind) => (a, b) => (a.km ?? 999) - (b.km ?? 999) || (priceOf(kind, a) ?? 99) - (priceOf(kind, b) ?? 99);
@@ -227,14 +231,29 @@ function section(kind, title) {
 
 const fuelPriced = () => view.fuel && !!data?.fuel.some((f) => Object.values(f.prices).some((p) => p != null));
 
+/** "My prices": what I paid away from home, also where the place is not known yet. */
+function mineSection() {
+  const all = data.mine;
+  if (!all.length) return "";
+  const write = ctx.state.perm === "edit";
+  const shown = view.more.mine ? all : all.slice(0, MINE_SHOWN);
+  const line = (m) => {
+    const warn = m.lat == null ? t("map_unplaced") : m.guess ? t("place_ask") : "";
+    return `<div class="mineitem"><button class="row ${isSelected("mine", m.id) ? "sel" : ""}" data-mine="${esc(m.id)}"><div class="badge">${m.kind === "refuel" ? "⛽" : "💶"}</div>
+      <div class="m"><div class="t">${esc(mineName(m))}</div><div class="d">${esc([m.km != null ? `${num(m.km, 1)} km` : "", paid(m)].filter(Boolean).join(" · "))}</div>${warn ? `<div class="d warnline">${esc(warn)}</div>` : ""}</div></button>
+      ${write && m.lat == null ? `<button class="chip put" data-put="${esc(m.id)}">📍 ${esc(t("map_put"))}</button>` : ""}</div>`;
+  };
+  return `<div class="sec"><h2>${esc(t("map_mine"))}</h2>${all.length > MINE_SHOWN ? `<button data-more="mine">${esc(view.more.mine ? t("map_less") : t("map_more", { n: all.length }))}</button>` : ""}</div>
+    <section class="list glass" id="list-mine">${shown.map(line).join("")}</section>`;
+}
+
 function lists() {
   if (failed) return `<div class="empty">${esc(failed)}<div class="btns"><button class="btn ghost" data-again>${esc(t("retry"))}</button></div></div>`;
   if (!data) return `<div class="empty"><div class="spin"></div>${esc(t("loading"))}</div>`;
   const notes = data.errors.map((e) => `<div class="note warn">${esc(t(`map_${e}`))}</div>`).join("");
-  const mine = data.mine.length ? `<div class="sec"><h2>${esc(t("map_mine"))}</h2></div><section class="list glass" id="list-mine">${data.mine.slice(0, 8).map((m) => `<button class="row ${isSelected("mine", m.id) ? "sel" : ""}" data-mine="${esc(m.id)}"><div class="badge">💶</div>
-    <div class="m"><div class="t">${esc(m.name)}</div><div class="d">${esc([m.km != null ? `${num(m.km, 1)} km` : "", paid(m)].filter(Boolean).join(" · "))}</div>${m.lat == null ? `<div class="d warnline">${esc(t("map_unplaced"))}</div>` : ""}</div></button>`).join("")}</section>` : "";
+  const mine = mineSection();
   const others = data.sources.filter((s) => s !== "tankerkoenig").map((s) => (s === "mobidata" ? "MobiData BW (AFIR, Bundesnetzagentur)" : NAMES[s])).filter(Boolean);
-  return `${notes}${view.chargers ? section("chargers", t("map_chargers")) : ""}${view.fuel ? section("fuel", t("map_fuel")) : ""}${mine}
+  return `${notes}${mine}${view.chargers ? section("chargers", t("map_chargers")) : ""}${view.fuel ? section("fuel", t("map_fuel")) : ""}
     <div class="footnote">${esc(t("map_legend"))}</div>
     ${others.length ? `<div class="footnote">${esc(t("map_data"))} ${esc(others.join(" · "))}</div>` : ""}
     ${fuelPriced() ? `<div class="footnote" id="fuel-credit">${esc(FUEL_CREDIT)}</div>` : ""}`;
@@ -310,7 +329,7 @@ async function showMap(slot) {
     popup = L.popup({ offset: [0, -14], autoPanPadding: [24, 24], maxWidth: 280 });
     map.on("zoomend", () => markers(L));
     map.on("popupclose", (e) => { if (e.popup === popup) { selected = null; mark(); markers(L); } });
-    map.on("click", (e) => { if (placing) put(e.latlng); });
+    map.on("click", (e) => { if (placing) put(e.latlng.lat, e.latlng.lng); });
     new ResizeObserver(() => { if (box.isConnected && box.clientHeight) map.invalidateSize(); }).observe(box);
   } else if (box.parentElement !== slot) slot.prepend(box);
   map.invalidateSize();
@@ -335,9 +354,9 @@ function points() {
 }
 
 function label(p) {
-  if (p.kind === "mine") return `💶 ${num(p.price, 2)}`;
+  if (p.kind === "mine") return `💶 ${num(p.price, 2)} · ${shortDate(p.item.date)}`;
   const icon = p.kind === "fuel" ? "⛽" : p.item.free === 0 ? "⛔" : "⚡";
-  const mine = p.kind === "chargers" && p.item.mine ? ` · 💶 ${num(p.item.mine.price, 2)}` : "";
+  const mine = p.kind === "chargers" && p.item.mine ? ` · 💶 ${num(p.item.mine.price, 2)} · ${shortDate(p.item.mine.date)}` : "";
   return `${icon}${p.price != null ? ` ${num(p.price, 2)}` : ""}${mine}`;
 }
 
@@ -406,7 +425,7 @@ function openCluster(L, items) {
   for (const p of items) {
     const b = document.createElement("button");
     b.type = "button"; b.className = "popline";
-    b.textContent = `${p.item.name} ${p.price != null ? `· ${euro(p.price)}` : ""}`;
+    b.textContent = `${p.kind === "mine" ? mineName(p.item) : p.item.name} ${p.price != null ? `· ${euro(p.price)}` : ""}`;
     b.onclick = () => { map.closePopup(); choose(p.kind, p.item.id, "map"); };
     node.append(b);
   }
@@ -425,7 +444,11 @@ function unselect() { selected = null; if (popup && map) map.closePopup(popup); 
 /** A place was tapped, in the list or on the map. On a wide screen the other side follows. */
 function choose(kind, id, from) {
   const item = data && find(kind, id);
-  if (!item || placing) return;
+  if (!item) return;
+  if (placing) {            // a known place chosen in the list or on the map is where it was
+    if (kind !== "mine" && item.lat != null) put(item.lat, item.lon);
+    return;
+  }
   if (!wide() || item.lat == null || !map) return details(kind, item);
   buzz(4);
   if (from === "list") map.setView([item.lat, item.lon], Math.max(map.getZoom(), 16), { animate: false });
@@ -433,7 +456,7 @@ function choose(kind, id, from) {
   const node = document.createElement("div");
   node.className = "pop";
   const info = kind === "mine" ? paid(item) : [kind === "fuel" ? (item.prices[view.grade] != null ? `${euro(item.prices[view.grade])}/L` : "") : priceText(item), subline(kind, item)].filter(Boolean).join("\n");
-  node.innerHTML = `<b>${esc(item.name)}</b><p>${esc(info)}</p><button type="button" class="btn" data-open>${esc(t("map_details"))}</button>`;
+  node.innerHTML = `<b>${esc(kind === "mine" ? mineName(item) : item.name)}</b><p>${esc(info)}</p><button type="button" class="btn" data-open>${esc(t("map_details"))}</button>`;
   $("[data-open]", node).onclick = () => details(kind, item);
   popup.setLatLng([item.lat, item.lon]).setContent(node).openOn(map);
   markers(window.L);
@@ -453,7 +476,9 @@ function tap(e) {
   if (!b || b.closest(".leaflet-container")) return;
   const d = b.dataset;
   if (d.full !== undefined) return setFull(!view.full);
-  if (d.cancel !== undefined) { placing = null; return drawPlacing(); }
+  if (d.cancel !== undefined) { placing = null; return draw(); }
+  if (d.here !== undefined) return here(b);
+  if (d.put !== undefined) { const m = find("mine", d.put); return m && putOnMap(m); }
   if (d.again !== undefined) return load();
   if (d.refresh !== undefined) { buzz(8); return load({ force: true, quiet: true }); }
   if (d.center) { view.center = d.center; buzz(4); return load(); }
@@ -479,11 +504,15 @@ function pointSheet(title, rows, spot, entry, extra = null) {
   const sheet = openSheet(`<h2>${esc(title)}</h2><div class="kv">${rows.filter(Boolean).map(([k, v]) => `<div><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join("")}</div>
     ${extra?.note ? `<p class="note">${esc(extra.note)}</p>` : ""}${go}
     ${write ? `<div class="btns"><button class="btn" id="record">＋ ${esc(t("map_record"))}</button></div>` : ""}
-    ${write && extra?.place ? `<div class="btns"><button class="btn ghost" id="putonmap">📌 ${esc(t("map_put"))}</button></div>` : ""}`);
+    ${extra?.confirm ? `<div class="btns two"><button class="btn" id="place-yes">✓ ${esc(t("place_yes"))}</button><button class="btn ghost" id="place-no">✕ ${esc(t("place_no"))}</button></div>` : ""}
+    ${extra?.place ? `<div class="btns"><button class="btn ghost" id="putonmap">📍 ${esc(t(spot.lat == null ? "map_put" : "map_move"))}</button></div>` : ""}`);
   const record = $("#record", sheet.el);
   if (record) record.onclick = () => { sheet.close(); ctx.record(entry); };
-  const put = $("#putonmap", sheet.el);
-  if (put) put.onclick = () => { sheet.close(); startPlacing(extra.place); };
+  const move = $("#putonmap", sheet.el);
+  if (move) move.onclick = () => { sheet.close(); putOnMap(extra.place); };
+  const yes = $("#place-yes", sheet.el), no = $("#place-no", sheet.el);
+  if (yes) yes.onclick = () => { sheet.close(); savePlace(extra.confirm.id, extra.confirm.lat, extra.confirm.lon); };
+  if (no) no.onclick = async () => { sheet.close(); if (await savePlace(extra.confirm.id, null, null)) putOnMap(extra.confirm); };
 }
 
 function details(kind, item) {
@@ -499,7 +528,7 @@ function details(kind, item) {
         [t("map_availability"), availability(item)],
         [t("map_price"), priceText(item)],
         item.extra_fees && ["+", t("map_extra_fees")],
-        item.mine && [t("map_mine"), paid(item.mine)],
+        item.mine && [t("map_my_price"), paid(item.mine)],
       ]),
     fuel && item.open != null && [t("map_availability"), t(item.open ? "map_open_now" : "map_closed")],
   ];
@@ -511,41 +540,63 @@ function details(kind, item) {
 }
 
 function openMine(m) {
-  pointSheet(m.name, [[t("map_mine"), paid(m)], m.km != null && [t("map_distance"), `${num(m.km, 1)} km`]], m, {
-    kind: "charge", station: m.name, price: m.price, lat: m.lat, lon: m.lon, note: "",
+  const write = ctx.state.perm === "edit";
+  pointSheet(mineName(m), [[t("map_my_price"), paid(m)], m.km != null && [t("map_distance"), `${num(m.km, 1)} km`]], m, {
+    kind: m.kind, station: m.name, price: m.price, lat: m.lat, lon: m.lon, note: "",
   }, {
-    note: m.lat == null ? t("map_unplaced") : m.matched ? t("map_matched") : "",
-    place: m.lat == null || m.matched ? m : null,
+    note: m.lat == null ? t("map_unplaced") : m.guess ? t("place_ask") : m.matched ? t("map_matched") : "",
+    place: write ? m : null,
+    confirm: write && (m.guess || m.matched) ? m : null,
   });
 }
 
-// ------------------------------------------- a paid price put on the map by hand
-function startPlacing(m) {
-  placing = m;
+// ------------------------------------------------- an entry put on the map by hand
+/** From the list here, or from an entry in the log: opens the map, waiting for the spot. */
+export function putOnMap(entry) {
+  const kind = entry.kind === "refuel" ? "refuel" : "charge";
+  placing = { id: entry.id, kind, name: entry.name || entry.station || t(kind) };
+  view[kind === "refuel" ? "fuel" : "chargers"] = true;
   unselect();
-  drawPlacing();
+  if (!$("#mapview")) ctx.go("map"); else draw();
   $("#mapslot")?.scrollIntoView({ block: "center", behavior: "smooth" });
 }
 function drawPlacing() {
   const el = $("#placebar");
   if (!el) return;
   el.hidden = !placing;
-  el.innerHTML = placing ? `<span>${esc(t("map_put_hint", { name: placing.name }))}</span><button type="button" class="chip" data-cancel>${esc(t("cancel"))}</button>` : "";
+  el.innerHTML = placing ? `<span>${esc(t("map_put_hint", { name: placing.name }))}</span>
+    <div class="placebtns"><button type="button" class="chip on" data-here>📍 ${esc(t("map_put_here"))}</button><button type="button" class="chip" data-cancel>${esc(t("cancel"))}</button></div>` : "";
 }
-async function put(where) {
-  const m = placing;
-  placing = null;
-  drawPlacing();
+async function here(button) {
+  button.disabled = true;
+  const where = await myPosition();
+  button.disabled = false;
+  if (!where) return toast(t("no_position"));
+  if (placing) put(where.latitude, where.longitude);
+}
+/** Save the place of an entry (both empty: it was wrong). */
+export async function savePlace(id, latitude, longitude) {
   try {
     await auth.apiJson("/api/services/car_costs/update_entry", {
       method: "POST", headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ config_entry_id: ctx.state.entry, entry_id: m.id, latitude: Number(where.lat.toFixed(5)), longitude: Number(where.wrap().lng.toFixed(5)) }),
+      body: JSON.stringify({ config_entry_id: ctx.state.entry, entry_id: id, latitude, longitude }),
     });
   } catch (e) {
-    if (e instanceof LoginRequired) return ctx.relogin();
-    return toast(t("save_error", { msg: errorText(e.message) }));
+    if (e instanceof LoginRequired) ctx.relogin(); else toast(t("save_error", { msg: errorText(e.message) }));
+    return false;
   }
   buzz([12, 40, 12]);
   toast(t("saved_toast"));
-  await load({ quiet: true });
+  staleMap();
+  await ctx.refresh();
+  if ($("#mapview") && (busy || !old())) await load({ quiet: true });
+  return true;
+}
+async function put(lat, lon) {
+  const m = placing;
+  if (!m) return;
+  placing = null;
+  drawPlacing();
+  const lng = ((((lon + 180) % 360) + 360) % 360) - 180;   // the map may be scrolled round the world
+  await savePlace(m.id, Number(lat.toFixed(5)), Number(lng.toFixed(5)));
 }

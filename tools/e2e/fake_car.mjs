@@ -65,9 +65,9 @@ export function mapData(url, log, station = {}) {
   ].filter((c) => c.km <= radius);
   const pump = (id, name, dlat, dlon, km, e10, open = true) => ({ id, name, address: "Tauberstraße 3, Lauda", lat: car.lat + dlat, lon: car.lon + dlon, km, open, prices: { e10, e5: e10 == null ? null : e10 + 0.06, diesel: e10 == null ? null : e10 - 0.09 }, source: "tankerkoenig" });
   const fuel = [pump("tk1", "ARAL", 0.009, -0.007, 1.1, 1.769), pump("tk2", "Shell", -0.006, 0.018, 1.5, 1.699), pump("tk3", "Esso", 0.018, 0.024, 2.7, 1.649, false)].filter((f) => f.km <= radius);
-  const paidList = mine ? [{ id: paid.id, name: "EnBW Lauda", lat: car.lat + 0.004, lon: car.lon + 0.006, km: 0.6, matched: false, ...mine }] : [];
+  const paidList = mine ? [{ id: paid.id, name: "EnBW Lauda", lat: car.lat + 0.004, lon: car.lon + 0.006, km: 0.6, matched: false, kind: "charge", guess: false, ...mine }] : [];
   const lost = station.unplaced && log.find((e) => e.id === "e4");
-  if (lost) paidList.push({ id: lost.id, name: "Muster Handels KG Tauberbischofsheim", lat: lost.latitude ?? null, lon: lost.longitude ?? null, km: lost.latitude ? 1.2 : null, price: 0.49, date: lost.date, matched: false });
+  if (lost) paidList.push({ id: lost.id, name: "Muster Handels KG Tauberbischofsheim", lat: lost.latitude ?? null, lon: lost.longitude ?? null, km: lost.latitude ? 1.2 : null, price: 0.49, date: lost.date, matched: false, kind: "charge", guess: !!lost.place_guess });
   const now = new Date().toISOString();
   return {
     center: { ...(kind === "car" ? car : home), kind }, car, home, radius, chargers, fuel,

@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.4.0b3 (pre-release)
+
+### English
+
+- **Real cost of the km:** the comparison, consumption and payback use the energy actually used (first fill as reference, tank and battery level); "Spent", "In the tank" and "In the battery" are shown apart. New tank capacity option and "real cost" sensor.
+- **Your paid prices show on the map**, also those entered before 0.4.0b1; new list "My prices", also without a position.
+- **📍 Put on the map** in every refuel and charge: tap the spot, use your position or pick a station.
+- Stations without a position are searched by name in OpenStreetMap (Nominatim) and the app asks "Is this the place?". New entries of today take the car's or the phone's position.
+
+### Italiano
+
+- **Costo reale dei km:** confronto, consumo e ammortamento usano l'energia davvero consumata (primo pieno come riferimento, livello di serbatoio e batteria); «Speso», «In serbatoio» e «In batteria» sono mostrati a parte. Nuova opzione per la capacità del serbatoio e sensore «costo reale».
+- **I prezzi pagati da te compaiono sulla mappa**, anche quelli inseriti prima della 0.4.0b1; nuovo elenco «I miei prezzi», anche senza posizione.
+- **📍 Metti sulla mappa** in ogni rifornimento e ricarica: tocca il punto, usa la tua posizione o scegli una stazione.
+- Le stazioni senza posizione vengono cercate per nome in OpenStreetMap (Nominatim) e l'app chiede «È questo il posto?». Le nuove voci di oggi prendono la posizione dell'auto o del telefono.
+
+### Deutsch
+
+- **Echte Kosten der km:** Vergleich, Verbrauch und Amortisation nutzen die tatsächlich verbrauchte Energie (erste Tankung als Bezug, Tank- und Ladestand); „Ausgegeben“, „Im Tank“ und „In der Batterie“ stehen getrennt. Neue Option für den Tankinhalt und Sensor „echte Kosten“.
+- **Deine bezahlten Preise erscheinen auf der Karte**, auch die von vor 0.4.0b1; neue Liste „Meine Preise“, auch ohne Position.
+- **📍 Auf der Karte setzen** in jedem Tank- und Ladeeintrag: Stelle antippen, eigenen Standort nehmen oder Station wählen.
+- Stationen ohne Position werden über den Namen in OpenStreetMap (Nominatim) gesucht, die App fragt „Ist das der Ort?“. Neue Einträge von heute übernehmen die Position des Autos oder Handys.
+
+### Čeština
+
+- **Skutečné náklady na km:** porovnání, spotřeba i návratnost počítají se skutečně spotřebovanou energií (první tankování jako výchozí bod, stav nádrže a baterie); „Utraceno“, „V nádrži“ a „V baterii“ jsou zvlášť. Nová volba objemu nádrže a senzor skutečných nákladů.
+- **Vaše zaplacené ceny se zobrazují na mapě**, i ty zadané před 0.4.0b1; nový seznam „Moje ceny“, i bez polohy.
+- **📍 Umístit na mapu** u každého tankování i nabíjení: klepněte na místo, použijte svou polohu nebo vyberte stanici.
+- Stanice bez polohy se hledají podle názvu v OpenStreetMap (Nominatim) a aplikace se zeptá „Je to to místo?“. Nové dnešní záznamy převezmou polohu auta nebo telefonu.
+
 ## 0.4.0b2 (pre-release)
 
 ### English

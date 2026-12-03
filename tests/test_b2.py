@@ -44,7 +44,12 @@ async def test_prices_paid_before_show(hass: HomeAssistant) -> None:
         _old(id="old4", station="Counted by the car", source="auto", total_cost=9.9),
     ]
     mine = places.my_prices(tracker)
-    assert sorted(p["name"] for p in mine) == ["Muster Handels KG Tauberbischofsheim", "Typed in"]
+    # without the mark, whatever was entered by hand or read from a receipt counts (0.4.0b3)
+    assert sorted(p["name"] for p in mine) == [
+        "Muster Handels KG Tauberbischofsheim",
+        "Only estimated",
+        "Typed in",
+    ]  # a typed amount equal to the public price looked like an estimate: it was Muster's
     receipt = next(p for p in mine if p["id"] == "old1")
     assert receipt["price"] == 0.49 and receipt["lat"] is None
 

@@ -46,6 +46,7 @@ from .const import (
     CONF_SHOW_PANEL,
     CONF_START_DATE,
     CONF_START_ODOMETER,
+    CONF_TANK_CAPACITY,
     CONF_TANKERKOENIG_KEY,
     CONF_VEHICLE_TYPE,
     CURRENCIES,
@@ -178,6 +179,12 @@ def vehicle_schema(v: dict[str, Any]) -> dict[Any, Any]:
             CONF_BATTERY_CAPACITY,
             description={"suggested_value": DEFAULTS[CONF_BATTERY_CAPACITY]},
         ): _number("kWh", 300, 0.1),
+        _opt(CONF_TANK_CAPACITY, v)
+        if v.get(CONF_TANK_CAPACITY)
+        else vol.Optional(
+            CONF_TANK_CAPACITY,
+            description={"suggested_value": DEFAULTS[CONF_TANK_CAPACITY]},
+        ): _number("L", 300, 0.5),
         _opt(CONF_OCM_KEY, v): _secret(),
         _opt(CONF_TANKERKOENIG_KEY, v): _secret(),
     }

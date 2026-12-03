@@ -29,8 +29,9 @@ from homeassistant.helpers.http import HomeAssistantView
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.util import dt as dt_util
+from homeassistant.util.location import distance
 
-from . import vehicle
+from . import geocode, vehicle
 from .const import (
     ATTR_AUTO_ADD,
     ATTR_CONFIG_ENTRY_ID,
@@ -39,11 +40,14 @@ from .const import (
     ATTR_IMAGE,
     ATTR_KWH,
     ATTR_LATITUDE,
+    ATTR_LEVEL_AFTER,
     ATTR_LITERS,
     ATTR_LOCATION,
     ATTR_LONGITUDE,
     ATTR_NOTE,
     ATTR_ODOMETER,
+    ATTR_PHONE_LATITUDE,
+    ATTR_PHONE_LONGITUDE,
     ATTR_STATION,
     ATTR_TOTAL_COST,
     CARD_FILENAME,
@@ -58,6 +62,7 @@ from .const import (
     KIND_REFUEL,
     LOCATION_HOME,
     LOCATION_PUBLIC,
+    NEAR_HOME_KM,
     SERVICE_ADD_CHARGE,
     SERVICE_ADD_REFUEL,
     SERVICE_DELETE_ENTRY,
@@ -97,13 +102,17 @@ _COMMON: dict[Any, Any] = {
     vol.Optional(ATTR_IMAGE): cv.string,
     vol.Inclusive(ATTR_LATITUDE, "place"): cv.latitude,
     vol.Inclusive(ATTR_LONGITUDE, "place"): cv.longitude,
+    vol.Inclusive(ATTR_PHONE_LATITUDE, "phone"): cv.latitude,
+    vol.Inclusive(ATTR_PHONE_LONGITUDE, "phone"): cv.longitude,
 }
+_LEVEL = vol.All(vol.Coerce(float), vol.Range(min=0, max=100))
 REFUEL_SCHEMA = vol.Schema(
     {
         **_BASE,
         **_COMMON,
         vol.Required(ATTR_LITERS): vol.All(vol.Coerce(float), vol.Range(min=0.1)),
         vol.Required(ATTR_TOTAL_COST): vol.All(vol.Coerce(float), vol.Range(min=0)),
+        vol.Optional(ATTR_LEVEL_AFTER): _LEVEL,
     }
 )
 CHARGE_SCHEMA = vol.Schema(
@@ -132,8 +141,10 @@ UPDATE_SCHEMA = vol.Schema(
         vol.Optional(ATTR_STATION): _NULLABLE_TEXT,
         vol.Optional(ATTR_NOTE): _NULLABLE_TEXT,
         vol.Optional(ATTR_IMAGE): _NULLABLE_TEXT,
-        vol.Inclusive(ATTR_LATITUDE, "place"): cv.latitude,
-        vol.Inclusive(ATTR_LONGITUDE, "place"): cv.longitude,
+        # both empty: the place was wrong, forget it
+        vol.Inclusive(ATTR_LATITUDE, "place"): vol.Any(None, cv.latitude),
+        vol.Inclusive(ATTR_LONGITUDE, "place"): vol.Any(None, cv.longitude),
+        vol.Optional(ATTR_LEVEL_AFTER): vol.Any(None, _LEVEL),
     }
 )
 SCAN_SCHEMA = vol.Schema(
@@ -199,6 +210,8 @@ async def async_setup_entry(hass: HomeAssistant, entry: CarCostsConfigEntry) -> 
     await async_sync_panel(hass)
     if HUB_KEY in hass.data:
         await hub_of(hass).async_adopt()  # phones of a car that was created again
+    geocode.locate_later(tracker)  # stations entered without a position
+    tracker.find_ref_levels_later()
     return True
 
 
@@ -231,16 +244,34 @@ async def async_unload_entry(hass: HomeAssistant, entry: CarCostsConfigEntry) ->
 
 # --------------------------------------------------------------------- helpers
 def _place_of(hass: HomeAssistant, tracker: CarCostTracker, data: Any) -> dict[str, Any]:
-    """Where an entry happened: as given, or where the car is if it is today and away from home."""
+    """Where an entry happened: as given, else where the car (or the phone) is now."""
     if ATTR_LATITUDE in data:
         return {"latitude": data[ATTR_LATITUDE], "longitude": data[ATTR_LONGITUDE]}
-    today = dt_util.now().date().isoformat()
-    if not data.get(ATTR_STATION) or (parse_day(data.get(ATTR_DATE)) or today) != today:
+    phone = None
+    if ATTR_PHONE_LATITUDE in data:
+        phone = (data[ATTR_PHONE_LATITUDE], data[ATTR_PHONE_LONGITUDE])
+    return _place_now(hass, tracker, parse_day(data.get(ATTR_DATE)), data.get(ATTR_LOCATION), phone)
+
+
+def _place_now(
+    hass: HomeAssistant,
+    tracker: CarCostTracker,
+    day: str | None,
+    location: str | None = None,
+    phone: tuple[float, float] | None = None,
+) -> dict[str, Any]:
+    """Only for an entry of today away from home: the car's position, else the phone's."""
+    if location == LOCATION_HOME or (day and day != dt_util.now().date().isoformat()):
         return {}
     where = vehicle.position(hass, vehicle.roles_of(tracker))
-    if not where or where["home"] or "lat" not in where:
+    if where and not where["home"] and "lat" in where:
+        return {"latitude": where["lat"], "longitude": where["lon"]}
+    if phone is None:
         return {}
-    return {"latitude": where["lat"], "longitude": where["lon"]}
+    meters = distance(hass.config.latitude, hass.config.longitude, *phone)
+    if meters is None or meters <= NEAR_HOME_KM * 1000:
+        return {}  # entered at home, not at the station
+    return {"latitude": phone[0], "longitude": phone[1]}
 
 
 def get_tracker(hass: HomeAssistant, entry_id: str | None) -> CarCostTracker:
@@ -280,6 +311,7 @@ async def async_scan(
                 note=result["fuel"],
                 source=SOURCE_RECEIPT,
                 image=media_id,
+                **_place_now(hass, tracker, result["date"]),
             )
         else:
             added = tracker.add_charge(
@@ -290,7 +322,10 @@ async def async_scan(
                 station=result["station"],
                 source=SOURCE_RECEIPT,
                 image=media_id,
+                **_place_now(hass, tracker, result["date"]),
             )
+    if added:
+        geocode.locate_later(tracker)
     hass.bus.async_fire(
         EVENT_RECEIPT_SCANNED,
         {"config_entry_id": tracker.entry.entry_id, "result": result, "added": bool(added)},
@@ -311,8 +346,10 @@ def _register_services(hass: HomeAssistant) -> None:
             station=d.get(ATTR_STATION),
             note=d.get(ATTR_NOTE),
             image=d.get(ATTR_IMAGE),
+            level_after=d.get(ATTR_LEVEL_AFTER),
             **_place_of(hass, tracker, d),
         )
+        geocode.locate_later(tracker)
         return {"entry": item}
 
     async def add_charge(call: ServiceCall) -> ServiceResponse:
@@ -329,6 +366,7 @@ def _register_services(hass: HomeAssistant) -> None:
             image=d.get(ATTR_IMAGE),
             **_place_of(hass, tracker, d),
         )
+        geocode.locate_later(tracker)
         return {"entry": item}
 
     async def update_entry(call: ServiceCall) -> ServiceResponse:
@@ -341,6 +379,7 @@ def _register_services(hass: HomeAssistant) -> None:
             raise ServiceValidationError(
                 translation_domain=DOMAIN, translation_key="log_entry_not_found"
             )
+        geocode.locate_later(tracker)
         return {"entry": item}
 
     async def delete_entry(call: ServiceCall) -> None:
@@ -460,6 +499,7 @@ def overview(tracker: CarCostTracker, limit: int = 50) -> dict[str, Any]:
         "has_depreciation": bool(tracker.opt(CONF_NEW_DEPRECIATION)),
         "has_home_meter": bool(tracker.opt("home_energy_entity")),
         "has_car": vehicle.has_car(tracker),
+        "car_position": "lat" in (vehicle.position(tracker.hass, vehicle.roles_of(tracker)) or {}),
         "ai_task_available": tracker.hass.services.has_service("ai_task", "generate_data"),
         "last_station": last_station,
         "summary": summary,

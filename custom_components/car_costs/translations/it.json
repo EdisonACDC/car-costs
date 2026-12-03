@@ -62,6 +62,7 @@
         "data": {
           "car_device": "Dispositivo dell'auto",
           "battery_capacity": "Capacità utile della batteria",
+          "tank_capacity": "Capacità del serbatoio (per il costo reale dei km)",
           "ocm_key": "Chiave API Open Charge Map (facoltativa, colonnine fuori dalla Germania)",
           "tankerkoenig_key": "Chiave API Tankerkönig (facoltativa, prezzi carburante senza l'integrazione Tankerkönig)"
         }
@@ -160,6 +161,7 @@
         "data": {
           "car_device": "Dispositivo dell'auto",
           "battery_capacity": "Capacità utile della batteria",
+          "tank_capacity": "Capacità del serbatoio (per il costo reale dei km)",
           "ocm_key": "Chiave API Open Charge Map (facoltativa, colonnine fuori dalla Germania)",
           "tankerkoenig_key": "Chiave API Tankerkönig (facoltativa, prezzi carburante senza l'integrazione Tankerkönig)"
         }
@@ -259,6 +261,9 @@
       "energy_cost": {
         "name": "Spesa energia"
       },
+      "real_cost": {
+        "name": "Costo reale dei km fatti"
+      },
       "reference_cost": {
         "name": "Spesa vecchia auto (stessi km)"
       },
@@ -338,6 +343,18 @@
         "longitude": {
           "name": "Longitudine",
           "description": "Dove è avvenuto (facoltativo, per la mappa)."
+        },
+        "phone_latitude": {
+          "name": "Latitudine del telefono",
+          "description": "Usata solo se la posizione dell'auto non è nota (oggi, fuori casa)."
+        },
+        "phone_longitude": {
+          "name": "Longitudine del telefono",
+          "description": "Usata solo se la posizione dell'auto non è nota (oggi, fuori casa)."
+        },
+        "level_after": {
+          "name": "Serbatoio dopo",
+          "description": "Livello del serbatoio subito dopo il rifornimento, in % (facoltativo)."
         }
       }
     },
@@ -388,6 +405,14 @@
         "longitude": {
           "name": "Longitudine",
           "description": "Dove è avvenuto (facoltativo, per la mappa)."
+        },
+        "phone_latitude": {
+          "name": "Latitudine del telefono",
+          "description": "Usata solo se la posizione dell'auto non è nota (oggi, fuori casa)."
+        },
+        "phone_longitude": {
+          "name": "Longitudine del telefono",
+          "description": "Usata solo se la posizione dell'auto non è nota (oggi, fuori casa)."
         }
       }
     },
@@ -460,6 +485,10 @@
         "longitude": {
           "name": "Longitudine",
           "description": "Dove è avvenuto (facoltativo, per la mappa)."
+        },
+        "level_after": {
+          "name": "Serbatoio dopo",
+          "description": "Livello del serbatoio subito dopo il rifornimento, in % (facoltativo)."
         }
       }
     },

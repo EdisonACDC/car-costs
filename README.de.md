@@ -139,12 +139,29 @@ Bei mehreren Autos fügst du die Integration einmal pro Auto hinzu; Panel und Ap
   hinzufügen, ändern oder entfernen.
 - **Ladungen zu Hause zurücksetzen** (Einstellungen im Panel, Administratoren): löscht die vom Hauszähler
   gezählten kWh und Kosten, alle oder ab einem Datum. Von Hand erfasste Einträge bleiben.
+- **Orte der Einträge:** Tanken oder Laden von heute unterwegs übernimmt die Position des Autos (sonst die des
+  Handys, wenn du es erlaubst). Im Eintrag **📍 Auf der Karte setzen**: Stelle antippen, *Meinen Standort nehmen*
+  oder eine Station der Liste wählen. Eine Station ohne Position wird über ihren Namen in OpenStreetMap
+  (Nominatim) gesucht; der Eintrag fragt dann *Ist das der Ort?* In der Karte listet **Meine Preise**, was du
+  bezahlt hast, mit oder ohne Position.
 - **Was dein Zuhause verlässt**, wenn du diese Reiter öffnest: die auf etwa 1 km gerundeten Koordinaten des
   Gebiets und der Radius (an die Dienste für Ladesäulen und Kraftstoff) und die betrachteten Kartenkacheln (an
-  OpenStreetMap, geholt von Home Assistant, nicht vom Handy). Keine Namen, Fahrzeugdaten oder Beträge.
-  *Navigieren* öffnet Apple oder Google Maps.
+  OpenStreetMap, geholt von Home Assistant, nicht vom Handy). Bei einem Eintrag, dessen Station keine Position
+  hat, gehen **Name und Ort der Station, wie dort geschrieben**, an Nominatim (einmal, höchstens eine Anfrage pro
+  Sekunde). Keine Fahrzeugdaten, Positionen oder Beträge. *Navigieren* öffnet Apple oder Google Maps.
 
 ## Was in die Amortisation eingeht
+
+**Ausgegeben** ist das gezahlte Geld. Der Vergleich mit dem alten Auto und die Amortisation nutzen die **echten
+Kosten der gefahrenen km**: die tatsächlich verbrauchte Energie zum bezahlten Durchschnittspreis. Was noch im Tank
+oder Akku ist, steht getrennt.
+
+- Die erste Tankung und die erste Ladung ab dem Startdatum sind der Bezugspunkt, kein Verbrauch.
+- Mit Tanksensor: danach gekaufte Liter − (Stand jetzt − Stand nach der ersten) × Tankinhalt (45 L, unter *Mein
+  Auto* ändern). Strom ebenso mit Ladestand und nutzbarer Kapazität.
+- Der Stand nach dem ersten Tanken ist der höchste, den Home Assistant damals sah. Sah es keinen, gelten 100 %,
+  und die Übersicht sagt das; du kannst ihn im Eintrag angeben (*Tank danach (%)*).
+- Benzin oder Diesel ohne Sensor: Volltank zu Volltank, ab der zweiten Volltankung. Bis dahin zählt das Ausgegebene.
 
 | Enthalten | Nicht enthalten |
 |---|---|

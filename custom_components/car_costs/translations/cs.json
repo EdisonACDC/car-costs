@@ -62,6 +62,7 @@
         "data": {
           "car_device": "Zařízení auta",
           "battery_capacity": "Využitelná kapacita baterie",
+          "tank_capacity": "Objem nádrže (pro skutečné náklady na km)",
           "ocm_key": "Klíč API Open Charge Map (volitelný, nabíječky mimo Německo)",
           "tankerkoenig_key": "Klíč API Tankerkönig (volitelný, ceny paliv bez integrace Tankerkönig)"
         }
@@ -160,6 +161,7 @@
         "data": {
           "car_device": "Zařízení auta",
           "battery_capacity": "Využitelná kapacita baterie",
+          "tank_capacity": "Objem nádrže (pro skutečné náklady na km)",
           "ocm_key": "Klíč API Open Charge Map (volitelný, nabíječky mimo Německo)",
           "tankerkoenig_key": "Klíč API Tankerkönig (volitelný, ceny paliv bez integrace Tankerkönig)"
         }
@@ -237,6 +239,9 @@
       },
       "energy_cost": {
         "name": "Náklady na energii"
+      },
+      "real_cost": {
+        "name": "Skutečné náklady na ujeté km"
       },
       "reference_cost": {
         "name": "Palivo starého auta (stejné km)"
@@ -338,6 +343,18 @@
         "longitude": {
           "name": "Zeměpisná délka",
           "description": "Kde to bylo (volitelné, pro mapu)."
+        },
+        "phone_latitude": {
+          "name": "Šířka telefonu",
+          "description": "Použije se jen, když poloha auta není známa (dnes, mimo domov)."
+        },
+        "phone_longitude": {
+          "name": "Délka telefonu",
+          "description": "Použije se jen, když poloha auta není známa (dnes, mimo domov)."
+        },
+        "level_after": {
+          "name": "Stav nádrže po",
+          "description": "Stav nádrže hned po tankování v % (volitelné)."
         }
       }
     },
@@ -388,6 +405,14 @@
         "longitude": {
           "name": "Zeměpisná délka",
           "description": "Kde to bylo (volitelné, pro mapu)."
+        },
+        "phone_latitude": {
+          "name": "Šířka telefonu",
+          "description": "Použije se jen, když poloha auta není známa (dnes, mimo domov)."
+        },
+        "phone_longitude": {
+          "name": "Délka telefonu",
+          "description": "Použije se jen, když poloha auta není známa (dnes, mimo domov)."
         }
       }
     },
@@ -460,6 +485,10 @@
         "longitude": {
           "name": "Zeměpisná délka",
           "description": "Kde to bylo (volitelné, pro mapu)."
+        },
+        "level_after": {
+          "name": "Stav nádrže po",
+          "description": "Stav nádrže hned po tankování v % (volitelné)."
         }
       }
     },

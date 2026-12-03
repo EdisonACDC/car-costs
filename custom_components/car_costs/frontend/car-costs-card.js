@@ -7,7 +7,7 @@ const I18N = {
   it: {
     vs: "rispetto a", paid_back: "ammortizzato", saved: "Risparmiato", of: "su",
     break_even: "Pareggio previsto", never: "non ancora prevedibile", reached: "raggiunto!",
-    spent: "Speso (benzina + corrente)", ref_would: "{ref} avrebbe speso", energy_sav: "Risparmio carburante",
+    spent: "Speso (benzina + corrente)", real: "Costo reale dei km", tank: "in serbatoio", battery: "in batteria", ref_would: "{ref} avrebbe speso", energy_sav: "Risparmio carburante",
     fixed_sav: "Costi fissi", per100: "{cur}/100 km", km: "km percorsi", month: "al mese",
     refuel: "Rifornimento", charge: "Ricarica", receipt: "Scontrino",
     liters: "Litri", kwh: "kWh", total: "Totale {cur}", odometer: "Km (facoltativo)", date: "Data",
@@ -21,7 +21,7 @@ const I18N = {
   en: {
     vs: "compared with", paid_back: "paid back", saved: "Saved", of: "of",
     break_even: "Expected break-even", never: "not predictable yet", reached: "reached!",
-    spent: "Spent (fuel + electricity)", ref_would: "{ref} would have spent", energy_sav: "Fuel savings",
+    spent: "Spent (fuel + electricity)", real: "Real cost of the km", tank: "in the tank", battery: "in the battery", ref_would: "{ref} would have spent", energy_sav: "Fuel savings",
     fixed_sav: "Fixed costs", per100: "{cur}/100 km", km: "km driven", month: "per month",
     refuel: "Refuel", charge: "Charge", receipt: "Receipt",
     liters: "Litres", kwh: "kWh", total: "Total {cur}", odometer: "Odometer (optional)", date: "Date",
@@ -35,7 +35,7 @@ const I18N = {
   de: {
     vs: "im Vergleich zu", paid_back: "amortisiert", saved: "Gespart", of: "von",
     break_even: "Voraussichtlicher Break-even", never: "noch nicht absehbar", reached: "erreicht!",
-    spent: "Ausgegeben (Kraftstoff + Strom)", ref_would: "{ref} hätte gekostet", energy_sav: "Ersparnis Energie",
+    spent: "Ausgegeben (Kraftstoff + Strom)", real: "Echte Kosten der km", tank: "im Tank", battery: "in der Batterie", ref_would: "{ref} hätte gekostet", energy_sav: "Ersparnis Energie",
     fixed_sav: "Fixkosten", per100: "{cur}/100 km", km: "gefahrene km", month: "pro Monat",
     refuel: "Tanken", charge: "Laden", receipt: "Beleg",
     liters: "Liter", kwh: "kWh", total: "Gesamt {cur}", odometer: "Km-Stand (optional)", date: "Datum",
@@ -49,7 +49,7 @@ const I18N = {
   cs: {
     vs: "ve srovnání s", paid_back: "splaceno", saved: "Ušetřeno", of: "z",
     break_even: "Očekávaná návratnost", never: "zatím nelze odhadnout", reached: "dosaženo!",
-    spent: "Utraceno (palivo + elektřina)", ref_would: "{ref} by stálo", energy_sav: "Úspora na energii",
+    spent: "Utraceno (palivo + elektřina)", real: "Skutečné náklady na km", tank: "v nádrži", battery: "v baterii", ref_would: "{ref} by stálo", energy_sav: "Úspora na energii",
     fixed_sav: "Pevné náklady", per100: "{cur}/100 km", km: "ujeté km", month: "měsíčně",
     refuel: "Tankování", charge: "Nabíjení", receipt: "Účtenka",
     liters: "Litry", kwh: "kWh", total: "Celkem {cur}", odometer: "Km (volitelné)", date: "Datum",
@@ -182,6 +182,7 @@ class CarCostsCard extends HTMLElement {
 
       <div class="grid">
         ${this._tile("mdi:cash", t.spent, this._eur(s.energy_cost), `${this._eur(s.fuel_cost)} ${t.fuel} · ${this._eur(s.electricity_cost)} ${t.electricity}`)}
+        ${this._tile("mdi:car-clock", t.real, this._eur(s.real_cost), [s.tank_liters != null ? `${t.tank}: ${this._num(s.tank_liters, 0)} L${s.tank_value != null ? ` · ${this._eur(s.tank_value)}` : ""}` : "", s.battery_kwh != null ? `${t.battery}: ${this._num(s.battery_kwh, 1)} kWh` : ""].filter(Boolean).map(esc).join("<br>"))}
         ${this._tile("mdi:car-side", t.ref_would.replace("{ref}", d.ref_name), this._eur(s.reference_cost), `${this._num(d.ref_fuel_price, 3)} ${SYMBOLS[this._currency]}/L`)}
         ${this._tile("mdi:piggy-bank-outline", t.energy_sav, this._eur(s.energy_savings), "", s.energy_savings >= 0 ? "pos" : "neg")}
         ${this._tile("mdi:file-document-outline", t.fixed_sav, this._eur(s.fixed_cost_savings), "", s.fixed_cost_savings >= 0 ? "pos" : "neg")}

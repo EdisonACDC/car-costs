@@ -180,7 +180,8 @@ async def test_costs_and_comparison(hass: HomeAssistant) -> None:
         and s.break_even_date > s.break_even_date.today() - timedelta(days=2)
     )
     assert s.cost_per_100km == round(46.4 / 1000 * 100, 2)
-    assert s.avg_fuel_consumption == 2.0
+    # one tank alone says nothing about what the car drinks (see test_b3.py for the second)
+    assert (s.fuel_basis, s.avg_fuel_consumption, s.real_cost) == ("waiting", None, 46.4)
 
     # delete the refuel
     refuel = [e for e in entry.runtime_data.data["log"] if e["kind"] == "refuel"][0]

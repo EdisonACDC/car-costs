@@ -31,7 +31,7 @@ function seed() {
   const daily = [];
   for (let a = 91; a >= 0; a--) {
     const f = (92 - a) / 92;
-    daily.push({ date: iso(ago(a)), km: Math.round(4860 * f), energy_cost: r2(281 * f), reference_cost: r2(612 * f), total_savings: r2(1052 * f * f * 0.4 + 1052 * f * 0.6), home_kwh: r2(120 * f), home_cost: r2(38 * f) });
+    daily.push({ date: iso(ago(a)), km: Math.round(4860 * f), energy_cost: r2(281 * f), reference_cost: r2(612 * f), total_savings: r2(1052 * f * f * 0.4 + 1052 * f * 0.6), home_kwh: r2(120 * f), home_cost: r2(38 * f), real_cost: r2(262 * f) });
   }
   return { log, homeDaily, daily };
 }
@@ -42,7 +42,7 @@ export const DEVICE_TOKEN = "dev-token-for-tests";
 export function startFake({ port = 0, ai = true, aiResult = null } = {}) {
   let db = seed();
   const calls = [];
-  const station = { ai, aiResult, app: { url: "https://demo.ui.nabu.casa/car-costs", external: true }, perm: "edit", revoked: false, strictLinks: false, notify: [], limited: false, language: "it", currency: "EUR", awayPrice: null, root: FRONTEND, version: "0.4.0b2", control: false, hasCar: true };
+  const station = { ai, aiResult, app: { url: "https://demo.ui.nabu.casa/car-costs", external: true }, perm: "edit", revoked: false, strictLinks: false, notify: [], limited: false, language: "it", currency: "EUR", awayPrice: null, root: FRONTEND, version: "0.4.0b3", control: false, hasCar: true };
   let vehicle = newVehicle();
   const panelState = () => ({ ...vehicle.car, can_control: true, activity: vehicle.activity.slice(0, 15) });
   const usedLinks = new Set();
@@ -109,12 +109,12 @@ export function startFake({ port = 0, ai = true, aiResult = null } = {}) {
       days: 92, km_driven: 4860, fuel_liters: fuelL, fuel_cost: fuelCost, electricity_kwh: r2(charges.reduce((a, e) => a + e.kwh, 0) + homeKwh),
       electricity_cost: elCost, home_kwh: homeKwh, energy_cost: r2(fuelCost + elCost), cost_per_100km: 5.78, avg_fuel_consumption: 1.2,
       reference_cost: 612, reference_cost_per_100km: 12.59, energy_savings: 331, fixed_cost_savings: -29, total_savings: 1052,
-      investment: 26300, amortization: 4.0, break_even_date: iso(new Date(new Date().getFullYear() + 6, 5, 1)), savings_per_month: 343, ev_share_pct: 71,
+      investment: 26300, amortization: 4.0, real_cost: r2(fuelCost + elCost - 34), fuel_used_l: r2(fuelL - 17), fuel_used_cost: r2(fuelCost - 31), electricity_used_kwh: 150, electricity_used_cost: r2(elCost - 3), fuel_basis: "level", electricity_basis: "level", level_assumed_full: false, tank_liters: 29.2, tank_value: 54.67, battery_kwh: 12.6, battery_value: 6.18, break_even_date: iso(new Date(new Date().getFullYear() + 6, 5, 1)), savings_per_month: 343, ev_share_pct: 71,
     };
   };
   const overview = () => ({
-    config_entry_id: "car1", title: "Kodiaq iV", version: "0.4.0b2", app: station.app, start_date: iso(ago(92)), ref_name: "VW Passat B8", ref_fuel: "diesel", ref_consumption: 5.8,
-    electricity_price: 0.32, ref_fuel_price: 1.65, ev_consumption: 22, vehicle_type: "phev", currency: station.currency, away_price: station.awayPrice, language: station.language, has_repairs: false, has_depreciation: false, has_home_meter: true, has_car: station.hasCar, ai_task_available: station.ai,
+    config_entry_id: "car1", title: "Kodiaq iV", version: "0.4.0b3", app: station.app, start_date: iso(ago(92)), ref_name: "VW Passat B8", ref_fuel: "diesel", ref_consumption: 5.8,
+    electricity_price: 0.32, ref_fuel_price: 1.65, ev_consumption: 22, vehicle_type: "phev", currency: station.currency, away_price: station.awayPrice, language: station.language, has_repairs: false, has_depreciation: false, has_home_meter: true, has_car: station.hasCar, car_position: station.hasCar, ai_task_available: station.ai,
     last_station: db.log.filter((e) => e.kind === "refuel" && e.station).sort((a, b) => b.date.localeCompare(a.date))[0]?.station || null,
     summary: summary(), entries: [...db.log].sort((a, b) => (b.date + b.created).localeCompare(a.date + a.created)),
   });
@@ -127,7 +127,7 @@ export function startFake({ port = 0, ai = true, aiResult = null } = {}) {
       months: names.map((m, i) => {
         const [e, ref, _] = [data[m][0] * 1.1, data[m][1], 0];
         const fuel = r2(e * 0.4), pub = r2(e * 0.35), home = r2(e * 0.25);
-        return { month: m, fuel_cost: fuel, fuel_liters: r2(fuel / 1.75), public_cost: pub, public_kwh: r2(pub / 0.55), home_cost: home, home_kwh: r2(home / 0.32), energy_cost: r2(fuel + pub + home), reference_cost: ref };
+        return { month: m, fuel_cost: fuel, fuel_liters: r2(fuel / 1.75), public_cost: pub, public_kwh: r2(pub / 0.55), home_cost: home, home_kwh: r2(home / 0.32), energy_cost: r2(fuel + pub + home), real_cost: r2((fuel + pub + home) * 0.9), reference_cost: ref };
       }),
     };
   };
@@ -275,6 +275,7 @@ export function startFake({ port = 0, ai = true, aiResult = null } = {}) {
           const e = db.log.find((x) => x.id === data.entry_id);
           if (!e) return send(res, 400, { message: "Car Costs: log entry not found." });
           const { entry_id, config_entry_id, ...rest } = data; Object.assign(e, rest); delete e.confirm;
+          if ("latitude" in rest) delete e.place_guess;
           if ("image" in data) e.has_image = !!data.image;
         } else if (m[1] === "delete_entry") db.log = db.log.filter((x) => x.id !== data.entry_id);
         return send(res, 200, []);
@@ -284,7 +285,7 @@ export function startFake({ port = 0, ai = true, aiResult = null } = {}) {
     send(res, 404, "not found", "text/plain");
   });
   return new Promise((resolve) => server.listen(port, "127.0.0.1", () => {
-    resolve({ url: `http://127.0.0.1:${server.address().port}`, calls, station, decide: (status) => { for (const r of requests.values()) if (r.status === "pending") r.status = status; }, addConfirm: () => db.log.push({ id: "a0f1e2d3c4", kind: "charge", date: iso(new Date()), created: new Date().toISOString(), kwh: 12.4, total_cost: 6.82, location: "public", station: null, odometer: null, note: null, source: "auto", confirm: true, image: null, has_image: false }), entry: (id) => db.log.find((e) => e.id === id), vehicle: () => vehicle, reset: () => { db = seed(); vehicle = newVehicle(); station.control = false; station.hasCar = true; phones = newPhones(); station.app = { url: "https://demo.ui.nabu.casa/car-costs", external: true }; usedLinks.clear(); requests.clear(); station.notify = []; station.limited = false; station.root = FRONTEND; station.version = "0.4.0b2"; station.files = null; station.down = false; station.unplaced = false; calls.length = 0; station.perm = "edit"; station.revoked = false; station.strictLinks = false; station.ai = true; station.aiResult = null; station.noCars = false; station.language = "it"; station.currency = "EUR"; station.awayPrice = null; }, close: () => new Promise((r) => server.close(r)) });
+    resolve({ url: `http://127.0.0.1:${server.address().port}`, calls, station, decide: (status) => { for (const r of requests.values()) if (r.status === "pending") r.status = status; }, addConfirm: () => db.log.push({ id: "a0f1e2d3c4", kind: "charge", date: iso(new Date()), created: new Date().toISOString(), kwh: 12.4, total_cost: 6.82, location: "public", station: null, odometer: null, note: null, source: "auto", confirm: true, image: null, has_image: false }), entry: (id) => db.log.find((e) => e.id === id), vehicle: () => vehicle, reset: () => { db = seed(); vehicle = newVehicle(); station.control = false; station.hasCar = true; phones = newPhones(); station.app = { url: "https://demo.ui.nabu.casa/car-costs", external: true }; usedLinks.clear(); requests.clear(); station.notify = []; station.limited = false; station.root = FRONTEND; station.version = "0.4.0b3"; station.files = null; station.down = false; station.unplaced = false; calls.length = 0; station.perm = "edit"; station.revoked = false; station.strictLinks = false; station.ai = true; station.aiResult = null; station.noCars = false; station.language = "it"; station.currency = "EUR"; station.awayPrice = null; }, close: () => new Promise((r) => server.close(r)) });
   }));
 }
 

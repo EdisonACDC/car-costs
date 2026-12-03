@@ -62,6 +62,7 @@
         "data": {
           "car_device": "Car device",
           "battery_capacity": "Usable battery capacity",
+          "tank_capacity": "Fuel tank capacity (for the real cost of the km)",
           "ocm_key": "Open Charge Map API key (optional, chargers outside Germany)",
           "tankerkoenig_key": "Tankerkönig API key (optional, fuel prices without the Tankerkönig integration)"
         }
@@ -160,6 +161,7 @@
         "data": {
           "car_device": "Car device",
           "battery_capacity": "Usable battery capacity",
+          "tank_capacity": "Fuel tank capacity (for the real cost of the km)",
           "ocm_key": "Open Charge Map API key (optional, chargers outside Germany)",
           "tankerkoenig_key": "Tankerkönig API key (optional, fuel prices without the Tankerkönig integration)"
         }
@@ -259,6 +261,9 @@
       "energy_cost": {
         "name": "Energy cost"
       },
+      "real_cost": {
+        "name": "Real cost of the km driven"
+      },
       "reference_cost": {
         "name": "Old car fuel cost (same km)"
       },
@@ -338,6 +343,18 @@
         "longitude": {
           "name": "Longitude",
           "description": "Where it happened (optional, for the map)."
+        },
+        "phone_latitude": {
+          "name": "Phone latitude",
+          "description": "Used only if the car's position is unknown (today, away from home)."
+        },
+        "phone_longitude": {
+          "name": "Phone longitude",
+          "description": "Used only if the car's position is unknown (today, away from home)."
+        },
+        "level_after": {
+          "name": "Tank level after",
+          "description": "Tank level right after this refuel, in % (optional)."
         }
       }
     },
@@ -388,6 +405,14 @@
         "longitude": {
           "name": "Longitude",
           "description": "Where it happened (optional, for the map)."
+        },
+        "phone_latitude": {
+          "name": "Phone latitude",
+          "description": "Used only if the car's position is unknown (today, away from home)."
+        },
+        "phone_longitude": {
+          "name": "Phone longitude",
+          "description": "Used only if the car's position is unknown (today, away from home)."
         }
       }
     },
@@ -460,6 +485,10 @@
         "longitude": {
           "name": "Longitude",
           "description": "Where it happened (optional, for the map)."
+        },
+        "level_after": {
+          "name": "Tank level after",
+          "description": "Tank level right after this refuel, in % (optional)."
         }
       }
     },

@@ -81,6 +81,7 @@ SENSORS: tuple[CarCostSensorDescription, ...] = (
     _money("fuel_cost", lambda s: s.fuel_cost, "mdi:gas-station", True),
     _money("electricity_cost", lambda s: s.electricity_cost, "mdi:lightning-bolt", True),
     _money("energy_cost", lambda s: s.energy_cost, "mdi:cash", True),
+    _money("real_cost", lambda s: s.real_cost, "mdi:car-clock", False),
     _money("reference_cost", lambda s: s.reference_cost, "mdi:car-side", True),
     _money("energy_savings", lambda s: s.energy_savings, "mdi:piggy-bank-outline", True),
     _money("fixed_cost_savings", lambda s: s.fixed_cost_savings, "mdi:file-document-outline", True),

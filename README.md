@@ -126,7 +126,7 @@ With several cars, add the integration once per car; the panel and the app offer
     machine certificate.
   - Petrol stations: the ones of Home Assistant's **Tankerkönig** integration, and/or around you with your
     Tankerkönig API key.
-  - **Prices I saw:** what you paid at a public charger, with the date.
+  - **My prices:** what you paid away from home, with the date.
   - **On a tablet or PC** the map is full height with the list beside it, and the two follow each other; on a
     phone ⛶ opens it full screen. Near pins become one with their number; green is cheapest, red dearest.
   - **Prices:** the time of the last update and ↻; asked again by itself while open (chargers 15 minutes, petrol
@@ -137,11 +137,28 @@ With several cars, add the integration once per car; the panel and the app offer
   photo of a saved entry.
 - **Reset home charging** (Settings in the panel, administrators): forgets the kWh and cost counted by the home
   meter, all or from a date. Entries made by hand stay.
+- **Places of your entries:** a refuel or charge of today away from home takes the car's position (or, without
+  it, the phone's, if you allow it). In an entry, **📍 Put on the map**: tap the spot, *Use my position* or pick a
+  station of the list. A station without a position is searched by its name in OpenStreetMap (Nominatim); the
+  entry then asks *Is this the place?* **My prices** in the map lists what you paid, placed or not.
 - **What leaves your home** when you open these tabs: the area's coordinates rounded to about 1 km and the
   radius (to the charger and fuel services), and the map tiles being looked at (to OpenStreetMap, fetched by
-  Home Assistant, not by the phone). No names, car data or amounts. Tapping *Navigate* opens Apple or Google Maps.
+  Home Assistant, not by the phone). For an entry whose station has no position, **the station's name and town as
+  written in it** go to Nominatim (once, at most one request a second). No car data, positions or amounts.
+  Tapping *Navigate* opens Apple or Google Maps.
 
 ## What goes into the payback
+
+**Spent** is the money that went out. The comparison with the old car and the payback use the **real cost of the
+km driven**: the energy actually used, at the average price you paid. What is still in the tank or battery is shown
+apart.
+
+- The first refuel and the first charge from the start date are the reference point, not consumption.
+- With the car's tank sensor: litres bought after it − (level now − level after it) × tank capacity (45 L, set
+  yours in *My car*). Electricity the same way with the battery level and usable capacity.
+- The level after the first fill is the highest one Home Assistant saw then. If it saw none, 100 % is assumed
+  and the overview says so; you can write it in the entry (*Tank after (%)*).
+- Petrol or diesel without a sensor: full to full, from the second full tank on. Until then what was spent counts.
 
 | Included | Not included |
 |---|---|

@@ -47,6 +47,7 @@ async def test_first_snapshot_and_midnight(hass: HomeAssistant) -> None:
         "date",
         "km",
         "energy_cost",
+        "real_cost",
         "reference_cost",
         "total_savings",
         "home_kwh",

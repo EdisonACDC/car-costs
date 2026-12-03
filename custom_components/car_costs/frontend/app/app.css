@@ -45,6 +45,9 @@ header.top .sub{color:var(--t2);font-size:14px;margin-top:2px}
 .vsrow div:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bar{height:12px;border-radius:999px;background:rgba(255,255,255,.14);overflow:hidden}
 .bar i{display:block;height:100%;border-radius:999px;transition:width .9s cubic-bezier(.2,.8,.2,1);width:0}
+.real{margin-top:14px;padding:6px 18px 12px;border-radius:22px}
+.real .kv{margin:0;background:none;border:0;border-radius:0}.real .kv>div{padding-left:0;padding-right:0}
+.real .muted{margin-top:8px}
 .vsrow .n{text-align:right;font-weight:650;font-variant-numeric:tabular-nums}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
 .tile{padding:14px 16px;min-width:0}.tile .ic{font-size:20px}.tile .v{font-size:22px;font-weight:700;margin-top:6px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
@@ -357,6 +360,13 @@ label.btn{position:relative;cursor:pointer;text-align:center}
 .pricebar .chip span{display:inline-block}
 #maplist .row.sel{box-shadow:inset 0 0 0 2px var(--acc)}
 .row .d.warnline{color:var(--gold)}
+.mineitem+.mineitem{border-top:1px solid var(--stroke)}
+.mineitem .chip.put{margin:-4px 16px 12px 62px}
+#placebar{flex-wrap:wrap}
+.placebtns{display:flex;gap:8px;flex-wrap:wrap}
+.note.ask .btns{margin-top:10px}
+.placeline{margin:8px 2px 0;text-align:center}
+.seeplace{color:var(--acc)}
 .sheet p.note{margin:10px 2px;font-size:13px;color:var(--t2);line-height:1.4}
 .leaflet-container .leaflet-popup-content{color:#0e1a16;margin:12px 16px;font-size:13px;line-height:1.4}
 .pop b{display:block;font-size:15px;padding-right:12px}.pop p{margin:6px 0 10px;white-space:pre-line}
