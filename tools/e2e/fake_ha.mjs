@@ -42,7 +42,7 @@ export const DEVICE_TOKEN = "dev-token-for-tests";
 export function startFake({ port = 0, ai = true, aiResult = null } = {}) {
   let db = seed();
   const calls = [];
-  const station = { ai, aiResult, app: { url: "https://demo.ui.nabu.casa/car-costs", external: true }, perm: "edit", revoked: false, strictLinks: false, notify: [], limited: false, language: "it", currency: "EUR", awayPrice: null, root: FRONTEND, version: "0.5.0b1", control: false, hasCar: true };
+  const station = { ai, aiResult, app: { url: "https://demo.ui.nabu.casa/car-costs", external: true }, perm: "edit", revoked: false, strictLinks: false, notify: [], limited: false, language: "it", currency: "EUR", awayPrice: null, root: FRONTEND, version: "0.5.0b2", control: false, hasCar: true };
   let vehicle = newVehicle();
   const panelState = () => ({ ...vehicle.car, can_control: true, activity: vehicle.activity.slice(0, 15) });
   const usedLinks = new Set();
@@ -113,8 +113,8 @@ export function startFake({ port = 0, ai = true, aiResult = null } = {}) {
     };
   };
   const overview = () => ({
-    config_entry_id: "car1", title: "Kodiaq iV", version: "0.5.0b1", sources: SOURCES, app: station.app, start_date: iso(ago(92)), ref_name: "VW Passat B8", ref_fuel: "diesel", ref_consumption: 5.8,
-    electricity_price: 0.32, ref_fuel_price: 1.65, ev_consumption: 22, vehicle_type: "phev", currency: station.currency, away_price: station.awayPrice, language: station.language, has_repairs: false, has_depreciation: false, has_home_meter: true, has_car: station.hasCar, car_position: station.hasCar, ai_task_available: station.ai,
+    config_entry_id: "car1", title: "Kodiaq iV", version: "0.5.0b2", sources: SOURCES, app: station.app, start_date: iso(ago(92)), ref_name: "VW Passat B8", ref_fuel: "diesel", ref_consumption: 5.8,
+    electricity_price: 0.32, ref_fuel_price: 1.65, ev_consumption: 22, vehicle_type: "phev", currency: station.currency, away_price: station.awayPrice, language: station.language, has_repairs: false, has_depreciation: false, has_home_meter: true, has_car: station.hasCar, car_position: station.hasCar, ai_task_available: station.ai, pending_receipts: station.pending || [],
     last_station: db.log.filter((e) => e.kind === "refuel" && e.station).sort((a, b) => b.date.localeCompare(a.date))[0]?.station || null,
     cards: db.cards || [], usual_card: (db.cards || []).find((c) => c.default)?.id || null, station_penalties: db.penalties || {},
     summary: summary(), payment: { down: 7000, down_old: 4500, down_own: 2500, count: 36, paid_count: 2, amount: 350, first: iso(ago(61)), next: iso(ago(-29)), remaining_rates: 11900, balloon: 13400, balloon_old: 2500, balloon_own: 10900, balloon_date: "2029-12-28", balloon_paid: false, old_car: 7000, own_out: 3200, total: 33000, paid_total: 7700, progress_pct: 23.33, mismatch: {} }, entries: [...db.log].sort((a, b) => (b.date + b.created).localeCompare(a.date + a.created)),
@@ -258,10 +258,18 @@ export function startFake({ port = 0, ai = true, aiResult = null } = {}) {
       if (p.startsWith("/api/car_costs/receipt/") && req.method === "POST") {
         await readBody(req);
         const only = url.searchParams.get("read") === "0";
-        calls.push({ path: p, read: !only });
+        const again = url.searchParams.get("again"), discard = url.searchParams.get("discard");
+        if (discard) { station.pending = []; calls.push({ path: p, discard }); return send(res, 200, { status: "ok" }); }
+        calls.push({ path: p, read: !only, again, once: url.searchParams.get("once") === "1" });
         if (only) return send(res, 200, { image: "media-source://media_source/local/car_costs/photo.jpg" });
         await new Promise((r) => setTimeout(r, 900));
-        if (!station.ai) return send(res, 422, { error: "AI Task is not set up. Add an AI integration", image: "media-source://media_source/local/car_costs/x.jpg" });
+        if (!station.ai) return send(res, 422, { error: "AI Task is not set up. Add an AI integration", code: "no_ai", image: "media-source://media_source/local/car_costs/x.jpg" });
+        if (station.busy > 0) {
+          station.busy--;
+          const image = "media-source://media_source/local/car_costs/busy.jpg";
+          station.pending = [{ image, at: new Date().toISOString() }];
+          return send(res, 422, { error: "Il servizio che legge gli scontrini è occupato. Riprova tra qualche minuto.", code: "ai_busy", retry: true, provider: "Google", image });
+        }
         const result = station.aiResult || { kind: "refuel", liters: 38.21, total_cost: 67.5, price_per_unit: 1.767, date: iso(new Date()), station: "Aral Beispielhausen", fuel: "Super E10", image: "media-source://media_source/local/car_costs/x.jpg", complete: true };
         return send(res, 200, { result, added: null });
       }
@@ -297,7 +305,7 @@ export function startFake({ port = 0, ai = true, aiResult = null } = {}) {
     send(res, 404, "not found", "text/plain");
   });
   return new Promise((resolve) => server.listen(port, "127.0.0.1", () => {
-    resolve({ url: `http://127.0.0.1:${server.address().port}`, calls, station, decide: (status) => { for (const r of requests.values()) if (r.status === "pending") r.status = status; }, addConfirm: () => db.log.push({ id: "a0f1e2d3c4", kind: "charge", date: iso(new Date()), created: new Date().toISOString(), kwh: 12.4, total_cost: 6.82, location: "public", station: null, odometer: null, note: null, source: "auto", confirm: true, image: null, has_image: false }), entry: (id) => db.log.find((e) => e.id === id), vehicle: () => vehicle, reset: () => { db = seed(); vehicle = newVehicle(); station.control = false; station.hasCar = true; phones = newPhones(); station.app = { url: "https://demo.ui.nabu.casa/car-costs", external: true }; usedLinks.clear(); requests.clear(); station.notify = []; station.limited = false; station.root = FRONTEND; station.version = "0.5.0b1"; station.files = null; station.italy = false; station.down = false; station.unplaced = false; calls.length = 0; station.perm = "edit"; station.revoked = false; station.strictLinks = false; station.ai = true; station.aiResult = null; station.noCars = false; station.language = "it"; station.currency = "EUR"; station.awayPrice = null; station.chargersDown = false; }, close: () => new Promise((r) => server.close(r)) });
+    resolve({ url: `http://127.0.0.1:${server.address().port}`, calls, station, decide: (status) => { for (const r of requests.values()) if (r.status === "pending") r.status = status; }, addConfirm: () => db.log.push({ id: "a0f1e2d3c4", kind: "charge", date: iso(new Date()), created: new Date().toISOString(), kwh: 12.4, total_cost: 6.82, location: "public", station: null, odometer: null, note: null, source: "auto", confirm: true, image: null, has_image: false }), entry: (id) => db.log.find((e) => e.id === id), vehicle: () => vehicle, reset: () => { db = seed(); vehicle = newVehicle(); station.control = false; station.hasCar = true; phones = newPhones(); station.app = { url: "https://demo.ui.nabu.casa/car-costs", external: true }; usedLinks.clear(); requests.clear(); station.notify = []; station.limited = false; station.root = FRONTEND; station.version = "0.5.0b2"; station.files = null; station.italy = false; station.down = false; station.unplaced = false; calls.length = 0; station.perm = "edit"; station.revoked = false; station.strictLinks = false; station.ai = true; station.aiResult = null; station.busy = 0; station.pending = []; station.noCars = false; station.language = "it"; station.currency = "EUR"; station.awayPrice = null; station.chargersDown = false; }, close: () => new Promise((r) => server.close(r)) });
   }));
 }
 

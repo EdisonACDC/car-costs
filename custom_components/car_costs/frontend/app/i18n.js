@@ -1716,3 +1716,87 @@ Object.assign(DICT.cs, {
   car_open_other: "Otevřeno: {name}",
   err_too_soon: "auto bylo dotázáno právě teď: zkuste to za pár minut",
 });
+
+// a receipt that waits to be read
+Object.assign(DICT.it, {
+  scan_busy: "{name} è occupato, riprovo… ({n}/{of})",
+  ai_service: "Il servizio AI",
+  pending_title: "Scontrino non ancora letto",
+  pending_sub: "Foto: {time} · tocca per riprovare",
+  pending_text: "La foto è già salvata: puoi farla leggere di nuovo o scrivere i dati a mano.",
+  photo_kept: "La foto resta salvata finché registri la voce o la scarti.",
+  photo_discard: "Scarta la foto",
+  photo_discarded: "Foto scartata",
+});
+Object.assign(DICT.de, {
+  scan_busy: "{name} ist ausgelastet, neuer Versuch… ({n}/{of})",
+  ai_service: "Der KI-Dienst",
+  pending_title: "Beleg noch nicht gelesen",
+  pending_sub: "Foto: {time} · tippen, um es erneut zu versuchen",
+  pending_text: "Das Foto ist gespeichert: erneut lesen lassen oder die Daten von Hand eingeben.",
+  photo_kept: "Das Foto bleibt gespeichert, bis du den Eintrag sicherst oder es verwirfst.",
+  photo_discard: "Foto verwerfen",
+  photo_discarded: "Foto verworfen",
+});
+Object.assign(DICT.en, {
+  scan_busy: "{name} is busy, trying again… ({n}/{of})",
+  ai_service: "The AI service",
+  pending_title: "Receipt not read yet",
+  pending_sub: "Photo: {time} · tap to try again",
+  pending_text: "The photo is saved: have it read again, or type the values in.",
+  photo_kept: "The photo is kept until you save the entry or discard it.",
+  photo_discard: "Discard the photo",
+  photo_discarded: "Photo discarded",
+});
+Object.assign(DICT.cs, {
+  scan_busy: "{name} je vytížený, zkouším znovu… ({n}/{of})",
+  ai_service: "AI služba",
+  pending_title: "Účtenka ještě nepřečtená",
+  pending_sub: "Fotka: {time} · klepnutím zkusíte znovu",
+  pending_text: "Fotka je uložená: nechte ji přečíst znovu, nebo údaje zadejte ručně.",
+  photo_kept: "Fotka zůstane uložená, dokud záznam neuložíte nebo ji nezahodíte.",
+  photo_discard: "Zahodit fotku",
+  photo_discarded: "Fotka zahozena",
+});
+
+// where the car was parked
+Object.assign(DICT.it, {
+  car_parked: "Parcheggiata qui alle {time}",
+  car_driving: "In viaggio – ultima posizione di parcheggio alle {time}",
+  car_last_park: "Ultima posizione di parcheggio alle {time}",
+  car_pos_stale: "Posizione non ancora aggiornata da {brand}",
+  car_pos_stale_car: "Posizione non ancora aggiornata dall'auto",
+  car_pos_refresh: "↻ Aggiorna posizione",
+  car_pos_in: "↻ Aggiorna posizione (tra {n} min)",
+  car_pos_maps: "Apri in Mappe",
+});
+Object.assign(DICT.de, {
+  car_parked: "Hier geparkt um {time}",
+  car_driving: "Unterwegs – letzte Parkposition um {time}",
+  car_last_park: "Letzte Parkposition um {time}",
+  car_pos_stale: "Position von {brand} noch nicht aktualisiert",
+  car_pos_stale_car: "Position vom Auto noch nicht aktualisiert",
+  car_pos_refresh: "↻ Position aktualisieren",
+  car_pos_in: "↻ Position aktualisieren (in {n} Min.)",
+  car_pos_maps: "In Karten öffnen",
+});
+Object.assign(DICT.en, {
+  car_parked: "Parked here at {time}",
+  car_driving: "On the road – last parking position at {time}",
+  car_last_park: "Last parking position at {time}",
+  car_pos_stale: "Position not updated by {brand} yet",
+  car_pos_stale_car: "Position not updated by the car yet",
+  car_pos_refresh: "↻ Update position",
+  car_pos_in: "↻ Update position (in {n} min)",
+  car_pos_maps: "Open in Maps",
+});
+Object.assign(DICT.cs, {
+  car_parked: "Zaparkováno zde v {time}",
+  car_driving: "Na cestě – poslední místo parkování v {time}",
+  car_last_park: "Poslední místo parkování v {time}",
+  car_pos_stale: "{brand} polohu ještě neaktualizoval",
+  car_pos_stale_car: "Auto polohu ještě neaktualizovalo",
+  car_pos_refresh: "↻ Aktualizovat polohu",
+  car_pos_in: "↻ Aktualizovat polohu (za {n} min)",
+  car_pos_maps: "Otevřít v Mapách",
+});

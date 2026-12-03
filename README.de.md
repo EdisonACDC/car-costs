@@ -164,6 +164,12 @@ Bei mehreren Autos fügst du die Integration einmal pro Auto hinzu; Panel und Ap
   hinzufügen, ändern oder entfernen.
 - **Ladungen zu Hause zurücksetzen** (Einstellungen im Panel, Administratoren): löscht die vom Hauszähler
   gezählten kWh und Kosten, alle oder ab einem Datum. Von Hand erfasste Einträge bleiben.
+- **Wo das Auto ist:** Auto-Integrationen senden die Position meist erst nach dem Parken. Die Karte sagt
+  *Hier geparkt um HH:MM*; innerhalb von 150 m ums Zuhause ist es *Zu Hause* (auch bei kleinerer Zone). Fährt das
+  Auto (Bewegungssensor) oder endete später eine Fahrt, steht da *Unterwegs – letzte Parkposition um HH:MM*; steigen
+  die km oder ändert sich das Schloss, die Position aber nicht, ist sie noch nicht aktualisiert. **↻ Position
+  aktualisieren** ist derselbe Befehl (höchstens alle 10 Minuten); **In Karten öffnen** öffnet Apple oder Google
+  Maps. Die **ungefähre Adresse** wird im Schritt *Mein Auto* eingeschaltet (anfangs aus).
 - **Orte der Einträge:** Tanken oder Laden von heute unterwegs übernimmt die Position des Autos (sonst die des
   Handys, wenn du es erlaubst). Im Eintrag **📍 Auf der Karte setzen**: Stelle antippen, *Meinen Standort nehmen*
   oder eine Station der Liste wählen. Eine Station ohne Position wird über ihren Namen in OpenStreetMap
@@ -173,7 +179,8 @@ Bei mehreren Autos fügst du die Integration einmal pro Auto hinzu; Panel und Ap
   Gebiets und der Radius (an die Dienste für Ladesäulen und Kraftstoff, die nach Gebiet fragen; die meisten nationalen Quellen erhalten nichts, siehe Datenschutz) und die betrachteten Kartenkacheln (an
   OpenStreetMap, geholt von Home Assistant, nicht vom Handy). Bei einem Eintrag, dessen Station keine Position
   hat, gehen **Name und Ort der Station, wie dort geschrieben**, an Nominatim (einmal, höchstens eine Anfrage pro
-  Sekunde). Keine Fahrzeugdaten, Positionen oder Beträge. *Navigieren* öffnet Apple oder Google Maps.
+  Sekunde). Keine Fahrzeugdaten, Positionen oder Beträge
+  (außer der *ungefähren Adresse*, falls eingeschaltet). *Navigieren* öffnet Apple oder Google Maps.
 
 - **Wie alt der Stand ist:** Die Karte Sicherheit nennt die Zeit der Fahrzeugdaten (Sensor *letzte
   Aktualisierung*). Älter als 15 Minuten warnt sie und bietet **↻ Status aktualisieren**, das das Auto höchstens
@@ -281,6 +288,7 @@ und keine Statistik.
 | MIMIT, DGEG, NDW, data.gouv.fr, Digitraffic | nichts über dich oder deinen Standort: die Datei des ganzen Landes wird geladen | Reiter Karte, in oder nahe diesem Land |
 | [OpenStreetMap](https://www.openstreetmap.org/)-Kacheln | die angesehenen Kartenausschnitte (von Home Assistant geholt, nicht vom Handy) | Reiter Auto und Karte |
 | [Nominatim](https://nominatim.openstreetmap.org/) | Name und Ort der Tankstelle, wie im Eintrag geschrieben | von selbst, für eine Station im Eintrag ohne Position; zuerst wird sie unter den Säulen oder Tankstellen um das Zuhause gesucht (Zeilen oben) |
+| [Nominatim](https://nominatim.openstreetmap.org/) | die Position des geparkten Autos (etwa 10 m) und die Sprache | nur mit eingeschalteter *ungefährer Adresse* (anfangs aus), für einen Parkplatz fern von zu Hause; jeder Ort wird einmal gefragt |
 | Die gewählte KI | das Bonfoto und die Anweisung, es zu lesen | beim Scannen eines Bons |
 
 *Navigieren* öffnet Apple Karten oder Google Maps mit der Position der Station. IBAN, Vertragsnummern oder
@@ -314,8 +322,12 @@ Felder sind rot, und drückst **Speichern**.
 - Auch **OpenAI**, **Anthropic** oder **Ollama** mit einem Vision-Modell.
 - **Was gesendet wird**: nur das Foto des Bons und die Anweisung, ihn zu lesen. Sonst nichts aus deinem
   Zuhause. Das Foto bleibt in `/media/car_costs` und wird mit dem Eintrag gelöscht; Fotos, die in
-  keinem Eintrag landen, werden nach 24 Stunden gelöscht.
+  keinem Eintrag landen, werden nach 24 Stunden gelöscht (nicht die, die noch aufs Lesen warten).
 - Ohne KI bittet dich die App, das Formular von Hand auszufüllen.
+- **Ist der Dienst ausgelastet** (503, 429, Zeitüberschreitung), versucht es die App nach 2, 5 und 12 Sekunden
+  erneut; du kannst eine **Ersatz-AI-Task** wählen. Klappt es nicht: **Erneut versuchen** mit demselben Foto oder
+  **von Hand eingeben**. Ein noch nicht gelesenes Foto bleibt im Menü **＋**, bis du es speicherst oder verwirfst
+  (die letzten 5).
 
 ## App auf dem Handy
 

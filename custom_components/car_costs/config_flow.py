@@ -13,9 +13,11 @@ from homeassistant.util import dt as dt_util
 
 from . import lang, payment, sources, vehicle
 from .const import (
+    CONF_AI_TASK_BACKUP,
     CONF_AI_TASK_ENTITY,
     CONF_AWAY_PRICE,
     CONF_BATTERY_CAPACITY,
+    CONF_CAR_ADDRESS,
     CONF_CAR_DEVICE,
     CONF_CAR_OVERRIDES,
     CONF_CURRENCY,
@@ -139,6 +141,9 @@ def energy_schema(v: dict[str, Any]) -> dict[Any, Any]:
         _opt(CONF_EV_KM_ENTITY, v): _sensor(),
         _opt(CONF_PETROL_KM_ENTITY, v): _sensor(),
         _opt(CONF_AI_TASK_ENTITY, v): selector.EntitySelector(
+            selector.EntitySelectorConfig(domain="ai_task")
+        ),
+        _opt(CONF_AI_TASK_BACKUP, v): selector.EntitySelector(
             selector.EntitySelectorConfig(domain="ai_task")
         ),
     }
@@ -267,6 +272,9 @@ def vehicle_schema(hass: HomeAssistant, v: dict[str, Any]) -> dict[Any, Any]:
         _opt(CONF_OCM_KEY, v): _secret(),
         _opt(CONF_TANKERKOENIG_KEY, v): _secret(),
         **_sources_field(hass, v),
+        vol.Optional(CONF_CAR_ADDRESS, default=bool(v.get(CONF_CAR_ADDRESS))): (
+            selector.BooleanSelector()
+        ),
     }
 
 

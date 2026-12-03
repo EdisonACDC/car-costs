@@ -25,7 +25,7 @@ from homeassistant.util import dt as dt_util
 from homeassistant.util import slugify
 from homeassistant.util.location import distance
 
-from .const import CONF_CAR_DEVICE, CONF_CAR_OVERRIDES
+from .const import CONF_CAR_DEVICE, CONF_CAR_OVERRIDES, NEAR_HOME_KM
 
 if TYPE_CHECKING:
     from .tracker import CarCostTracker
@@ -139,6 +139,22 @@ ROLES: dict[str, Role] = {
         words=r"average_?electric.*consumption|consumo_medio.*(elettric|corrente)|durchschnitt.*stromverbrauch",
         avoid=r"last_?trip|latest",
         keys=("overall_average_electric_consumption",),
+    ),
+    "motion": Role(
+        ("binary_sensor", "sensor"),
+        classes=("moving",),
+        words=r"in_?motion|(vehicle|car)_?(is_)?moving|is_?(moving|driving)|in_movimento|in_viaggio|in_bewegung|v_pohybu|(vehicle|car)_?(state|status)$|stato_veicolo|fahrzeug_?status|stav_vozidla",
+        avoid=r"window|charg|lock|trip",
+        keys=("vehicle_in_motion", "in_motion", "moving"),
+        class_is_enough=True,
+    ),
+    "last_trip": Role(
+        ("sensor",),
+        classes=("timestamp",),
+        words=r"(last|latest)_?trip|trip_?end|ultimo_viaggio|letzte_?fahrt|posledn.{0,3}j[ií]zd",
+        avoid=r"consumption|consumo|verbrauch|spot[rř]eb",
+        prefer=r"end|fine|ende|konec",
+        keys=("last_trip_end", "last_trip"),
     ),
     "outside_temperature": Role(
         ("sensor",),
@@ -426,20 +442,31 @@ def battery_level(hass: HomeAssistant, roles: dict[str, Any]) -> float | None:
     return value if value is not None and 0 <= value <= 100 else None
 
 
+def place(hass: HomeAssistant, lat: float, lon: float) -> dict[str, Any]:
+    """A position of the car: coordinates, km from home, and whether that counts as home.
+
+    Home is also anything within 150 m: a small home zone says "not_home" in the own driveway.
+    """
+    meters = distance(hass.config.latitude, hass.config.longitude, lat, lon)
+    found: dict[str, Any] = {
+        "lat": lat,
+        "lon": lon,
+        "km_home": None if meters is None else round(meters / 1000, 1),
+    }
+    if meters is not None and meters <= NEAR_HOME_KM * 1000:
+        found["home"] = True
+    return found
+
+
 def position(hass: HomeAssistant, roles: dict[str, Any]) -> dict[str, Any] | None:
-    """Where the car is: coordinates, whether Home Assistant says "home", km from home."""
+    """Where the car is now: coordinates, whether it is at home, km from home."""
     state = _state(hass, roles.get("location"))
     if state is None:
         return None
     lat, lon = state.attributes.get("latitude"), state.attributes.get("longitude")
     result: dict[str, Any] = {"state": state.state, "home": state.state == "home"}
     if isinstance(lat, (int, float)) and isinstance(lon, (int, float)):
-        meters = distance(hass.config.latitude, hass.config.longitude, lat, lon)
-        result |= {
-            "lat": lat,
-            "lon": lon,
-            "km_home": None if meters is None else round(meters / 1000, 1),
-        }
+        result |= place(hass, lat, lon)
     return result
 
 
@@ -523,6 +550,8 @@ def commands_of(roles: dict[str, Any]) -> list[str]:
 
 def vehicle_state(tracker: CarCostTracker) -> dict[str, Any]:
     """Everything the "Car" tab shows. No entity ids and nothing but this car."""
+    from . import parking  # noqa: PLC0415
+
     hass = tracker.hass
     roles = roles_of(tracker)
     device = device_id(tracker)
@@ -607,7 +636,7 @@ def vehicle_state(tracker: CarCostTracker) -> dict[str, Any]:
             "data_at": _data_at(hass, roles),
             "refresh_at": _refresh_at(tracker),
         },
-        "location": position(hass, roles),
+        "location": parking.car_location(tracker, roles),
         "commands": commands_of(roles),
     }
 

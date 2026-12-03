@@ -347,6 +347,12 @@ class CarCostTracker:
             update()
 
     @callback
+    def tell_watchers(self) -> None:
+        """Whoever shows the car draws it again."""
+        for update in list(self._activity_listeners):
+            update()
+
+    @callback
     def async_add_activity_listener(self, update: Callable[[], None]) -> Callable[[], None]:
         self._activity_listeners.append(update)
 
@@ -376,7 +382,10 @@ class CarCostTracker:
         self.hass.async_create_task(self.async_clean_orphan_images())
 
     async def async_clean_orphan_images(self) -> None:
-        """Delete receipt photos in <media>/car_costs used by no entry and older than a day."""
+        """Delete receipt photos in <media>/car_costs used by no entry and older than a day.
+
+        A photo that still waits to be read is kept until it is saved or thrown away.
+        """
         used: set[Path] = set()
         for config_entry in self.hass.config_entries.async_entries(DOMAIN):
             tracker = getattr(config_entry, "runtime_data", None)
@@ -384,6 +393,7 @@ class CarCostTracker:
                 # A car is not loaded: its photos are unknown, so delete nothing.
                 return
             photos = [item.get("image") for item in tracker.data["log"]]
+            photos += [p["image"] for p in tracker.data.get("pending_receipts", [])]
             for media_id in [*photos, tracker.data.get("car_photo")]:
                 path = image_path(self.hass, media_id)
                 if path is not None:

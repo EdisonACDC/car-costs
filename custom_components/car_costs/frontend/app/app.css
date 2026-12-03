@@ -421,3 +421,13 @@ details.override .hint{font-size:12px;color:var(--t3)}
 #data-at{margin:8px 0 2px;font-size:13px}
 #data-old{margin-top:8px}#data-old .btns{margin-top:10px}
 .openlist li{font-weight:600}
+
+/* a receipt that waits to be read */
+.choice.waiting { border: 1px dashed var(--gold); }
+#scanwhy { margin-bottom: 4px; }
+p.photokept { text-align: center; margin: 12px 4px 8px; }
+
+/* where the car was parked */
+.pin .at { position: absolute; left: 50%; top: calc(100% + 2px); transform: translateX(-50%); font-size: 11px; line-height: 1.4; font-weight: 600; font-style: normal; white-space: nowrap; padding: 0 5px; border-radius: 8px; background: rgba(0, 0, 0, .72); color: #fff; }
+#position-maps { display: flex; align-items: center; justify-content: center; }
+#card-position .wherebtn .t { white-space: normal; }

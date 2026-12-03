@@ -358,16 +358,29 @@ NEW = {
   ]
  ]
 }
-VEHICLE_FIELDS = ["car_device", "battery_capacity", "tank_capacity", "ocm_key", "tankerkoenig_key", "sources_on"]
+VEHICLE_FIELDS = ["car_device", "battery_capacity", "tank_capacity", "ocm_key", "tankerkoenig_key", "sources_on", "car_address"]
 ROLE_FIELDS = [
-    "odometer_entity", "image", "location", "battery", "charge_state", "charge_power", "charge_time",
+    "odometer_entity", "image", "location", "battery", "charge_state", "charge_power", "charge_time", "motion", "last_trip",
     "range_electric", "range_fuel", "range_total", "fuel_level", "fuel_average", "trip_fuel_average", "electric_average", "outside_temperature", "climate",
     "charge_switch", "window_heating", "charge_limit", "lock", "honk_flash", "flash", "refresh",
     "plug", "locked", "last_update", "openings",
 ]
 SOURCES_LABEL = {"en": "Sources of the map's prices", "it": "Fonti dei prezzi sulla mappa", "de": "Preisquellen der Karte", "cs": "Zdroje cen na mapě"}
+ADDRESS_LABEL = {
+    "en": "Show the approximate address of the parked car (sends its position to OpenStreetMap/Nominatim)",
+    "it": "Mostra l'indirizzo approssimato dell'auto parcheggiata (invia la sua posizione a OpenStreetMap/Nominatim)",
+    "de": "Ungefähre Adresse des geparkten Autos zeigen (sendet seine Position an OpenStreetMap/Nominatim)",
+    "cs": "Zobrazit přibližnou adresu zaparkovaného auta (odešle jeho polohu do OpenStreetMap/Nominatim)",
+}
+BACKUP_LABEL = {
+    "en": "Backup AI Task, asked while the first one is busy (optional)",
+    "it": "AI Task di riserva, usato quando il primo è occupato (facoltativo)",
+    "de": "Ersatz-AI-Task, wenn die erste ausgelastet ist (optional)",
+    "cs": "Záložní AI Task, když je první vytížený (volitelné)",
+}
 for _code, (_vehicle, _roles, _fields, _places) in NEW.items():
-    _fields.append(SOURCES_LABEL[_code])
+    _fields.extend((SOURCES_LABEL[_code], ADDRESS_LABEL[_code]))
+    T[_code]["fields"]["ai_task_backup"] = BACKUP_LABEL[_code]
     T[_code]["steps"]["vehicle"] = tuple(_vehicle)
     T[_code]["steps"]["roles"] = tuple(_roles)
     T[_code]["fields"].update(zip(VEHICLE_FIELDS, _fields))
@@ -430,7 +443,7 @@ for _code, _c in CARDS.items():
 
 FIELDS_BY_STEP = {
     "user": ["name", "vehicle_type", "currency", "purchase_price", "extra_investment", "start_date", "start_odometer", "odometer_entity", "show_panel"],
-    "energy": ["electricity_price", "electricity_price_entity", "home_energy_entity", "away_price", "ev_consumption", "ev_km_entity", "petrol_km_entity", "ai_task_entity"],
+    "energy": ["electricity_price", "electricity_price_entity", "home_energy_entity", "away_price", "ev_consumption", "ev_km_entity", "petrol_km_entity", "ai_task_entity", "ai_task_backup"],
     "payment": PAY_FIELDS,
     "reference": ["ref_name", "ref_fuel", "ref_consumption", "ref_fuel_price", "ref_fuel_price_entity", "old_car_sale_price"],
     "fixed": ["new_tax", "new_insurance", "new_maintenance", "ref_tax", "ref_insurance", "ref_maintenance", "ref_repairs", "new_depreciation"],

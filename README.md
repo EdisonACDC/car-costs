@@ -163,6 +163,12 @@ With several cars, add the integration once per car; the panel and the app offer
   photo of a saved entry.
 - **Reset home charging** (Settings in the panel, administrators): forgets the kWh and cost counted by the home
   meter, all or from a date. Entries made by hand stay.
+- **Where the car is:** car integrations usually send a position only once the car is parked. The card says
+  *Parked here at HH:MM*; within 150 m of home it is *At home* (also with a smaller home zone). If the car moves
+  (motion sensor) or a trip ended later, it reads *On the road – last parking position at HH:MM*; if the km rise or
+  the lock changes but the position does not, it says the position is not updated yet. **↻ Update position** is the
+  same refresh command (at most every 10 minutes); **Open in Maps** opens Apple or Google Maps. The
+  **approximate address** is switched on in the step *My car* (off by default).
 - **Places of your entries:** a refuel or charge of today away from home takes the car's position (or, without
   it, the phone's, if you allow it). In an entry, **📍 Put on the map**: tap the spot, *Use my position* or pick a
   station of the list. A station without a position is searched by its name in OpenStreetMap (Nominatim); the
@@ -170,7 +176,8 @@ With several cars, add the integration once per car; the panel and the app offer
 - **What leaves your home** when you open these tabs: the area's coordinates rounded to about 1 km and the
   radius (to the charger and fuel services that ask by area; most national sources get nothing, see Privacy), and the map tiles being looked at (to OpenStreetMap, fetched by
   Home Assistant, not by the phone). For an entry whose station has no position, **the station's name and town as
-  written in it** go to Nominatim (once, at most one request a second). No car data, positions or amounts.
+  written in it** go to Nominatim (once, at most one request a second). No car data, positions or amounts
+  (except for the *approximate address*, if you switch it on).
   Tapping *Navigate* opens Apple or Google Maps.
 
 ### Countries and sources
@@ -269,6 +276,7 @@ analytics.
 | MIMIT, DGEG, NDW, data.gouv.fr, Digitraffic | nothing about you or your position: the country's whole file is downloaded | Map tab, in or near that country |
 | [OpenStreetMap](https://www.openstreetmap.org/) tiles | the map squares being looked at (fetched by Home Assistant, not by the phone) | Car and Map tab |
 | [Nominatim](https://nominatim.openstreetmap.org/) | the station's name and town as written in an entry | by itself, for a station written in an entry without a position; first it is looked for among the chargers or pumps around home (rows above) |
+| [Nominatim](https://nominatim.openstreetmap.org/) | the parked car's position (about 10 m) and the language | only if you switch on *approximate address* (off by default), for a parking away from home; each place is asked once |
 | The AI you chose | the receipt photo and the instruction to read it | when you scan a receipt |
 
 *Navigate* opens Apple or Google Maps with the station's position. No IBAN, contract number or number plate is
@@ -302,8 +310,11 @@ for anything missing, and press **Save**.
 - Also **OpenAI**, **Anthropic**, or **Ollama** with a vision model.
 - **What is sent**: only the photo of the receipt and the instruction to read it. Nothing else from your
   home. The photo stays in `/media/car_costs` and is deleted with the entry; photos that end up in no
-  entry are deleted after 24 hours.
+  entry are deleted after 24 hours (not those still waiting to be read).
 - Without an AI the app asks you to fill in the form by hand.
+- **When the service is busy** (503, 429, timeout) the app tries again after 2, 5 and 12 seconds; you can choose a
+  **backup AI Task**. If it still fails: **Try again** with the same photo or **enter by hand**. A photo not read
+  yet stays in the **＋** menu until you save or discard it (the last 5).
 
 ## Phone app
 

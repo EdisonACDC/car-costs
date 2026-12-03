@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.5.0b2
+
+Beta: reading receipts when the AI is busy, and where the car was parked.
+
+### English
+
+- **Receipts:** when the AI service is busy (503, 429, timeout) the app tries again by itself after 2, 5 and 12 seconds and says so. If it still fails: a plain message in Home Assistant's language, **Try again** with the same photo (also after closing the sheet) or **enter by hand** with the photo attached. A wrong key or a used-up quota says what to check.
+- **Backup AI Task** (optional, step *Electricity and receipts*): asked while the first one is busy.
+- **Position:** *Parked here at …* instead of a distance without a time; within 150 m it is *At home*. *On the road* with the last parking when the car moves or a trip ended later; a note when km or lock changed but the position did not.
+- **Update position** (at most once every 10 minutes) and **Open in Maps**; the car on the map carries the time. Optional approximate address (off by default; it sends the car's position to OpenStreetMap). ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Italiano
+
+- **Scontrini:** quando il servizio AI è occupato (503, 429, timeout) l'app riprova da sola dopo 2, 5 e 12 secondi e lo dice. Se non riesce: un messaggio chiaro nella lingua di Home Assistant, **Riprova** con la stessa foto (anche dopo aver chiuso il foglio) o **Inserisci a mano** con la foto allegata. Chiave sbagliata o quota finita: dice cosa controllare.
+- **AI Task di riserva** (facoltativo, passo *Corrente e scontrini*): usato quando il primo è occupato.
+- **Posizione:** *Parcheggiata qui alle …* invece di una distanza senza ora; entro 150 m è *A casa*. *In viaggio* con l'ultimo parcheggio se l'auto si muove o un viaggio è finito dopo; un avviso se km o serratura cambiano ma la posizione no.
+- **Aggiorna posizione** (al massimo una volta ogni 10 minuti) e **Apri in Mappe**; l'auto sulla mappa porta l'ora. Indirizzo approssimato facoltativo (spento all'inizio; manda la posizione dell'auto a OpenStreetMap). ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Deutsch
+
+- **Belege:** Ist der KI-Dienst ausgelastet (503, 429, Zeitüberschreitung), versucht es die App nach 2, 5 und 12 Sekunden selbst erneut und sagt das. Klappt es nicht: eine klare Meldung in der Sprache von Home Assistant, **Erneut versuchen** mit demselben Foto (auch nach dem Schließen) oder **von Hand eingeben** mit angehängtem Foto. Falscher Schlüssel oder aufgebrauchtes Kontingent: Es steht da, was zu prüfen ist.
+- **Ersatz-AI-Task** (optional, Schritt *Strom und Belege*): gefragt, wenn die erste ausgelastet ist.
+- **Position:** *Hier geparkt um …* statt einer Entfernung ohne Zeit; innerhalb von 150 m heißt es *Zu Hause*. *Unterwegs* mit der letzten Parkposition, wenn das Auto fährt oder später eine Fahrt endete; ein Hinweis, wenn sich km oder Schloss ändern, die Position aber nicht.
+- **Position aktualisieren** (höchstens alle 10 Minuten) und **In Karten öffnen**; das Auto auf der Karte trägt die Zeit. Ungefähre Adresse optional (anfangs aus; sendet die Position des Autos an OpenStreetMap). ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Čeština
+
+- **Účtenky:** když je AI služba vytížená (503, 429, vypršení času), aplikace to po 2, 5 a 12 sekundách zkusí sama znovu a řekne to. Když se to nepovede: srozumitelná zpráva v jazyce Home Assistantu, **Zkusit znovu** se stejnou fotkou (i po zavření) nebo **zadat ručně** s přiloženou fotkou. Špatný klíč nebo vyčerpaná kvóta: řekne, co zkontrolovat.
+- **Záložní AI Task** (volitelný, krok *Elektřina a účtenky*): použije se, když je první vytížený.
+- **Poloha:** *Zaparkováno zde v …* místo vzdálenosti bez času; do 150 m je to *Doma*. *Na cestě* s posledním parkováním, když auto jede nebo později skončila jízda; upozornění, když se změní km nebo zámek, ale poloha ne.
+- **Aktualizovat polohu** (nejvýše jednou za 10 minut) a **Otevřít v Mapách**; auto na mapě nese čas. Přibližná adresa volitelně (zpočátku vypnutá; posílá polohu auta do OpenStreetMap). ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
 ## 0.5.0b1
 
 Beta: prices on the map beyond Germany.

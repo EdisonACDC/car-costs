@@ -26,6 +26,23 @@ TEXTS: dict[str, dict[str, str]] = {
         "ai_missing": "AI Task is not set up. Add an AI integration (OpenAI, Google Gemini, "
         "Anthropic, Ollama with a vision model…) and choose it in the Car Costs options.",
         "ai_no_data": "The AI did not return structured data",
+        "ai_busy": "The service that reads receipts is busy. Try again in a few minutes.",
+        "ai_quota_maybe": "If it goes on, check the quota of your AI account.",
+        "ai_quota": (
+            "The quota of the AI service is used up. Check the plan and billing of your AI "
+            "account (e.g. Google AI Studio), or choose another AI Task in the settings of "
+            "Car Costs."
+        ),
+        "ai_key": (
+            "The AI service refuses the key. In Home Assistant open Settings → Devices & "
+            "services → your AI integration and enter a valid key."
+        ),
+        "ai_failed": (
+            "The receipt could not be read. In Home Assistant check your AI integration "
+            "(Settings → Devices & services) and the AI Task chosen in Car Costs; the details"
+            " are in the log."
+        ),
+        "photo_gone": "This photo is no longer waiting.",
         "nothing_found": "Nothing recognised on this device: choose the entities by hand.",
         "charge_done": "Charge finished: {kwh} kWh – add the receipt?",
         "add_receipt": "Add receipt",
@@ -74,6 +91,8 @@ TEXTS: dict[str, dict[str, str]] = {
         "role_honk_flash": "Horn and lights",
         "role_flash": "Flash lights",
         "role_refresh": "Refresh data",
+        "role_motion": "Car in motion (driving)",
+        "role_last_trip": "End of the last trip (time)",
         "role_last_update": "Car's last update (time)",
         "role_plug": "Charging cable",
         "role_locked": "Locked",
@@ -94,6 +113,23 @@ TEXTS: dict[str, dict[str, str]] = {
         "ai_missing": "AI Task non è configurata. Aggiungi un'integrazione AI (OpenAI, Google "
         "Gemini, Anthropic, Ollama con un modello vision…) e scegliela nelle opzioni di Car Costs.",
         "ai_no_data": "L'AI non ha restituito dati strutturati",
+        "ai_busy": "Il servizio che legge gli scontrini è occupato. Riprova tra qualche minuto.",
+        "ai_quota_maybe": "Se continua, controlla la quota del tuo account AI.",
+        "ai_quota": (
+            "La quota del servizio AI è finita. Controlla piano e fatturazione del tuo "
+            "account AI (per esempio Google AI Studio), oppure scegli un altro AI Task nelle "
+            "impostazioni di Car Costs."
+        ),
+        "ai_key": (
+            "Il servizio AI rifiuta la chiave. In Home Assistant apri Impostazioni → "
+            "Dispositivi e servizi → la tua integrazione AI e inserisci una chiave valida."
+        ),
+        "ai_failed": (
+            "Non è stato possibile leggere lo scontrino. In Home Assistant controlla "
+            "l'integrazione AI (Impostazioni → Dispositivi e servizi) e l'AI Task scelto in "
+            "Car Costs; i dettagli sono nel registro."
+        ),
+        "photo_gone": "Questa foto non è più in attesa.",
         "nothing_found": "Niente riconosciuto su questo dispositivo: scegli le entità a mano.",
         "charge_done": "Ricarica finita: {kwh} kWh – aggiungi lo scontrino?",
         "add_receipt": "Aggiungi scontrino",
@@ -141,6 +177,8 @@ TEXTS: dict[str, dict[str, str]] = {
         "role_honk_flash": "Clacson e luci",
         "role_flash": "Lampeggio",
         "role_refresh": "Aggiorna dati",
+        "role_motion": "Auto in movimento",
+        "role_last_trip": "Fine dell'ultimo viaggio (orario)",
         "role_last_update": "Ultimo aggiornamento dell'auto (orario)",
         "role_plug": "Cavo di ricarica",
         "role_locked": "Bloccata",
@@ -162,6 +200,25 @@ TEXTS: dict[str, dict[str, str]] = {
         "Google Gemini, Anthropic, Ollama mit Vision-Modell…) und wähle sie in den "
         "Car-Costs-Optionen.",
         "ai_no_data": "Die KI hat keine strukturierten Daten geliefert",
+        "ai_busy": (
+            "Der Dienst, der Belege liest, ist ausgelastet. Versuche es in ein paar Minuten erneut."
+        ),
+        "ai_quota_maybe": "Wenn es so bleibt, prüfe das Kontingent deines KI-Kontos.",
+        "ai_quota": (
+            "Das Kontingent des KI-Dienstes ist aufgebraucht. Prüfe Tarif und Abrechnung "
+            "deines KI-Kontos (z. B. Google AI Studio) oder wähle in Car Costs eine andere AI"
+            " Task."
+        ),
+        "ai_key": (
+            "Der KI-Dienst lehnt den Schlüssel ab. Öffne in Home Assistant Einstellungen → "
+            "Geräte & Dienste → deine KI-Integration und trage einen gültigen Schlüssel ein."
+        ),
+        "ai_failed": (
+            "Der Beleg konnte nicht gelesen werden. Prüfe in Home Assistant deine "
+            "KI-Integration (Einstellungen → Geräte & Dienste) und die in Car Costs gewählte "
+            "AI Task; Details stehen im Protokoll."
+        ),
+        "photo_gone": "Dieses Foto wartet nicht mehr.",
         "nothing_found": "Auf diesem Gerät nichts erkannt: Wähle die Entitäten von Hand.",
         "charge_done": "Laden beendet: {kwh} kWh – Beleg hinzufügen?",
         "add_receipt": "Beleg hinzufügen",
@@ -209,6 +266,8 @@ TEXTS: dict[str, dict[str, str]] = {
         "role_honk_flash": "Hupe und Licht",
         "role_flash": "Lichthupe",
         "role_refresh": "Daten aktualisieren",
+        "role_motion": "Auto in Bewegung (Fahrt)",
+        "role_last_trip": "Ende der letzten Fahrt (Zeit)",
         "role_last_update": "Letzte Aktualisierung des Autos (Zeit)",
         "role_plug": "Ladekabel",
         "role_locked": "Verriegelt",
@@ -229,6 +288,22 @@ TEXTS: dict[str, dict[str, str]] = {
         "ai_missing": "AI Task není nastaven. Přidejte integraci AI (OpenAI, Google Gemini, "
         "Anthropic, Ollama s vision modelem…) a vyberte ji v možnostech Car Costs.",
         "ai_no_data": "AI nevrátila strukturovaná data",
+        "ai_busy": "Služba, která čte účtenky, je vytížená. Zkuste to znovu za pár minut.",
+        "ai_quota_maybe": "Pokud to potrvá, zkontrolujte kvótu svého AI účtu.",
+        "ai_quota": (
+            "Kvóta AI služby je vyčerpaná. Zkontrolujte tarif a fakturaci svého AI účtu "
+            "(např. Google AI Studio) nebo v Car Costs zvolte jiný AI Task."
+        ),
+        "ai_key": (
+            "AI služba odmítá klíč. V Home Assistantu otevřete Nastavení → Zařízení a služby "
+            "→ svou AI integraci a zadejte platný klíč."
+        ),
+        "ai_failed": (
+            "Účtenku se nepodařilo přečíst. V Home Assistantu zkontrolujte AI integraci "
+            "(Nastavení → Zařízení a služby) a AI Task zvolený v Car Costs; podrobnosti jsou "
+            "v protokolu."
+        ),
+        "photo_gone": "Tato fotka už nečeká.",
         "nothing_found": "Na tomto zařízení nic nerozpoznáno: vyberte entity ručně.",
         "charge_done": "Nabíjení dokončeno: {kwh} kWh – přidat účtenku?",
         "add_receipt": "Přidat účtenku",
@@ -276,6 +351,8 @@ TEXTS: dict[str, dict[str, str]] = {
         "role_honk_flash": "Klakson a světla",
         "role_flash": "Bliknutí světly",
         "role_refresh": "Aktualizovat data",
+        "role_motion": "Auto v pohybu (jízda)",
+        "role_last_trip": "Konec poslední jízdy (čas)",
         "role_last_update": "Poslední aktualizace auta (čas)",
         "role_plug": "Nabíjecí kabel",
         "role_locked": "Zamčeno",

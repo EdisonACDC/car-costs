@@ -27,7 +27,8 @@
           "ev_consumption": "Stromverbrauch (kWh/100 km) – für die Schätzung der elektrischen km, optional",
           "ev_km_entity": "Sensor elektrische km (optional, z. B. MySkoda)",
           "petrol_km_entity": "Sensor Benzin-/Diesel-km (optional)",
-          "ai_task_entity": "AI Task für Belegfotos"
+          "ai_task_entity": "AI Task für Belegfotos",
+          "ai_task_backup": "Ersatz-AI-Task, wenn die erste ausgelastet ist (optional)"
         }
       },
       "payment": {
@@ -78,7 +79,8 @@
           "tank_capacity": "Tankinhalt (für die echten Kosten der km)",
           "ocm_key": "API-Schlüssel Open Charge Map (optional, Ladesäulen ohne nationale Quelle)",
           "tankerkoenig_key": "API-Schlüssel Tankerkönig (optional, Spritpreise in Deutschland ohne Tankerkönig-Integration)",
-          "sources_on": "Preisquellen der Karte"
+          "sources_on": "Preisquellen der Karte",
+          "car_address": "Ungefähre Adresse des geparkten Autos zeigen (sendet seine Position an OpenStreetMap/Nominatim)"
         }
       },
       "roles": {
@@ -92,6 +94,8 @@
           "charge_state": "Ladestatus",
           "charge_power": "Ladeleistung",
           "charge_time": "Restliche Ladezeit",
+          "motion": "Auto in Bewegung (Fahrt)",
+          "last_trip": "Ende der letzten Fahrt (Zeit)",
           "range_electric": "Elektrische Reichweite",
           "range_fuel": "Reichweite Kraftstoff",
           "range_total": "Gesamtreichweite",
@@ -148,7 +152,8 @@
           "ev_consumption": "Stromverbrauch (kWh/100 km) – für die Schätzung der elektrischen km, optional",
           "ev_km_entity": "Sensor elektrische km (optional, z. B. MySkoda)",
           "petrol_km_entity": "Sensor Benzin-/Diesel-km (optional)",
-          "ai_task_entity": "AI Task für Belegfotos"
+          "ai_task_entity": "AI Task für Belegfotos",
+          "ai_task_backup": "Ersatz-AI-Task, wenn die erste ausgelastet ist (optional)"
         }
       },
       "payment": {
@@ -199,7 +204,8 @@
           "tank_capacity": "Tankinhalt (für die echten Kosten der km)",
           "ocm_key": "API-Schlüssel Open Charge Map (optional, Ladesäulen ohne nationale Quelle)",
           "tankerkoenig_key": "API-Schlüssel Tankerkönig (optional, Spritpreise in Deutschland ohne Tankerkönig-Integration)",
-          "sources_on": "Preisquellen der Karte"
+          "sources_on": "Preisquellen der Karte",
+          "car_address": "Ungefähre Adresse des geparkten Autos zeigen (sendet seine Position an OpenStreetMap/Nominatim)"
         }
       },
       "roles": {
@@ -213,6 +219,8 @@
           "charge_state": "Ladestatus",
           "charge_power": "Ladeleistung",
           "charge_time": "Restliche Ladezeit",
+          "motion": "Auto in Bewegung (Fahrt)",
+          "last_trip": "Ende der letzten Fahrt (Zeit)",
           "range_electric": "Elektrische Reichweite",
           "range_fuel": "Reichweite Kraftstoff",
           "range_total": "Gesamtreichweite",

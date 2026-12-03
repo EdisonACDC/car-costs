@@ -18,7 +18,7 @@ import aiohttp
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from . import cards, sources, vehicle
+from . import cards, parking, sources, vehicle
 from .const import DOMAIN, KIND_CHARGE, KIND_REFUEL, LOCATION_HOME, SOURCE_AUTO
 from .sources.base import (
     _AREAS,
@@ -272,8 +272,11 @@ async def map_data(
     hass = tracker.hass
     radius = radius if radius in RADII else 10
     home = {"lat": hass.config.latitude, "lon": hass.config.longitude}
-    where = vehicle.position(hass, vehicle.roles_of(tracker))
-    car = {"lat": where["lat"], "lon": where["lon"]} if where and "lat" in where else None
+    where = parking.car_location(tracker, vehicle.roles_of(tracker))
+    car: dict[str, Any] | None = None
+    if where and "lat" in where:
+        car = {"lat": where["lat"], "lon": where["lon"]}
+        car |= {k: where.get(k) for k in ("at", "status")}
     kind = "car" if center_on == "car" and car else "home"
     spot = car if kind == "car" and car else home
     center = (spot["lat"], spot["lon"])

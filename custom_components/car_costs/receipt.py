@@ -2,15 +2,17 @@
 
 from __future__ import annotations
 
+import asyncio
 import logging
 import re
 import uuid
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from urllib.parse import unquote
 
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er
 from homeassistant.util import dt as dt_util
 
 from .const import (
@@ -21,6 +23,9 @@ from .const import (
     MEDIA_SUBDIR,
 )
 from .lang import text
+
+if TYPE_CHECKING:
+    from .tracker import CarCostTracker
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -44,8 +49,70 @@ Never invent values."""
 _LIMITS = {"EUR": (2000, 10), "GBP": (2000, 10), "CZK": (50000, 250)}
 
 
-class AiMissing(HomeAssistantError):
+# A service that is busy is asked again after these pauses (seconds).
+RETRY_WAITS: tuple[float, ...] = (2.0, 5.0, 12.0)
+ATTEMPT_TIMEOUT = 60.0
+
+PENDING = "pending_receipts"  # photos that could not be read yet
+PENDING_KEPT = 5
+
+# What an AI integration's error says. The order matters: the first that matches counts.
+_KEY = re.compile(
+    r"api[ _-]?key|\b40[13]\b|permission_denied|unauthenticated|unauthori[sz]ed|authentication",
+    re.IGNORECASE,
+)
+_QUOTA_GONE = re.compile(
+    r"insufficient_quota|per ?day|daily (limit|quota)|billing_hard|credit balance", re.IGNORECASE
+)
+_BUSY = re.compile(
+    r"\b(429|500|502|503|504|529)\b|unavailable|resource_exhausted|deadline_exceeded|overloaded|"
+    r"high demand|rate.?limit|too many requests|try again later|timed? ?out",
+    re.IGNORECASE,
+)
+_SECRET = re.compile(
+    r"((?:api_?)?key|token)=[^&\s\"']+|AIza[\w-]{20,}|sk-[\w-]{16,}", re.IGNORECASE
+)
+
+
+class AiError(HomeAssistantError):
+    """The photo could not be read. ``code`` says why; the message is safe to show."""
+
+    def __init__(self, message: str, code: str = "ai_failed", provider: str = "") -> None:
+        super().__init__(message)
+        self.code = code
+        self.provider = provider
+
+    @property
+    def retry(self) -> bool:
+        """Asking again in a moment may help."""
+        return self.code == "ai_busy"
+
+
+class AiMissing(AiError):
     """There is no AI Task to read the photo with."""
+
+    def __init__(self, message: str) -> None:
+        super().__init__(message, "no_ai")
+
+
+def classify(error: BaseException) -> str:
+    """ "ai_key", "ai_quota", "ai_busy" or "ai_failed"."""
+    if isinstance(error, TimeoutError):
+        return "ai_busy"
+    message = str(error)
+    if _KEY.search(message):
+        return "ai_key"
+    if _QUOTA_GONE.search(message):
+        return "ai_quota"
+    return "ai_busy" if _BUSY.search(message) else "ai_failed"
+
+
+def provider_of(hass: HomeAssistant, entity_id: str | None) -> str:
+    """The name of the company behind an AI Task entity, if it is one that is known."""
+    entry = er.async_get(hass).async_get(entity_id) if entity_id else None
+    platform = entry.platform if entry else ""
+    names = {"google": "Google", "openai": "OpenAI", "anthropic": "Anthropic", "ollama": "Ollama"}
+    return next((name for key, name in names.items() if key in platform), "")
 
 
 def structure(currency: str) -> dict[str, Any]:
@@ -135,31 +202,109 @@ async def async_save_image(
     return f"media-source://media_source/{key}/{MEDIA_SUBDIR}/{name}", mime
 
 
-async def async_read_receipt(
-    hass: HomeAssistant,
-    media_content_id: str,
-    mime: str = "image/jpeg",
-    ai_task_entity: str | None = None,
-    currency: str = DEFAULT_CURRENCY,
+async def _ask(
+    hass: HomeAssistant, media_content_id: str, mime: str, entity: str | None, currency: str
 ) -> dict[str, Any]:
-    """Ask the AI Task entity to extract the receipt data."""
-    if not hass.services.has_service("ai_task", "generate_data"):
-        raise AiMissing(text(hass, "ai_missing"))
     payload: dict[str, Any] = {
         "task_name": "Car Costs receipt",
         "instructions": INSTRUCTIONS.format(currency=currency),
         "structure": structure(currency),
         "attachments": [{"media_content_id": media_content_id, "media_content_type": mime}],
     }
-    if ai_task_entity:
-        payload["entity_id"] = ai_task_entity
-    response = await hass.services.async_call(
-        "ai_task", "generate_data", payload, blocking=True, return_response=True
-    )
+    if entity:
+        payload["entity_id"] = entity
+    async with asyncio.timeout(ATTEMPT_TIMEOUT):
+        response = await hass.services.async_call(
+            "ai_task", "generate_data", payload, blocking=True, return_response=True
+        )
     data = (response or {}).get("data") or {}
     if not isinstance(data, dict):
         raise HomeAssistantError(text(hass, "ai_no_data"))
-    return normalise(data, media_content_id)
+    return data
+
+
+async def async_read_receipt(
+    hass: HomeAssistant,
+    media_content_id: str,
+    mime: str = "image/jpeg",
+    ai_task_entity: str | None = None,
+    currency: str = DEFAULT_CURRENCY,
+    backup: str | None = None,
+    waits: tuple[float, ...] | None = None,
+) -> dict[str, Any]:
+    """Ask the AI Task entity to extract the receipt data. Raises AiError.
+
+    While the service is busy it is asked again after each of ``waits``; the backup AI Task, if
+    one is chosen, is asked right after the first one was busy.
+    """
+    if not hass.services.has_service("ai_task", "generate_data"):
+        raise AiMissing(text(hass, "ai_missing"))
+    waits = RETRY_WAITS if waits is None else waits
+    entities = [ai_task_entity]
+    if backup and backup != ai_task_entity:
+        entities.append(backup)
+    last = ""
+    for attempt in range(len(waits) + 1):
+        for number, entity in enumerate(entities):
+            try:
+                data = await _ask(hass, media_content_id, mime, entity, currency)
+            except Exception as err:  # noqa: BLE001 - another integration's failure, of any kind
+                code = classify(err)
+                detail = _SECRET.sub("•••", str(err) or type(err).__name__)[:500]
+                _LOGGER.warning("The receipt could not be read (%s): %s", code, detail)
+                if number:  # the backup's own trouble changes nothing about the first one
+                    continue
+                if code != "ai_busy":
+                    raise AiError(
+                        text(hass, code), code, provider_of(hass, ai_task_entity)
+                    ) from None
+                last = detail
+            else:
+                return normalise(data, media_content_id)
+        if attempt < len(waits):
+            await asyncio.sleep(waits[attempt])
+    # busy to the end; if it spoke of a quota, that may be the reason
+    code = "ai_busy"
+    message = text(hass, "ai_busy")
+    if "quota" in last.lower():
+        message = f"{message} {text(hass, 'ai_quota_maybe')}"
+    raise AiError(message, code, provider_of(hass, ai_task_entity))
+
+
+# ---------------------------------------------------------- photos not read yet
+def pending_receipts(tracker: CarCostTracker) -> list[dict[str, Any]]:
+    """Photos that could not be read and that no entry has taken, oldest first."""
+    used = {e.get("image") for e in tracker.data["log"]}
+    return [p for p in tracker.data.get(PENDING, []) if p["image"] not in used]
+
+
+def pending_receipt(tracker: CarCostTracker, image: str) -> dict[str, Any] | None:
+    return next((p for p in pending_receipts(tracker) if p["image"] == image), None)
+
+
+async def async_keep_pending(tracker: CarCostTracker, image: str, mime: str) -> None:
+    """Remember the photo until it is saved with an entry or thrown away."""
+    kept = [p for p in pending_receipts(tracker) if p["image"] != image]
+    kept.append({"image": image, "mime": mime, "at": dt_util.utcnow().isoformat()})
+    tracker.data[PENDING] = kept[-PENDING_KEPT:]
+    tracker.save()
+    for old in kept[:-PENDING_KEPT]:
+        await _async_delete(tracker.hass, old["image"])
+
+
+async def async_discard_pending(tracker: CarCostTracker, image: str) -> bool:
+    """Throw away a photo that is waiting. False if it is not one of those."""
+    if pending_receipt(tracker, image) is None:
+        return False
+    tracker.data[PENDING] = [p for p in tracker.data[PENDING] if p["image"] != image]
+    tracker.save()
+    await _async_delete(tracker.hass, image)
+    return True
+
+
+async def _async_delete(hass: HomeAssistant, image: str) -> None:
+    if path := image_path(hass, image):
+        await hass.async_add_executor_job(lambda: path.unlink(missing_ok=True))
 
 
 def _num(value: Any) -> float | None:

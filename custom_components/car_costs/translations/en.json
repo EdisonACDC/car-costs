@@ -27,7 +27,8 @@
           "ev_consumption": "Electric consumption (kWh/100 km) – for the estimate of electric km, optional",
           "ev_km_entity": "Electric km sensor (optional, e.g. MySkoda)",
           "petrol_km_entity": "Petrol/diesel km sensor (optional)",
-          "ai_task_entity": "AI Task for receipt photos"
+          "ai_task_entity": "AI Task for receipt photos",
+          "ai_task_backup": "Backup AI Task, asked while the first one is busy (optional)"
         }
       },
       "payment": {
@@ -78,7 +79,8 @@
           "tank_capacity": "Fuel tank capacity (for the real cost of the km)",
           "ocm_key": "Open Charge Map API key (optional, chargers where there is no national source)",
           "tankerkoenig_key": "Tankerkönig API key (optional, fuel prices in Germany without the Tankerkönig integration)",
-          "sources_on": "Sources of the map's prices"
+          "sources_on": "Sources of the map's prices",
+          "car_address": "Show the approximate address of the parked car (sends its position to OpenStreetMap/Nominatim)"
         }
       },
       "roles": {
@@ -92,6 +94,8 @@
           "charge_state": "Charging state",
           "charge_power": "Charging power",
           "charge_time": "Time left to charge",
+          "motion": "Car in motion (driving)",
+          "last_trip": "End of the last trip (time)",
           "range_electric": "Electric range",
           "range_fuel": "Fuel range",
           "range_total": "Total range",
@@ -148,7 +152,8 @@
           "ev_consumption": "Electric consumption (kWh/100 km) – for the estimate of electric km, optional",
           "ev_km_entity": "Electric km sensor (optional, e.g. MySkoda)",
           "petrol_km_entity": "Petrol/diesel km sensor (optional)",
-          "ai_task_entity": "AI Task for receipt photos"
+          "ai_task_entity": "AI Task for receipt photos",
+          "ai_task_backup": "Backup AI Task, asked while the first one is busy (optional)"
         }
       },
       "payment": {
@@ -199,7 +204,8 @@
           "tank_capacity": "Fuel tank capacity (for the real cost of the km)",
           "ocm_key": "Open Charge Map API key (optional, chargers where there is no national source)",
           "tankerkoenig_key": "Tankerkönig API key (optional, fuel prices in Germany without the Tankerkönig integration)",
-          "sources_on": "Sources of the map's prices"
+          "sources_on": "Sources of the map's prices",
+          "car_address": "Show the approximate address of the parked car (sends its position to OpenStreetMap/Nominatim)"
         }
       },
       "roles": {
@@ -213,6 +219,8 @@
           "charge_state": "Charging state",
           "charge_power": "Charging power",
           "charge_time": "Time left to charge",
+          "motion": "Car in motion (driving)",
+          "last_trip": "End of the last trip (time)",
           "range_electric": "Electric range",
           "range_fuel": "Fuel range",
           "range_total": "Total range",

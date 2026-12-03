@@ -167,6 +167,12 @@ Con più auto aggiungi l'integrazione una volta per auto; il pannello e l'app of
   la foto di una voce salvata.
 - **Azzera ricariche di casa** (Impostazioni nel pannello, amministratori): cancella kWh e costo contati dal
   sensore di casa, tutto o da una data. Le voci inserite a mano restano.
+- **Dov'è l'auto:** le integrazioni auto di solito mandano la posizione solo a parcheggio avvenuto. La card dice
+  *Parcheggiata qui alle HH:MM*; entro 150 m da casa è *A casa* (anche se la zona casa è più piccola). Se l'auto
+  si muove (sensore di movimento) o un viaggio è finito dopo, scrive *In viaggio – ultima posizione di parcheggio
+  alle HH:MM*; se i km salgono o la serratura cambia ma la posizione no, avvisa che non è ancora aggiornata.
+  **↻ Aggiorna posizione** è lo stesso comando di aggiornamento (al massimo ogni 10 minuti); **Apri in Mappe** apre
+  Apple o Google Maps. L'**indirizzo approssimato** si accende nel passo *La mia auto* (spento all'inizio).
 - **Posti delle voci:** un rifornimento o una ricarica di oggi fuori casa prende la posizione dell'auto (o, se non
   c'è, quella del telefono, se la permetti). In una voce, **📍 Metti sulla mappa**: tocca il punto, *Usa la mia
   posizione* o scegli una stazione dell'elenco. Una stazione senza posizione viene cercata dal nome in
@@ -176,7 +182,7 @@ Con più auto aggiungi l'integrazione una volta per auto; il pannello e l'app of
   (ai servizi di colonnine e carburante che chiedono per zona; la maggior parte delle fonti nazionali non riceve nulla, vedi Privacy) e le tessere di mappa guardate (a OpenStreetMap, scaricate da Home
   Assistant, non dal telefono). Per una voce la cui stazione non ha posizione, **il nome e la città della stazione
   come scritti nella voce** vanno a Nominatim (una volta, al massimo una richiesta al secondo). Nessun dato
-  dell'auto, posizione o importo. *Naviga* apre Apple o Google Maps.
+  dell'auto, posizione o importo (a parte l'*indirizzo approssimato*, se lo accendi). *Naviga* apre Apple o Google Maps.
 
 - **Quanto è vecchio lo stato:** la card Sicurezza dice l'ora dei dati dell'auto (il sensore *ultimo
   aggiornamento*). Oltre 15 minuti avvisa e offre **↻ Aggiorna stato**, che risveglia l'auto al massimo una volta
@@ -281,6 +287,7 @@ server o statistiche di Car Costs.
 | MIMIT, DGEG, NDW, data.gouv.fr, Digitraffic | nulla su di te o sulla posizione: si scarica il file dell'intero paese | scheda Mappa, in quel paese o vicino |
 | Tasselli [OpenStreetMap](https://www.openstreetmap.org/) | i riquadri di mappa guardati (scaricati da Home Assistant, non dal telefono) | schede Auto e Mappa |
 | [Nominatim](https://nominatim.openstreetmap.org/) | nome e città del distributore come scritti in una voce | da solo, per un distributore scritto in una voce senza posizione; prima lo cerca tra le colonnine o pompe intorno a casa (righe sopra) |
+| [Nominatim](https://nominatim.openstreetmap.org/) | la posizione dell'auto parcheggiata (circa 10 m) e la lingua | solo se accendi *indirizzo approssimato* (spento all'inizio), per un parcheggio lontano da casa; ogni posto è chiesto una volta |
 | L'AI che hai scelto | la foto dello scontrino e l'istruzione per leggerla | quando fai la foto di uno scontrino |
 
 *Naviga* apre Mappe di Apple o Google Maps con la posizione del distributore. Non vengono chiesti IBAN, numeri
@@ -313,8 +320,11 @@ mancanti in rosso, e premi **Salva**.
 - Anche **OpenAI**, **Anthropic** oppure **Ollama** con un modello vision.
 - **Cosa si manda**: solo la foto dello scontrino e l'istruzione di leggerlo. Nient'altro della tua casa.
   La foto resta in `/media/car_costs` e si cancella con la voce; le foto che non finiscono in nessuna
-  voce si cancellano dopo 24 ore.
+  voce si cancellano dopo 24 ore (non quelle in attesa di essere lette).
 - Senza AI l'app ti chiede di compilare il modulo a mano.
+- **Se il servizio è occupato** (503, 429, timeout) l'app riprova dopo 2, 5 e 12 secondi; puoi scegliere un
+  **AI Task di riserva**. Se non riesce ancora: **Riprova** con la stessa foto o **Inserisci a mano**. Una foto non
+  ancora letta resta nel menu **＋** finché la salvi o la scarti (le ultime 5).
 
 ## App sul telefono
 

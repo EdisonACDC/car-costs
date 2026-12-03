@@ -110,6 +110,9 @@ const pin = (L, spot, html, cls, onTap, color = "", dy = 0) => {
 
 // ---------------------------------------------------------------- mini map
 let mini = null, miniBox = null, miniMarker = null;
+/** The car's pin carries the time of its position. */
+const carPin = (where) => `🚙${where.at ? `<i class="at">${esc(clockLabel(where.at))}</i>` : ""}`;
+
 /** The small picture of where the car is (in the "Car" tab). */
 export async function miniMap(slot, where) {
   const L = await loadLeaflet();
@@ -121,10 +124,11 @@ export async function miniMap(slot, where) {
     mini = L.map(miniBox, { zoomControl: false, dragging: false, scrollWheelZoom: false, doubleClickZoom: false, touchZoom: false, boxZoom: false, keyboard: false });
     addTiles(L, mini);
     mini.setView([where.lat, where.lon], 15);
-    miniMarker = pin(L, where, "🚙", "car").addTo(mini);
+    miniMarker = pin(L, where, carPin(where), "car").addTo(mini);
   } else {
     slot.append(miniBox);
-    miniMarker.setLatLng([where.lat, where.lon]);
+    miniMarker.remove();
+    miniMarker = pin(L, where, carPin(where), "car").addTo(mini);
     mini.setView([where.lat, where.lon], 15, { animate: false });
   }
   mini.invalidateSize();
@@ -471,7 +475,7 @@ function markers(L) {
   const c = data.center;
   L.circle([c.lat, c.lon], { radius: data.radius * 1000, color: "#1f9d6b", weight: 1, fill: false, interactive: false }).addTo(layer);
   pin(L, data.home, "🏠", "home").addTo(layer);
-  if (data.car) pin(L, data.car, "🚙", "car").addTo(layer);
+  if (data.car) pin(L, data.car, carPin(data.car), "car").addTo(layer);
   const zoom = map.getZoom(), groups = [];
   const all = points();
   const chosen = all.find((p) => isSelected(p.kind, p.item.id));

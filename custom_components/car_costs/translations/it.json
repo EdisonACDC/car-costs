@@ -27,7 +27,8 @@
           "ev_consumption": "Consumo elettrico (kWh/100 km) – per stimare i km in elettrico, facoltativo",
           "ev_km_entity": "Sensore km elettrici (facoltativo, es. MySkoda)",
           "petrol_km_entity": "Sensore km a benzina/diesel (facoltativo)",
-          "ai_task_entity": "AI Task per le foto degli scontrini"
+          "ai_task_entity": "AI Task per le foto degli scontrini",
+          "ai_task_backup": "AI Task di riserva, usato quando il primo è occupato (facoltativo)"
         }
       },
       "payment": {
@@ -78,7 +79,8 @@
           "tank_capacity": "Capacità del serbatoio (per il costo reale dei km)",
           "ocm_key": "Chiave API Open Charge Map (facoltativa, colonnine dove manca una fonte nazionale)",
           "tankerkoenig_key": "Chiave API Tankerkönig (facoltativa, prezzi carburante in Germania senza l'integrazione Tankerkönig)",
-          "sources_on": "Fonti dei prezzi sulla mappa"
+          "sources_on": "Fonti dei prezzi sulla mappa",
+          "car_address": "Mostra l'indirizzo approssimato dell'auto parcheggiata (invia la sua posizione a OpenStreetMap/Nominatim)"
         }
       },
       "roles": {
@@ -92,6 +94,8 @@
           "charge_state": "Stato di carica",
           "charge_power": "Potenza di carica",
           "charge_time": "Tempo di ricarica rimanente",
+          "motion": "Auto in movimento",
+          "last_trip": "Fine dell'ultimo viaggio (orario)",
           "range_electric": "Autonomia elettrica",
           "range_fuel": "Autonomia a carburante",
           "range_total": "Autonomia totale",
@@ -148,7 +152,8 @@
           "ev_consumption": "Consumo elettrico (kWh/100 km) – per stimare i km in elettrico, facoltativo",
           "ev_km_entity": "Sensore km elettrici (facoltativo, es. MySkoda)",
           "petrol_km_entity": "Sensore km a benzina/diesel (facoltativo)",
-          "ai_task_entity": "AI Task per le foto degli scontrini"
+          "ai_task_entity": "AI Task per le foto degli scontrini",
+          "ai_task_backup": "AI Task di riserva, usato quando il primo è occupato (facoltativo)"
         }
       },
       "payment": {
@@ -199,7 +204,8 @@
           "tank_capacity": "Capacità del serbatoio (per il costo reale dei km)",
           "ocm_key": "Chiave API Open Charge Map (facoltativa, colonnine dove manca una fonte nazionale)",
           "tankerkoenig_key": "Chiave API Tankerkönig (facoltativa, prezzi carburante in Germania senza l'integrazione Tankerkönig)",
-          "sources_on": "Fonti dei prezzi sulla mappa"
+          "sources_on": "Fonti dei prezzi sulla mappa",
+          "car_address": "Mostra l'indirizzo approssimato dell'auto parcheggiata (invia la sua posizione a OpenStreetMap/Nominatim)"
         }
       },
       "roles": {
@@ -213,6 +219,8 @@
           "charge_state": "Stato di carica",
           "charge_power": "Potenza di carica",
           "charge_time": "Tempo di ricarica rimanente",
+          "motion": "Auto in movimento",
+          "last_trip": "Fine dell'ultimo viaggio (orario)",
           "range_electric": "Autonomia elettrica",
           "range_fuel": "Autonomia a carburante",
           "range_total": "Autonomia totale",

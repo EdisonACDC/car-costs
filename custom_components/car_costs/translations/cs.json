@@ -27,7 +27,8 @@
           "ev_consumption": "Spotřeba elektřiny (kWh/100 km) – pro odhad elektrických km, volitelné",
           "ev_km_entity": "Senzor elektrických km (volitelný, např. MySkoda)",
           "petrol_km_entity": "Senzor km na benzin/naftu (volitelný)",
-          "ai_task_entity": "AI Task pro fotky účtenek"
+          "ai_task_entity": "AI Task pro fotky účtenek",
+          "ai_task_backup": "Záložní AI Task, když je první vytížený (volitelné)"
         }
       },
       "payment": {
@@ -78,7 +79,8 @@
           "tank_capacity": "Objem nádrže (pro skutečné náklady na km)",
           "ocm_key": "Klíč API Open Charge Map (volitelný, nabíječky tam, kde není národní zdroj)",
           "tankerkoenig_key": "Klíč API Tankerkönig (volitelný, ceny paliv v Německu bez integrace Tankerkönig)",
-          "sources_on": "Zdroje cen na mapě"
+          "sources_on": "Zdroje cen na mapě",
+          "car_address": "Zobrazit přibližnou adresu zaparkovaného auta (odešle jeho polohu do OpenStreetMap/Nominatim)"
         }
       },
       "roles": {
@@ -92,6 +94,8 @@
           "charge_state": "Stav nabíjení",
           "charge_power": "Nabíjecí výkon",
           "charge_time": "Zbývající čas nabíjení",
+          "motion": "Auto v pohybu (jízda)",
+          "last_trip": "Konec poslední jízdy (čas)",
           "range_electric": "Elektrický dojezd",
           "range_fuel": "Dojezd na palivo",
           "range_total": "Celkový dojezd",
@@ -148,7 +152,8 @@
           "ev_consumption": "Spotřeba elektřiny (kWh/100 km) – pro odhad elektrických km, volitelné",
           "ev_km_entity": "Senzor elektrických km (volitelný, např. MySkoda)",
           "petrol_km_entity": "Senzor km na benzin/naftu (volitelný)",
-          "ai_task_entity": "AI Task pro fotky účtenek"
+          "ai_task_entity": "AI Task pro fotky účtenek",
+          "ai_task_backup": "Záložní AI Task, když je první vytížený (volitelné)"
         }
       },
       "payment": {
@@ -199,7 +204,8 @@
           "tank_capacity": "Objem nádrže (pro skutečné náklady na km)",
           "ocm_key": "Klíč API Open Charge Map (volitelný, nabíječky tam, kde není národní zdroj)",
           "tankerkoenig_key": "Klíč API Tankerkönig (volitelný, ceny paliv v Německu bez integrace Tankerkönig)",
-          "sources_on": "Zdroje cen na mapě"
+          "sources_on": "Zdroje cen na mapě",
+          "car_address": "Zobrazit přibližnou adresu zaparkovaného auta (odešle jeho polohu do OpenStreetMap/Nominatim)"
         }
       },
       "roles": {
@@ -213,6 +219,8 @@
           "charge_state": "Stav nabíjení",
           "charge_power": "Nabíjecí výkon",
           "charge_time": "Zbývající čas nabíjení",
+          "motion": "Auto v pohybu (jízda)",
+          "last_trip": "Konec poslední jízdy (čas)",
           "range_electric": "Elektrický dojezd",
           "range_fuel": "Dojezd na palivo",
           "range_total": "Celkový dojezd",

@@ -58,6 +58,7 @@ from .const import (
     ATTR_TOTAL_COST,
     CARD_FIELDS,
     CARD_FILENAME,
+    CONF_AI_TASK_BACKUP,
     CONF_AI_TASK_ENTITY,
     CONF_EV_CONSUMPTION,
     CONF_NEW_DEPRECIATION,
@@ -96,10 +97,14 @@ from .network import app_link
 from .panel import async_sync_panel
 from .receipt import (
     MIME_BY_SUFFIX,
-    AiMissing,
+    AiError,
+    async_discard_pending,
+    async_keep_pending,
     async_read_receipt,
     async_save_image,
     image_path,
+    pending_receipt,
+    pending_receipts,
 )
 from .tracker import CarCostTracker, parse_day
 
@@ -266,6 +271,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: CarCostsConfigEntry) -> 
     entry.runtime_data = tracker
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     from .autocharge import ChargeWatcher  # noqa: PLC0415
+    from .parking import ParkingWatcher  # noqa: PLC0415
     from .plugged import PluggedWatcher  # noqa: PLC0415
 
     watcher = ChargeWatcher(tracker)
@@ -274,6 +280,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: CarCostsConfigEntry) -> 
     plugged = PluggedWatcher(tracker)
     plugged.async_start()
     entry.async_on_unload(plugged.async_stop)
+    parked = ParkingWatcher(tracker)
+    parked.async_start()
+    entry.async_on_unload(parked.async_stop)
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))
     await async_sync_panel(hass)
     if HUB_KEY in hass.data:
@@ -367,9 +376,16 @@ async def async_scan(
     media_id: str,
     mime: str,
     auto_add: bool,
+    waits: tuple[float, ...] | None = None,
 ) -> dict[str, Any]:
     result = await async_read_receipt(
-        hass, media_id, mime, tracker.opt(CONF_AI_TASK_ENTITY) or None, tracker.currency
+        hass,
+        media_id,
+        mime,
+        tracker.opt(CONF_AI_TASK_ENTITY) or None,
+        tracker.currency,
+        backup=tracker.opt(CONF_AI_TASK_BACKUP) or None,
+        waits=waits,
     )
     added = None
     # A public charge without an amount is complete enough when its price per kWh is set.
@@ -638,6 +654,9 @@ def overview(tracker: CarCostTracker, limit: int = 50) -> dict[str, Any]:
         "has_car": vehicle.has_car(tracker),
         "car_position": "lat" in (vehicle.position(tracker.hass, vehicle.roles_of(tracker)) or {}),
         "ai_task_available": tracker.hass.services.has_service("ai_task", "generate_data"),
+        "pending_receipts": [
+            {"image": p["image"], "at": p["at"]} for p in pending_receipts(tracker)
+        ],
         "last_station": last_station,
         "summary": summary,
         "payment": payment.plan(tracker),
@@ -756,27 +775,52 @@ class AppRedirectView(HomeAssistantView):
 async def read_receipt_upload(
     hass: HomeAssistant, request: web.Request, tracker: CarCostTracker
 ) -> tuple[dict[str, Any], int]:
-    """Save the photo of an upload and let the AI read it. Returns (body, status)."""
-    reader = await request.multipart()
-    field = await reader.next()
-    if not isinstance(field, BodyPartReader) or field.name != "file":
-        return {"message": text(hass, "missing_file")}, 400
-    content = bytearray()
-    while chunk := await field.read_chunk():
-        content.extend(chunk)
-        if len(content) > MAX_UPLOAD:
-            return {"message": text(hass, "file_too_large")}, 413
+    """Save the photo of an upload and let the AI read it. Returns (body, status).
+
+    ``?again=<photo>`` reads a photo that could not be read before, ``?discard=<photo>`` throws
+    it away; both only for a photo that is waiting. With ``?once=1`` a busy service is not asked
+    again here: the app does that itself and shows how far it is.
+    """
+    if image := request.query.get("discard"):
+        if not await async_discard_pending(tracker, image):
+            return {"message": text(hass, "photo_gone"), "code": "photo_gone"}, 404
+        return {"status": "ok"}, 200
+    if image := request.query.get("again"):
+        waiting = pending_receipt(tracker, image)
+        if waiting is None:
+            return {"message": text(hass, "photo_gone"), "code": "photo_gone"}, 404
+        media_id, mime = waiting["image"], waiting["mime"]
+    else:
+        reader = await request.multipart()
+        field = await reader.next()
+        if not isinstance(field, BodyPartReader) or field.name != "file":
+            return {"message": text(hass, "missing_file")}, 400
+        content = bytearray()
+        while chunk := await field.read_chunk():
+            content.extend(chunk)
+            if len(content) > MAX_UPLOAD:
+                return {"message": text(hass, "file_too_large")}, 413
+        media_id, mime = await async_save_image(
+            hass, bytes(content), field.filename or "receipt.jpg", tracker.entry.entry_id
+        )
+        if request.query.get("read") == "0":  # only attach it to an entry
+            return {"image": media_id}, 200
     auto_add = request.query.get("auto_add") == "1"
-    media_id, mime = await async_save_image(
-        hass, bytes(content), field.filename or "receipt.jpg", tracker.entry.entry_id
-    )
-    if request.query.get("read") == "0":  # only attach it to an entry
-        return {"image": media_id}, 200
+    waits = () if request.query.get("once") == "1" else None
     try:
-        result = await async_scan(hass, tracker, media_id, mime, auto_add)
+        result = await async_scan(hass, tracker, media_id, mime, auto_add, waits)
+    except AiError as err:
+        await async_keep_pending(tracker, media_id, mime)
+        return {
+            "error": str(err),
+            "code": err.code,
+            "retry": err.retry,
+            "provider": err.provider,
+            "image": media_id,
+        }, 422
     except HomeAssistantError as err:
-        code = "no_ai" if isinstance(err, AiMissing) else "ai_failed"
-        return {"error": str(err), "code": code, "image": media_id}, 422
+        await async_keep_pending(tracker, media_id, mime)
+        return {"error": str(err), "code": "ai_failed", "image": media_id}, 422
     return result, 200
 
 

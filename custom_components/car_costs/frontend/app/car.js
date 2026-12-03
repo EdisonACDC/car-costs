@@ -220,13 +220,31 @@ function securityHtml() {
     ${buttons(button("honk_flash", t("car_honk")), button("flash", t("car_flash")))}</section>`;
 }
 
+/** The map app of the device: Apple's on Apple's, else Google's. Only the coordinates go along. */
+const mapsUrl = (l) => {
+  const spot = `${Number(l.lat)},${Number(l.lon)}`;
+  return /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)
+    ? `https://maps.apple.com/?ll=${spot}&q=${spot}` : `https://www.google.com/maps/search/?api=1&query=${spot}`;
+};
+
+/** Where the car is, and of when that is: the car usually tells only where it was parked. */
 function positionHtml() {
   const l = car.location;
   if (!l) return "";
-  const where = l.home ? t("car_at_home") : l.km_home != null ? t("car_from_home", { km: num(l.km_home, 1) }) : l.state;
+  const away = !l.home && l.km_home != null ? t("car_from_home", { km: num(l.km_home, 1) }) : "";
+  const place = l.home ? t("car_at_home") : l.address || away || l.state;
+  const driving = l.status === "driving";
+  const when = l.at ? t(driving ? "car_driving" : l.status === "last" ? "car_last_park" : "car_parked", { time: timeOf(l.at) }) : "";
+  const title = driving && when ? when : place;
+  const sub = (driving && when ? [place] : [when, l.address ? away : ""]).filter(Boolean).join(" · ");
+  const stale = !l.stale ? "" : `<div class="note warn" id="position-stale">${esc(l.brand ? t("car_pos_stale", { brand: l.brand }) : t("car_pos_stale_car"))}</div>`;
+  const wait = waitMinutes(car.security.refresh_at), p = pending.get("refresh");
+  const ask = has("refresh") ? `<button class="btn ghost" id="position-refresh" data-cmd="refresh" ${wait || p ? "disabled" : ""}>${esc(p ? t("car_busy") : wait ? t("car_pos_in", { n: wait }) : t("car_pos_refresh"))}</button>` : "";
+  const out = l.lat == null ? "" : `<a class="btn ghost" id="position-maps" target="_blank" rel="noopener" href="${mapsUrl(l)}">🗺️ ${esc(t("car_pos_maps"))}</a>`;
   return `<section class="card glass" id="card-position"><div class="lbl">📍 ${esc(t("car_position"))}</div>
     ${l.lat == null ? "" : '<div class="minimap" id="minimap"></div>'}
-    <button class="row wherebtn" data-where><span class="m"><span class="t">${esc(where)}</span><span class="d">${esc(t("car_open_map"))}</span></span><span>›</span></button></section>`;
+    <button class="row wherebtn" data-where><span class="m"><span class="t" id="where">${esc(title)}</span>${sub ? `<span class="d" id="where-when">${esc(sub)}</span>` : ""}<span class="d">${esc(t("car_open_map"))}</span></span><span>›</span></button>
+    ${stale}${ask || out ? `<div class="btns ${ask && out ? "two" : ""}">${ask}${out}</div>` : ""}</section>`;
 }
 
 function activityHtml() {

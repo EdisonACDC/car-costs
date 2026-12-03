@@ -1,7 +1,7 @@
 /* "＋" sheet, receipt scan flow, entry forms and entry details. */
 
 import { api, apiJson, ApiError, LoginRequired } from "./auth.js?v=__VERSION__";
-import { t, num, eur, dateLabel, todayIso, symbol } from "./i18n.js?v=__VERSION__";
+import { t, num, eur, dateLabel, todayIso, symbol, clockLabel, relativeDay, isoDay } from "./i18n.js?v=__VERSION__";
 import { $, $$, esc, buzz, toast, openSheet, sheetHead, closeAllSheets, errorText, confirmDialog, receiptUrl, forgetReceipt, viewImage, shrinkImage, parseNum } from "./ui.js?v=__VERSION__";
 import { myPosition } from "./locate.js?v=__VERSION__";
 import { cardFields, cardAuto, cardPreview, cardData, cardRows, CARD_KEYS } from "./cards.js?v=__VERSION__";
@@ -19,13 +19,16 @@ function setSheet(sheet, html) { sheet.el.innerHTML = `${sheetHead()}${html}`; s
 // ------------------------------------------------------------------- ＋ sheet
 export function openAdd() {
   buzz();
+  const waiting = ctx.state.ov.pending_receipts?.at(-1);   // a photo that could not be read yet
   const sheet = openSheet(`<h2>${esc(t("add_title"))}</h2>
+    ${waiting ? `<button class="choice waiting" data-pending><span class="e">🧾</span><span><b>${esc(t("pending_title"))}</b><small>${esc(t("pending_sub", { time: when(waiting.at) }))}</small></span></button>` : ""}
     <label class="choice primary" for="scanfile"><span class="e">📷</span><span><b>${esc(t("add_scan"))}</b><small>${esc(t("add_scan_sub"))}</small></span>
       <input id="scanfile" class="vh" type="file" accept="image/*" aria-label="${esc(t("add_scan"))}"></label>
     <button class="choice" data-kind="refuel"><span class="e">⛽</span><span><b>${esc(t("add_refuel"))}</b><small>${esc(t("add_refuel_sub"))}</small></span></button>
     <button class="choice" data-kind="charge"><span class="e">🔌</span><span><b>${esc(t("add_charge"))}</b><small>${esc(t("add_charge_sub"))}</small></span></button>`);
-  $("#scanfile", sheet.el).onchange = (e) => { const file = e.target.files[0]; if (file) scanFlow(sheet, file); };
+  $("#scanfile", sheet.el).onchange = (e) => { const file = e.target.files[0]; if (file) scanFlow(sheet, { file }); };
   sheet.el.onclick = (e) => {
+    if (e.target.closest("[data-pending]")) return scanFailed(sheet, { message: t("pending_text"), title: t("pending_title"), image: waiting.image });
     const b = e.target.closest("[data-kind]");
     if (b) openForm(sheet, { mode: "add", kind: b.dataset.kind });
   };
@@ -41,15 +44,49 @@ export function openAt(spot) {
   });
 }
 
-/** Send a photo to <media>/car_costs; with `read` the AI also reads it. */
-async function uploadPhoto(file, read) {
+// ------------------------------------------------------------------- receipt
+const retryWaits = () => globalThis.CC_RETRY_WAITS || [2000, 5000, 12000];
+const when = (iso) => {
+  const day = isoDay(new Date(iso));
+  return day === todayIso() ? clockLabel(iso) : `${relativeDay(day)} ${clockLabel(iso)}`;
+};
+const receiptPath = (query) => `/api/car_costs/receipt/${ctx.state.entry}?${query}`;
+const again = (image) => `again=${encodeURIComponent(image)}&once=1`;
+
+async function post(query, body) {
+  const res = await api(receiptPath(query), { method: "POST", body });
+  return { res, body: await res.json().catch(() => ({})) };
+}
+
+async function photoForm(file) {
   const fd = new FormData();
   fd.append("file", await shrinkImage(file), "receipt.jpg");
-  const res = await api(`/api/car_costs/receipt/${ctx.state.entry}${read ? "" : "?read=0"}`, { method: "POST", body: fd });
-  const body = await res.json().catch(() => ({}));
-  if (res.status === 422 && body.image) return { image: body.image, result: null };   // saved, not read
+  return fd;
+}
+
+/** Have a photo read: `from` is {file}, or {image} for one that already waits on the server.
+ * While the service is busy it is asked again after 2, 5 and 12 seconds, with the same photo.
+ * `busy(text, image)` says so; null is returned when nobody is waiting for the answer any more. */
+async function readPhoto(from, busy, alive = () => true) {
+  let answer = from.image ? await post(again(from.image)) : await post("once=1", await photoForm(from.file));
+  const waits = retryWaits();
+  for (let n = 0; n < waits.length; n++) {
+    const { res, body } = answer;
+    if (!(res.status === 422 && body.retry && body.image)) break;
+    busy(t("scan_busy", { name: body.provider || t("ai_service"), n: n + 1, of: waits.length }), body.image);
+    await new Promise((done) => setTimeout(done, waits[n]));
+    if (!alive()) return null;
+    answer = await post(again(body.image));
+  }
+  return answer;
+}
+
+/** Send a photo to <media>/car_costs; with `read` the AI also reads it. */
+async function uploadPhoto(file, read) {
+  const { res, body } = read ? await readPhoto({ file }, (message) => toast(message)) : await post("read=0", await photoForm(file));
+  if (res.status === 422 && body.image) return { image: body.image, result: null, why: body.error || "" };   // saved, not read
   if (!res.ok) throw new ApiError(body.message || body.error || `HTTP ${res.status}`, res.status, body);
-  return { image: body.image || body.result.image, result: body.result || null };
+  return { image: body.image || body.result.image, result: body.result || null, why: "" };
 }
 
 function photoFailed(e) {
@@ -57,23 +94,22 @@ function photoFailed(e) {
   toast(t("photo_failed", { msg: errorText(e.message) }));
 }
 
-// ------------------------------------------------------------------- receipt
-async function scanFlow(sheet, file) {
-  const preview = URL.createObjectURL(file);
-  setSheet(sheet, `<div class="scanning"><div class="scanbox" style="background-image:url('${preview}')"></div>
-    <b>${esc(t("scanning"))}</b></div>`);
+async function scanFlow(sheet, from) {
+  const preview = from.file ? URL.createObjectURL(from.file) : "";
+  setSheet(sheet, `<div class="scanning"><div class="scanbox" ${preview ? `style="background-image:url('${preview}')"` : ""}></div>
+    <b id="scantext" aria-live="polite">${esc(t("scanning"))}</b></div>`);
   buzz(12);
-  let image = null;
+  let image = from.image || null;
+  const box = $("#scantext", sheet.el);
   try {
-    const blob = await shrinkImage(file);
-    const fd = new FormData();
-    fd.append("file", blob, "receipt.jpg");
-    const res = await api(`/api/car_costs/receipt/${ctx.state.entry}`, { method: "POST", body: fd });
-    const body = await res.json().catch(() => ({}));
+    const answer = await readPhoto(from, (message, saved) => { image = saved; box.textContent = message; }, () => box.isConnected);
+    if (!answer || !box.isConnected) return ctx.refresh();   // closed meanwhile: the photo waits
+    const { res, body } = answer;
     if (res.status === 422) {
-      image = body.image || null;
-      return scanFailed(sheet, body.error || "", image, body.code === "no_ai");
+      scanFailed(sheet, { message: body.error || "", image: body.image || image, noAi: body.code === "no_ai" });
+      return ctx.refresh();
     }
+    if (body.code === "photo_gone") { toast(body.message); sheet.close(); return ctx.refresh(); }
     if (!res.ok) throw new ApiError(body.message || `HTTP ${res.status}`, res.status, body);
     const r = body.result;
     const read = new Set(), missing = new Set();
@@ -88,17 +124,29 @@ async function scanFlow(sheet, file) {
     });
   } catch (e) {
     if (e instanceof LoginRequired) return ctx.relogin();
-    scanFailed(sheet, e.message || "", image);
+    if (box.isConnected) scanFailed(sheet, { message: errorText(e.message || ""), image, file: from.file });
   } finally {
-    setTimeout(() => URL.revokeObjectURL(preview), 60000);
+    if (preview) setTimeout(() => URL.revokeObjectURL(preview), 60000);
   }
 }
 
-function scanFailed(sheet, message, image, noAi = false) {
-  setSheet(sheet, `<h2>${esc(noAi ? t("no_ai_title") : t("ai_failed"))}</h2>
-    <div class="note warn"><b>${esc(noAi ? t("no_ai_title") : t("ai_failed"))}</b>${esc(noAi ? t("no_ai_text") : message)}</div>
-    <div class="btns"><button class="btn" id="manual">${esc(t("enter_manual"))}</button></div>`);
+/** The photo could not be read: try the same one again, type it in, or throw it away. */
+function scanFailed(sheet, { message, title = "", image = null, file = null, noAi = false }) {
+  const retry = !noAi && !!(image || file);
+  setSheet(sheet, `<h2>${esc(title || (noAi ? t("no_ai_title") : t("ai_failed")))}</h2>
+    <div class="note warn" id="scanwhy">${esc(noAi ? t("no_ai_text") : message)}</div>
+    <div class="btns ${retry ? "two" : ""}">${retry ? `<button class="btn" id="again">↻ ${esc(t("retry"))}</button>` : ""}
+      <button class="btn ${retry ? "ghost" : ""}" id="manual">${esc(t("enter_manual"))}</button></div>
+    ${image ? `<p class="muted photokept">${esc(t("photo_kept"))}</p><div class="btns"><button class="btn ghost" id="discard">🗑️ ${esc(t("photo_discard"))}</button></div>` : ""}`);
+  if (retry) $("#again", sheet.el).onclick = () => scanFlow(sheet, image ? { image } : { file });
   $("#manual", sheet.el).onclick = () => openForm(sheet, { mode: "add", kind: "refuel", image, allowKind: true });
+  if (image) $("#discard", sheet.el).onclick = async () => {
+    try { await post(`discard=${encodeURIComponent(image)}`); }
+    catch (e) { return photoFailed(e); }
+    sheet.close();
+    toast(t("photo_discarded"));
+    await ctx.refresh();
+  };
 }
 
 // ----------------------------------------------------------------- the form
@@ -244,11 +292,11 @@ function openForm(sheet, init) {
     collect(sheet, f);
     f.photoBusy = true; render(); buzz(8);
     try {
-      const { image, result } = await uploadPhoto(file, true);
+      const { image, result, why } = await uploadPhoto(file, true);
       collect(sheet, f);
       f.image = image;
       const filled = result ? fillEmpty(f, result) : 0;
-      toast(t(filled ? "photo_read" : "photo_attached"));
+      toast(why ? `${t("photo_attached")} · ${why}` : t(filled ? "photo_read" : "photo_attached"));
     } catch (e) { photoFailed(e); }
     f.photoBusy = false;
     if (sheet.el.isConnected) render();

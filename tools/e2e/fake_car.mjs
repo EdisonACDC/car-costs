@@ -14,7 +14,7 @@ export function newCar() {
     climate: { on: false, mode: "off", target: 21, current: 12 },
     outside_temperature: { value: 4.5, unit: "°C" }, window_heating: false,
     security: { locked: true, lock_state: "locked", needs_code: true, openings: 6, open: ["Finestrino anteriore sinistro"], open_items: [{ name: "Finestrino anteriore sinistro", kind: "window" }], data_at: new Date().toISOString(), refresh_at: null },
-    location: { state: "not_home", home: false, lat: 51.621, lon: 10.662, km_home: 2.3 },
+    location: { state: "not_home", home: false, lat: 51.621, lon: 10.662, km_home: 2.3, at: new Date(new Date().setHours(0, 5, 0, 0)).toISOString(), status: "parked", stale: false, brand: "Acme", address: null },
     commands: [...ALL],
   };
 }
@@ -76,7 +76,7 @@ export function mapData(url, log, station = {}, db = {}) {
   if (station.italy) return italy(url, new Date().toISOString());
   const radius = Number(url.searchParams.get("radius") || 10);
   const kind = url.searchParams.get("center") === "home" ? "home" : "car";
-  const home = { lat: 51.623, lon: 10.69 }, car = { lat: 51.621, lon: 10.662 };
+  const home = { lat: 51.623, lon: 10.69 }, car = { lat: 51.621, lon: 10.662, at: new Date(new Date().setHours(0, 5, 0, 0)).toISOString(), status: "parked" };
   const charger = (id, name, dlat, dlon, o) => ({ id, name, operator: name.split(" ")[0], address: "Hauptstraße 12, Neudorf", lat: car.lat + dlat, lon: car.lon + dlon, total: 2, free: 1, price: null, extra_fees: false, price_text: null, source: "mobidata", provider: "mobidata", country: "DE", currency: "EUR", price_at: new Date().toISOString(), ac_kw: 22, dc_kw: null, plugs: [{ type: "Type 2", kw: 22, dc: false, count: 2 }], mine: null, km: 1, ...o });
   const paid = log.find((e) => e.station === "EnBW Neudorf");
   const mine = paid ? { price: Math.round((paid.total_cost / paid.kwh) * 1000) / 1000, date: paid.date } : null;
