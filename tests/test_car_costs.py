@@ -77,7 +77,7 @@ async def test_config_flow(hass: HomeAssistant) -> None:
             "ref_fuel": "diesel",
             "ref_consumption": 5.8,
             "ref_fuel_price": 1.65,
-            "old_car_sale_price": 11700,
+            "old_car_sale_price": 12000,
         },
     )
     assert r["step_id"] == "payment"
@@ -99,7 +99,7 @@ async def test_config_flow(hass: HomeAssistant) -> None:
     assert r["type"] is FlowResultType.CREATE_ENTRY
     assert r["title"] == "Kodiaq"
     await hass.async_block_till_done()
-    assert hass.states.get("sensor.kodiaq_investment").state == "26300.0"
+    assert hass.states.get("sensor.kodiaq_investment").state == "26000.0"
 
 
 async def test_options_flow_clears_and_updates(hass: HomeAssistant) -> None:
@@ -261,7 +261,7 @@ async def test_scan_receipt_service(hass: HomeAssistant, tmp_path) -> None:
             "liters": 40.0,
             "total_cost": 70.36,
             "date": "2026-12-08",
-            "station": "Shell Lauda",
+            "station": "Shell Neudorf",
             "fuel": "Super E10",
         },
     )

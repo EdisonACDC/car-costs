@@ -15,7 +15,7 @@ TANK = eid("sensor", "fuel_level")
 SOC = eid("sensor", "battery_percentage")
 
 
-def _fill(item_id: str, day: str, liters: float = 27.04, cost: float = 50.54, **more):
+def _fill(item_id: str, day: str, liters: float = 24.6, cost: float = 45.99, **more):
     return {
         "id": item_id, "kind": "refuel", "date": day, "created": f"{day}T{item_id}",
         "liters": liters, "total_cost": cost, "source": "manual", **more,
@@ -27,7 +27,7 @@ def _set(hass: HomeAssistant, entity_id: str, value) -> None:
 
 
 async def _car(hass: HomeAssistant, board: str | None = "8.83", **options):
-    """The real case: the car linked at 153 km with 65 % in the tank; start at 8 km."""
+    """A case: the car linked at 153 km with 65 % in the tank; start at 8 km."""
     device = make_car(hass)
     if board:
         _add_board(hass, device, "overall_average_fuel_consumption", board)
@@ -68,8 +68,8 @@ async def test_no_full_tank_is_assumed(hass: HomeAssistant) -> None:
     assert (s.fuel_basis, s.fuel_before_basis, s.fuel_before_km) == ("level", "board", 145)
     assert s.fuel_used_l == round(8.83 * 145 / 100, 2)  # 12.8 L, nothing since: the same level
     assert s.avg_fuel_consumption == 8.83
-    assert s.fuel_used_cost == round(8.83 * 1.45 * 50.54 / 27.04, 2)
-    assert (s.energy_cost, s.tank_liters) == (50.54, 29.2)
+    assert s.fuel_used_cost == round(8.83 * 1.45 * 45.99 / 24.6, 2)
+    assert (s.energy_cost, s.tank_liters) == (45.99, 29.2)
 
     # from there on it is measured, whatever is put in
     hass.states.async_set("sensor.odo", "353")
@@ -102,7 +102,7 @@ async def test_without_the_board_computer(hass: HomeAssistant) -> None:
     tracker = await _car(hass, board=None)
     tracker.data["log"] = [_fill("01", "2026-12-01")]
     s = tracker.summary()
-    assert (s.fuel_before_basis, s.fuel_used_l) == ("assumed", 27.04)
+    assert (s.fuel_before_basis, s.fuel_used_l) == ("assumed", 24.6)
     # as soon as enough is measured, its average is used for the km before
     hass.states.async_set("sensor.odo", "253")
     _set(hass, TANK, 45)
@@ -142,7 +142,7 @@ async def test_without_a_sensor_two_written_levels_measure(hass: HomeAssistant) 
     )
     tracker = entry.runtime_data
     tracker.data["log"] = [_fill("01", "2026-11-29", odometer=100)]
-    assert (tracker.summary().fuel_basis, tracker.summary().fuel_used_l) == ("spent", 27.04)
+    assert (tracker.summary().fuel_basis, tracker.summary().fuel_used_l) == ("spent", 24.6)
     tracker.data["log"] = [
         _fill("01", "2026-11-29", odometer=100, level_after=100),
         _fill("02", "2026-12-01", 30, 60, odometer=600, level_after=100),

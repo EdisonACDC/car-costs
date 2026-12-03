@@ -19,7 +19,7 @@ const DICT = {
     login_btn: "Accedi a Home Assistant", retry: "Riprova",
     unreachable: "Home Assistant non raggiungibile", no_integration: "Car Costs non è configurato in Home Assistant",
     s_phone: "App sul telefono", ph_intro: "Il telefono chiede l'accesso e tu confermi qui o dalla notifica. Non serve nessun account di Home Assistant.", ph_connect: "Collega un telefono", ph_list: "Telefoni collegati", ph_none: "Nessun telefono collegato.",
-    ph_name: "Nome del telefono", ph_name_ph: "iPhone Marius", ph_cars: "Auto visibili", ph_perm: "Permessi", ph_view: "Solo vedere", ph_add: "Vedere e aggiungere", ph_edit: "Vedere, aggiungere e modificare",
+    ph_name: "Nome del telefono", ph_name_ph: "iPhone di Anna", ph_cars: "Auto visibili", ph_perm: "Permessi", ph_view: "Solo vedere", ph_add: "Vedere e aggiungere", ph_edit: "Vedere, aggiungere e modificare",
     ph_make: "Genera il link", ph_scan_title: "Inquadra il QR", ph_scan: "Apri la fotocamera del telefono e inquadra il codice. Il link vale 24 ore e si usa una volta sola.", ph_share: "Condividi", ph_done: "Fatto",
     ph_last: "ultimo accesso", ph_never: "mai", ph_new: "Nuovo telefono", ph_unlink: "Scollega", ph_unlink_q: "Scollegare {name}?", ph_unlink_text: "Smetterà di funzionare subito.", ph_unlinked: "Telefono scollegato",
     ph_pending: "In attesa del telefono", ph_cancel: "Annulla link", ph_show: "Mostra link", ph_need_name: "Scrivi un nome per il telefono", ph_need_car: "Scegli almeno un'auto", ph_no_url: "Home Assistant non ha un indirizzo da mettere nel link.",
@@ -91,7 +91,7 @@ const DICT = {
     login_btn: "Bei Home Assistant anmelden", retry: "Erneut versuchen",
     unreachable: "Home Assistant nicht erreichbar", no_integration: "Car Costs ist in Home Assistant nicht eingerichtet",
     s_phone: "App auf dem Handy", ph_intro: "Das Handy fragt den Zugriff an und du bestätigst hier oder in der Benachrichtigung. Kein Home-Assistant-Konto nötig.", ph_connect: "Handy verbinden", ph_list: "Verbundene Handys", ph_none: "Kein Handy verbunden.",
-    ph_name: "Name des Handys", ph_name_ph: "iPhone Marius", ph_cars: "Sichtbare Autos", ph_perm: "Rechte", ph_view: "Nur ansehen", ph_add: "Ansehen und hinzufügen", ph_edit: "Ansehen, hinzufügen und ändern",
+    ph_name: "Name des Handys", ph_name_ph: "Annas iPhone", ph_cars: "Sichtbare Autos", ph_perm: "Rechte", ph_view: "Nur ansehen", ph_add: "Ansehen und hinzufügen", ph_edit: "Ansehen, hinzufügen und ändern",
     ph_make: "Link erzeugen", ph_scan_title: "QR-Code scannen", ph_scan: "Öffne die Kamera des Handys und scanne den Code. Der Link gilt 24 Stunden und nur einmal.", ph_share: "Teilen", ph_done: "Fertig",
     ph_last: "zuletzt", ph_never: "nie", ph_new: "Neues Handy", ph_unlink: "Trennen", ph_unlink_q: "{name} trennen?", ph_unlink_text: "Es funktioniert sofort nicht mehr.", ph_unlinked: "Handy getrennt",
     ph_pending: "Wartet auf das Handy", ph_cancel: "Link abbrechen", ph_show: "Link zeigen", ph_need_name: "Gib dem Handy einen Namen", ph_need_car: "Wähle mindestens ein Auto", ph_no_url: "Home Assistant hat keine Adresse für den Link.",
@@ -163,7 +163,7 @@ const DICT = {
     login_btn: "Log in to Home Assistant", retry: "Retry",
     unreachable: "Home Assistant not reachable", no_integration: "Car Costs is not set up in Home Assistant",
     s_phone: "Phone app", ph_intro: "The phone asks for access and you confirm here or in the notification. No Home Assistant account is needed.", ph_connect: "Link a phone", ph_list: "Linked phones", ph_none: "No phone linked.",
-    ph_name: "Name of the phone", ph_name_ph: "iPhone Marius", ph_cars: "Cars it can see", ph_perm: "Permissions", ph_view: "View only", ph_add: "View and add", ph_edit: "View, add and change",
+    ph_name: "Name of the phone", ph_name_ph: "Anna's iPhone", ph_cars: "Cars it can see", ph_perm: "Permissions", ph_view: "View only", ph_add: "View and add", ph_edit: "View, add and change",
     ph_make: "Make the link", ph_scan_title: "Scan the QR code", ph_scan: "Open the phone's camera and scan the code. The link is valid for 24 hours and works once.", ph_share: "Share", ph_done: "Done",
     ph_last: "last seen", ph_never: "never", ph_new: "New phone", ph_unlink: "Unlink", ph_unlink_q: "Unlink {name}?", ph_unlink_text: "It stops working at once.", ph_unlinked: "Phone unlinked",
     ph_pending: "Waiting for the phone", ph_cancel: "Cancel link", ph_show: "Show link", ph_need_name: "Give the phone a name", ph_need_car: "Pick at least one car", ph_no_url: "Home Assistant has no address to put in the link.",
@@ -235,7 +235,7 @@ const DICT = {
     login_btn: "Přihlásit se do Home Assistant", retry: "Zkusit znovu",
     unreachable: "Home Assistant není dostupný", no_integration: "Car Costs není v Home Assistant nastaveno",
     s_phone: "Aplikace v telefonu", ph_intro: "Telefon požádá o přístup a vy ho potvrdíte tady nebo v oznámení. Účet v Home Assistant není potřeba.", ph_connect: "Připojit telefon", ph_list: "Připojené telefony", ph_none: "Žádný telefon není připojen.",
-    ph_name: "Název telefonu", ph_name_ph: "iPhone Marius", ph_cars: "Viditelná auta", ph_perm: "Oprávnění", ph_view: "Jen prohlížet", ph_add: "Prohlížet a přidávat", ph_edit: "Prohlížet, přidávat a upravovat",
+    ph_name: "Název telefonu", ph_name_ph: "iPhone Anny", ph_cars: "Viditelná auta", ph_perm: "Oprávnění", ph_view: "Jen prohlížet", ph_add: "Prohlížet a přidávat", ph_edit: "Prohlížet, přidávat a upravovat",
     ph_make: "Vytvořit odkaz", ph_scan_title: "Naskenujte QR kód", ph_scan: "Otevřete fotoaparát telefonu a naskenujte kód. Odkaz platí 24 hodin a jen jednou.", ph_share: "Sdílet", ph_done: "Hotovo",
     ph_last: "naposledy", ph_never: "nikdy", ph_new: "Nový telefon", ph_unlink: "Odpojit", ph_unlink_q: "Odpojit {name}?", ph_unlink_text: "Okamžitě přestane fungovat.", ph_unlinked: "Telefon odpojen",
     ph_pending: "Čeká se na telefon", ph_cancel: "Zrušit odkaz", ph_show: "Zobrazit odkaz", ph_need_name: "Zadejte název telefonu", ph_need_car: "Vyberte aspoň jedno auto", ph_no_url: "Home Assistant nemá adresu, kterou by šlo dát do odkazu.",
@@ -302,7 +302,7 @@ const DICT = {
   },
 };
 
-// The car, the map, receipt photos and the home reset (0.4.0).
+// The car, the map, receipt photos and the home reset (stable).
 Object.assign(DICT.it, {
   nav_car: "Auto",
   nav_map: "Mappa",

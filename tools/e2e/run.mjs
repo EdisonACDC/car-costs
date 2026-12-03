@@ -46,7 +46,7 @@ const settle = async (page, ms = 1300) => { await page.waitForLoadState("network
 // a receipt photo for the upload: render something photo-like
 async function receiptJpeg(browserCtx) {
   const p = await browserCtx.newPage();
-  await p.setContent(`<body style="margin:0;width:900px;height:1400px;background:#f4f1ea;font:40px monospace"><div style="padding:80px">ARAL<br>Tauberbischofsheim<br><br>Super E10<br>38,21 L x 1,767<br><br><b>GESAMT 67,50 EUR</b></div></body>`);
+  await p.setContent(`<body style="margin:0;width:900px;height:1400px;background:#f4f1ea;font:40px monospace"><div style="padding:80px">ARAL<br>Beispielhausen<br><br>Super E10<br>38,21 L x 1,767<br><br><b>GESAMT 67,50 EUR</b></div></body>`);
   const buf = await p.screenshot({ type: "jpeg", quality: 80, clip: { x: 0, y: 0, width: 900, height: 1400 } });
   await p.close();
   const file = path.join(OUT, "_receipt.jpg");
@@ -330,7 +330,7 @@ for (const scheme of ["light", "dark"]) {
   await settle(page);
   const big = await page.locator(".big").innerText();
   ok(/1\.052\s€/.test(big), `German amounts (${big.replace(/\s+/g, " ")})`);
-  const date = await page.evaluate(async () => (await import("/car_costs_static/app/i18n.js?v=0.4.0b6")).dateLabel("2026-12-01"));
+  const date = await page.evaluate(async () => (await import("/car_costs_static/app/i18n.js?v=0.4.0")).dateLabel("2026-12-01"));
   ok(date === "01.12.2026", `German date (${date})`);
   const inc = page.locator("#included");
   ok((await inc.locator("summary").innerText()).includes("Was ist enthalten") && !(await inc.evaluate((e) => e.open)), "overview: \"what is included\", closed");
@@ -448,7 +448,7 @@ for (const scheme of ["light", "dark"]) {
   await context.close();
 }
 
-// updating: a phone that has 0.3.0b6 (cached by the browser) runs 0.4.0b6 when Home Assistant serves it
+// updating: a phone that has 0.3.0b6 (cached by the browser) runs 0.4.0 when Home Assistant serves it
 {
   fake.reset();
   const repo = path.resolve(here, "../..");
@@ -469,22 +469,22 @@ for (const scheme of ["light", "dark"]) {
     await page.reload(); await page.waitForSelector("#ask");
     ok(await page.evaluate(() => document.documentElement.dataset.version === undefined), "the phone runs 0.3.0b6 (installed, cached)");
     ok(await page.evaluate(() => !!navigator.serviceWorker.controller), "0.3.0b6 has its service worker");
-    fake.station.root = FRONTEND_DIR;   // Home Assistant is updated to 0.4.0b6
-    fake.station.version = "0.4.0b6";
+    fake.station.root = FRONTEND_DIR;   // Home Assistant is updated to 0.4.0
+    fake.station.version = "0.4.0";
     await page.reload();                 // the phone opens the app again, nothing is cleared by hand
-    await page.waitForFunction(() => document.documentElement.dataset.version === "0.4.0b6", null, { timeout: 15000 });
-    ok(true, "reopened: 0.4.0b6 runs");
+    await page.waitForFunction(() => document.documentElement.dataset.version === "0.4.0", null, { timeout: 15000 });
+    ok(true, "reopened: 0.4.0 runs");
     await page.waitForSelector("#ask");
-    await page.waitForFunction(async () => (await caches.keys()).join() === "car-costs-0.4.0b6", null, { timeout: 8000 });
+    await page.waitForFunction(async () => (await caches.keys()).join() === "car-costs-0.4.0", null, { timeout: 8000 });
     ok(true, "the old cache is gone, the new one is named after the version");
-    ok(await page.evaluate(() => [...document.scripts].every((s) => !s.src || s.src.includes("?v=0.4.0b6"))), "scripts are loaded by versioned addresses");
+    ok(await page.evaluate(() => [...document.scripts].every((s) => !s.src || s.src.includes("?v=0.4.0"))), "scripts are loaded by versioned addresses");
     await context.close();
     fs.rmSync(old, { recursive: true, force: true });
   }
   // a page that is out of date reloads once, never in a loop
   fake.reset();
-  fake.station.version = "0.4.0b7";
-  fake.station.files = "0.4.0b6";       // Home Assistant says newer, the files stay as they are
+  fake.station.version = "0.4.1";
+  fake.station.files = "0.4.0";       // Home Assistant says newer, the files stay as they are
   const { context, page } = await newPage("light");
   let loads = 0;
   page.on("request", (r) => { if (r.isNavigationRequest() && r.url().includes("/app/index.html")) loads++; });
@@ -507,7 +507,7 @@ for (const scheme of ["light", "dark"]) {
   const version = () => page.evaluate(() => document.documentElement.dataset.version);
   const wake = () => page.evaluate(() => document.dispatchEvent(new Event("visibilitychange")));
   const sheetGone = (p) => p.waitForSelector(".sheet", { state: "detached" });
-  ok(await version() === "0.4.0b6" && await page.locator(".news").count() === 0, "0.4.0b6 runs; a first installation is told nothing new");
+  ok(await version() === "0.4.0" && await page.locator(".news").count() === 0, "0.4.0 runs; a first installation is told nothing new");
 
   // (a) open in front: Home Assistant restarts with the next version
   fake.station.down = true;
@@ -515,56 +515,56 @@ for (const scheme of ["light", "dark"]) {
   ok((await page.locator("#ha-banner").innerText()).includes("si sta riavviando") && await page.locator(".hero").count() === 1 && await page.locator("#toast.in").count() === 0, "restarting: it says so, keeps what it shows, no error");
   await shot(page, "40-restarting");
   await wait(6000);
-  fake.station.version = "0.4.0b7";
+  fake.station.version = "0.4.1";
   fake.station.down = false;
   const back = Date.now();
-  await running("0.4.0b7", 30000);
+  await running("0.4.1", 30000);
   ok(Date.now() - back < 30000, `(a) open in front: the new version runs by itself after ${Math.round((Date.now() - back) / 1000)} s`);
   await page.waitForSelector(".sheet.in .news", { timeout: 10000 });
   await wait(500);
   await shot(page, "41-updated");
-  ok((await page.locator(".sheet h2").innerText()).includes("Aggiornata alla 0.4.0b7") && await page.locator(".news li").count() >= 2, "told once what is new");
+  ok((await page.locator(".sheet h2").innerText()).includes("Aggiornata alla 0.4.1") && await page.locator(".news li").count() >= 2, "told once what is new");
   ok(await page.locator("#ha-banner").count() === 0, "the notice of the restart is gone");
   await page.click(".sheet [data-close].btn");
   await sheetGone(page);
   await page.reload(); await page.waitForSelector(".hero"); await wait(1500);
   ok(await page.locator(".news").count() === 0, "only once");
-  await page.waitForFunction(async () => (await caches.keys()).join() === "car-costs-0.4.0b7", null, { timeout: 15000 });
+  await page.waitForFunction(async () => (await caches.keys()).join() === "car-costs-0.4.1", null, { timeout: 15000 });
   ok(true, "only the cache of the running version is left");
 
   // never while a form is being filled in
   await page.click("#fab");
   await page.click('.sheet [data-kind="refuel"]');
   await page.fill("#f_qty", "12,5");
-  fake.station.version = "0.4.0b8";
+  fake.station.version = "0.4.2";
   await wake(); await wait(3000);
-  ok(await version() === "0.4.0b7" && await page.locator("#f_qty").inputValue() === "12,5", "a form is open: the update waits");
+  ok(await version() === "0.4.1" && await page.locator("#f_qty").inputValue() === "12,5", "a form is open: the update waits");
   await page.click(".sheet .x");
-  await running("0.4.0b8", 15000);
+  await running("0.4.2", 15000);
   ok(true, "the form is closed: it updates");
   await page.waitForSelector(".sheet.in .news", { timeout: 10000 });
   await page.click(".sheet .x"); await sheetGone(page);
 
   // (b) in the background, then back to the front
   await page.evaluate(() => { Object.defineProperty(document, "hidden", { configurable: true, get: () => true }); document.dispatchEvent(new Event("visibilitychange")); });
-  fake.station.version = "0.4.0b9";
+  fake.station.version = "0.4.3";
   await wait(1500);
   await page.evaluate(() => { delete document.hidden; document.dispatchEvent(new Event("visibilitychange")); });
   const front = Date.now();
-  await running("0.4.0b9", 10000);
+  await running("0.4.3", 10000);
   ok(true, `(b) back to the front: updated at once (${Math.round((Date.now() - front) / 1000)} s)`);
-  await page.waitForFunction(async () => (await caches.keys()).join() === "car-costs-0.4.0b9", null, { timeout: 15000 });
+  await page.waitForFunction(async () => (await caches.keys()).join() === "car-costs-0.4.3", null, { timeout: 15000 });
 
   // (c) closed, and opened again from the home screen
   await page.close();
-  fake.station.version = "0.4.0b10";
+  fake.station.version = "0.4.4";
   const again = await context.newPage();
   const seen = [];
   await again.addInitScript(() => new MutationObserver(() => { const v = document.documentElement?.dataset.version; if (v) (window.__seen ||= new Set()).add(v); }).observe(document, { attributes: true, subtree: true, childList: true }));
   again.on("request", (r) => { if (r.url().includes("app.js?v=")) seen.push(r.url().split("?v=")[1]); });
   await again.goto(`${fake.url}/car-costs`);
-  await again.waitForFunction(() => document.documentElement.dataset.version === "0.4.0b10", null, { timeout: 15000 });
-  ok(await again.evaluate(() => [...window.__seen].join()) === "0.4.0b10", "(c) closed and opened again: never the old version from the cache");
+  await again.waitForFunction(() => document.documentElement.dataset.version === "0.4.4", null, { timeout: 15000 });
+  ok(await again.evaluate(() => [...window.__seen].join()) === "0.4.4", "(c) closed and opened again: never the old version from the cache");
 
   // closed while Home Assistant is away: the kept app opens
   fake.station.down = true;
@@ -588,12 +588,12 @@ for (const scheme of ["light", "dark"]) {
   await page.goto(`${fake.url}/host`);
   const frame = page.frameLocator("iframe");
   await frame.locator(".hero").waitFor({ timeout: 10000 });
-  ok((await page.evaluate(() => window.__panel.shadowRoot.querySelector("iframe").src)).includes("v=0.4.0b6"), "the panel opens the app with the version in its address");
-  fake.station.version = "0.4.0b7";
+  ok((await page.evaluate(() => window.__panel.shadowRoot.querySelector("iframe").src)).includes("v=0.4.0"), "the panel opens the app with the version in its address");
+  fake.station.version = "0.4.1";
   const inside = () => page.evaluate(() => window.__panel.shadowRoot.querySelector("iframe").contentDocument?.documentElement?.dataset.version);
   const t0 = Date.now();
-  while (await inside() !== "0.4.0b7" && Date.now() - t0 < 30000) await wait(500);
-  ok(await inside() === "0.4.0b7", "the panel's app updates itself");
+  while (await inside() !== "0.4.1" && Date.now() - t0 < 30000) await wait(500);
+  ok(await inside() === "0.4.1", "the panel's app updates itself");
   await context.close();
   fake.reset();
 }
@@ -764,7 +764,7 @@ for (const scheme of ["light", "dark"]) {
       ok(await frame.locator("#logout").count() === 0, `${tag}: no log-out button inside Home Assistant`);
       // phone app: the linked phones and the button to link a new one
       await frame.locator("#phones .dev").first().waitFor({ timeout: 5000 });
-      ok((await frame.locator("#phones .dev").first().innerText()).includes("iPhone Marius"), `${tag}: linked phones listed`);
+      ok((await frame.locator("#phones .dev").first().innerText()).includes("iPhone Anna"), `${tag}: linked phones listed`);
       if (name === "phone" && scheme === "light") { await frame.locator("#phones").scrollIntoViewIfNeeded(); await wait(300); await shot(page, "panel-phone-light-settings-phone"); }
       // the log always opens on "All", even after another filter was used
       await frame.locator('[data-tab="log"]').click(); await wait(200);
@@ -841,8 +841,8 @@ for (const scheme of ["light", "dark"]) {
     ok(yes && yes.msg.permission === "edit" && yes.msg.cars.join() === "car1", "accepted with the permission and the cars chosen");
     await frame.locator('[data-ph="reject"]').first().click(); await wait(500);
     ok(fake.calls.some((c) => c.ws === "car_costs/request_decide" && c.msg.approve === false), "rejected from the panel");
-    await frame.locator('[data-notify="mobile_app_marius"]').check(); await wait(300);
-    ok(fake.calls.some((c) => c.ws === "car_costs/request_notify" && c.msg.services.join() === "mobile_app_marius"), "the phones to notify can be chosen");
+    await frame.locator('[data-notify="mobile_app_anna"]').check(); await wait(300);
+    ok(fake.calls.some((c) => c.ws === "car_costs/request_notify" && c.msg.services.join() === "mobile_app_anna"), "the phones to notify can be chosen");
 
     // a linked phone: rename, change permission, unlink
     // a link still waiting can be shown again (a new identical one replaces it)
@@ -854,11 +854,11 @@ for (const scheme of ["light", "dark"]) {
     await frame.locator('[data-ph="device"]').first().click();
     await frame.locator("#ph-save").waitFor();
     await wait(400); await shot(page, "panel-device-sheet");
-    await frame.locator("#ph-name").fill("iPhone di Marius");
+    await frame.locator("#ph-name").fill("iPhone di Anna");
     await frame.locator('input[name="ph-perm"][value="add"]').check();
     await frame.locator("#ph-save").click(); await wait(500);
     const upd = fake.calls.find((c) => c.ws === "car_costs/phone_update");
-    ok(upd && upd.msg.name === "iPhone di Marius" && upd.msg.permission === "add", "rename and permission change are sent");
+    ok(upd && upd.msg.name === "iPhone di Anna" && upd.msg.permission === "add", "rename and permission change are sent");
     await frame.locator('[data-ph="device"]').first().click();
     await frame.locator("#ph-new").click();
     await frame.locator("#ph-go").click();
@@ -1036,7 +1036,7 @@ for (const scheme of ["light", "dark"]) {
   fake.reset(); fake.station.unplaced = true;
   const { context, page, errors } = await newPage(scheme);
   await context.grantPermissions(["geolocation"]);
-  await context.setGeolocation({ latitude: 49.6301, longitude: 9.6702 });
+  await context.setGeolocation({ latitude: 51.6301, longitude: 10.6702 });
   await openApp(page);
   const real = await page.locator("#realcost").innerText();
   ok(["Speso", "Costo reale dei km fatti", "In serbatoio", "29 L", "55", "In batteria", "12,6 kWh"].every((x) => real.includes(x)), `spent, real cost, what is still in tank and battery: ${real.replace(/\n/g, " ")}`);
@@ -1044,10 +1044,10 @@ for (const scheme of ["light", "dark"]) {
   await shot(page, `${scheme}-50-real-cost`);
 
   const pay = (await page.locator("#payment").innerText()).replace(/(\d)\.(\d{3})/g, "$1$2");
-  ok(["Di tasca tua finora", "4800", "Rate pagate: 2 di 36", "13600", "5600", "12/2029", "Coperta dalla vendita", "9000"].every((x) => pay.includes(x)), `how the car is paid: ${pay.replace(/\n/g, " ")}`);
-  ok(/4\.?800/.test(await page.locator("#hero-own").innerText()), "own money next to the savings");
+  ok(["Di tasca tua finora", "3200", "Rate pagate: 2 di 36", "11900", "10900", "12/2029", "Coperta dalla vendita", "7000"].every((x) => pay.includes(x)), `how the car is paid: ${pay.replace(/\n/g, " ")}`);
+  ok(/3.?200/.test(await page.locator("#hero-own").innerText()), "own money next to the savings");
   await page.locator("#payment").scrollIntoViewIfNeeded(); await wait(1100);
-  ok(await page.locator("#payment .bar i").evaluate((i) => i.style.width) === "32.73%", "progress bar");
+  ok(await page.locator("#payment .bar i").evaluate((i) => i.style.width) === "23.33%", "progress bar");
   await shot(page, `${scheme}-53-payment`);
   await page.click('#tabs [data-tab="charts"]');
   ok(await page.locator("#payment").count() === 1, "the payment card is in the charts too");
@@ -1082,7 +1082,7 @@ for (const scheme of ["light", "dark"]) {
   await page.locator("#placebar").waitFor({ state: "hidden" });
   await wait(700);
   let sent = fake.calls.find((c) => c.service === "update_entry")?.data;
-  ok(sent?.entry_id === "e4" && sent.latitude === 49.6301 && sent.longitude === 9.6702, `"use my position" saves it ${JSON.stringify(sent)}`);
+  ok(sent?.entry_id === "e4" && sent.latitude === 51.6301 && sent.longitude === 10.6702, `"use my position" saves it ${JSON.stringify(sent)}`);
 
   // a refuel takes a petrol station chosen from the list
   await openEntry("Shell");
@@ -1092,10 +1092,10 @@ for (const scheme of ["light", "dark"]) {
   await page.locator('#list-fuel [data-place="tk2"]').click();
   await wait(900);
   sent = fake.calls.find((c) => c.service === "update_entry")?.data;
-  ok(fake.entry(sent?.entry_id)?.station === "Shell Lauda" && Math.abs(sent.latitude - 49.615) < 0.001 && await page.locator(".sheet").count() === 0, `a station of the list is where it was ${JSON.stringify(sent)}`);
+  ok(fake.entry(sent?.entry_id)?.station === "Shell Neudorf" && Math.abs(sent.latitude - 51.615) < 0.001 && await page.locator(".sheet").count() === 0, `a station of the list is where it was ${JSON.stringify(sent)}`);
 
   // a place found by the name: "is this it?"
-  Object.assign(fake.entry("e4"), { latitude: 49.65, longitude: 9.7, place_guess: true });
+  Object.assign(fake.entry("e4"), { latitude: 51.65, longitude: 10.7, place_guess: true });
   await page.reload(); await page.waitForSelector(".hero");
   await openEntry("Ionity");
   await wait(400);
@@ -1107,14 +1107,14 @@ for (const scheme of ["light", "dark"]) {
   sent = fake.calls.find((c) => c.service === "update_entry")?.data;
   ok(sent?.latitude === null && sent.longitude === null, "no: the place is forgotten and the map waits for the right one");
   await page.click("#placebar [data-cancel]");
-  Object.assign(fake.entry("e4"), { latitude: 49.65, longitude: 9.7, place_guess: true });
+  Object.assign(fake.entry("e4"), { latitude: 51.65, longitude: 10.7, place_guess: true });
   await page.reload(); await page.waitForSelector(".hero");
   await openEntry("Ionity");
   fake.calls.length = 0;
   await page.click("#d_place_yes");
   await page.locator(".sheet").waitFor({ state: "detached" });
   sent = fake.calls.find((c) => c.service === "update_entry")?.data;
-  ok(sent?.latitude === 49.65 && !fake.entry("e4").place_guess, "yes: confirmed");
+  ok(sent?.latitude === 51.65 && !fake.entry("e4").place_guess, "yes: confirmed");
 
   // "my prices" in the map, also without a position
   fake.reset(); fake.station.unplaced = true;
@@ -1138,7 +1138,7 @@ for (const scheme of ["light", "dark"]) {
   await page.click("#save");
   await page.locator(".sheet").waitFor({ state: "detached" });
   sent = fake.calls.find((c) => c.service === "add_refuel")?.data;
-  ok(sent?.phone_latitude === 49.6301 && sent.latitude === undefined, "the phone's position goes along");
+  ok(sent?.phone_latitude === 51.6301 && sent.latitude === undefined, "the phone's position goes along");
   ok(errors.length === 0, `no errors ${errors.join(" | ")}`);
   await context.close();
   fake.reset();
@@ -1169,7 +1169,7 @@ for (const scheme of ["light", "dark"]) {
   ok(await page.inputValue("#f_card") === "c1", "the usual card is proposed");
   await page.fill("#f_station", "Muster Energie"); await page.fill("#f_qty", "16,75");
   ok(await page.inputValue("#f_total") === "12.56" && (await page.locator('[data-seg="card_network"] .on').innerText()).includes("Altro"), "another operator: roaming price");
-  await page.fill("#f_station", "Aral pulse Lauda");
+  await page.fill("#f_station", "Aral pulse Neudorf");
   ok(await page.inputValue("#f_total") === "9.21" && (await page.locator('[data-seg="card_network"] .on').innerText()).includes("propria"), "the card's own network is recognised: its price");
   await page.fill("#f_duration_min", "90");
   await page.locator("#cardLine").scrollIntoViewIfNeeded(); await wait(400);
@@ -1206,7 +1206,7 @@ for (const scheme of ["light", "dark"]) {
   await page.fill("#sf_min", "0,1"); await page.fill("#sf_grace", "45");
   await page.click('.sheet.in button[type="submit"]'); await done();
   const fee = sentTo("set_station_penalty");
-  ok(fee.station === "EnBW Lauda" && fee.penalty_per_min === 0.1 && fee.grace_min === 45, "the blocking fee of one station");
+  ok(fee.station === "EnBW Neudorf" && fee.penalty_per_min === 0.1 && fee.grace_min === 45, "the blocking fee of one station");
 
   fake.station.chargersDown = true;
   await page.click("#mapbar [data-refresh]");
@@ -1362,10 +1362,10 @@ for (const scheme of ["light", "dark"]) {
   await page.locator('#list-chargers [data-place="mb1"]').click();
   await page.locator(".sheet.in #record").waitFor(); await wait(400);
   await shot(page, S("31-map-point"));
-  ok((await page.locator("#nav-apple").getAttribute("href")).startsWith("https://maps.apple.com/?daddr=49.6") && (await page.locator("#nav-google").getAttribute("href")).includes("google.com/maps/dir"), "navigate with Apple or Google Maps");
+  ok((await page.locator("#nav-apple").getAttribute("href")).startsWith("https://maps.apple.com/?daddr=51.6") && (await page.locator("#nav-google").getAttribute("href")).includes("google.com/maps/dir"), "navigate with Apple or Google Maps");
   await page.click("#record");
   await page.waitForSelector("#f_qty");
-  ok((await page.locator("#f_station").inputValue()).startsWith("EnBW Lauda"), "record here: the station is filled in");
+  ok((await page.locator("#f_station").inputValue()).startsWith("EnBW Neudorf"), "record here: the station is filled in");
   await page.fill("#f_qty", "10");
   ok(await page.locator("#f_total").inputValue() === "5.90", "record here: the total follows the price");
   await page.setInputFiles("#f_photo", receipt);
@@ -1386,7 +1386,7 @@ for (const scheme of ["light", "dark"]) {
   await page.fill("#f_total", "50");
   await page.setInputFiles("#f_photo", receipt);
   await page.waitForFunction(() => document.querySelector("#f_qty")?.value.includes("38"), null, { timeout: 9000 });
-  ok(await page.locator("#f_total").inputValue() === "50" && (await page.locator("#f_station").inputValue()).includes("Tauberbischofsheim"), "photo: empty fields filled, the typed amount stays");
+  ok(await page.locator("#f_total").inputValue() === "50" && (await page.locator("#f_station").inputValue()).includes("Beispielhausen"), "photo: empty fields filled, the typed amount stays");
   await wait(400); await shot(page, S("33-form-photo"));
   await page.locator(".sheet.in .x").click(); await closed(page);
 
@@ -1414,7 +1414,7 @@ for (const scheme of ["light", "dark"]) {
   const fine = fake.calls.findLast((c) => c.service === "update_entry").data;
   ok(fine.entry_id === "a0f1e2d3c4" && Object.keys(fine).length === 2 && await page.locator(".banner").count() === 0, "\"that's fine\" confirms it");
   fake.reset(); fake.addConfirm(); fake.station.control = true;
-  fake.station.aiResult = { kind: "charge", kwh: 12.6, total_cost: 7.1, date: null, station: "EnBW Lauda", image: "media-source://media_source/local/car_costs/r.jpg", complete: true };
+  fake.station.aiResult = { kind: "charge", kwh: 12.6, total_cost: 7.1, date: null, station: "EnBW Neudorf", image: "media-source://media_source/local/car_costs/r.jpg", complete: true };
   await page.reload(); await page.waitForSelector(".banner"); await page.click(".banner");
   await page.waitForSelector("#d_photo", { state: "attached" });
   await page.setInputFiles("#d_photo", receipt);
@@ -1460,7 +1460,7 @@ for (const [name, w, h, narrow] of [["phone", 390, 844, 1], ["tablet", 1180, 820
       await frame.locator(".dialog [data-r='1']").click();
       await frame.locator(".lockstate.unlocked").waitFor({ timeout: 5000 });
       await frame.locator("#activity summary").click();
-      ok((await frame.locator("#activity").innerText()).includes("Marius"), `${tag}: the activity says who did what`);
+      ok((await frame.locator("#activity").innerText()).includes("Anna"), `${tag}: the activity says who did what`);
       const receipt = await receiptJpeg(context);
       await frame.locator("#car-photo").setInputFiles(receipt);
       await frame.locator('[data-photo="remove"]').waitFor({ timeout: 5000 });

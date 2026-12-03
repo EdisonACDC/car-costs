@@ -86,9 +86,9 @@ async def test_request_then_accept_from_the_panel(
 async def test_accept_and_reject_from_the_notification(hass: HomeAssistant, hass_client_no_auth):
     await _setup(hass)
     sent: list[ServiceCall] = []
-    hass.services.async_register("notify", "mobile_app_marius", lambda call: sent.append(call))
+    hass.services.async_register("notify", "mobile_app_anna", lambda call: sent.append(call))
     hub = hass.data[HUB_KEY]
-    hub.notify = ["mobile_app_marius"]
+    hub.notify = ["mobile_app_anna"]
     client = await hass_client_no_auth()
 
     _res, body = await _ask(client)

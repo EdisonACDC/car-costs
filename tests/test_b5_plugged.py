@@ -23,7 +23,7 @@ PLUG = "binary_sensor.muster_charger_connected"
 LEVEL = "sensor.muster_battery_percentage"
 LIMIT = "number.muster_charge_limit"
 WHERE = "device_tracker.muster_position"
-AWAY = {"latitude": 49.62, "longitude": 9.66}
+AWAY = {"latitude": 51.62, "longitude": 10.66}
 
 
 def _car(hass: HomeAssistant, state: str, plug: str = "on", level: int = 50, home: bool = False):
@@ -39,7 +39,7 @@ def _car(hass: HomeAssistant, state: str, plug: str = "on", level: int = 50, hom
 @pytest.fixture(name="phone")
 def _phone(hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch):
     async def chargers(tracker, lat, lon, radius, force=False):
-        station = {"id": "a", "name": "Muster Station", "lat": 49.6201, "lon": 9.6601, "ac_kw": 22}
+        station = {"id": "a", "name": "Muster Station", "lat": 51.6201, "lon": 10.6601, "ac_kw": 22}
         return [station], [], [], None, False
 
     monkeypatch.setattr(places, "chargers_around", chargers)

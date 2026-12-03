@@ -50,13 +50,31 @@
 - **Benzin/Diesel, Plug-in-Hybrid oder Elektro:** Anteil elektrisch gefahrener Kilometer (aus deinen
   km-Sensoren oder aus dem Stromverbrauch geschätzt), Verbrauch und Kosten pro 100 km.
 - **Handy-App** (mit QR-Code verbunden, ohne Home-Assistant-Konto; installierbar, offline mit der letzten Übersicht) und die Lovelace-Karte `car-costs-card`.
-- **Dein Auto** (Beta): Batterie, Laden, Klima, Schloss und Position aus deiner Auto-Integration, automatisch
-  erkannte Ladungen, eine **Karte** mit Ladesäulen, Tankstellen und Preisen.
+- **Dein Auto:** Batterie, Laden, Klima, Schloss und Position aus deiner Auto-Integration, mit Befehlen, und
+  automatisch erkannte Ladungen.
+- Eine **Karte** mit Ladesäulen, Tankstellen und Preisen, dazu **deine bezahlten Preise**.
+- **Echte Kosten der km**, **wie das Auto bezahlt wird** (Anzahlung, Raten, Schlussrate) und **Ladekarten**
+  (auch eine Vorlage *ADAC e-Charge*), mit Hinweisen zum Abstecken und vor Beginn der Blockiergebühr.
 - **EUR, CZK oder GBP.** Deutsch, Englisch, Italienisch und Tschechisch, nach der Sprache von Home Assistant.
+
+## Voraussetzungen
+
+- **Home Assistant** 2025.8 oder neuer und [HACS](https://hacs.xyz/) zur Installation.
+- **Eine Auto-Integration ist optional.** Mit **MySkoda** (oder einer anderen) bekommst du die km, den Reiter
+  Auto und die echten Kosten der km; ohne kommen die km aus einem Sensor oder aus den Tankungen.
+- **Für Fotos von Kassenbons (optional):** eine **AI-Task**-Entität, die Bilder liest, zum Beispiel Google
+  Gemini mit kostenlosem Schlüssel.
+- **Für Spritpreise auf der Karte (optional):** ein kostenloser
+  [Tankerkönig-API-Schlüssel](https://creativecommons.tankerkoenig.de/) oder die Tankerkönig-Integration von
+  Home Assistant (Deutschland). Ladesäulen in Deutschland brauchen keinen Schlüssel; anderswo einen kostenlosen
+  von [Open Charge Map](https://openchargemap.org/).
+- **Optional:** Steckdose oder Wallbox mit kWh-Sensor; Nabu Casa oder eine externe Adresse, um die Handy-App
+  unterwegs zu nutzen.
 
 ## Installation
 
-1. **Integration installieren.** Öffne in HACS **⋮ → Benutzerdefinierte Repositories**, füge
+1. **Integration installieren.** Car Costs steht noch nicht in der offiziellen HACS-Liste, füge es daher
+   als benutzerdefiniertes Repository hinzu: Öffne in HACS **⋮ → Benutzerdefinierte Repositories**, füge
    `https://github.com/EdisonACDC/car-costs` als **Integration** hinzu, installiere **Car Costs** und starte
    Home Assistant neu.
 2. **Hinzufügen.** Gehe zu **Einstellungen → Geräte & Dienste → Integration hinzufügen → Car Costs** und
@@ -76,10 +94,11 @@ Die Einrichtung hat wenige kurze Schritte; alles lässt sich später unter **Ein
    Wallbox, der Ladesäulenpreis pro kWh (optional), der Stromverbrauch (kWh/100 km, optional), die Sensoren
    für elektrische km und Benzin-km (optional) und die **AI-Task**-Entität, die Bons liest.
 3. **Vergleichsauto**: das alte Auto, sein Kraftstoff, Verbrauch, Kraftstoffpreis (oder ein Sensor) und Verkaufspreis.
-4. **Jahreskosten**: Steuer, Versicherung und Wartung beider Autos; optional die erwarteten Reparaturen des
+4. **Bezahlung** (optional): Anzahlung, Raten und Schlussrate, und was das alte Auto deckt.
+5. **Jahreskosten**: Steuer, Versicherung und Wartung beider Autos; optional die erwarteten Reparaturen des
    alten Autos und der Wertverlust des neuen.
-5. **Mein Auto** (optional): das Gerät des Autos, die nutzbare Batteriekapazität und die zwei optionalen
-   Schlüssel für die Karte. Mit einem Gerät zeigt ein sechster Schritt die gefundenen Entitäten zum Prüfen.
+6. **Mein Auto** (optional): das Gerät des Autos, die nutzbare Batteriekapazität und die zwei optionalen
+   Schlüssel für die Karte. Mit einem Gerät zeigt ein siebter Schritt die gefundenen Entitäten zum Prüfen.
 
 Bei mehreren Autos fügst du die Integration einmal pro Auto hinzu; Panel und App bieten eine Auto-Auswahl.
 
@@ -96,10 +115,18 @@ Bei mehreren Autos fügst du die Integration einmal pro Auto hinzu; Panel und Ap
 - **Währung** (EUR, CZK, GBP): ändert nur Einheiten und Beschriftungen. Gespeicherte Beträge werden **nicht
   umgerechnet**.
 
-## Dein Auto und die Karte (Beta 0.4)
+## Dein Auto und die Karte
 
 <p align="center">
   <img src="docs/images/car-map.png" alt="Reiter Auto und Karte, hell und dunkel (erfundene Daten auf einer gezeichneten Testkarte)">
+</p>
+
+<p align="center">
+  <img src="docs/images/map-pc.png" width="820" alt="Die Karte am PC mit der Liste daneben (erfundene Daten)">
+</p>
+
+<p align="center">
+  <img src="docs/images/payment.png" width="480" alt="Wie das Auto bezahlt wird, hell und dunkel (erfundene Daten)">
 </p>
 
 - **Auto verbinden.** Wähle im Schritt *Mein Auto* das Gerät des Autos, aus einer beliebigen Auto-Integration.
@@ -215,6 +242,33 @@ gewarnt, wenn die Beträge nicht Preis + Zusatzkosten (dort die Zinsen eintragen
 alten Autos ergeben. Keine Konto- oder Vertragsnummern. Die Aktion `car_costs.set_payment_plan` setzt dieselben
 Felder auf einmal.
 
+## Datenschutz
+
+**Bleibt in deinem Home Assistant:** Einträge, Beträge, Fahrzeugdaten, Zahlungsplan, Ladekarten, Bonfotos
+(`/media/car_costs`) und verbundene Handys (Tokens nur als Hash). Es gibt kein Car-Costs-Konto, keinen Server
+und keine Statistik.
+
+**Verlässt dein Zuhause, und nur wenn du die Funktion nutzt:**
+
+| An | Was | Wann |
+|---|---|---|
+| [MobiData BW](https://www.mobidata-bw.de/) / Open Charge Map | die auf etwa 1 km gerundeten Koordinaten der Gegend und der Umkreis (an Open Charge Map auch dein Schlüssel) | Reiter Karte, Ladesäulen |
+| [Tankerkönig](https://creativecommons.tankerkoenig.de/) | dieselbe gerundete Gegend, der Umkreis und dein Schlüssel | Reiter Karte, Tankstellen mit deinem Schlüssel |
+| [OpenStreetMap](https://www.openstreetmap.org/)-Kacheln | die angesehenen Kartenausschnitte (von Home Assistant geholt, nicht vom Handy) | Reiter Auto und Karte |
+| [Nominatim](https://nominatim.openstreetmap.org/) | Name und Ort der Tankstelle, wie im Eintrag geschrieben | von selbst, für eine Station im Eintrag ohne Position; zuerst wird sie unter den Säulen oder Tankstellen um das Zuhause gesucht (Zeilen oben) |
+| Die gewählte KI | das Bonfoto und die Anweisung, es zu lesen | beim Scannen eines Bons |
+
+*Navigieren* öffnet Apple Karten oder Google Maps mit der Position der Station. IBAN, Vertragsnummern oder
+Kennzeichen werden nicht abgefragt.
+
+## Quellenangaben
+
+- Karte: © [OpenStreetMap](https://www.openstreetmap.org/copyright)-Mitwirkende; Suche mit Nominatim.
+- Ladesäulen in Deutschland: AFIR-Daten, weiterverbreitet von [MobiData BW](https://www.mobidata-bw.de/);
+  anderswo [Open Charge Map](https://openchargemap.org/).
+- Spritpreise: Daten: [Tankerkönig](https://creativecommons.tankerkoenig.de/) / MTS-K,
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
 ## Sprache
 
 Car Costs nutzt die Sprache von Home Assistant, ohne Auswahl. Panel und Karte folgen der Sprache im
@@ -310,13 +364,14 @@ Home Assistant; andere sehen Englisch.
 
 ## Stand und Grenzen
 
-- Getestet mit den automatischen Tests (pytest auf einem Test-Home-Assistant) und, für Panel und App, in
-  einem Browser gegen einen **simulierten** Home Assistant. Noch zu prüfen auf einer echten Installation:
-  das Panel im Frontend von Home Assistant (Menü-Knopf, Design, Sprache), die Kamera und die KI beim Lesen
-  echter Bons auf dem Handy, und wie sich die Zahlen über mehrere Wochen verhalten.
-- Reiter Auto, Befehle und erkannte Ladungen sind mit einem nachgebildeten Auto (ähnlich MySkoda) getestet,
-  nicht mit einem echten. MobiData BW wurde einmal mit echten Daten probiert; Open Charge Map und Tankerkönig
-  mit Schlüssel nur gegen Beispielantworten.
+- Abgedeckt durch automatische Tests (pytest auf einem Test-Home-Assistant) und, für Panel und App, in einem
+  Browser gegen einen **simulierten** Home Assistant.
+- Auf einer echten Installation mit einem Škoda über MySkoda geprüft: echte Kosten und Vergleich, Zahlungsplan,
+  Reiter Auto mit Schließzustand und Uhrzeit der Daten, Karte mit MobiData BW und Tankerkönig, Zuordnung der
+  Stationsnamen, Ladekarte, automatische Aktualisierung der Handy-App.
+- Im Alltag weniger erprobt: Lade- und Blockiergebühr-Hinweise, Open Charge Map, andere Automarken. Bitte
+  [melde](https://github.com/EdisonACDC/car-costs/issues), was nicht passt.
+- Erkannte Ladungen sind Schätzungen (Ladeverluste fehlen).
 - In den ersten Wochen schwanken die Zahlen: Das Benzin des neuen Autos wird beim Tanken gezählt, die
   Kosten des alten pro gefahrenem Kilometer.
 - Autos, Tankstellen und Beträge in den Screenshots sind erfunden.
@@ -326,9 +381,9 @@ Home Assistant; andere sehen Englisch.
 Ideen zu Fahrzeugart, elektrischen/Benzin-km, Ladesäulenpreis, Währungen und Tschechisch von
 [@ziat007](https://github.com/ziat007) ([PR #1](https://github.com/EdisonACDC/car-costs/pull/1)).
 
-## Unterstützung
+## ☕ Spendiere mir einen Kaffee
 
-Wenn dir Car Costs hilft, kannst du mir einen Kaffee spendieren ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+Wenn dir Car Costs hilft, kannst du mir einen Kaffee spendieren: **[ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)**
 
 Und gib dem Repo gern einen ⭐ – das hilft anderen, es zu finden.
 

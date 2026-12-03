@@ -239,7 +239,7 @@ async def test_phone_needs_the_car_permission(
 
     res = await client.post(f"{APP}/vehicle/command", json=body, headers=_auth(phone))
     assert res.status == 200 and calls[0].service == "unlock"
-    assert entry.runtime_data.data["activity"][-1]["who"] == "iPhone Marius"
+    assert entry.runtime_data.data["activity"][-1]["who"] == "iPhone Anna"
     for bad in ({"command": "light.turn_on"}, {"command": 5}, {}):
         res = await client.post(
             f"{APP}/vehicle/command",

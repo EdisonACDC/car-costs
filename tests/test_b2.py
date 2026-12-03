@@ -27,7 +27,7 @@ def _old(**fields):
         "location": "public",
         "date": "2026-12-02",
         "created": "2026-12-02T10:00:00",
-        "station": "Muster Handels KG Tauberbischofsheim",
+        "station": "Muster Handels KG Beispielhausen",
         "source": "receipt",
         **fields,
     }
@@ -46,7 +46,7 @@ async def test_prices_paid_before_show(hass: HomeAssistant) -> None:
     mine = places.my_prices(tracker)
     # without the mark, whatever was entered by hand or read from a receipt counts (0.4.0b3)
     assert sorted(p["name"] for p in mine) == [
-        "Muster Handels KG Tauberbischofsheim",
+        "Muster Handels KG Beispielhausen",
         "Only estimated",
         "Typed in",
     ]  # a typed amount equal to the public price looked like an estimate: it was Muster's
@@ -65,16 +65,16 @@ def test_a_price_without_a_position_finds_its_station() -> None:
         }
 
     chargers = [
-        charger("Lidl", "Tauberbischofsheim", 49.1),
-        charger("Muster Energie", "Tauberbischofsheim", 49.2),
-        charger("Stadtwerk Wertheim", "Bad Mergentheim", 49.3),
+        charger("Lidl", "Beispielhausen", 49.1),
+        charger("Muster Energie", "Beispielhausen", 49.2),
+        charger("Stadtwerk Altheim", "Bad Probe", 49.3),
     ]
     paid = [
         {"name": name, "lat": None, "lon": None, "matched": False}
         for name in (
-            "Muster Handels KG Tauberbischofsheim",
-            "Aldi Tauberbischofsheim",
-            "Rewe Bad Mergentheim",
+            "Muster Handels KG Beispielhausen",
+            "Aldi Beispielhausen",
+            "Rewe Bad Probe",
         )
     ]
     places.place_by_name(paid, chargers)
@@ -89,11 +89,11 @@ async def test_a_price_is_put_on_the_map(hass: HomeAssistant) -> None:
     await hass.services.async_call(
         DOMAIN,
         "update_entry",
-        {"entry_id": "old1", "latitude": 49.6212345678, "longitude": 9.66},
+        {"entry_id": "old1", "latitude": 51.6212345678, "longitude": 10.66},
         blocking=True,
     )
     [paid] = places.my_prices(tracker)  # the other charge there is placed by the same name
-    assert (paid["lat"], paid["lon"], paid["price"]) == (49.62123, 9.66, 0.49)
+    assert (paid["lat"], paid["lon"], paid["price"]) == (51.62123, 10.66, 0.49)
 
 
 async def test_update_time_and_refresh(hass: HomeAssistant, hass_client, aioclient_mock) -> None:

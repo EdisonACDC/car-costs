@@ -44,8 +44,8 @@ async def _car(hass: HomeAssistant, data=NO_METER, **extra):
 
 async def test_home_charge_without_meter(hass: HomeAssistant) -> None:
     entry = await _car(hass, battery_capacity=20)
-    sent = async_mock_service(hass, "notify", "mobile_app_marius")
-    hass.data[HUB_KEY].notify = ["mobile_app_marius"]
+    sent = async_mock_service(hass, "notify", "mobile_app_anna")
+    hass.data[HUB_KEY].notify = ["mobile_app_anna"]
     await _charge(hass, 20, 80)
     log = entry.runtime_data.data["log"]
     assert not log  # waits: a short pause is the same charge

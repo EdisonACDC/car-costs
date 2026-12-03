@@ -36,7 +36,7 @@ async def _second_car(hass: HomeAssistant) -> MockConfigEntry:
     return entry
 
 
-async def _link(ws, entries, permission="edit", name="iPhone Marius", **extra) -> str:
+async def _link(ws, entries, permission="edit", name="iPhone Anna", **extra) -> str:
     await _send(
         ws,
         {
@@ -80,7 +80,7 @@ async def test_link_activate_and_use(hass: HomeAssistant, hass_ws_client, hass_c
     assert device != token and len(device) >= 40
 
     me = await (await client.get(f"{APP}/me", headers=_auth(device))).json()
-    assert me["name"] == "iPhone Marius" and me["permission"] == "edit"
+    assert me["name"] == "iPhone Anna" and me["permission"] == "edit"
     assert me["cars"] == [{"config_entry_id": entry.entry_id, "title": "Kodiaq"}]
 
     ov = await (await client.get(f"{APP}/overview", headers=_auth(device))).json()
@@ -90,7 +90,7 @@ async def test_link_activate_and_use(hass: HomeAssistant, hass_ws_client, hass_c
     # the panel lists the phone, never a hash
     await _send(ws, {"type": "car_costs/phones"})
     listing = (await ws.receive_json())["result"]
-    assert [d["name"] for d in listing["devices"]] == ["iPhone Marius"]
+    assert [d["name"] for d in listing["devices"]] == ["iPhone Anna"]
     assert listing["invites"] == []
     assert "token_hash" not in json.dumps(listing)
 
@@ -287,21 +287,21 @@ async def test_panel_can_rename_change_and_replace(
         {
             "type": "car_costs/phone_update",
             "device_id": device_id,
-            "name": "Marius",
+            "name": "Anna",
             "permission": "add",
             "entries": [first.entry_id, second.entry_id],
         },
     )
     assert (await ws.receive_json())["success"]
     me = await (await client.get(f"{APP}/me", headers=_auth(device))).json()
-    assert me["name"] == "Marius" and me["permission"] == "add" and len(me["cars"]) == 2
+    assert me["name"] == "Anna" and me["permission"] == "add" and len(me["cars"]) == 2
 
     # a car that does not exist is refused
     await _send(ws, {"type": "car_costs/phone_update", "device_id": device_id, "entries": ["nope"]})
     assert not (await ws.receive_json())["success"]
 
     # "new phone": the new link replaces the old device when it is used
-    token = await _link(ws, [first.entry_id], "view", name="Marius", replaces=device_id)
+    token = await _link(ws, [first.entry_id], "view", name="Anna", replaces=device_id)
     new = (await (await client.post(f"{APP}/activate", json={"token": token})).json())["token"]
     assert (await client.get(f"{APP}/cars", headers=_auth(device))).status == 401
     assert (await client.get(f"{APP}/cars", headers=_auth(new))).status == 200

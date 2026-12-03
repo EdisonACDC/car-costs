@@ -12,7 +12,7 @@ from custom_components.car_costs.const import DOMAIN
 from .fake_car import eid, make_car
 from .test_car_costs import BASE, _setup
 
-STATION = "Muster Handels KG, Tauberbischofsheim"
+STATION = "Muster Handels KG, Beispielhausen"
 
 
 async def test_a_typed_price_equal_to_the_public_price_is_still_mine(hass: HomeAssistant) -> None:
@@ -27,7 +27,7 @@ async def test_a_typed_price_equal_to_the_public_price_is_still_mine(hass: HomeA
 
 def _log(item_id: str, kind: str, **fields):
     amount = (
-        {"liters": 27.04, "total_cost": 50.54}
+        {"liters": 24.6, "total_cost": 45.99}
         if kind == "refuel"
         else {"kwh": 16.75, "total_cost": 8.21, "location": "public"}
     )
@@ -44,26 +44,26 @@ def _log(item_id: str, kind: str, **fields):
 
 # ----------------------------------------------------------------- places
 def test_what_is_asked_about_a_station() -> None:
-    assert geocode.queries(STATION) == [STATION, "Muster, Tauberbischofsheim"]
-    home = (49.62, 9.66)
+    assert geocode.queries(STATION) == [STATION, "Muster, Beispielhausen"]
+    home = (51.62, 10.66)
 
-    def answer(name, lat=49.62, category="amenity", kind="fuel"):
+    def answer(name, lat=51.62, category="amenity", kind="fuel"):
         return {
             "lat": str(lat),
-            "lon": "9.66",
+            "lon": "10.66",
             "category": category,
             "type": kind,
             "display_name": name,
         }
 
-    town = answer("Tauberbischofsheim, Deutschland", category="boundary", kind="administrative")
-    shop = answer("Muster, Hauptstrasse 1, Tauberbischofsheim", lat=49.63)
-    other = answer("Aldi, Tauberbischofsheim")
-    assert geocode.pick([town, other, shop], STATION, home) == (49.63, 9.66)
+    town = answer("Beispielhausen, Deutschland", category="boundary", kind="administrative")
+    shop = answer("Muster, Hauptstrasse 1, Beispielhausen", lat=51.63)
+    other = answer("Aldi, Beispielhausen")
+    assert geocode.pick([town, other, shop], STATION, home) == (51.63, 10.66)
     assert geocode.pick([town, other], STATION, home) is None
     far = answer("Muster, Hamburg", lat=53.5)
     assert geocode.pick([far], "Muster Handels KG", home) is None  # no town written: only nearby
-    assert geocode.pick([far], "Muster, Hamburg", home) == (53.5, 9.66)
+    assert geocode.pick([far], "Muster, Hamburg", home) == (53.5, 10.66)
 
 
 async def test_a_place_is_looked_up_once_and_asked_about(
@@ -80,7 +80,7 @@ async def test_a_place_is_looked_up_once_and_asked_about(
                 "lon": str(hass.config.longitude),
                 "category": "shop",
                 "type": "fuel",
-                "display_name": "Muster, Tauberbischofsheim",
+                "display_name": "Muster, Beispielhausen",
             }
         ],
     )
@@ -110,11 +110,11 @@ async def test_a_place_is_looked_up_once_and_asked_about(
     await hass.services.async_call(
         DOMAIN,
         "update_entry",
-        {"entry_id": "d1", "latitude": 49.6, "longitude": 9.6},
+        {"entry_id": "d1", "latitude": 51.6, "longitude": 10.6},
         blocking=True,
     )
     assert (
-        charge["latitude"] == 49.6
+        charge["latitude"] == 51.6
         and "place_rejected" not in charge
         and "place_guess" not in charge
     )
@@ -145,8 +145,8 @@ async def test_new_entries_take_the_cars_or_the_phones_position(hass: HomeAssist
         item = max(tracker.data["log"], key=lambda e: e["created"])
         return item.get("latitude")
 
-    hass.states.async_set(tracker_id, "not_home", {"latitude": 49.7, "longitude": 9.7})
-    assert await add() == 49.7  # also without a station's name
+    hass.states.async_set(tracker_id, "not_home", {"latitude": 51.4, "longitude": 10.7})
+    assert await add() == 51.4  # also without a station's name
     assert await add(date="2026-01-01") is None  # the car is not there any more
     assert await add(latitude=48.0, longitude=9.0) == 48.0
     hass.states.async_set(tracker_id, "unavailable")

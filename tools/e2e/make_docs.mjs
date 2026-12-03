@@ -37,7 +37,7 @@ async function panel({ w, h, dark, narrow, lang = "it", scale = 2 }) {
 async function receipt() {
   const ctx = await browser.newContext();
   const p = await ctx.newPage();
-  await p.setContent(`<body style="margin:0;width:900px;height:1400px;background:#f4f1ea;font:40px monospace"><div style="padding:80px">ARAL<br>Tauberbischofsheim<br><br>Super E10<br>38,21 L x 1,767<br><br><b>GESAMT 67,50 EUR</b></div></body>`);
+  await p.setContent(`<body style="margin:0;width:900px;height:1400px;background:#f4f1ea;font:40px monospace"><div style="padding:80px">ARAL<br>Beispielhausen<br><br>Super E10<br>38,21 L x 1,767<br><br><b>GESAMT 67,50 EUR</b></div></body>`);
   const file = path.join(tmp, "receipt.jpg");
   fs.writeFileSync(file, await p.screenshot({ type: "jpeg", quality: 80, clip: { x: 0, y: 0, width: 900, height: 1400 } }));
   await ctx.close();
@@ -98,6 +98,28 @@ console.log("wrote screenshots.png");
   await wait(500);
   await page.screenshot({ path: path.join(IMAGES, "car-map.png"), fullPage: true });
   console.log("wrote car-map.png");
+}
+
+// ----------------------------------------------- the map on a PC, how the car is paid
+{
+  const { context, page, frame } = await panel({ w: 1280, h: 800, dark: false, narrow: false, scale: 1.25 });
+  await frame.locator('#tabs [data-tab="map"]').click();
+  await frame.locator("#list-chargers .row").first().waitFor();
+  await wait(2000);
+  await page.screenshot({ path: path.join(IMAGES, "map-pc.png") });
+  console.log("wrote map-pc.png");
+  await context.close();
+}
+{
+  const pay = async (f) => { await f.locator("#payment").evaluate((e) => e.scrollIntoView({ block: "center" })); await wait(1300); };
+  await phone("pay-light", false, pay);
+  await phone("pay-dark", true, pay);
+  const row = `<body style="margin:0;padding:40px;width:660px;background:linear-gradient(135deg,#0c3b2e,#1f6f8b)"><div style="display:flex;gap:28px;justify-content:center">${["pay-light", "pay-dark"].map((k) => img(k, 290)).join("")}</div></body>`;
+  const page = await (await browser.newContext({ viewport: { width: 740, height: 600 } })).newPage();
+  await page.setContent(row);
+  await wait(500);
+  await page.screenshot({ path: path.join(IMAGES, "payment.png"), fullPage: true });
+  console.log("wrote payment.png");
 }
 
 // ------------------------------------------------------------------- demo gif

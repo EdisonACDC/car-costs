@@ -50,13 +50,29 @@
 - **Petrol/diesel, plug-in hybrid or electric:** share of electric kilometres (from your km sensors, or
   estimated from the electric consumption) and consumption and cost per 100 km.
 - **Phone app** (linked with a QR code, no Home Assistant account; installable, works offline with the last summary) and the Lovelace card `car-costs-card`.
-- **Your car** (beta): battery, charging, climate, lock and position from your car integration, charges
-  recognised by themselves, a **map** of chargers and petrol stations with prices.
+- **Your car:** battery, charging, climate, lock and position from your car integration, with commands, and
+  charges recognised by themselves.
+- A **map** of chargers and petrol stations with prices, together with **your own paid prices**.
+- **Real cost of the km**, **how the car is paid** (down payment, instalments, balloon) and **charging cards**
+  (also an *ADAC e-Charge* preset), with notices to unplug and before a blocking fee starts.
 - **EUR, CZK or GBP.** English, Italian, German and Czech, following Home Assistant's language.
+
+## Requirements
+
+- **Home Assistant** 2025.8 or newer, and [HACS](https://hacs.xyz/) to install.
+- **A car integration is optional.** With **MySkoda** (or another one) you get the km, the Car tab and the real
+  cost of the km; without it, km come from a sensor or from your refuels.
+- **For receipt photos (optional):** an **AI Task** entity that reads images, for example Google Gemini with a
+  free key.
+- **For petrol prices on the map (optional):** a free [Tankerkönig API key](https://creativecommons.tankerkoenig.de/)
+  or Home Assistant's Tankerkönig integration (Germany). Chargers in Germany need no key; elsewhere a free
+  [Open Charge Map](https://openchargemap.org/) key.
+- **Optional:** a plug or wallbox with a kWh sensor; Nabu Casa or an external URL to use the phone app away from home.
 
 ## Installation
 
-1. **Install the integration.** In HACS, open **⋮ → Custom repositories**, add
+1. **Install the integration.** Car Costs is not in the official HACS list yet, so add it as a custom
+   repository: in HACS, open **⋮ → Custom repositories**, add
    `https://github.com/EdisonACDC/car-costs` as an **Integration**, install **Car Costs**, then restart
    Home Assistant.
 2. **Add it.** Go to **Settings → Devices & services → Add integration → Car Costs** and follow the steps.
@@ -76,10 +92,11 @@ The setup has a few short steps; everything can be changed later from **Settings
    the public charging price per kWh (optional), the electric consumption (kWh/100 km, optional), the
    electric km and petrol km sensors (optional) and the **AI Task** entity that reads receipts.
 3. **Car to compare with**: the old car, its fuel, consumption, fuel price (or a sensor) and sale price.
-4. **Yearly costs**: tax, insurance and maintenance of both cars; optionally the expected repairs of the old
+4. **Payment** (optional): down payment, instalments and balloon payment, and what the old car covers.
+5. **Yearly costs**: tax, insurance and maintenance of both cars; optionally the expected repairs of the old
    car and the value loss of the new one.
-5. **My car** (optional): the car's device, the usable battery capacity and the two optional map keys. With a
-   device, a sixth step shows the entities found, to check or correct.
+6. **My car** (optional): the car's device, the usable battery capacity and the two optional map keys. With a
+   device, a seventh step shows the entities found, to check or correct.
 
 With several cars, add the integration once per car; the panel and the app offer a car selector.
 
@@ -95,10 +112,18 @@ With several cars, add the integration once per car; the panel and the app offer
 - **Public charging price:** used for a public charge entered (or read from a receipt) without an amount.
 - **Currency** (EUR, CZK, GBP) changes units and labels only. Amounts already saved are **not converted**.
 
-## Your car and the map (0.4 beta)
+## Your car and the map
 
 <p align="center">
   <img src="docs/images/car-map.png" alt="Car tab and Map tab, light and dark (invented data on a drawn test map)">
+</p>
+
+<p align="center">
+  <img src="docs/images/map-pc.png" width="820" alt="The map on a PC with the list beside it (invented data)">
+</p>
+
+<p align="center">
+  <img src="docs/images/payment.png" width="480" alt="How the car is paid, light and dark (invented data)">
 </p>
 
 - **Link your car.** In the step *My car* choose the car's device, from any car integration. Car Costs finds
@@ -206,6 +231,33 @@ the payback stays on the whole investment. You get a warning if the amounts do n
 (put loan interest there) or the old car's sale price. No account or contract numbers are asked or kept.
 The action `car_costs.set_payment_plan` sets the same fields in one go.
 
+## Privacy
+
+**Stays in your Home Assistant:** every entry, amount, car figure, payment plan, charging card and receipt photo
+(`/media/car_costs`), and the linked phones (tokens only as hashes). There is no Car Costs account, server or
+analytics.
+
+**Leaves your home, and only when you use that feature:**
+
+| To | What | When |
+|---|---|---|
+| [MobiData BW](https://www.mobidata-bw.de/) / Open Charge Map | the area's coordinates rounded to about 1 km and the radius (Open Charge Map also your key) | Map tab, chargers |
+| [Tankerkönig](https://creativecommons.tankerkoenig.de/) | the same rounded area and radius, and your key | Map tab, petrol stations with your key |
+| [OpenStreetMap](https://www.openstreetmap.org/) tiles | the map squares being looked at (fetched by Home Assistant, not by the phone) | Car and Map tab |
+| [Nominatim](https://nominatim.openstreetmap.org/) | the station's name and town as written in an entry | by itself, for a station written in an entry without a position; first it is looked for among the chargers or pumps around home (rows above) |
+| The AI you chose | the receipt photo and the instruction to read it | when you scan a receipt |
+
+*Navigate* opens Apple or Google Maps with the station's position. No IBAN, contract number or number plate is
+asked.
+
+## Attributions
+
+- Map: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors; search by Nominatim.
+- Chargers in Germany: AFIR data redistributed by [MobiData BW](https://www.mobidata-bw.de/); elsewhere
+  [Open Charge Map](https://openchargemap.org/).
+- Petrol prices: Daten: [Tankerkönig](https://creativecommons.tankerkoenig.de/) / MTS-K,
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
 ## Language
 
 Car Costs uses Home Assistant's language; there is nothing to choose. The panel and the card follow the
@@ -300,13 +352,14 @@ others see English.
 
 ## Status and limits
 
-- Tested with the automated tests (pytest on a test Home Assistant) and, for the panel and the app, in a
-  browser against a **simulated** Home Assistant. Still to check on a real installation: the panel inside
-  Home Assistant's own frontend (menu button, theme, language), the camera and the AI reading real
-  receipts on a phone, and how the numbers behave over several weeks.
-- The Car tab, the commands and recognised charges were tested with a made-up car that looks like MySkoda, not
-  with a real car. MobiData BW was tried once with real data; Open Charge Map and Tankerkönig with a key only
-  against sample answers.
+- Covered by automated tests (pytest on a test Home Assistant) and, for the panel and the app, in a browser
+  against a **simulated** Home Assistant.
+- Checked on a real installation with a Škoda through MySkoda: real cost and comparison, payment plan, Car tab
+  with the lock state and the time of its data, map with MobiData BW and Tankerkönig, station name matching,
+  charging card, automatic update of the phone app.
+- Less tried in real life: the charging and blocking-fee notices, Open Charge Map, other car brands. Please
+  [report](https://github.com/EdisonACDC/car-costs/issues) what does not fit.
+- Recognised charges are estimates (charging losses are not in them).
 - In the first weeks the figures move a lot: the new car's petrol is counted when you fill up, the old
   car's cost per kilometre driven.
 - The cars, stations and amounts in the screenshots are invented.
@@ -316,9 +369,9 @@ others see English.
 Ideas for vehicle type, electric/petrol km, public charging price, currencies and Czech from
 [@ziat007](https://github.com/ziat007) ([PR #1](https://github.com/EdisonACDC/car-costs/pull/1)).
 
-## Support
+## ☕ Buy me a coffee
 
-If Car Costs helps you, you can buy me a coffee ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+If Car Costs helps you, you can buy me a coffee: **[ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)**
 
 And please ⭐ the repo – it helps others find it.
 

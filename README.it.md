@@ -50,13 +50,31 @@
 - **Benzina/diesel, ibrida plug-in o elettrica:** quota di km in elettrico (dai tuoi sensori dei km, oppure
   stimata dal consumo elettrico), consumi e costi per 100 km.
 - **Web app per il telefono** (installabile, funziona offline con l'ultimo riepilogo) e la card Lovelace `car-costs-card`.
-- **La tua auto** (beta): batteria, ricarica, clima, serratura e posizione dalla tua integrazione auto,
-  ricariche riconosciute da sole, una **mappa** di colonnine e distributori con i prezzi.
+- **La tua auto:** batteria, ricarica, clima, serratura e posizione dalla tua integrazione auto, con i
+  comandi, e ricariche riconosciute da sole.
+- Una **mappa** di colonnine e distributori con i prezzi, insieme ai **tuoi prezzi pagati**.
+- **Costo reale dei km**, **come è pagata l'auto** (anticipo, rate, maxi rata) e **tessere di ricarica**
+  (anche un preset *ADAC e-Charge*), con avvisi per staccare e prima che inizi la penale di sosta.
 - **EUR, CZK o GBP.** Italiano, tedesco, inglese e ceco, secondo la lingua di Home Assistant.
+
+## Requisiti
+
+- **Home Assistant** 2025.8 o più recente, e [HACS](https://hacs.xyz/) per installare.
+- **L'integrazione dell'auto è facoltativa.** Con **MySkoda** (o un'altra) hai i km, la scheda Auto e il costo
+  reale dei km; senza, i km vengono da un sensore o dai rifornimenti.
+- **Per le foto degli scontrini (facoltativo):** un'entità **AI Task** che legge immagini, per esempio Google
+  Gemini con una chiave gratuita.
+- **Per i prezzi dei distributori sulla mappa (facoltativo):** una
+  [chiave API Tankerkönig](https://creativecommons.tankerkoenig.de/) gratuita o l'integrazione Tankerkönig di
+  Home Assistant (Germania). Le colonnine in Germania non chiedono chiavi; altrove una chiave gratuita
+  [Open Charge Map](https://openchargemap.org/).
+- **Facoltativi:** una presa o wallbox con sensore kWh; Nabu Casa o un indirizzo esterno per usare l'app del
+  telefono fuori casa.
 
 ## Installazione
 
-1. **Installa l'integrazione.** In HACS apri **⋮ → Repository personalizzati**, aggiungi
+1. **Installa l'integrazione.** Car Costs non è ancora nell'elenco ufficiale di HACS, quindi aggiungilo
+   come repository personalizzato: in HACS apri **⋮ → Repository personalizzati**, aggiungi
    `https://github.com/EdisonACDC/car-costs` come **Integrazione**, installa **Car Costs** e riavvia
    Home Assistant.
 2. **Aggiungila.** Vai in **Impostazioni → Dispositivi e servizi → Aggiungi integrazione → Car Costs** e
@@ -77,10 +95,11 @@ Il setup ha pochi passi brevi; tutto si può cambiare dopo da **Impostazioni →
    wallbox, il prezzo colonnina per kWh (facoltativo), il consumo elettrico (kWh/100 km, facoltativo), i
    sensori km elettrici e km a benzina (facoltativi) e l'entità **AI Task** che legge gli scontrini.
 3. **Auto con cui confrontare**: la vecchia auto, il suo carburante, consumo, prezzo del carburante (o un sensore) e prezzo di vendita.
-4. **Costi annuali**: bollo, assicurazione e manutenzione di entrambe; se vuoi, le riparazioni previste della
+4. **Pagamento** (facoltativo): anticipo, rate e maxi rata, e quanto copre l'auto vecchia.
+5. **Costi annuali**: bollo, assicurazione e manutenzione di entrambe; se vuoi, le riparazioni previste della
    vecchia auto e la perdita di valore della nuova.
-5. **La mia auto** (facoltativo): il dispositivo dell'auto, la capacità utile della batteria e le due chiavi
-   facoltative per la mappa. Con un dispositivo, un sesto passo mostra le entità trovate, da controllare o
+6. **La mia auto** (facoltativo): il dispositivo dell'auto, la capacità utile della batteria e le due chiavi
+   facoltative per la mappa. Con un dispositivo, un settimo passo mostra le entità trovate, da controllare o
    correggere.
 
 Con più auto aggiungi l'integrazione una volta per auto; il pannello e l'app offrono il selettore dell'auto.
@@ -97,10 +116,18 @@ Con più auto aggiungi l'integrazione una volta per auto; il pannello e l'app of
 - **Prezzo colonnina:** usato per una ricarica pubblica inserita (o letta dallo scontrino) senza importo.
 - **Valuta** (EUR, CZK, GBP): cambia solo unità ed etichette. Gli importi già salvati **non vengono convertiti**.
 
-## La tua auto e la mappa (beta 0.4)
+## La tua auto e la mappa
 
 <p align="center">
   <img src="docs/images/car-map.png" alt="Schede Auto e Mappa, chiaro e scuro (dati inventati su una mappa di prova disegnata)">
+</p>
+
+<p align="center">
+  <img src="docs/images/map-pc.png" width="820" alt="La mappa su PC con l'elenco accanto (dati inventati)">
+</p>
+
+<p align="center">
+  <img src="docs/images/payment.png" width="480" alt="Come è pagata l'auto, chiaro e scuro (dati inventati)">
 </p>
 
 - **Collega l'auto.** Nel passo *La mia auto* scegli il dispositivo dell'auto, di qualsiasi integrazione auto.
@@ -216,6 +243,33 @@ al risparmio; l'ammortamento resta sull'investimento totale. Ricevi un avviso se
 spese extra (metti lì gli interessi) o il prezzo di vendita dell'auto vecchia. Nessun IBAN o numero di
 contratto viene chiesto o salvato. L'azione `car_costs.set_payment_plan` imposta gli stessi campi in un colpo.
 
+## Privacy
+
+**Resta nel tuo Home Assistant:** voci, importi, dati dell'auto, piano di pagamento, tessere di ricarica, foto
+degli scontrini (`/media/car_costs`) e telefoni collegati (i token solo come hash). Non esiste un account, un
+server o statistiche di Car Costs.
+
+**Esce da casa tua, e solo quando usi quella funzione:**
+
+| Verso | Cosa | Quando |
+|---|---|---|
+| [MobiData BW](https://www.mobidata-bw.de/) / Open Charge Map | le coordinate della zona arrotondate a circa 1 km e il raggio (a Open Charge Map anche la tua chiave) | scheda Mappa, colonnine |
+| [Tankerkönig](https://creativecommons.tankerkoenig.de/) | la stessa zona arrotondata, il raggio e la tua chiave | scheda Mappa, distributori con la tua chiave |
+| Tasselli [OpenStreetMap](https://www.openstreetmap.org/) | i riquadri di mappa guardati (scaricati da Home Assistant, non dal telefono) | schede Auto e Mappa |
+| [Nominatim](https://nominatim.openstreetmap.org/) | nome e città del distributore come scritti in una voce | da solo, per un distributore scritto in una voce senza posizione; prima lo cerca tra le colonnine o pompe intorno a casa (righe sopra) |
+| L'AI che hai scelto | la foto dello scontrino e l'istruzione per leggerla | quando fai la foto di uno scontrino |
+
+*Naviga* apre Mappe di Apple o Google Maps con la posizione del distributore. Non vengono chiesti IBAN, numeri
+di contratto o targhe.
+
+## Attribuzioni
+
+- Mappa: © contributori [OpenStreetMap](https://www.openstreetmap.org/copyright); ricerca con Nominatim.
+- Colonnine in Germania: dati AFIR ridistribuiti da [MobiData BW](https://www.mobidata-bw.de/); altrove
+  [Open Charge Map](https://openchargemap.org/).
+- Prezzi carburante: Daten: [Tankerkönig](https://creativecommons.tankerkoenig.de/) / MTS-K,
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+
 ## Lingua
 
 Car Costs usa la lingua di Home Assistant, senza scegliere nulla. Pannello e card seguono la lingua del profilo
@@ -310,13 +364,14 @@ altre vedono l'inglese.
 
 ## Stato e limiti
 
-- Provato con i test automatici (pytest su un Home Assistant di prova) e, per pannello e app, in un browser
-  contro un Home Assistant **simulato**. Da verificare su un'installazione vera: il pannello dentro il
-  frontend di Home Assistant (pulsante menu, tema, lingua), la fotocamera e l'AI che legge scontrini
-  veri da telefono, e come si comportano i numeri dopo qualche settimana.
-- La scheda Auto, i comandi e le ricariche riconosciute sono provati con un'auto finta che somiglia a MySkoda,
-  non con un'auto vera. MobiData BW è stato provato una volta con dati veri; Open Charge Map e Tankerkönig con
-  chiave solo con risposte di esempio.
+- Coperto da test automatici (pytest su un Home Assistant di prova) e, per pannello e app, in un browser contro
+  un Home Assistant **simulato**.
+- Verificato su un'installazione vera con una Škoda tramite MySkoda: costo reale e confronto, piano di
+  pagamento, scheda Auto con lo stato della serratura e l'ora dei dati, mappa con MobiData BW e Tankerkönig,
+  abbinamento dei nomi dei distributori, tessera di ricarica, aggiornamento automatico dell'app del telefono.
+- Meno provati dal vivo: le notifiche di ricarica e penale, Open Charge Map, le altre marche d'auto.
+  [Segnala](https://github.com/EdisonACDC/car-costs/issues) ciò che non torna.
+- Le ricariche riconosciute sono stime (le perdite di ricarica non ci sono).
 - Nelle prime settimane i numeri oscillano: la benzina della nuova auto è contata quando fai il pieno, il
   costo della vecchia per km percorso.
 - Auto, distributori e importi negli screenshot sono inventati.
@@ -326,9 +381,9 @@ altre vedono l'inglese.
 Idee di tipo auto, km elettrici/benzina, prezzo colonnina, valute e ceco da
 [@ziat007](https://github.com/ziat007) ([PR #1](https://github.com/EdisonACDC/car-costs/pull/1)).
 
-## Sostienimi
+## ☕ Offrimi un caffè
 
-Se Car Costs ti è utile, puoi offrirmi un caffè ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+Se Car Costs ti è utile, puoi offrirmi un caffè: **[ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)**
 
 E metti una ⭐ al repo: aiuta altri a trovarlo.
 

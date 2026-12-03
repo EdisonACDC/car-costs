@@ -50,7 +50,7 @@ ENTITIES: list[tuple[str, str, str | None, str | None, str, dict]] = [
     ("image", "render_url_main", None, None, "2026-12-01T10:00:00+00:00", {}),
 ]
 
-PREFIX = "balcone_skoda_kodiaq"
+PREFIX = "demo_car"
 
 
 def eid(domain: str, key: str) -> str:

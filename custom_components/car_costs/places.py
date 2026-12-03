@@ -732,8 +732,8 @@ def match_station(
     one, capitals, "GmbH", "KG" and the town aside; of two equal ones the nearer.
 
     "Name, Town": the name has to agree and so does the town. Without a comma two words have to
-    agree and one of them be more than the town: "Muster Tauberbischofsheim" finds Muster there,
-    "Aldi Tauberbischofsheim" does not find Lidl. An equal name needs no second word.
+    agree and one of them be more than the town: "Muster Beispielhausen" finds Muster there,
+    "Aldi Beispielhausen" does not find Lidl. An equal name needs no second word.
     """
     head, _comma, rest = station.replace("·", ",").partition(",")
     wanted, town = _tokens(LEGAL.sub(" ", station)), _tokens(rest)

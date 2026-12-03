@@ -174,12 +174,12 @@ async def test_repairs_and_depreciation(hass: HomeAssistant) -> None:
 
 async def test_home_assistant_in_german(hass: HomeAssistant, hass_ws_client) -> None:
     hass.config.language = "de"
-    notify = async_mock_service(hass, "notify", "mobile_app_marius")
+    notify = async_mock_service(hass, "notify", "mobile_app_anna")
     entry = await _setup(hass)
     from custom_components.car_costs.devices import hub_of
 
     hub = hub_of(hass)
-    hub.notify = ["mobile_app_marius"]
+    hub.notify = ["mobile_app_anna"]
     request = await hub.async_create_request("", "", "10.0.0.1")
     await hass.async_block_till_done()
     assert request["name"] == "Handy"

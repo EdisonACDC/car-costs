@@ -1,19 +1,39 @@
 {
- "version": "0.4.0b6",
+ "version": "0.4.0",
  "en": [
-  "The car's lock state says how old it is: the Security card shows *data of HH:MM*; older than 15 minutes it warns that it may be out of date, with ↻ Update status (at most one wake-up every 10 minutes, to spare the 12 V battery).",
-  "An open boot, bonnet, door or window is named in red."
+  "Phone web app: linked with a QR code and confirmed on the phone, no Home Assistant account; permissions per phone, works offline with the last summary and updates itself with the integration.",
+  "Car tab for your car's device (MySkoda or any other car integration): battery, charging, climate, lock and position, with commands behind their own phone permission; it says how old the data is and names what is open. Charges are recognised by themselves.",
+  "Map of chargers and petrol stations with prices, on phone, tablet and PC, together with your own paid prices.",
+  "Real cost of the km: worked out from the fuel and energy actually used (tank and battery level); the tank is never assumed full.",
+  "How the car is paid: down payment, instalments and balloon, what the old car covers and what is still to pay.",
+  "Charging cards with monthly fee, AC/DC prices and blocking fee, with a changeable *ADAC e-Charge* preset; notifications to unplug and before a blocking fee starts.",
+  "Also: vehicle types (petrol/diesel, plug-in hybrid, electric), real electric km, EUR/CZK/GBP, Czech, receipt photos."
  ],
  "it": [
-  "Lo stato della serratura dice quanto è vecchio: la card Sicurezza mostra *dati delle HH:MM*; oltre 15 minuti avvisa che potrebbe non essere aggiornato, con ↻ Aggiorna stato (al massimo un risveglio ogni 10 minuti, per non scaricare la batteria 12 V).",
-  "Bagagliaio, cofano, porta o finestrino aperto sono scritti in rosso con il nome."
+  "Web app sul telefono: collegata con un QR e confermata dal telefono, senza account di Home Assistant; permessi per telefono, funziona offline con l'ultimo riepilogo e si aggiorna da sola con l'integrazione.",
+  "Scheda Auto per il dispositivo della tua auto (MySkoda o un'altra integrazione): batteria, ricarica, clima, serratura e posizione, con comandi dietro un permesso del telefono; dice quanto sono vecchi i dati e nomina ciò che è aperto. Le ricariche sono riconosciute da sole.",
+  "Mappa di colonnine e distributori con prezzi, su telefono, tablet e PC, insieme ai tuoi prezzi pagati.",
+  "Costo reale dei km: calcolato sul carburante e sull'energia davvero consumati (livello di serbatoio e batteria); il serbatoio non è mai presunto pieno.",
+  "Come è pagata l'auto: anticipo, rate e maxi rata, quanto copre l'auto vecchia e quanto resta.",
+  "Tessere di ricarica con canone, prezzi AC/DC e penale di sosta, con un preset *ADAC e-Charge* modificabile; notifiche per staccare e prima che inizi la penale.",
+  "Inoltre: tipi di auto (benzina/diesel, ibrida plug-in, elettrica), km elettrici reali, EUR/CZK/GBP, ceco, foto degli scontrini."
  ],
  "de": [
-  "Der Schließzustand zeigt sein Alter: Die Karte Sicherheit zeigt *Daten von HH:MM*; älter als 15 Minuten warnt sie, mit ↻ Status aktualisieren (höchstens ein Wecken alle 10 Minuten, um die 12-V-Batterie zu schonen).",
-  "Offener Kofferraum, Motorhaube, Tür oder Fenster werden rot benannt."
+  "Web-App fürs Handy: per QR-Code verbunden und am Handy bestätigt, ohne Home-Assistant-Konto; Rechte je Handy, offline mit der letzten Übersicht, aktualisiert sich selbst mit der Integration.",
+  "Reiter Auto für das Gerät deines Autos (MySkoda oder eine andere Auto-Integration): Batterie, Laden, Klima, Verriegelung und Standort, Befehle nur mit eigenem Handy-Recht; zeigt das Alter der Daten und nennt, was offen ist. Ladevorgänge werden selbst erkannt.",
+  "Karte mit Ladesäulen und Tankstellen samt Preisen, auf Handy, Tablet und PC, dazu deine bezahlten Preise.",
+  "Echte Kosten der km: aus dem wirklich verbrauchten Kraftstoff und Strom (Tank- und Batteriestand); der Tank gilt nie einfach als voll.",
+  "Wie das Auto bezahlt wird: Anzahlung, Raten und Schlussrate, was das alte Auto deckt und was offen ist.",
+  "Ladekarten mit Grundgebühr, AC/DC-Preisen und Blockiergebühr, mit änderbarer Vorlage *ADAC e-Charge*; Hinweise zum Abstecken und vor Beginn der Blockiergebühr.",
+  "Außerdem: Fahrzeugarten (Benzin/Diesel, Plug-in-Hybrid, Elektro), echte elektrische km, EUR/CZK/GBP, Tschechisch, Belegfotos."
  ],
  "cs": [
-  "Stav zámku ukazuje své stáří: karta Zabezpečení ukazuje *data z HH:MM*; po 15 minutách upozorní, s tlačítkem ↻ Aktualizovat stav (nejvýše jedno probuzení za 10 minut kvůli 12V baterii).",
-  "Otevřený kufr, kapota, dveře nebo okno jsou jmenovány červeně."
+  "Webová aplikace v telefonu: propojená QR kódem a potvrzená v telefonu, bez účtu Home Assistant; oprávnění pro každý telefon, funguje offline s posledním přehledem a sama se aktualizuje.",
+  "Karta Auto pro zařízení vašeho auta (MySkoda nebo jiná integrace): baterie, nabíjení, klimatizace, zámek a poloha, příkazy jen se zvláštním oprávněním; ukazuje stáří dat a jmenuje, co je otevřené. Nabíjení rozpozná sama.",
+  "Mapa nabíječek a čerpacích stanic s cenami na telefonu, tabletu i PC, spolu s vašimi zaplacenými cenami.",
+  "Skutečné náklady na km: z opravdu spotřebovaného paliva a energie (stav nádrže a baterie); nádrž se nikdy nepovažuje za plnou.",
+  "Jak je auto placené: akontace, splátky a poslední splátka, co pokryje staré auto a co zbývá.",
+  "Nabíjecí karty s měsíčním poplatkem, cenami AC/DC a poplatkem za stání, s upravitelnou předvolbou *ADAC e-Charge*; upozornění na odpojení a před začátkem poplatku.",
+  "Také: typy vozidel (benzín/nafta, plug-in hybrid, elektro), skutečné elektrické km, EUR/CZK/GBP, čeština, fotky účtenek."
  ]
 }
