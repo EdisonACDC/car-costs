@@ -120,6 +120,23 @@ ROLES: dict[str, Role] = {
         avoid=r"adblue|range",
         keys=("fuel_level",),
     ),
+    "fuel_average": Role(
+        ("sensor",),
+        words=r"average_?fuel_?consumption|consumo_medio.*(carburante|benzina)|durchschnitt.*kraftstoffverbrauch",
+        avoid=r"last_?trip|latest|electric|elettric|elektr",
+        keys=("overall_average_fuel_consumption",),
+    ),
+    "trip_fuel_average": Role(
+        ("sensor",),
+        words=r"(last|latest)_?trip.*average_?fuel|(last|latest)_?trip.*fuel_?consumption",
+        keys=("last_trip_average_fuel_consumption",),
+    ),
+    "electric_average": Role(
+        ("sensor",),
+        words=r"average_?electric.*consumption|consumo_medio.*(elettric|corrente)|durchschnitt.*stromverbrauch",
+        avoid=r"last_?trip|latest",
+        keys=("overall_average_electric_consumption",),
+    ),
     "outside_temperature": Role(
         ("sensor",),
         classes=("temperature",),

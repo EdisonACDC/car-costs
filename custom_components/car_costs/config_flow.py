@@ -10,7 +10,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import selector
 from homeassistant.util import dt as dt_util
 
-from . import lang, vehicle
+from . import lang, payment, vehicle
 from .const import (
     CONF_AI_TASK_ENTITY,
     CONF_AWAY_PRICE,
@@ -32,6 +32,13 @@ from .const import (
     CONF_OCM_KEY,
     CONF_ODOMETER_ENTITY,
     CONF_OLD_CAR_SALE_PRICE,
+    CONF_PAY_AMOUNT,
+    CONF_PAY_BALLOON,
+    CONF_PAY_BALLOON_OLD,
+    CONF_PAY_COUNT,
+    CONF_PAY_DOWN,
+    CONF_PAY_DOWN_OLD,
+    CONF_PAY_FIRST,
     CONF_PETROL_KM_ENTITY,
     CONF_PURCHASE_PRICE,
     CONF_REF_CONSUMPTION,
@@ -148,6 +155,35 @@ def reference_schema(v: dict[str, Any]) -> dict[Any, Any]:
     }
 
 
+def payment_schema(v: dict[str, Any]) -> dict[Any, Any]:
+    """How the car is paid; everything may stay empty."""
+    return {
+        _opt(CONF_PAY_DOWN, v): _amount(v, 5_000_000),
+        _opt(CONF_PAY_DOWN_OLD, v): _amount(v, 5_000_000),
+        _opt(CONF_PAY_COUNT, v): selector.NumberSelector(
+            selector.NumberSelectorConfig(
+                min=0, max=240, step=1, mode=selector.NumberSelectorMode.BOX
+            )
+        ),
+        _opt(CONF_PAY_AMOUNT, v): _amount(v, 1_000_000),
+        _opt(CONF_PAY_FIRST, v): selector.DateSelector(),
+        _opt(CONF_PAY_BALLOON, v): _amount(v, 5_000_000),
+        _opt(CONF_PAY_BALLOON_OLD, v): _amount(v, 5_000_000),
+    }
+
+
+def _payment_problem(
+    values: dict[str, Any], seen: dict[str, Any] | None, user_input: dict[str, Any]
+) -> tuple[dict[str, str], dict[str, str]]:
+    """A warning, once: what does not add up. Sending the same again accepts it."""
+    found = payment.mismatches(values)
+    if not found or seen == user_input:
+        return {}, {}
+    key = "payment_total" if "total" in found else "payment_old"
+    numbers = found["total" if "total" in found else "old"]
+    return {"base": key}, {k: f"{v:.2f}" for k, v in numbers.items()}
+
+
 def fixed_schema(v: dict[str, Any]) -> dict[Any, Any]:
     required = (
         CONF_NEW_TAX,
@@ -253,6 +289,7 @@ class CarCostsConfigFlow(ConfigFlow, domain=DOMAIN):
             CONF_START_DATE: dt_util.now().date().isoformat(),
             CONF_EV_CONSUMPTION: 22,  # suggested; clear it to hide the estimate
         }
+        self._warned: dict[str, Any] | None = None
 
     async def async_step_user(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:
@@ -273,9 +310,29 @@ class CarCostsConfigFlow(ConfigFlow, domain=DOMAIN):
     ) -> ConfigFlowResult:
         if user_input is not None:
             self._data.update(user_input)
-            return await self.async_step_fixed()
+            return await self.async_step_payment()
         return self.async_show_form(
             step_id="reference", data_schema=vol.Schema(reference_schema(self._data))
+        )
+
+    async def async_step_payment(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        errors: dict[str, str] = {}
+        numbers: dict[str, str] = {}
+        if user_input is not None:
+            values = {**self._data, **user_input}
+            errors, numbers = _payment_problem(values, self._warned, user_input)
+            self._warned = user_input
+            if not errors:
+                self._data.update(user_input)
+                return await self.async_step_fixed()
+        shown = {**self._data, **(user_input or {})}
+        return self.async_show_form(
+            step_id="payment",
+            data_schema=vol.Schema(payment_schema(shown)),
+            errors=errors,
+            description_placeholders=numbers,
         )
 
     async def async_step_fixed(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
@@ -322,6 +379,7 @@ class CarCostsOptionsFlow(OptionsFlow):
 
     def __init__(self) -> None:
         self._data: dict[str, Any] = {}
+        self._warned: dict[str, Any] | None = None
 
     def _current(self) -> dict[str, Any]:
         return {**self.config_entry.data, **self.config_entry.options, **self._data}
@@ -351,8 +409,29 @@ class CarCostsOptionsFlow(OptionsFlow):
         schema = reference_schema(self._current())
         if user_input is not None:
             self._store(user_input, schema)
-            return await self.async_step_fixed()
+            return await self.async_step_payment()
         return self.async_show_form(step_id="reference", data_schema=vol.Schema(schema))
+
+    async def async_step_payment(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        errors: dict[str, str] = {}
+        numbers: dict[str, str] = {}
+        schema = payment_schema(self._current())
+        if user_input is not None:
+            values = {**self._current(), **{str(k): user_input.get(str(k)) for k in schema}}
+            errors, numbers = _payment_problem(values, self._warned, user_input)
+            self._warned = user_input
+            if not errors:
+                self._store(user_input, schema)
+                return await self.async_step_fixed()
+            schema = payment_schema(values)
+        return self.async_show_form(
+            step_id="payment",
+            data_schema=vol.Schema(schema),
+            errors=errors,
+            description_placeholders=numbers,
+        )
 
     async def async_step_fixed(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         schema = fixed_schema(self._current())

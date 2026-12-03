@@ -159,13 +159,17 @@ Con più auto aggiungi l'integrazione una volta per auto; il pannello e l'app of
 fatti**: l'energia davvero consumata, al prezzo medio che hai pagato. Quella ancora in serbatoio o in batteria è
 mostrata a parte.
 
-- Il primo rifornimento e la prima ricarica dalla data di inizio sono il riferimento, non consumo.
-- Con il sensore del serbatoio: litri comprati dopo − (livello ora − livello dopo il primo) × capacità del
-  serbatoio (45 L, cambiala in *La mia auto*). Per la corrente lo stesso con il livello e la capacità utile della
-  batteria.
-- Il livello dopo il primo pieno è il più alto che Home Assistant ha visto allora. Se non ne ha visto nessuno, si
-  presume 100 % e la Panoramica lo dice; puoi scriverlo nella voce (*Serbatoio dopo (%)*).
-- Benzina o diesel senza sensore: pieno‑pieno, dal secondo pieno in poi. Prima conta lo speso.
+- **Il serbatoio non è mai presunto pieno.** Il punto di partenza è la prima lettura reale del sensore di
+  livello (vale anche lo storico di Home Assistant), oppure un livello precedente scritto da te in un
+  rifornimento (*Serbatoio dopo (%)*).
+- Da lì: consumato = comprato dopo + (livello di allora − livello ora) × capacità del serbatoio (45 L, cambiala
+  in *La mia auto*). Non serve mai il pieno completo. Per la corrente lo stesso con livello e capacità utile
+  della batteria.
+- I km prima del punto di partenza sono una stima: consumo medio del computer di bordo (generale, altrimenti
+  media degli ultimi viaggi), altrimenti la media misurata dopo, altrimenti quanto comprato prima.
+- Benzina o diesel senza sensore: tra due rifornimenti con il livello scritto a mano. Altrimenti il comprato
+  conta come consumato.
+- La Panoramica dice per ogni numero da dove viene: misurato, stima computer di bordo o presunto.
 
 | Incluso | Non incluso |
 |---|---|
@@ -176,6 +180,15 @@ mostrata a parte.
 | Investimento = prezzo d'acquisto + spese extra − vendita della vecchia | |
 
 I campi facoltativi sono vuoti di partenza e valgono 0. La Panoramica lo riassume in *Cosa è incluso*.
+
+### Come è stata pagata l'auto
+
+Il passo facoltativo **Pagamento** (e la card in Panoramica e Grafici): anticipo, quota pagata con l'auto
+vecchia, rate, prima data (se vuota, un mese dopo la data di inizio), maxi rata e quota coperta dall'auto
+vecchia. Le rate risultano pagate quando arriva la loro data. La card mostra i soldi tuoi usciti finora accanto
+al risparmio; l'ammortamento resta sull'investimento totale. Ricevi un avviso se le cifre non fanno prezzo +
+spese extra (metti lì gli interessi) o il prezzo di vendita dell'auto vecchia. Nessun IBAN o numero di
+contratto viene chiesto o salvato. L'azione `car_costs.set_payment_plan` imposta gli stessi campi in un colpo.
 
 ## Lingua
 
@@ -228,6 +241,7 @@ compilando un modulo. Venendo dalla 0.4.0b1 o precedenti, chiudi e riapri l'app 
 | `car_costs.add_refuel` | `liters`, `total_cost`, `odometer`, `date`, `station`, `note`, `latitude` + `longitude` |
 | `car_costs.add_charge` | `kwh`, `total_cost` (vuoto = prezzo di casa, o prezzo colonnina per una ricarica pubblica), `location` home/public |
 | `car_costs.scan_receipt` | `image` (media o percorso file), `auto_add` |
+| `car_costs.set_payment_plan` | come è pagata l'auto (`pay_down`, `pay_down_old`, `pay_count`, `pay_amount`, `pay_first`, `pay_balloon`, `pay_balloon_old`) |
 | `car_costs.update_entry` | `entry_id` + i campi da cambiare |
 | `car_costs.delete_entry` | `entry_id` (cancella anche la foto) |
 

@@ -153,12 +153,15 @@ With several cars, add the integration once per car; the panel and the app offer
 km driven**: the energy actually used, at the average price you paid. What is still in the tank or battery is shown
 apart.
 
-- The first refuel and the first charge from the start date are the reference point, not consumption.
-- With the car's tank sensor: litres bought after it − (level now − level after it) × tank capacity (45 L, set
-  yours in *My car*). Electricity the same way with the battery level and usable capacity.
-- The level after the first fill is the highest one Home Assistant saw then. If it saw none, 100 % is assumed
-  and the overview says so; you can write it in the entry (*Tank after (%)*).
-- Petrol or diesel without a sensor: full to full, from the second full tank on. Until then what was spent counts.
+- **The tank is never assumed full.** The starting point is the first real reading of the car's level sensor
+  (Home Assistant's history counts too), or an earlier level you wrote in a refuel (*Tank after (%)*).
+- From there: used = bought since + (level then − level now) × tank capacity (45 L, set yours in *My car*). No
+  full tank is ever needed. Electricity the same way with the battery level and usable capacity.
+- The km before the starting point are an estimate: the board computer's average consumption (overall, else the
+  mean of the last trips), else the average measured since, else what was bought before.
+- Petrol or diesel without a sensor: between two refuels with a level written by hand. Otherwise what was bought
+  counts as used.
+- The overview says for each number where it comes from: measured, board computer estimate or assumed.
 
 | Included | Not included |
 |---|---|
@@ -169,6 +172,15 @@ apart.
 | Investment = purchase price + extra costs − sale of the old car | |
 
 The optional fields are empty by default, which counts as 0. The overview shows the same in *What is included*.
+
+### How the car was paid
+
+The optional **Payment** step (and card in Overview and Charts): down payment, part of it paid with the old car,
+instalments, first date (a month after the start date if empty), balloon payment and the part the old car covers.
+Instalments count as paid when their day comes. The card shows your own money spent so far next to the savings;
+the payback stays on the whole investment. You get a warning if the amounts do not add up to price + extra costs
+(put loan interest there) or the old car's sale price. No account or contract numbers are asked or kept.
+The action `car_costs.set_payment_plan` sets the same fields in one go.
 
 ## Language
 
@@ -221,6 +233,7 @@ From 0.4.0b1 or older, close and reopen the app once.
 | `car_costs.add_refuel` | `liters`, `total_cost`, `odometer`, `date`, `station`, `note`, `latitude` + `longitude` |
 | `car_costs.add_charge` | `kwh`, `total_cost` (empty = home price, or the public price for a public charge), `location` home/public |
 | `car_costs.scan_receipt` | `image` (media or file path), `auto_add` |
+| `car_costs.set_payment_plan` | how the car is paid (`pay_down`, `pay_down_old`, `pay_count`, `pay_amount`, `pay_first`, `pay_balloon`, `pay_balloon_old`) |
 | `car_costs.update_entry` | `entry_id` + the fields to change |
 | `car_costs.delete_entry` | `entry_id` (also deletes the photo) |
 

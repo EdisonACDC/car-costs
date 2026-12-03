@@ -156,12 +156,16 @@ Bei mehreren Autos fügst du die Integration einmal pro Auto hinzu; Panel und Ap
 Kosten der gefahrenen km**: die tatsächlich verbrauchte Energie zum bezahlten Durchschnittspreis. Was noch im Tank
 oder Akku ist, steht getrennt.
 
-- Die erste Tankung und die erste Ladung ab dem Startdatum sind der Bezugspunkt, kein Verbrauch.
-- Mit Tanksensor: danach gekaufte Liter − (Stand jetzt − Stand nach der ersten) × Tankinhalt (45 L, unter *Mein
-  Auto* ändern). Strom ebenso mit Ladestand und nutzbarer Kapazität.
-- Der Stand nach dem ersten Tanken ist der höchste, den Home Assistant damals sah. Sah es keinen, gelten 100 %,
-  und die Übersicht sagt das; du kannst ihn im Eintrag angeben (*Tank danach (%)*).
-- Benzin oder Diesel ohne Sensor: Volltank zu Volltank, ab der zweiten Volltankung. Bis dahin zählt das Ausgegebene.
+- **Der Tank gilt nie als voll angenommen.** Ausgangspunkt ist der erste echte Wert des Füllstandsensors (auch
+  der Verlauf von Home Assistant zählt) oder ein früherer Stand, den du bei einer Tankung eingetragen hast
+  (*Tank danach (%)*).
+- Ab da: verbraucht = danach gekauft + (Stand damals − Stand jetzt) × Tankinhalt (45 L, unter *Mein Auto*
+  ändern). Volltanken ist nie nötig. Strom ebenso mit Ladestand und nutzbarer Kapazität.
+- Die km davor sind eine Schätzung: Durchschnittsverbrauch des Bordcomputers (gesamt, sonst Mittel der letzten
+  Fahrten), sonst der später gemessene Schnitt, sonst das vorher Gekaufte.
+- Benzin oder Diesel ohne Sensor: zwischen zwei Tankungen mit von Hand eingetragenem Stand. Sonst zählt das
+  Gekaufte als verbraucht.
+- Die Übersicht zeigt bei jeder Zahl die Herkunft: gemessen, Schätzung des Bordcomputers oder angenommen.
 
 | Enthalten | Nicht enthalten |
 |---|---|
@@ -173,6 +177,16 @@ oder Akku ist, steht getrennt.
 
 Die optionalen Felder sind anfangs leer und zählen als 0. Die Übersicht fasst das unter *Was ist enthalten*
 zusammen.
+
+### Wie das Auto bezahlt wird
+
+Der optionale Schritt **Bezahlung** (und die Karte in Übersicht und Diagrammen): Anzahlung, der mit dem alten
+Auto bezahlte Teil, Raten, erstes Datum (leer: ein Monat nach dem Startdatum), Schlussrate und der durch das
+alte Auto gedeckte Teil. Raten gelten als bezahlt, wenn ihr Tag kommt. Die Karte zeigt dein bisher
+ausgegebenes eigenes Geld neben der Ersparnis; die Amortisation bleibt auf der ganzen Investition. Du wirst
+gewarnt, wenn die Beträge nicht Preis + Zusatzkosten (dort die Zinsen eintragen) oder den Verkaufspreis des
+alten Autos ergeben. Keine Konto- oder Vertragsnummern. Die Aktion `car_costs.set_payment_plan` setzt dieselben
+Felder auf einmal.
 
 ## Sprache
 
@@ -225,6 +239,7 @@ Neustart, lädt dann die neue Version und zeigt einmal die Neuerungen. Bei offen
 | `car_costs.add_refuel` | `liters`, `total_cost`, `odometer`, `date`, `station`, `note`, `latitude` + `longitude` |
 | `car_costs.add_charge` | `kwh`, `total_cost` (leer = Hauspreis, bei öffentlicher Ladung der Ladesäulenpreis), `location` home/public |
 | `car_costs.scan_receipt` | `image` (Medien oder Dateipfad), `auto_add` |
+| `car_costs.set_payment_plan` | wie das Auto bezahlt wird (`pay_down`, `pay_down_old`, `pay_count`, `pay_amount`, `pay_first`, `pay_balloon`, `pay_balloon_old`) |
 | `car_costs.update_entry` | `entry_id` + die zu ändernden Felder |
 | `car_costs.delete_entry` | `entry_id` (löscht auch das Foto) |
 

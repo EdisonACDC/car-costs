@@ -30,6 +30,19 @@
           "ai_task_entity": "AI Task pro fotky účtenek"
         }
       },
+      "payment": {
+        "title": "Platba",
+        "description": "Volitelné: jak se auto platí. Splátky se počítají jako zaplacené, když nastane jejich den. Bez data je první měsíc po datu začátku. Akontace + splátky + poslední splátka by měly dát cenu + další náklady (úroky). Žádná čísla účtů ani smluv.",
+        "data": {
+          "pay_down": "Akontace",
+          "pay_down_old": "Z toho zaplaceno starým autem",
+          "pay_count": "Počet splátek",
+          "pay_amount": "Splátka",
+          "pay_first": "Datum první splátky",
+          "pay_balloon": "Závěrečná navýšená splátka",
+          "pay_balloon_old": "Z toho kryto starým autem"
+        }
+      },
       "reference": {
         "title": "Auto pro srovnání",
         "description": "Staré auto: za každý ujetý km Car Costs spočítá, kolik by stálo palivo.",
@@ -82,6 +95,9 @@
           "range_fuel": "Dojezd na palivo",
           "range_total": "Celkový dojezd",
           "fuel_level": "Stav paliva",
+          "fuel_average": "Průměrná spotřeba paliva (palubní počítač)",
+          "trip_fuel_average": "Průměrná spotřeba poslední jízdy",
+          "electric_average": "Průměrná spotřeba elektřiny (palubní počítač)",
           "outside_temperature": "Venkovní teplota",
           "climate": "Klimatizace",
           "charge_switch": "Spínač nabíjení",
@@ -96,6 +112,10 @@
           "openings": "Dveře a okna"
         }
       }
+    },
+    "error": {
+      "payment_total": "Akontace + splátky + závěrečná splátka = {paid}, ale cena + další náklady = {price}. Opravte, nebo odešlete znovu a nechte tak.",
+      "payment_old": "Staré auto zde kryje {covered}, ale jeho prodejní cena je {sale}. Opravte, nebo odešlete znovu a nechte tak."
     }
   },
   "options": {
@@ -129,6 +149,19 @@
           "ai_task_entity": "AI Task pro fotky účtenek"
         }
       },
+      "payment": {
+        "title": "Platba",
+        "description": "Volitelné: jak se auto platí. Splátky se počítají jako zaplacené, když nastane jejich den. Bez data je první měsíc po datu začátku. Akontace + splátky + poslední splátka by měly dát cenu + další náklady (úroky). Žádná čísla účtů ani smluv.",
+        "data": {
+          "pay_down": "Akontace",
+          "pay_down_old": "Z toho zaplaceno starým autem",
+          "pay_count": "Počet splátek",
+          "pay_amount": "Splátka",
+          "pay_first": "Datum první splátky",
+          "pay_balloon": "Závěrečná navýšená splátka",
+          "pay_balloon_old": "Z toho kryto starým autem"
+        }
+      },
       "reference": {
         "title": "Auto pro srovnání",
         "description": "Staré auto: za každý ujetý km Car Costs spočítá, kolik by stálo palivo.",
@@ -181,6 +214,9 @@
           "range_fuel": "Dojezd na palivo",
           "range_total": "Celkový dojezd",
           "fuel_level": "Stav paliva",
+          "fuel_average": "Průměrná spotřeba paliva (palubní počítač)",
+          "trip_fuel_average": "Průměrná spotřeba poslední jízdy",
+          "electric_average": "Průměrná spotřeba elektřiny (palubní počítač)",
           "outside_temperature": "Venkovní teplota",
           "climate": "Klimatizace",
           "charge_switch": "Spínač nabíjení",
@@ -195,6 +231,10 @@
           "openings": "Dveře a okna"
         }
       }
+    },
+    "error": {
+      "payment_total": "Akontace + splátky + závěrečná splátka = {paid}, ale cena + další náklady = {price}. Opravte, nebo odešlete znovu a nechte tak.",
+      "payment_old": "Staré auto zde kryje {covered}, ale jeho prodejní cena je {sale}. Opravte, nebo odešlete znovu a nechte tak."
     }
   },
   "selector": {
@@ -300,6 +340,44 @@
     }
   },
   "services": {
+    "set_payment_plan": {
+      "name": "Nastavit splátkový plán",
+      "description": "Jak se auto platí, stejně jako krok Platba v možnostech.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Potřeba jen při sledování více aut."
+        },
+        "pay_down": {
+          "name": "Akontace",
+          "description": "Akontace"
+        },
+        "pay_down_old": {
+          "name": "Z toho zaplaceno starým autem",
+          "description": "Z toho zaplaceno starým autem"
+        },
+        "pay_count": {
+          "name": "Počet splátek",
+          "description": "Počet splátek"
+        },
+        "pay_amount": {
+          "name": "Splátka",
+          "description": "Splátka"
+        },
+        "pay_first": {
+          "name": "Datum první splátky",
+          "description": "Datum první splátky"
+        },
+        "pay_balloon": {
+          "name": "Závěrečná navýšená splátka",
+          "description": "Závěrečná navýšená splátka"
+        },
+        "pay_balloon_old": {
+          "name": "Z toho kryto starým autem",
+          "description": "Z toho kryto starým autem"
+        }
+      }
+    },
     "add_refuel": {
       "name": "Přidat tankování",
       "description": "Zaznamená tankování nového auta.",

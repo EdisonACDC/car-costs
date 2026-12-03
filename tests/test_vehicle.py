@@ -96,6 +96,7 @@ async def test_options_flow_links_the_car(hass: HomeAssistant) -> None:
     r = await flow.async_configure(r["flow_id"], {"electricity_price": 0.3})
     ref = ("ref_name", "ref_fuel", "ref_consumption", "ref_fuel_price", "old_car_sale_price")
     r = await flow.async_configure(r["flow_id"], {k: BASE[k] for k in ref})
+    r = await flow.async_configure(r["flow_id"], {})  # payment
     fixed = ("new_tax", "new_insurance", "new_maintenance", "ref_tax", "ref_insurance")
     r = await flow.async_configure(r["flow_id"], {k: BASE[k] for k in (*fixed, "ref_maintenance")})
     assert r["step_id"] == "vehicle"

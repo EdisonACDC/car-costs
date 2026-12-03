@@ -31,7 +31,7 @@ from homeassistant.helpers.typing import ConfigType
 from homeassistant.util import dt as dt_util
 from homeassistant.util.location import distance
 
-from . import geocode, vehicle
+from . import geocode, payment, vehicle
 from .const import (
     ATTR_AUTO_ADD,
     ATTR_CONFIG_ENTRY_ID,
@@ -54,6 +54,13 @@ from .const import (
     CONF_AI_TASK_ENTITY,
     CONF_EV_CONSUMPTION,
     CONF_NEW_DEPRECIATION,
+    CONF_PAY_AMOUNT,
+    CONF_PAY_BALLOON,
+    CONF_PAY_BALLOON_OLD,
+    CONF_PAY_COUNT,
+    CONF_PAY_DOWN,
+    CONF_PAY_DOWN_OLD,
+    CONF_PAY_FIRST,
     CONF_REF_REPAIRS,
     DOMAIN,
     EVENT_RECEIPT_SCANNED,
@@ -67,6 +74,7 @@ from .const import (
     SERVICE_ADD_REFUEL,
     SERVICE_DELETE_ENTRY,
     SERVICE_SCAN_RECEIPT,
+    SERVICE_SET_PAYMENT,
     SERVICE_UPDATE_ENTRY,
     SOURCE_RECEIPT,
     STORAGE_VERSION,
@@ -147,6 +155,21 @@ UPDATE_SCHEMA = vol.Schema(
         vol.Optional(ATTR_LEVEL_AFTER): vol.Any(None, _LEVEL),
     }
 )
+_MONEY = vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0, max=5_000_000)))
+PAYMENT_SCHEMA = vol.Schema(
+    {
+        **_BASE,
+        vol.Optional(CONF_PAY_DOWN): _MONEY,
+        vol.Optional(CONF_PAY_DOWN_OLD): _MONEY,
+        vol.Optional(CONF_PAY_COUNT): vol.Any(
+            None, vol.All(vol.Coerce(int), vol.Range(min=0, max=240))
+        ),
+        vol.Optional(CONF_PAY_AMOUNT): _MONEY,
+        vol.Optional(CONF_PAY_FIRST): vol.Any(None, vol.All(cv.date, lambda d: d.isoformat())),
+        vol.Optional(CONF_PAY_BALLOON): _MONEY,
+        vol.Optional(CONF_PAY_BALLOON_OLD): _MONEY,
+    }
+)
 SCAN_SCHEMA = vol.Schema(
     {
         **_BASE,
@@ -211,7 +234,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: CarCostsConfigEntry) -> 
     if HUB_KEY in hass.data:
         await hub_of(hass).async_adopt()  # phones of a car that was created again
     geocode.locate_later(tracker)  # stations entered without a position
-    tracker.find_ref_levels_later()
+    tracker.read_history_later()
     return True
 
 
@@ -408,6 +431,18 @@ def _register_services(hass: HomeAssistant) -> None:
             )
         return await async_scan(hass, tracker, media_id, mime, call.data[ATTR_AUTO_ADD])
 
+    async def set_payment(call: ServiceCall) -> ServiceResponse:
+        """The same as the "Payment" step of the options, in one go. Only what is given changes."""
+        entry = get_tracker(hass, call.data.get(ATTR_CONFIG_ENTRY_ID)).entry
+        given = {k: v for k, v in call.data.items() if k != ATTR_CONFIG_ENTRY_ID}
+        options = {**entry.options, **given}
+        hass.config_entries.async_update_entry(entry, options=options)
+        values = {**entry.data, **options}
+        return {"mismatch": payment.mismatches(values)}
+
+    hass.services.async_register(
+        DOMAIN, SERVICE_SET_PAYMENT, set_payment, PAYMENT_SCHEMA, SupportsResponse.OPTIONAL
+    )
     hass.services.async_register(
         DOMAIN, SERVICE_ADD_REFUEL, add_refuel, REFUEL_SCHEMA, SupportsResponse.OPTIONAL
     )
@@ -503,6 +538,7 @@ def overview(tracker: CarCostTracker, limit: int = 50) -> dict[str, Any]:
         "ai_task_available": tracker.hass.services.has_service("ai_task", "generate_data"),
         "last_station": last_station,
         "summary": summary,
+        "payment": payment.plan(tracker),
         "entries": entries,
     }
 

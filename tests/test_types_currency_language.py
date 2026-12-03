@@ -73,7 +73,6 @@ async def test_phev_with_km_sensors(hass: HomeAssistant, sensors: tuple[str, ...
     await _set(hass, "sensor.kodiaq_km", 1010)
     await _set(hass, "sensor.km_ev", 5800)
     await _set(hass, "sensor.km_petrol", 9200)
-    await _refuel(hass, 40, 70)  # the first tank: the reference, not consumption
     await _refuel(hass, 12, 21)
     await _charge(hass, 160, total_cost=48)
     s = entry.runtime_data.summary()
@@ -89,7 +88,6 @@ async def test_phev_with_km_sensors(hass: HomeAssistant, sensors: tuple[str, ...
 async def test_vehicle_types(hass: HomeAssistant) -> None:
     entry = await _setup(hass, {**BASE, "vehicle_type": "combustion", "ev_consumption": 20})
     await _set(hass, "sensor.kodiaq_km", 1010)
-    await _refuel(hass, 30, 50)  # the first tank: the reference, not consumption
     await _refuel(hass, 60, 100)
     s = entry.runtime_data.summary()
     assert s.ev_share_pct is None and s.petrol_km == 1000 and s.petrol_consumption == 6.0
@@ -163,6 +161,8 @@ async def test_options_flow_offers_the_new_fields(hass: HomeAssistant) -> None:
             "old_car_sale_price": 250000,
         },
     )
+    assert r["step_id"] == "payment"
+    r = await hass.config_entries.options.async_configure(r["flow_id"], {})
     assert {"ref_repairs", "new_depreciation"} <= {str(k) for k in r["data_schema"].schema}
 
 

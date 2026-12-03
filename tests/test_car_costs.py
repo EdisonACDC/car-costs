@@ -80,6 +80,8 @@ async def test_config_flow(hass: HomeAssistant) -> None:
             "old_car_sale_price": 11700,
         },
     )
+    assert r["step_id"] == "payment"
+    r = await hass.config_entries.flow.async_configure(r["flow_id"], {})  # no plan
     assert r["step_id"] == "fixed"
     r = await hass.config_entries.flow.async_configure(
         r["flow_id"],
@@ -117,6 +119,7 @@ async def test_options_flow_clears_and_updates(hass: HomeAssistant) -> None:
             "old_car_sale_price": 12000,
         },
     )
+    r = await hass.config_entries.options.async_configure(r["flow_id"], {})  # no plan
     r = await hass.config_entries.options.async_configure(
         r["flow_id"],
         {
@@ -180,8 +183,7 @@ async def test_costs_and_comparison(hass: HomeAssistant) -> None:
         and s.break_even_date > s.break_even_date.today() - timedelta(days=2)
     )
     assert s.cost_per_100km == round(46.4 / 1000 * 100, 2)
-    # one tank alone says nothing about what the car drinks (see test_b3.py for the second)
-    assert (s.fuel_basis, s.avg_fuel_consumption, s.real_cost) == ("waiting", None, 46.4)
+    assert (s.fuel_basis, s.avg_fuel_consumption, s.real_cost) == ("spent", 2.0, 46.4)
 
     # delete the refuel
     refuel = [e for e in entry.runtime_data.data["log"] if e["kind"] == "refuel"][0]

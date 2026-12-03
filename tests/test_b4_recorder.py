@@ -1,4 +1,4 @@
-"""The level a first fill left behind, asked to Home Assistant's recorder."""
+"""The first reading of the car's level, asked to Home Assistant's recorder."""
 
 from __future__ import annotations
 
@@ -20,12 +20,12 @@ def auto_enable_custom_integrations():
     yield
 
 
-async def test_highest_level_from_the_recorder(recorder_mock, hass: HomeAssistant) -> None:
+async def test_the_recorded_levels(recorder_mock, hass: HomeAssistant) -> None:
     start = dt_util.now() - timedelta(minutes=5)
-    for value in ("40", "unavailable", "97", "65"):
+    for value in ("65", "unavailable", "40", "97"):
         hass.states.async_set("sensor.tank", value)
         await hass.async_block_till_done()
     await async_wait_recording_done(hass)
-    end = dt_util.now() + timedelta(hours=1)
-    assert await consumption.highest_recorded(hass, "sensor.tank", start, end) == 97
-    assert await consumption.highest_recorded(hass, "sensor.other", start, end) is None
+    found = await consumption.recorded(hass, "sensor.tank", start, dt_util.now())
+    assert [value for _when, value in found] == [65, 40, 97]
+    assert await consumption.recorded(hass, "sensor.other", start, dt_util.now()) == []

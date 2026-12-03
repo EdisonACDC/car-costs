@@ -49,6 +49,16 @@ CONF_REF_FUEL_PRICE = "ref_fuel_price"
 CONF_REF_FUEL_PRICE_ENTITY = "ref_fuel_price_entity"
 CONF_OLD_CAR_SALE_PRICE = "old_car_sale_price"
 
+# --- how the car is paid (payment.py) --------------------------------------
+CONF_PAY_DOWN = "pay_down"
+CONF_PAY_DOWN_OLD = "pay_down_old"
+CONF_PAY_COUNT = "pay_count"
+CONF_PAY_AMOUNT = "pay_amount"
+CONF_PAY_FIRST = "pay_first"
+CONF_PAY_BALLOON = "pay_balloon"
+CONF_PAY_BALLOON_OLD = "pay_balloon_old"
+SERVICE_SET_PAYMENT = "set_payment_plan"
+
 # --- yearly fixed costs --------------------------------------------------
 CONF_NEW_TAX = "new_tax"
 CONF_NEW_INSURANCE = "new_insurance"

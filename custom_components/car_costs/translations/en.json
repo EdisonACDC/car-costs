@@ -30,6 +30,19 @@
           "ai_task_entity": "AI Task for receipt photos"
         }
       },
+      "payment": {
+        "title": "Payment",
+        "description": "Optional: how the car is paid. Instalments count as paid when their day comes. The first one defaults to a month after the start date. Down payment + instalments + balloon should equal price + extra costs (interest). No account or contract numbers.",
+        "data": {
+          "pay_down": "Down payment",
+          "pay_down_old": "Of it, paid with the old car",
+          "pay_count": "Number of instalments",
+          "pay_amount": "Instalment",
+          "pay_first": "Date of the first instalment",
+          "pay_balloon": "Balloon payment at the end",
+          "pay_balloon_old": "Of it, covered by the old car"
+        }
+      },
       "reference": {
         "title": "Car to compare with",
         "description": "The old car: for every km you drive, Car Costs calculates what it would have cost in fuel.",
@@ -82,6 +95,9 @@
           "range_fuel": "Fuel range",
           "range_total": "Total range",
           "fuel_level": "Fuel level",
+          "fuel_average": "Average fuel consumption (board computer)",
+          "trip_fuel_average": "Average fuel consumption of the last trip",
+          "electric_average": "Average electric consumption (board computer)",
           "outside_temperature": "Outside temperature",
           "climate": "Air conditioning",
           "charge_switch": "Charging switch",
@@ -96,6 +112,10 @@
           "openings": "Doors and windows"
         }
       }
+    },
+    "error": {
+      "payment_total": "Down payment + instalments + balloon = {paid}, but price + extra costs = {price}. Correct it, or send again to keep it.",
+      "payment_old": "The old car covers {covered} here, but its sale price is {sale}. Correct it, or send again to keep it."
     }
   },
   "options": {
@@ -129,6 +149,19 @@
           "ai_task_entity": "AI Task for receipt photos"
         }
       },
+      "payment": {
+        "title": "Payment",
+        "description": "Optional: how the car is paid. Instalments count as paid when their day comes. The first one defaults to a month after the start date. Down payment + instalments + balloon should equal price + extra costs (interest). No account or contract numbers.",
+        "data": {
+          "pay_down": "Down payment",
+          "pay_down_old": "Of it, paid with the old car",
+          "pay_count": "Number of instalments",
+          "pay_amount": "Instalment",
+          "pay_first": "Date of the first instalment",
+          "pay_balloon": "Balloon payment at the end",
+          "pay_balloon_old": "Of it, covered by the old car"
+        }
+      },
       "reference": {
         "title": "Car to compare with",
         "description": "The old car: for every km you drive, Car Costs calculates what it would have cost in fuel.",
@@ -181,6 +214,9 @@
           "range_fuel": "Fuel range",
           "range_total": "Total range",
           "fuel_level": "Fuel level",
+          "fuel_average": "Average fuel consumption (board computer)",
+          "trip_fuel_average": "Average fuel consumption of the last trip",
+          "electric_average": "Average electric consumption (board computer)",
           "outside_temperature": "Outside temperature",
           "climate": "Air conditioning",
           "charge_switch": "Charging switch",
@@ -195,6 +231,10 @@
           "openings": "Doors and windows"
         }
       }
+    },
+    "error": {
+      "payment_total": "Down payment + instalments + balloon = {paid}, but price + extra costs = {price}. Correct it, or send again to keep it.",
+      "payment_old": "The old car covers {covered} here, but its sale price is {sale}. Correct it, or send again to keep it."
     }
   },
   "selector": {
@@ -300,6 +340,44 @@
     }
   },
   "services": {
+    "set_payment_plan": {
+      "name": "Set the payment plan",
+      "description": "How the car is paid, the same as the options' Payment step.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Car",
+          "description": "Needed only if you track more than one car."
+        },
+        "pay_down": {
+          "name": "Down payment",
+          "description": "Down payment"
+        },
+        "pay_down_old": {
+          "name": "Of it, paid with the old car",
+          "description": "Of it, paid with the old car"
+        },
+        "pay_count": {
+          "name": "Number of instalments",
+          "description": "Number of instalments"
+        },
+        "pay_amount": {
+          "name": "Instalment",
+          "description": "Instalment"
+        },
+        "pay_first": {
+          "name": "Date of the first instalment",
+          "description": "Date of the first instalment"
+        },
+        "pay_balloon": {
+          "name": "Balloon payment at the end",
+          "description": "Balloon payment at the end"
+        },
+        "pay_balloon_old": {
+          "name": "Of it, covered by the old car",
+          "description": "Of it, covered by the old car"
+        }
+      }
+    },
     "add_refuel": {
       "name": "Add refuel",
       "description": "Log a refuel of the new car.",

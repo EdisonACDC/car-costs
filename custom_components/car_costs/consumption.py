@@ -1,22 +1,23 @@
 """The energy the km driven really used, not what was bought.
 
-A tank filled yesterday is money spent, but most of it is still in the tank. So:
+A tank filled yesterday is money spent, but most of it is still in the tank. Nothing is ever
+assumed to be full: a fill whose level afterwards nobody knows is just litres put in.
 
-* the first refuel (and the first charge) from the start date only sets the reference point, as in
-  the full-to-full method;
-* with the car's level sensor: used = bought after the reference - (level now - level after the
-  reference) x capacity;
-* petrol or diesel without a sensor: full to full, the litres of the later refuels;
-* when neither is possible yet, what was spent is what counts, and it is said so.
+* The starting point is the first real reading of the car's level sensor (or, earlier, a level
+  written by hand in a refuel). From there on:
+  used = bought since + (level then - level now) x capacity. No full tank is ever needed.
+* The km before the starting point are an estimate: the board computer's average consumption,
+  else the average measured since, else (and said so) what was bought before.
+* Without a sensor, two refuels with a level written by hand are measured the same way.
+* Otherwise what was bought counts as used, and it is called "assumed".
 
 Used energy is valued at the average price paid.
 """
 
 from __future__ import annotations
 
-import logging
-from dataclasses import dataclass
-from datetime import datetime, time, timedelta
+from dataclasses import dataclass, field
+from datetime import datetime
 from typing import Any
 
 from homeassistant.core import HomeAssistant
@@ -24,15 +25,17 @@ from homeassistant.util import dt as dt_util
 
 from .const import KIND_CHARGE, KIND_REFUEL, MIN_SPLIT_KM, TYPE_COMBUSTION, TYPE_ELECTRIC
 
-_LOGGER = logging.getLogger(__name__)
+BASIS_LEVEL = "level"  # measured from a starting level and the level now
+BASIS_FULL = "full"  # measured between two levels written by hand (no sensor)
+BASIS_SPENT = "spent"  # assumed: what was bought
+MEASURED = (BASIS_LEVEL, BASIS_FULL)
 
-BASIS_LEVEL = "level"  # from the car's tank or battery sensor
-BASIS_FULL = "full"  # full to full
-BASIS_WAITING = "waiting"  # a second full tank is needed; until then what was spent
-BASIS_SPENT = "spent"  # nothing better can be known
+BEFORE_BOARD = "board"  # the km before the starting point: the board computer's average
+BEFORE_AVERAGE = "average"  # ... the average measured since
+BEFORE_ASSUMED = "assumed"  # ... what was bought before
 
-# After a fill the highest level seen until then is the level it left behind.
-WINDOW = timedelta(hours=36)
+RISE = 3.0  # a level that goes up by this much (%) has seen a fill
+AVERAGE_KM = 30  # km measured before their average says something about others
 
 
 @dataclass
@@ -42,145 +45,175 @@ class Energy:
     used: float
     used_cost: float
     basis: str = BASIS_SPENT
-    assumed_full: bool = False  # the level after the reference fill is not known: taken as 100 %
+    since: str | None = None  # the day of the starting point
+    before: float | None = None  # of `used`: estimated for the km before the starting point
+    before_km: float | None = None
+    before_basis: str | None = None
     stored: float | None = None  # in the tank / battery now
     stored_value: float | None = None
 
 
-def reference(log: list[dict[str, Any]], kind: str, start: str) -> dict[str, Any] | None:
-    """The first fill of this kind from the start date (the log is in the order of the days)."""
-    return next((e for e in log if e["kind"] == kind and (e.get("date") or "") >= start), None)
+@dataclass
+class Source:
+    """What is known about one kind of energy, besides the log."""
+
+    capacity: float
+    level: float | None = None  # now, %
+    anchor: dict[str, Any] | None = None  # the sensor's first reading
+    rises: list[str] = field(default_factory=list)  # days on which the level went up
+    board: float | None = None  # the car's own average, per 100 km
+    share: float = 1.0  # the part of the km driven on this energy
+    price: float = 0.0  # when nothing was ever bought
+    extra: float = 0.0  # home charging counted by the meter: kWh ...
+    extra_cost: float = 0.0  # ... and what it cost
+    extra_by_day: dict[str, dict[str, float]] = field(default_factory=dict)
 
 
-def _scaled(used: float, covered: float | None, km: float) -> float:
-    """What was used over the measured km, for all the km driven."""
-    used = max(0.0, used)
-    if covered is not None and MIN_SPLIT_KM <= covered < km:
-        return used / covered * km
-    return used
+def _hand_level(fills: list[dict[str, Any]], start: str) -> int | None:
+    """The first fill from the start date whose level afterwards was written by hand."""
+    for i, e in enumerate(fills):
+        if e.get("level_after") is not None and (e.get("date") or "") >= start:
+            return i
+    return None
 
 
-def _since(entry: dict[str, Any], odometer: float | None) -> float | None:
-    at = entry.get("odometer")
-    return odometer - at if at and odometer else None
+def _in_reading(entry: dict[str, Any], rises: list[str], today: str) -> bool:
+    """A fill of today counts once the sensor has seen it: until then the level is the old one."""
+    day = entry.get("date") or ""
+    return day != today or day in rises
 
 
 def energy(
     log: list[dict[str, Any]],
     kind: str,
+    source: Source,
     *,
     start: str,
+    today: str,
     km: float,
+    start_odometer: float,
     odometer: float | None,
-    capacity: float,
-    level: float | None,
-    ref_levels: dict[str, float],
-    extra: float = 0.0,  # home charging counted by the meter: kWh ...
-    extra_cost: float = 0.0,  # ... and what it cost
-    extra_by_day: dict[str, dict[str, float]] | None = None,
     possible: bool = True,
 ) -> Energy:
     amount = "liters" if kind == KIND_REFUEL else "kwh"
     fills = [e for e in log if e["kind"] == kind]
-    bought = sum(e[amount] for e in fills) + extra
-    cost = sum(e["total_cost"] for e in fills) + extra_cost
-    price = cost / bought if bought > 0 else None
+    bought = sum(e[amount] for e in fills) + source.extra
+    cost = sum(e["total_cost"] for e in fills) + source.extra_cost
+    price = cost / bought if bought > 0 else source.price
     result = Energy(used=bought, used_cost=cost)
     if not possible:
         return result
-    if level is not None and capacity > 0:
-        result.stored = level / 100 * capacity
-        result.stored_value = None if price is None else result.stored * price
-    ref = reference(log, kind, start)
-    if ref is None or price is None:
-        return result
-    later = fills[fills.index(ref) + 1 :]
-    added = sum(e[amount] for e in later)
-    if level is not None and capacity > 0:
-        after = ref.get("level_after", ref_levels.get(ref["id"]))
-        result.assumed_full = after is None
-        before = sum(
-            v["kwh"] for day, v in (extra_by_day or {}).items() if day < (ref.get("date") or "")
-        )
-        added += max(0.0, extra - before)
-        used = added - (level - (100.0 if after is None else float(after))) / 100 * capacity
-        result.used = _scaled(used, _since(ref, odometer), km)
-        result.basis = BASIS_LEVEL
-    elif kind == KIND_REFUEL:
-        if not later:
-            result.basis = BASIS_WAITING
-            return result
-        last = later[-1].get("odometer")
-        result.used = _scaled(added, _since(ref, last), km)
-        result.basis = BASIS_FULL
+    capacity, level = source.capacity, source.level
+    if level is None or capacity <= 0:
+        return _between_hand_levels(result, fills, amount, capacity, km, price, start)
+    result.stored = level / 100 * capacity
+    result.stored_value = result.stored * price if price > 0 else None
+
+    anchor = source.anchor
+    hand = _hand_level(fills, start)
+    if hand is not None and (anchor is None or (fills[hand].get("date") or "") < anchor["date"]):
+        # a level written by hand before the sensor's first reading: an earlier starting point
+        entry = fills[hand]
+        since, from_level = entry.get("date") or start, float(entry["level_after"])
+        from_odometer = entry.get("odometer") or start_odometer or None
+        earlier, later = fills[: hand + 1], fills[hand + 1 :]
+        home = sum(v["kwh"] for d, v in source.extra_by_day.items() if d > since)
+    elif anchor is not None:
+        since, from_level = anchor["date"], float(anchor["level"])
+        from_odometer = anchor.get("odometer")
+        later = [
+            e
+            for e in fills
+            if (e.get("date") or "") > since
+            or ((e.get("date") or "") == since and since in source.rises)
+        ]
+        earlier = [e for e in fills if e not in later]
+        if anchor.get("home_kwh") is not None:
+            home = source.extra - float(anchor["home_kwh"])
+        else:
+            home = sum(v["kwh"] for d, v in source.extra_by_day.items() if d > since)
     else:
-        return result  # charges seldom fill the battery: without a sensor there is no method
+        return result  # the sensor has not given a reading yet
+    home = min(max(0.0, home), source.extra)
+    added = sum(e[amount] for e in later if _in_reading(e, source.rises, today)) + home
+    after = max(0.0, added + (from_level - level) / 100 * capacity)
+
+    km_after = odometer - from_odometer if odometer and from_odometer else None
+    km_before = max(0.0, from_odometer - start_odometer) if from_odometer else 0.0
+    km_before = min(km_before, km)
+    before = 0.0
+    if km_before >= 1:
+        if source.board:
+            before = source.board * km_before * source.share / 100
+            result.before_basis = BEFORE_BOARD
+        elif km_after is not None and km_after >= AVERAGE_KM and after > 0:
+            before = after / km_after * km_before
+            result.before_basis = BEFORE_AVERAGE
+        else:
+            before = sum(e[amount] for e in earlier) + source.extra - home
+            result.before_basis = BEFORE_ASSUMED
+        result.before, result.before_km = before, km_before
+    result.basis, result.since = BASIS_LEVEL, since
+    result.used = before + after
     result.used_cost = result.used * price
+    return result
+
+
+def _between_hand_levels(
+    result: Energy,
+    fills: list[dict[str, Any]],
+    amount: str,
+    capacity: float,
+    km: float,
+    price: float,
+    start: str,
+) -> Energy:
+    """No sensor: between the first and the last refuel whose level was written by hand."""
+    known = [
+        i
+        for i, e in enumerate(fills)
+        if e.get("level_after") is not None and e.get("odometer") and (e.get("date") or "") >= start
+    ]
+    if len(known) < 2 or capacity <= 0:
+        return result
+    first, last = fills[known[0]], fills[known[-1]]
+    covered = last["odometer"] - first["odometer"]
+    if covered < MIN_SPLIT_KM:
+        return result
+    added = sum(e[amount] for e in fills[known[0] + 1 : known[-1] + 1])
+    between = added + (first["level_after"] - last["level_after"]) / 100 * capacity
+    if between <= 0:
+        return result
+    result.used = between / covered * max(km, covered)
+    result.used_cost = result.used * price
+    result.basis, result.since = BASIS_FULL, first.get("date")
+    if km > covered:
+        result.before_km = km - covered
+        result.before = result.used - between
+        result.before_basis = BEFORE_AVERAGE
     return result
 
 
 def split(
     log: list[dict[str, Any]],
     vehicle_type: str,
-    *,
-    start: str,
-    km: float,
-    odometer: float | None,
-    tank: float,
-    battery: float,
-    levels: dict[str, float | None],
-    ref_levels: dict[str, float],
-    home_kwh: float,
-    home_cost: float,
-    home_daily: dict[str, dict[str, float]],
+    fuel: Source,
+    electricity: Source,
+    **known: Any,
 ) -> tuple[Energy, Energy]:
     """(fuel, electricity)."""
-    common: dict[str, Any] = {
-        "start": start,
-        "km": km,
-        "odometer": odometer,
-        "ref_levels": ref_levels,
-    }
-    fuel = energy(
-        log,
-        KIND_REFUEL,
-        capacity=tank,
-        level=levels.get("fuel"),
-        possible=vehicle_type != TYPE_ELECTRIC,
-        **common,
+    return (
+        energy(log, KIND_REFUEL, fuel, possible=vehicle_type != TYPE_ELECTRIC, **known),
+        energy(log, KIND_CHARGE, electricity, possible=vehicle_type != TYPE_COMBUSTION, **known),
     )
-    electricity = energy(
-        log,
-        KIND_CHARGE,
-        capacity=battery,
-        level=levels.get("battery"),
-        extra=home_kwh,
-        extra_cost=home_cost,
-        extra_by_day=home_daily,
-        possible=vehicle_type != TYPE_COMBUSTION,
-        **common,
-    )
-    return fuel, electricity
 
 
-def window(entry: dict[str, Any], log: list[dict[str, Any]]) -> tuple[datetime, datetime] | None:
-    """When the level left by this fill can be seen: its day, and the next morning if no other
-    fill came then."""
-    day = dt_util.parse_date(entry.get("date") or "")
-    if day is None:
-        return None
-    start = datetime.combine(day, time.min, tzinfo=dt_util.get_default_time_zone())
-    next_day = (day + timedelta(days=1)).isoformat()
-    other = any(e["kind"] == entry["kind"] and e.get("date") == next_day for e in log)
-    return start, start + (timedelta(days=1) if other else WINDOW)
-
-
-async def highest_recorded(
+async def recorded(
     hass: HomeAssistant, entity_id: str, start: datetime, end: datetime
-) -> float | None:
-    """The highest value the recorder has for a level sensor in that time."""
-    if "recorder" not in hass.config.components or start >= dt_util.now():
-        return None
+) -> list[tuple[datetime, float]]:
+    """The numbers the recorder has for a sensor in that time, oldest first."""
+    if "recorder" not in hass.config.components or start >= end:
+        return []
     from homeassistant.components.recorder import history  # noqa: PLC0415
     from homeassistant.helpers.recorder import get_instance  # noqa: PLC0415
 
@@ -188,19 +221,18 @@ async def highest_recorded(
         history.state_changes_during_period,
         hass,
         dt_util.as_utc(start),
-        dt_util.as_utc(min(end, dt_util.now())),
+        dt_util.as_utc(end),
         entity_id,
         True,  # no attributes
         False,  # oldest first
         None,
-        False,  # not the value from before: it may belong to the fill before
+        True,  # also the value it had at the start
     )
-    values = []
+    result = []
     for state in states.get(entity_id.lower(), []):
         try:
             value = float(state.state)
         except ValueError:
             continue
-        if 0 <= value <= 100:
-            values.append(value)
-    return max(values, default=None)
+        result.append((state.last_updated, value))
+    return result

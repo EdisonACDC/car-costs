@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.4.0b4 (pre-release)
+
+### English
+
+- **The tank is never assumed full.** The starting point is the first real reading of the level sensor (Home Assistant's history is read too); from there consumption is measured, without ever needing a full tank. Same for the battery.
+- **The km before that first reading** are estimated with the car's own average consumption, else the average measured since; the Overview says where each number comes from.
+- **New "Payment" step and card:** down payment, instalments and balloon, what the old car covers, what has left your own pocket so far and what is still to pay. Instalments advance by date. Also as action `car_costs.set_payment_plan`.
+
+### Italiano
+
+- **Il serbatoio non è mai presunto pieno.** Il punto di partenza è la prima lettura reale del sensore di livello (viene letto anche lo storico di Home Assistant); da lì il consumo è misurato, senza mai bisogno del pieno completo. Lo stesso per la batteria.
+- **I km prima di quella lettura** sono stimati con il consumo medio del computer di bordo, altrimenti con la media misurata dopo; la Panoramica dice da dove viene ogni numero.
+- **Nuovo passo e card «Pagamento»:** anticipo, rate e maxi rata, quanto copre l'auto vecchia, quanto è uscito di tasca tua finora e quanto resta. Le rate avanzano da sole con la data. Anche come azione `car_costs.set_payment_plan`.
+
+### Deutsch
+
+- **Der Tank gilt nie als voll angenommen.** Ausgangspunkt ist der erste echte Wert des Füllstandsensors (auch der Verlauf von Home Assistant wird gelesen); ab da wird der Verbrauch gemessen, ganz ohne Volltanken. Ebenso bei der Batterie.
+- **Die km davor** werden mit dem Durchschnittsverbrauch des Bordcomputers geschätzt, sonst mit dem später gemessenen Schnitt; die Übersicht zeigt, woher jede Zahl kommt.
+- **Neuer Schritt und Karte „Bezahlung“:** Anzahlung, Raten und Schlussrate, was das alte Auto deckt, was bisher aus eigener Tasche floss und was offen ist. Raten laufen nach Datum weiter. Auch als Aktion `car_costs.set_payment_plan`.
+
+### Čeština
+
+- **Nádrž se nikdy nepovažuje za plnou.** Výchozím bodem je první skutečná hodnota senzoru hladiny (čte se i historie Home Assistantu); od té chvíle se spotřeba měří, aniž by bylo nutné tankovat do plna. Totéž u baterie.
+- **Kilometry před ní** se odhadují z průměrné spotřeby palubního počítače, jinak z později naměřeného průměru; Přehled ukazuje, odkud každé číslo je.
+- **Nový krok a karta „Platba“:** akontace, splátky a závěrečná splátka, co kryje staré auto, co už šlo z vlastní kapsy a co zbývá. Splátky postupují podle data. Také jako akce `car_costs.set_payment_plan`.
+
 ## 0.4.0b3 (pre-release)
 
 ### English

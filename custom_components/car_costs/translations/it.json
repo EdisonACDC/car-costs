@@ -30,6 +30,19 @@
           "ai_task_entity": "AI Task per le foto degli scontrini"
         }
       },
+      "payment": {
+        "title": "Pagamento",
+        "description": "Facoltativo: come è stata pagata l'auto. Le rate risultano pagate quando arriva la loro data. La prima, se vuota, è un mese dopo la data di inizio. Anticipo + rate + maxi rata dovrebbero fare prezzo + spese extra (interessi). Nessun IBAN o numero di contratto.",
+        "data": {
+          "pay_down": "Anticipo",
+          "pay_down_old": "Di cui pagato con l'auto vecchia",
+          "pay_count": "Numero di rate",
+          "pay_amount": "Importo della rata",
+          "pay_first": "Data della prima rata",
+          "pay_balloon": "Maxi rata finale",
+          "pay_balloon_old": "Di cui già coperta dall'auto vecchia"
+        }
+      },
       "reference": {
         "title": "Auto di confronto",
         "description": "La vecchia auto: per ogni km che fai, Costi Auto calcola quanto avresti speso di carburante con lei.",
@@ -82,6 +95,9 @@
           "range_fuel": "Autonomia a carburante",
           "range_total": "Autonomia totale",
           "fuel_level": "Livello carburante",
+          "fuel_average": "Consumo medio di carburante (computer di bordo)",
+          "trip_fuel_average": "Consumo medio di carburante dell'ultimo viaggio",
+          "electric_average": "Consumo medio elettrico (computer di bordo)",
           "outside_temperature": "Temperatura esterna",
           "climate": "Climatizzatore",
           "charge_switch": "Interruttore ricarica",
@@ -96,6 +112,10 @@
           "openings": "Porte e finestrini"
         }
       }
+    },
+    "error": {
+      "payment_total": "Anticipo + rate + maxi rata = {paid}, ma prezzo + spese extra = {price}. Correggi, oppure invia di nuovo per lasciare così.",
+      "payment_old": "Qui l'auto vecchia copre {covered}, ma il suo prezzo di vendita è {sale}. Correggi, oppure invia di nuovo per lasciare così."
     }
   },
   "options": {
@@ -129,6 +149,19 @@
           "ai_task_entity": "AI Task per le foto degli scontrini"
         }
       },
+      "payment": {
+        "title": "Pagamento",
+        "description": "Facoltativo: come è stata pagata l'auto. Le rate risultano pagate quando arriva la loro data. La prima, se vuota, è un mese dopo la data di inizio. Anticipo + rate + maxi rata dovrebbero fare prezzo + spese extra (interessi). Nessun IBAN o numero di contratto.",
+        "data": {
+          "pay_down": "Anticipo",
+          "pay_down_old": "Di cui pagato con l'auto vecchia",
+          "pay_count": "Numero di rate",
+          "pay_amount": "Importo della rata",
+          "pay_first": "Data della prima rata",
+          "pay_balloon": "Maxi rata finale",
+          "pay_balloon_old": "Di cui già coperta dall'auto vecchia"
+        }
+      },
       "reference": {
         "title": "Auto di confronto",
         "description": "La vecchia auto: per ogni km che fai, Costi Auto calcola quanto avresti speso di carburante con lei.",
@@ -181,6 +214,9 @@
           "range_fuel": "Autonomia a carburante",
           "range_total": "Autonomia totale",
           "fuel_level": "Livello carburante",
+          "fuel_average": "Consumo medio di carburante (computer di bordo)",
+          "trip_fuel_average": "Consumo medio di carburante dell'ultimo viaggio",
+          "electric_average": "Consumo medio elettrico (computer di bordo)",
           "outside_temperature": "Temperatura esterna",
           "climate": "Climatizzatore",
           "charge_switch": "Interruttore ricarica",
@@ -195,6 +231,10 @@
           "openings": "Porte e finestrini"
         }
       }
+    },
+    "error": {
+      "payment_total": "Anticipo + rate + maxi rata = {paid}, ma prezzo + spese extra = {price}. Correggi, oppure invia di nuovo per lasciare così.",
+      "payment_old": "Qui l'auto vecchia copre {covered}, ma il suo prezzo di vendita è {sale}. Correggi, oppure invia di nuovo per lasciare così."
     }
   },
   "selector": {
@@ -300,6 +340,44 @@
     }
   },
   "services": {
+    "set_payment_plan": {
+      "name": "Imposta il piano di pagamento",
+      "description": "Come è pagata l'auto, come il passo Pagamento delle opzioni.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Serve solo se segui più di un'auto."
+        },
+        "pay_down": {
+          "name": "Anticipo",
+          "description": "Anticipo"
+        },
+        "pay_down_old": {
+          "name": "Di cui pagato con l'auto vecchia",
+          "description": "Di cui pagato con l'auto vecchia"
+        },
+        "pay_count": {
+          "name": "Numero di rate",
+          "description": "Numero di rate"
+        },
+        "pay_amount": {
+          "name": "Importo della rata",
+          "description": "Importo della rata"
+        },
+        "pay_first": {
+          "name": "Data della prima rata",
+          "description": "Data della prima rata"
+        },
+        "pay_balloon": {
+          "name": "Maxi rata finale",
+          "description": "Maxi rata finale"
+        },
+        "pay_balloon_old": {
+          "name": "Di cui già coperta dall'auto vecchia",
+          "description": "Di cui già coperta dall'auto vecchia"
+        }
+      }
+    },
     "add_refuel": {
       "name": "Aggiungi rifornimento",
       "description": "Registra un rifornimento della nuova auto.",

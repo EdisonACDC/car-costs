@@ -47,7 +47,12 @@ header.top .sub{color:var(--t2);font-size:14px;margin-top:2px}
 .bar i{display:block;height:100%;border-radius:999px;transition:width .9s cubic-bezier(.2,.8,.2,1);width:0}
 .real{margin-top:14px;padding:6px 18px 12px;border-radius:22px}
 .real .kv{margin:0;background:none;border:0;border-radius:0}.real .kv>div{padding-left:0;padding-right:0}
-.real .muted{margin-top:8px}
+.payment{margin-top:14px;padding:16px 18px;border-radius:22px}
+.payment .two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:8px 0 12px}
+.payment .two span{display:block;font-size:12px;color:var(--t3)}.payment .two b{display:block;font-size:22px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.payment p{margin:8px 0 0;font-size:14px;line-height:1.4;color:var(--t2);font-variant-numeric:tabular-nums}.payment p.muted{font-size:12px;color:var(--t3)}
+.payment #p-rates,.payment #p-left{color:var(--t1)}.payment .note{margin-top:10px}
+.real .origin{display:grid;gap:2px;margin-top:10px;font-size:13px;color:var(--t2);line-height:1.4}.real .origin b{color:var(--t1)}
 .vsrow .n{text-align:right;font-weight:650;font-variant-numeric:tabular-nums}
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
 .tile{padding:14px 16px;min-width:0}.tile .ic{font-size:20px}.tile .v{font-size:22px;font-weight:700;margin-top:6px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}

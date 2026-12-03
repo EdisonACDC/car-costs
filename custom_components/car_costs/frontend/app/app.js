@@ -297,23 +297,52 @@ function breakEvenText(s) {
 
 /** Money spent against what the km really used, and what is still in the tank and the battery. */
 function realHtml(s) {
-  const measured = [s.fuel_basis, s.electricity_basis];
-  const waiting = s.fuel_basis === "waiting";
-  if (!waiting && !measured.includes("level") && !measured.includes("full") && s.tank_liters == null && s.battery_kwh == null) return "";
+  const measured = (b) => b === "level" || b === "full";
+  if (!s.fuel_liters && !s.electricity_kwh && s.tank_liters == null && s.battery_kwh == null) return "";
   const row = (id, label, value) => `<div id="${id}"><span>${esc(label)}</span><span>${esc(value)}</span></div>`;
   const stored = (amount, value) => [amount, value != null ? eur(value) : ""].filter(Boolean).join(" · ");
-  const used = [
-    measured[0] === "level" || measured[0] === "full" ? `${num(s.fuel_used_l, 1)} L` : "",
-    measured[1] === "level" ? `${num(s.electricity_used_kwh, 1)} kWh` : "",
-  ].filter(Boolean).join(" · ");
-  const notes = [waiting ? t("real_waiting") : "", s.level_assumed_full ? t("real_assumed") : ""].filter(Boolean);
+  /** Where the number of one kind of energy comes from. */
+  const origin = (kind, unit, used, basis, since, before, km, how) => {
+    if (!used && !measured(basis)) return "";
+    const lines = [`${num(used, 1)} ${unit} · ${measured(basis) ? t(basis === "level" ? `from_${kind}_level` : "from_hand") : t("from_assumed")}${basis === "level" && since ? ` · ${t("from_since", { date: dateLabel(since) })}` : ""}`];
+    if (before != null && how) lines.push(`${t("from_before", { km: num(km, 0), amount: `${num(before, 1)} ${unit}` })}: ${t(`from_${how}`)}`);
+    return `<div class="origin" id="origin-${kind}"><b>${esc(t(`legend_${kind === "tank" ? "fuel" : "power"}`))}</b>${lines.map((l) => `<span>${esc(l)}</span>`).join("")}</div>`;
+  };
+  const fuel = state.ov.vehicle_type === "electric" ? "" : origin("tank", "L", s.fuel_used_l, s.fuel_basis, s.fuel_since, s.fuel_before_l, s.fuel_before_km, s.fuel_before_basis);
+  const power = state.ov.vehicle_type === "combustion" ? "" : origin("battery", "kWh", s.electricity_used_kwh, s.electricity_basis, s.electricity_since, s.electricity_before_kwh, s.electricity_before_km, s.electricity_before_basis);
   return `<section class="real glass" id="realcost"><div class="kv">
       ${row("r-spent", t("real_spent"), eur(s.energy_cost, 2))}
       ${row("r-real", t("real_cost"), eur(s.real_cost, 2))}
-      ${used ? row("r-used", t("real_used"), used) : ""}
       ${s.tank_liters != null ? row("r-tank", t("real_tank"), stored(`${num(s.tank_liters, 0)} L`, s.tank_value)) : ""}
       ${s.battery_kwh != null ? row("r-battery", t("real_battery"), stored(`${num(s.battery_kwh, 1)} kWh`, s.battery_value)) : ""}
-    </div>${notes.map((n) => `<div class="muted">${esc(n)}</div>`).join("")}</section>`;
+    </div>${fuel}${power}</section>`;
+}
+
+/** How the car is paid: own money so far, the instalments, what is still to come. */
+function paymentHtml(ov) {
+  const p = ov.payment;
+  if (!p) return "";
+  const s = ov.summary, money = (v) => eur(v, 2);
+  const month = (iso) => `${iso.slice(5, 7)}/${iso.slice(0, 4)}`;
+  const left = [
+    p.remaining_rates > 0 ? t("pay_rates_left", { amount: money(p.remaining_rates) }) : "",
+    p.balloon > 0 && !p.balloon_paid ? t("pay_balloon_left", { amount: money(p.balloon_own), date: month(p.balloon_date) }) : "",
+  ].filter(Boolean).join(" + ");
+  const line = (id, text) => `<p id="${id}">${esc(text)}</p>`;
+  const wrong = Object.entries(p.mismatch || {}).map(([k, v]) => `<div class="note warn">${esc(k === "total"
+    ? t("pay_wrong_total", { paid: money(v.paid), price: money(v.price) })
+    : t("pay_wrong_old", { covered: money(v.covered), sale: money(v.sale) }))}</div>`).join("");
+  return `<section class="payment glass" id="payment"><div class="lbl">${esc(t("pay_title"))}</div>
+    <div class="two"><div id="p-own"><span>${esc(t("pay_own"))}</span><b>${esc(money(p.own_out))}</b></div>
+      <div id="p-saved"><span>${esc(t("saved"))}</span><b class="${s.total_savings < 0 ? "neg" : "pos"}">${esc(signedEur(s.total_savings))}</b></div></div>
+    <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(p.progress_pct)}"><i data-w="${p.progress_pct}" style="background:linear-gradient(90deg,var(--pos),var(--acc))"></i></div>
+    <p class="muted">${esc(t("pay_progress", { x: money(p.paid_total), y: money(p.total), p: num(p.progress_pct, 0) }))}</p>
+    ${p.count > 0 ? line("p-rates", `${t("pay_rates", { n: p.paid_count, m: p.count })} · ${money(p.amount)}${p.next ? ` · ${t("pay_next", { date: dateLabel(p.next) })}` : ""}`) : ""}
+    ${line("p-left", left ? t("pay_left", { list: left }) : t("pay_done"))}
+    ${p.down > 0 ? line("p-down", t("pay_down", { all: money(p.down), old: money(p.down_old), own: money(p.down_own) })) : ""}
+    ${p.balloon > 0 && p.balloon_old > 0 ? line("p-balloon", t("pay_balloon", { all: money(p.balloon), old: money(p.balloon_old), own: money(p.balloon_own) })) : ""}
+    ${p.old_car > 0 ? line("p-old", t("pay_old_car", { ref: ov.ref_name, amount: money(p.old_car) })) : ""}
+    ${wrong}</section>`;
 }
 
 function overviewHtml() {
@@ -344,6 +373,7 @@ function overviewHtml() {
         <div class="c"><b>${s.amortization == null ? "–" : pct(s.amortization)}</b><span>${esc(t("repaid"))}</span></div></div>
       <div><div class="lbl">${esc(t("saved"))}</div><div class="big ${cls(s.total_savings)}">${signedEur(s.total_savings)}</div>
         <div class="muted">${esc(t("on_invested", { amount: eur(s.investment) }))}</div>
+        ${ov.payment ? `<div class="muted" id="hero-own">${esc(t("pay_own_hero", { amount: eur(ov.payment.own_out) }))}</div>` : ""}
         <div class="pill">🏁 ${esc(breakEvenText(s))}</div></div>
     </section>
     <section class="vs glass"><div class="lbl">${esc(t("same_km", { km: num(s.km_driven, 0) }))}</div>
@@ -351,6 +381,7 @@ function overviewHtml() {
       <div class="vsrow"><div>🚗 ${esc(shortName(ov.ref_name))}</div><div class="bar"><i data-w="${w(s.reference_cost)}" style="background:linear-gradient(90deg,#ffb36b,var(--neg))"></i></div><div class="n">${eur(s.reference_cost)}</div></div>
       <div class="muted">${esc(per100)}${esc(ev)}</div>${real ? `<div class="muted">${esc(real)}</div>` : ""}</section>
     ${realHtml(s)}
+    ${paymentHtml(ov)}
     <div class="grid">
       <div class="tile glass"><div class="ic">⛽</div><div class="v">${eur(s.fuel_cost)}</div><div class="s">${esc(t("tile_fuel"))} · ${esc(t("tile_fuel_sub", { l: num(s.fuel_liters, 0), c: num(s.avg_fuel_consumption, 1) }))}</div></div>
       <div class="tile glass"><div class="ic">⚡</div><div class="v">${eur(s.electricity_cost)}</div><div class="s">${esc(t("tile_power"))} · ${esc(t("tile_power_sub", { kwh: num(s.electricity_kwh, 0) }))}<br>${esc(t("of_home", { kwh: num(s.home_kwh, 0) }))}</div></div>
@@ -434,7 +465,8 @@ function chartsHtml() {
     ${card(t("ch_per100"), per.length > 1 ? per100 : none,
       `<div class="legend"><span>${dot("var(--neg)")}${esc(ov.ref_name)}</span><span>${dot("var(--pos)")}${esc(ov.title)}</span></div>`)}
     ${card(t("ch_split"), total > 0 ? `<div class="donut-wrap">${donut(split, eur(total), t("total"))}
-      <div>${split.map((p) => `<div class="legend" style="margin:6px 0"><span>${dot(p.color)}${esc(p.label)} · <b>${eur(p.value)}</b></span></div>`).join("")}</div></div>` : none)}`;
+      <div>${split.map((p) => `<div class="legend" style="margin:6px 0"><span>${dot(p.color)}${esc(p.label)} · <b>${eur(p.value)}</b></span></div>`).join("")}</div></div>` : none)}
+    ${paymentHtml(ov)}`;
 }
 
 // ------------------------------------------------------------- settings tab

@@ -1,27 +1,23 @@
 {
- "version": "0.4.0b3",
+ "version": "0.4.0b4",
  "en": [
-  "Real cost of the km: the comparison, consumption and payback use the energy actually used (first fill as reference, tank and battery level); \"Spent\", \"In the tank\" and \"In the battery\" are shown apart. New tank capacity option and \"real cost\" sensor.",
-  "Your paid prices show on the map, also those entered before 0.4.0b1; new list \"My prices\", also without a position.",
-  "📍 Put on the map in every refuel and charge: tap the spot, use your position or pick a station.",
-  "Stations without a position are searched by name in OpenStreetMap (Nominatim) and the app asks \"Is this the place?\". New entries of today take the car's or the phone's position."
+  "The tank is never assumed full. The starting point is the first real reading of the level sensor (Home Assistant's history is read too); from there consumption is measured, without ever needing a full tank. Same for the battery.",
+  "The km before that first reading are estimated with the car's own average consumption, else the average measured since; the Overview says where each number comes from.",
+  "New \"Payment\" step and card: down payment, instalments and balloon, what the old car covers, what has left your own pocket so far and what is still to pay. Instalments advance by date. Also as action car_costs.set_payment_plan."
  ],
  "it": [
-  "Costo reale dei km: confronto, consumo e ammortamento usano l'energia davvero consumata (primo pieno come riferimento, livello di serbatoio e batteria); «Speso», «In serbatoio» e «In batteria» sono mostrati a parte. Nuova opzione per la capacità del serbatoio e sensore «costo reale».",
-  "I prezzi pagati da te compaiono sulla mappa, anche quelli inseriti prima della 0.4.0b1; nuovo elenco «I miei prezzi», anche senza posizione.",
-  "📍 Metti sulla mappa in ogni rifornimento e ricarica: tocca il punto, usa la tua posizione o scegli una stazione.",
-  "Le stazioni senza posizione vengono cercate per nome in OpenStreetMap (Nominatim) e l'app chiede «È questo il posto?». Le nuove voci di oggi prendono la posizione dell'auto o del telefono."
+  "Il serbatoio non è mai presunto pieno. Il punto di partenza è la prima lettura reale del sensore di livello (viene letto anche lo storico di Home Assistant); da lì il consumo è misurato, senza mai bisogno del pieno completo. Lo stesso per la batteria.",
+  "I km prima di quella lettura sono stimati con il consumo medio del computer di bordo, altrimenti con la media misurata dopo; la Panoramica dice da dove viene ogni numero.",
+  "Nuovo passo e card «Pagamento»: anticipo, rate e maxi rata, quanto copre l'auto vecchia, quanto è uscito di tasca tua finora e quanto resta. Le rate avanzano da sole con la data. Anche come azione car_costs.set_payment_plan."
  ],
  "de": [
-  "Echte Kosten der km: Vergleich, Verbrauch und Amortisation nutzen die tatsächlich verbrauchte Energie (erste Tankung als Bezug, Tank- und Ladestand); „Ausgegeben“, „Im Tank“ und „In der Batterie“ stehen getrennt. Neue Option für den Tankinhalt und Sensor „echte Kosten“.",
-  "Deine bezahlten Preise erscheinen auf der Karte, auch die von vor 0.4.0b1; neue Liste „Meine Preise“, auch ohne Position.",
-  "📍 Auf der Karte setzen in jedem Tank- und Ladeeintrag: Stelle antippen, eigenen Standort nehmen oder Station wählen.",
-  "Stationen ohne Position werden über den Namen in OpenStreetMap (Nominatim) gesucht, die App fragt „Ist das der Ort?“. Neue Einträge von heute übernehmen die Position des Autos oder Handys."
+  "Der Tank gilt nie als voll angenommen. Ausgangspunkt ist der erste echte Wert des Füllstandsensors (auch der Verlauf von Home Assistant wird gelesen); ab da wird der Verbrauch gemessen, ganz ohne Volltanken. Ebenso bei der Batterie.",
+  "Die km davor werden mit dem Durchschnittsverbrauch des Bordcomputers geschätzt, sonst mit dem später gemessenen Schnitt; die Übersicht zeigt, woher jede Zahl kommt.",
+  "Neuer Schritt und Karte „Bezahlung“: Anzahlung, Raten und Schlussrate, was das alte Auto deckt, was bisher aus eigener Tasche floss und was offen ist. Raten laufen nach Datum weiter. Auch als Aktion car_costs.set_payment_plan."
  ],
  "cs": [
-  "Skutečné náklady na km: porovnání, spotřeba i návratnost počítají se skutečně spotřebovanou energií (první tankování jako výchozí bod, stav nádrže a baterie); „Utraceno“, „V nádrži“ a „V baterii“ jsou zvlášť. Nová volba objemu nádrže a senzor skutečných nákladů.",
-  "Vaše zaplacené ceny se zobrazují na mapě, i ty zadané před 0.4.0b1; nový seznam „Moje ceny“, i bez polohy.",
-  "📍 Umístit na mapu u každého tankování i nabíjení: klepněte na místo, použijte svou polohu nebo vyberte stanici.",
-  "Stanice bez polohy se hledají podle názvu v OpenStreetMap (Nominatim) a aplikace se zeptá „Je to to místo?“. Nové dnešní záznamy převezmou polohu auta nebo telefonu."
+  "Nádrž se nikdy nepovažuje za plnou. Výchozím bodem je první skutečná hodnota senzoru hladiny (čte se i historie Home Assistantu); od té chvíle se spotřeba měří, aniž by bylo nutné tankovat do plna. Totéž u baterie.",
+  "Kilometry před ní se odhadují z průměrné spotřeby palubního počítače, jinak z později naměřeného průměru; Přehled ukazuje, odkud každé číslo je.",
+  "Nový krok a karta „Platba“: akontace, splátky a závěrečná splátka, co kryje staré auto, co už šlo z vlastní kapsy a co zbývá. Splátky postupují podle data. Také jako akce car_costs.set_payment_plan."
  ]
 }

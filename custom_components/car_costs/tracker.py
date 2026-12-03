@@ -6,7 +6,7 @@ import logging
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -126,9 +126,16 @@ class Summary:
     fuel_used_cost: float = 0.0
     electricity_used_kwh: float = 0.0
     electricity_used_cost: float = 0.0
-    fuel_basis: str = consumption.BASIS_SPENT  # level | full | waiting | spent
+    fuel_basis: str = consumption.BASIS_SPENT  # level | full | spent (assumed)
     electricity_basis: str = consumption.BASIS_SPENT
-    level_assumed_full: bool = False  # the level after the first fill is not known
+    fuel_since: str | None = None  # measured from this day
+    fuel_before_l: float | None = None  # of the used litres: estimated for the km before
+    fuel_before_km: float | None = None
+    fuel_before_basis: str | None = None  # board | average | assumed
+    electricity_since: str | None = None
+    electricity_before_kwh: float | None = None
+    electricity_before_km: float | None = None
+    electricity_before_basis: str | None = None
     tank_liters: float | None = None  # still in the tank
     tank_value: float | None = None
     battery_kwh: float | None = None  # still in the battery
@@ -152,7 +159,10 @@ def empty_data() -> dict[str, Any]:
         "charge_session": None,
         "geocache": {},  # station name -> [lat, lon] or null (nothing found)
         "levels": {},  # last seen tank and battery level, %
-        "ref_levels": {},  # entry id -> level right after that fill, %
+        "anchors": {},  # "fuel"/"battery" -> the sensor's first reading (consumption.py)
+        "rises": {},  # "fuel"/"battery" -> days on which the level went up
+        "board": {},  # the car's average consumption, last seen
+        "trips": [],  # ... and of the last trips
     }
 
 
@@ -255,6 +265,7 @@ class CarCostTracker:
         self._sync_home_energy()
         self._sync_km_split()
         self._sync_levels()
+        self._sync_board()
         if not self.data.get("history"):
             self.snapshot()  # first start: the first point of the series
         self._save()
@@ -266,7 +277,8 @@ class CarCostTracker:
         return {k: v for k, v in found.items() if v}
 
     def _tracked_entities(self) -> list[str]:
-        return list(self._level_entities().values()) + [
+        car = [*self._level_entities().values(), *self._board_entities().values()]
+        return car + [
             e
             for e in (
                 self.opt(CONF_ODOMETER_ENTITY),
@@ -381,7 +393,9 @@ class CarCostTracker:
             self.opt(CONF_PETROL_KM_ENTITY),
         ):
             self._sync_km_split()
-        if entity_id in self._level_entities().values():
+        if entity_id in self._board_entities().values():
+            self._sync_board()
+        if entity_id in (*self._level_entities().values(), self.opt(CONF_ODOMETER_ENTITY)):
             self._sync_levels()
         self._save()
         self._notify()
@@ -434,48 +448,113 @@ class CarCostTracker:
         return result
 
     def _sync_levels(self) -> None:
-        """Keep the last levels, and the highest one seen right after the first fills."""
+        """Keep the first reading of each level sensor, the last one, and when it went up."""
         now = dt_util.now()
-        for key, value in self.levels().items():
-            if value is None:
+        anchors = self.data.setdefault("anchors", {})
+        for key, entity_id in self._level_entities().items():
+            if (kept := anchors.get(key)) and kept.get("entity") != entity_id:
+                anchors.pop(key)  # another sensor: a new starting point
+                self.data.get("levels", {}).pop(key, None)
+            state = self.hass.states.get(entity_id)
+            value = _to_float(state.state) if state else None
+            if value is None or not 0 <= value <= 100:
                 continue
-            self.data.setdefault("levels", {})[key] = value
-            kind = KIND_REFUEL if key == "fuel" else KIND_CHARGE
-            ref = consumption.reference(self.data["log"], kind, self.start_date.isoformat())
-            span = consumption.window(ref, self.data["log"]) if ref else None
-            if ref and span and span[0] <= now < span[1]:
-                self._saw_level(ref["id"], value)
+            before = self.data.setdefault("levels", {}).get(key)
+            self.data["levels"][key] = value
+            if key not in anchors:
+                odometer = self.current_odometer()
+                if odometer is None and self.opt(CONF_ODOMETER_ENTITY):
+                    continue  # without the km it is no starting point yet
+                anchors[key] = _anchor(entity_id, value, odometer, now, self.data["home_kwh"])
+            elif before is not None and value - before >= consumption.RISE:
+                self._saw_rise(key, now.date().isoformat())
 
-    def _saw_level(self, item_id: str, value: float) -> None:
-        seen = self.data.setdefault("ref_levels", {})
-        if value > seen.get(item_id, -1):
-            seen[item_id] = value
+    def _saw_rise(self, key: str, day: str) -> None:
+        days = self.data.setdefault("rises", {}).setdefault(key, [])
+        if day not in days:
+            days.append(day)
+            del days[:-400]
 
-    async def async_find_ref_levels(self) -> None:
-        """Ask Home Assistant's recorder for the levels the first fills left behind."""
+    def _board_entities(self) -> dict[str, str]:
+        roles = vehicle.roles_of(self)
+        found = {
+            "fuel": roles.get("fuel_average"),
+            "trip": roles.get("trip_fuel_average"),
+            "electric": roles.get("electric_average"),
+        }
+        return {k: v for k, v in found.items() if v}
+
+    def _sync_board(self) -> None:
+        """The board computer's averages (L or kWh per 100 km), as last seen."""
+        for key, entity_id in self._board_entities().items():
+            value = self._entity_state(entity_id)
+            if value is None or not _plausible(value):
+                continue
+            if key != "trip":
+                self.data.setdefault("board", {})[key] = value
+            elif not self.data.get("trips") or self.data["trips"][-1] != value:
+                self.data["trips"] = [*self.data.get("trips", []), value][-30:]
+
+    def _entity_state(self, entity_id: str) -> float | None:
+        state = self.hass.states.get(entity_id)
+        return _to_float(state.state) if state else None
+
+    def board_fuel(self) -> float | None:
+        """L/100 km by the board computer: the overall average, else that of the last trips."""
+        if value := self.data.get("board", {}).get("fuel"):
+            return float(value)
+        trips = self.data.get("trips") or []
+        return sum(trips) / len(trips) if trips else None
+
+    async def async_read_history(self) -> None:
+        """What Home Assistant recorded before we looked: an earlier first reading."""
+        start = datetime.combine(self.start_date, time.min, tzinfo=dt_util.get_default_time_zone())
+        now = dt_util.now()
         changed = False
         for key, entity_id in self._level_entities().items():
-            kind = KIND_REFUEL if key == "fuel" else KIND_CHARGE
-            ref = consumption.reference(self.data["log"], kind, self.start_date.isoformat())
-            if ref is None or ref.get("level_after") is not None:
+            samples = [
+                s
+                for s in await consumption.recorded(self.hass, entity_id, start, now)
+                if 0 <= s[1] <= 100
+            ]
+            if not samples:
                 continue
-            span = consumption.window(ref, self.data["log"])
-            if span is None:
+            when, value = samples[0]
+            kept = self.data.get("anchors", {}).get(key)
+            kept_at = dt_util.parse_datetime(kept["at"]) if kept else None
+            if kept_at and kept_at <= when:
                 continue
-            value = await consumption.highest_recorded(self.hass, entity_id, *span)
-            before = self.data.get("ref_levels", {}).get(ref["id"])
-            if value is not None and (before is None or value > before):
-                self._saw_level(ref["id"], value)
+            odometer = None
+            if meter := self.opt(CONF_ODOMETER_ENTITY):
+                readings = [
+                    s for s in await consumption.recorded(self.hass, meter, start, now) if s[1] > 0
+                ]
+                # the km at that moment: the last reading until then, else the next one
+                until = [v for t, v in readings if t <= when]
+                odometer = until[-1] if until else next((v for _t, v in readings), None)
+                if odometer is None:
+                    continue
+            self.data.setdefault("anchors", {})[key] = _anchor(
+                entity_id, value, odometer, dt_util.as_local(when), None
+            )
+            for (_t, earlier), (at, later) in zip(samples, samples[1:], strict=False):
+                if later - earlier >= consumption.RISE:
+                    self._saw_rise(key, dt_util.as_local(at).date().isoformat())
+            changed = True
+        if (trip := self._board_entities().get("trip")) and not self.data.get("trips"):
+            values = [v for _t, v in await consumption.recorded(self.hass, trip, start, now)]
+            if values := [v for v in values if _plausible(v)]:
+                self.data["trips"] = values[-30:]
                 changed = True
         if changed:
             self._save()
             self._notify()
 
     @callback
-    def find_ref_levels_later(self) -> None:
+    def read_history_later(self) -> None:
         if "recorder" in self.hass.config.components and self._level_entities():
             self.entry.async_create_background_task(
-                self.hass, self.async_find_ref_levels(), f"{DOMAIN}_levels"
+                self.hass, self.async_read_history(), f"{DOMAIN}_history"
             )
 
     def _sync_km_split(self) -> None:
@@ -605,7 +684,6 @@ class CarCostTracker:
         self._sync_levels()
         self._save()
         self._notify()
-        self.find_ref_levels_later()
         return item
 
     def add_refuel(
@@ -864,19 +942,38 @@ class CarCostTracker:
         ref_fixed = sum(self._num(k) for k in ref_keys)
         fixed_savings = (ref_fixed - new_fixed) * days / 365
 
+        levels = self.levels()
+        anchors, rises = self.data.get("anchors", {}), self.data.get("rises", {})
+        ev = self.measured_ev_share()
         fuel, electricity = consumption.split(
             log,
             self.vehicle_type,
+            consumption.Source(
+                capacity=self._num(CONF_TANK_CAPACITY),
+                level=levels["fuel"],
+                anchor=anchors.get("fuel"),
+                rises=rises.get("fuel", []),
+                board=self.board_fuel(),
+                share=1.0 if ev is None else 1.0 - ev,
+                price=self.ref_fuel_price,
+            ),
+            consumption.Source(
+                capacity=self._num(CONF_BATTERY_CAPACITY),
+                level=levels["battery"],
+                anchor=anchors.get("battery"),
+                rises=rises.get("battery", []),
+                board=self.data.get("board", {}).get("electric"),
+                share=1.0 if ev is None else ev,
+                price=self.electricity_price,
+                extra=home_kwh,
+                extra_cost=self.data.get("home_cost", 0.0),
+                extra_by_day=self.data.get("home_daily", {}),
+            ),
             start=self.start_date.isoformat(),
+            today=dt_util.now().date().isoformat(),
             km=km,
+            start_odometer=self.start_odometer,
             odometer=self.current_odometer(),
-            tank=self._num(CONF_TANK_CAPACITY),
-            battery=self._num(CONF_BATTERY_CAPACITY),
-            levels=self.levels(),
-            ref_levels=self.data.get("ref_levels", {}),
-            home_kwh=home_kwh,
-            home_cost=self.data.get("home_cost", 0.0),
-            home_daily=self.data.get("home_daily", {}),
         )
         real_cost = fuel.used_cost + electricity.used_cost
 
@@ -922,9 +1019,6 @@ class CarCostTracker:
         # With an estimated share the electric figures would only repeat the configured consumption.
         real_ev_km = ev_km if measured or kind == TYPE_ELECTRIC else None
 
-        # one full tank alone says nothing about what the car drinks
-        known_fuel = fuel.basis != consumption.BASIS_WAITING
-
         def per100(cost: float) -> float | None:
             return cost / km * 100 if km >= 1 else None
 
@@ -943,7 +1037,7 @@ class CarCostTracker:
             home_kwh=round(home_kwh, 2),
             energy_cost=round(energy_cost, 2),
             cost_per_100km=_round(per100(real_cost)),
-            avg_fuel_consumption=_round(fuel.used / km * 100 if known_fuel and km >= 50 else None),
+            avg_fuel_consumption=_round(fuel.used / km * 100 if km >= 50 else None),
             reference_cost=round(ref_cost, 2),
             reference_cost_per_100km=_round(per100(ref_cost)),
             energy_savings=round(energy_savings, 2),
@@ -958,9 +1052,9 @@ class CarCostTracker:
             ev_share_measured=measured,
             ev_km=_round(ev_km, 1),
             petrol_km=_round(petrol_km, 1),
-            petrol_consumption=per100_of(fuel.used, petrol_km) if known_fuel else None,
+            petrol_consumption=per100_of(fuel.used, petrol_km),
             electric_consumption=per100_of(electricity.used, real_ev_km),
-            fuel_cost_per_100km=per100_of(fuel.used_cost, petrol_km) if known_fuel else None,
+            fuel_cost_per_100km=per100_of(fuel.used_cost, petrol_km),
             electricity_cost_per_100km=per100_of(electricity.used_cost, real_ev_km),
             real_cost=round(real_cost, 2),
             fuel_used_l=round(fuel.used, 2),
@@ -969,7 +1063,14 @@ class CarCostTracker:
             electricity_used_cost=round(electricity.used_cost, 2),
             fuel_basis=fuel.basis,
             electricity_basis=electricity.basis,
-            level_assumed_full=fuel.assumed_full or electricity.assumed_full,
+            fuel_since=fuel.since,
+            fuel_before_l=_round(fuel.before),
+            fuel_before_km=_round(fuel.before_km, 0),
+            fuel_before_basis=fuel.before_basis,
+            electricity_since=electricity.since,
+            electricity_before_kwh=_round(electricity.before),
+            electricity_before_km=_round(electricity.before_km, 0),
+            electricity_before_basis=electricity.before_basis,
             tank_liters=_round(fuel.stored, 1),
             tank_value=_round(fuel.stored_value),
             battery_kwh=_round(electricity.stored, 1),
@@ -1008,7 +1109,7 @@ class CarCostTracker:
         """The past with what is known now: what each km uses is measured better every day, and
         points saved by older versions only knew what was spent."""
         s = self.summary()
-        measured = {consumption.BASIS_LEVEL, consumption.BASIS_FULL}
+        measured = set(consumption.MEASURED)
         rate = None
         if s.km_driven >= 1 and measured & {s.fuel_basis, s.electricity_basis}:
             rate = s.real_cost / s.km_driven
@@ -1121,6 +1222,24 @@ EDITABLE_COMMON = (
 )
 EDITABLE_REFUEL = ("liters", "level_after")
 EDITABLE_CHARGE = ("kwh", "location")
+
+
+def _anchor(
+    entity_id: str, level: float, odometer: float | None, when: datetime, home_kwh: float | None
+) -> dict[str, Any]:
+    """The starting point of the measured consumption."""
+    return {
+        "entity": entity_id,
+        "level": level,
+        "odometer": odometer,
+        "date": when.date().isoformat(),
+        "at": dt_util.as_utc(when).isoformat(),
+        "home_kwh": home_kwh,
+    }
+
+
+def _plausible(per_100_km: float) -> bool:
+    return 0.5 <= per_100_km <= 60
 
 
 def _same_energy(a: float, b: float) -> bool:

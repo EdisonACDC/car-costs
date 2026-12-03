@@ -361,7 +361,7 @@ NEW = {
 VEHICLE_FIELDS = ["car_device", "battery_capacity", "tank_capacity", "ocm_key", "tankerkoenig_key"]
 ROLE_FIELDS = [
     "odometer_entity", "image", "location", "battery", "charge_state", "charge_power", "charge_time",
-    "range_electric", "range_fuel", "range_total", "fuel_level", "outside_temperature", "climate",
+    "range_electric", "range_fuel", "range_total", "fuel_level", "fuel_average", "trip_fuel_average", "electric_average", "outside_temperature", "climate",
     "charge_switch", "window_heating", "charge_limit", "lock", "honk_flash", "flash", "refresh",
     "plug", "locked", "openings",
 ]
@@ -374,9 +374,53 @@ for _code, (_vehicle, _roles, _fields, _places) in NEW.items():
     T[_code]["sfields"]["latitude"] = tuple(_places[0])
     T[_code]["sfields"]["longitude"] = tuple(_places[1])
 
+# how the car is paid (config_flow.py, payment.py)
+PAYMENT = {
+    "en": {
+        "title": "Payment",
+        "description": "Optional: how the car is paid. Instalments count as paid when their day comes. The first one defaults to a month after the start date. Down payment + instalments + balloon should equal price + extra costs (interest). No account or contract numbers.",
+        "fields": ["Down payment", "Of it, paid with the old car", "Number of instalments", "Instalment", "Date of the first instalment", "Balloon payment at the end", "Of it, covered by the old car"],
+        "payment_total": "Down payment + instalments + balloon = {paid}, but price + extra costs = {price}. Correct it, or send again to keep it.",
+        "payment_old": "The old car covers {covered} here, but its sale price is {sale}. Correct it, or send again to keep it.",
+        "service": ("Set the payment plan", "How the car is paid, the same as the options' Payment step."),
+    },
+    "it": {
+        "title": "Pagamento",
+        "description": "Facoltativo: come è stata pagata l'auto. Le rate risultano pagate quando arriva la loro data. La prima, se vuota, è un mese dopo la data di inizio. Anticipo + rate + maxi rata dovrebbero fare prezzo + spese extra (interessi). Nessun IBAN o numero di contratto.",
+        "fields": ["Anticipo", "Di cui pagato con l'auto vecchia", "Numero di rate", "Importo della rata", "Data della prima rata", "Maxi rata finale", "Di cui già coperta dall'auto vecchia"],
+        "payment_total": "Anticipo + rate + maxi rata = {paid}, ma prezzo + spese extra = {price}. Correggi, oppure invia di nuovo per lasciare così.",
+        "payment_old": "Qui l'auto vecchia copre {covered}, ma il suo prezzo di vendita è {sale}. Correggi, oppure invia di nuovo per lasciare così.",
+        "service": ("Imposta il piano di pagamento", "Come è pagata l'auto, come il passo Pagamento delle opzioni."),
+    },
+    "de": {
+        "title": "Bezahlung",
+        "description": "Optional: wie das Auto bezahlt wird. Raten gelten als bezahlt, wenn ihr Tag kommt. Ohne Datum liegt die erste einen Monat nach dem Startdatum. Anzahlung + Raten + Schlussrate sollten Preis + Zusatzkosten (Zinsen) ergeben. Keine Konto- oder Vertragsnummern.",
+        "fields": ["Anzahlung", "Davon mit dem alten Auto bezahlt", "Anzahl der Raten", "Rate", "Datum der ersten Rate", "Schlussrate", "Davon durch das alte Auto gedeckt"],
+        "payment_total": "Anzahlung + Raten + Schlussrate = {paid}, aber Preis + Zusatzkosten = {price}. Korrigiere es oder sende erneut, um es so zu lassen.",
+        "payment_old": "Das alte Auto deckt hier {covered}, sein Verkaufspreis ist aber {sale}. Korrigiere es oder sende erneut, um es so zu lassen.",
+        "service": ("Zahlungsplan setzen", "Wie das Auto bezahlt wird, wie der Schritt Bezahlung der Optionen."),
+    },
+    "cs": {
+        "title": "Platba",
+        "description": "Volitelné: jak se auto platí. Splátky se počítají jako zaplacené, když nastane jejich den. Bez data je první měsíc po datu začátku. Akontace + splátky + poslední splátka by měly dát cenu + další náklady (úroky). Žádná čísla účtů ani smluv.",
+        "fields": ["Akontace", "Z toho zaplaceno starým autem", "Počet splátek", "Splátka", "Datum první splátky", "Závěrečná navýšená splátka", "Z toho kryto starým autem"],
+        "payment_total": "Akontace + splátky + závěrečná splátka = {paid}, ale cena + další náklady = {price}. Opravte, nebo odešlete znovu a nechte tak.",
+        "payment_old": "Staré auto zde kryje {covered}, ale jeho prodejní cena je {sale}. Opravte, nebo odešlete znovu a nechte tak.",
+        "service": ("Nastavit splátkový plán", "Jak se auto platí, stejně jako krok Platba v možnostech."),
+    },
+}
+PAY_FIELDS = ["pay_down", "pay_down_old", "pay_count", "pay_amount", "pay_first", "pay_balloon", "pay_balloon_old"]
+for _code, _p in PAYMENT.items():
+    T[_code]["steps"]["payment"] = (_p["title"], _p["description"])
+    T[_code]["fields"].update(zip(PAY_FIELDS, _p["fields"]))
+    T[_code]["sfields"].update({f: (label, label) for f, label in zip(PAY_FIELDS, _p["fields"])})
+    T[_code]["services"]["set_payment_plan"] = _p["service"]
+    T[_code]["flow_errors"] = {k: _p[k] for k in ("payment_total", "payment_old")}
+
 FIELDS_BY_STEP = {
     "user": ["name", "vehicle_type", "currency", "purchase_price", "extra_investment", "start_date", "start_odometer", "odometer_entity", "show_panel"],
     "energy": ["electricity_price", "electricity_price_entity", "home_energy_entity", "away_price", "ev_consumption", "ev_km_entity", "petrol_km_entity", "ai_task_entity"],
+    "payment": PAY_FIELDS,
     "reference": ["ref_name", "ref_fuel", "ref_consumption", "ref_fuel_price", "ref_fuel_price_entity", "old_car_sale_price"],
     "fixed": ["new_tax", "new_insurance", "new_maintenance", "ref_tax", "ref_insurance", "ref_maintenance", "ref_repairs", "new_depreciation"],
     "vehicle": VEHICLE_FIELDS,
@@ -400,6 +444,7 @@ for _code, _extra in EXTRA_SFIELDS.items():
     T[_code]["sfields"].update(zip(("level_after", "phone_latitude", "phone_longitude"), _extra))
 
 SERVICE_FIELDS = {
+    "set_payment_plan": ["config_entry_id", *PAY_FIELDS],
     "add_refuel": ["config_entry_id", "liters", "total_cost", "odometer", "date", "station", "note", "image", "latitude", "longitude", "phone_latitude", "phone_longitude", "level_after"],
     "add_charge": ["config_entry_id", "kwh", "total_cost", "location", "odometer", "date", "station", "note", "image", "latitude", "longitude", "phone_latitude", "phone_longitude"],
     "delete_entry": ["config_entry_id", "entry_id"],
@@ -416,8 +461,8 @@ def build(t: dict) -> dict:
     config_steps = {s: step(s, s) for s in FIELDS_BY_STEP}
     options_steps = {("init" if s == "user" else s): step(s, s) for s in FIELDS_BY_STEP}
     return {
-        "config": {"step": config_steps},
-        "options": {"step": options_steps},
+        "config": {"step": config_steps, "error": t["flow_errors"]},
+        "options": {"step": options_steps, "error": t["flow_errors"]},
         "selector": {
             "fuel": {"options": t["fuel"]},
             "vehicle_type": {"options": t["vehicle_type"]},
