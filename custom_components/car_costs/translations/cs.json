@@ -71,13 +71,14 @@
       },
       "vehicle": {
         "title": "Moje auto",
-        "description": "Volitelné. Vyberte zařízení svého auta (z libovolné integrace): Car Costs najde jeho entity, zobrazí kartu „Auto“ a rozpozná nabíjení. Kapacita je využitelná kapacita baterie pro odhad energie rozpoznaného nabíjení. Klíče jsou potřeba jen pro mapu.",
+        "description": "Volitelné. Vyberte zařízení svého auta (z libovolné integrace): Car Costs najde jeho entity, zobrazí kartu „Auto“ a rozpozná nabíjení. Kapacita je využitelná kapacita baterie pro odhad energie rozpoznaného nabíjení. Klíče a zdroje se týkají jen mapy: každý zdroj cen lze vypnout; vedle je jeho stav.",
         "data": {
           "car_device": "Zařízení auta",
           "battery_capacity": "Využitelná kapacita baterie",
           "tank_capacity": "Objem nádrže (pro skutečné náklady na km)",
-          "ocm_key": "Klíč API Open Charge Map (volitelný, nabíječky mimo Německo)",
-          "tankerkoenig_key": "Klíč API Tankerkönig (volitelný, ceny paliv bez integrace Tankerkönig)"
+          "ocm_key": "Klíč API Open Charge Map (volitelný, nabíječky tam, kde není národní zdroj)",
+          "tankerkoenig_key": "Klíč API Tankerkönig (volitelný, ceny paliv v Německu bez integrace Tankerkönig)",
+          "sources_on": "Zdroje cen na mapě"
         }
       },
       "roles": {
@@ -191,13 +192,14 @@
       },
       "vehicle": {
         "title": "Moje auto",
-        "description": "Volitelné. Vyberte zařízení svého auta (z libovolné integrace): Car Costs najde jeho entity, zobrazí kartu „Auto“ a rozpozná nabíjení. Kapacita je využitelná kapacita baterie pro odhad energie rozpoznaného nabíjení. Klíče jsou potřeba jen pro mapu.",
+        "description": "Volitelné. Vyberte zařízení svého auta (z libovolné integrace): Car Costs najde jeho entity, zobrazí kartu „Auto“ a rozpozná nabíjení. Kapacita je využitelná kapacita baterie pro odhad energie rozpoznaného nabíjení. Klíče a zdroje se týkají jen mapy: každý zdroj cen lze vypnout; vedle je jeho stav.",
         "data": {
           "car_device": "Zařízení auta",
           "battery_capacity": "Využitelná kapacita baterie",
           "tank_capacity": "Objem nádrže (pro skutečné náklady na km)",
-          "ocm_key": "Klíč API Open Charge Map (volitelný, nabíječky mimo Německo)",
-          "tankerkoenig_key": "Klíč API Tankerkönig (volitelný, ceny paliv bez integrace Tankerkönig)"
+          "ocm_key": "Klíč API Open Charge Map (volitelný, nabíječky tam, kde není národní zdroj)",
+          "tankerkoenig_key": "Klíč API Tankerkönig (volitelný, ceny paliv v Německu bez integrace Tankerkönig)",
+          "sources_on": "Zdroje cen na mapě"
         }
       },
       "roles": {

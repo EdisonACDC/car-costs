@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.5.0b1
+
+Beta: prices on the map beyond Germany.
+
+### English
+
+- **More countries:** fuel prices in Italy (MIMIT), France, Spain and mainland Portugal (DGEG); charging stations in the Netherlands (NDW, with availability and prices), France (IRVE) and Finland (Digitraffic). Open Charge Map stands in where there is no national source. Near a border both sides are asked.
+- **Every price says where it is from:** country and source on each station, currency and time of the price ("yesterday at 08:00" in Italy), nothing converted; Super 98, LPG and CNG where they exist.
+- **Sources in your hands:** switch each one off in the options (*My car*), see its state, and find all credits in the app's settings. Where a country publishes no prices, the map says so.
+- Austria's fuel prices are not included: E-Control does not allow third-party apps. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Italiano
+
+- **Più paesi:** prezzi del carburante in Italia (MIMIT), Francia, Spagna e Portogallo continentale (DGEG); colonnine nei Paesi Bassi (NDW, con disponibilità e prezzi), Francia (IRVE) e Finlandia (Digitraffic). Open Charge Map fa da ripiego dove manca una fonte nazionale. Vicino a un confine si chiede a entrambi i paesi.
+- **Ogni prezzo dice da dove viene:** paese e fonte su ogni stazione, valuta e ora del dato («ieri alle 08:00» in Italia), nessuna conversione; Super 98, GPL e metano dove ci sono.
+- **Fonti sotto controllo:** ognuna si spegne nelle opzioni (*La mia auto*), con il suo stato; le attribuzioni sono nelle impostazioni dell'app. Dove un paese non pubblica prezzi, la mappa lo dice.
+- Il carburante in Austria non c'è: E-Control non permette l'uso ad app di terzi. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Deutsch
+
+- **Mehr Länder:** Spritpreise in Italien (MIMIT), Frankreich, Spanien und Festland-Portugal (DGEG); Ladesäulen in den Niederlanden (NDW, mit Belegung und Preisen), Frankreich (IRVE) und Finnland (Digitraffic). Open Charge Map springt ein, wo es keine nationale Quelle gibt. Nahe einer Grenze werden beide Seiten gefragt.
+- **Jeder Preis nennt seine Herkunft:** Land und Quelle an jeder Station, Währung und Zeit des Preises (in Italien „gestern um 08:00“), ohne Umrechnung; Super 98, Autogas und Erdgas, wo es sie gibt.
+- **Quellen im Griff:** jede lässt sich in den Optionen (*Mein Auto*) abschalten, mit ihrem Zustand; alle Quellenangaben stehen in den Einstellungen der App. Wo ein Land keine Preise veröffentlicht, sagt es die Karte.
+- Spritpreise in Österreich fehlen: Die E-Control erlaubt Apps Dritter die Nutzung nicht. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Čeština
+
+- **Více zemí:** ceny paliv v Itálii (MIMIT), Francii, Španělsku a pevninském Portugalsku (DGEG); nabíječky v Nizozemsku (NDW, s obsazeností a cenami), ve Francii (IRVE) a Finsku (Digitraffic). Open Charge Map zaskočí tam, kde není národní zdroj. U hranic se ptá obou zemí.
+- **Každá cena říká, odkud je:** země a zdroj u každé stanice, měna a čas ceny (v Itálii „včera v 08:00“), bez přepočtu; Natural 98, LPG a CNG tam, kde jsou.
+- **Zdroje pod kontrolou:** každý lze vypnout v možnostech (*Moje auto*), s jeho stavem; uvedení zdrojů je v nastavení aplikace. Kde země ceny nezveřejňuje, mapa to řekne.
+- Ceny paliv v Rakousku chybí: E-Control nedovoluje použití aplikacím třetích stran. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
 ## 0.4.0
 
 The stable release of everything tried in the betas 0.3.0b1 – 0.4.0b6.

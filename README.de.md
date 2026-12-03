@@ -64,10 +64,11 @@
   Auto und die echten Kosten der km; ohne kommen die km aus einem Sensor oder aus den Tankungen.
 - **Für Fotos von Kassenbons (optional):** eine **AI-Task**-Entität, die Bilder liest, zum Beispiel Google
   Gemini mit kostenlosem Schlüssel.
-- **Für Spritpreise auf der Karte (optional):** ein kostenloser
-  [Tankerkönig-API-Schlüssel](https://creativecommons.tankerkoenig.de/) oder die Tankerkönig-Integration von
-  Home Assistant (Deutschland). Ladesäulen in Deutschland brauchen keinen Schlüssel; anderswo einen kostenlosen
-  von [Open Charge Map](https://openchargemap.org/).
+- **Für Preise auf der Karte (optional):** in den meisten Ländern ist nichts nötig (siehe
+  [Länder und Quellen](#länder-und-quellen)). Spritpreise in Deutschland brauchen einen kostenlosen
+  [Tankerkönig-API-Schlüssel](https://creativecommons.tankerkoenig.de/) oder die Tankerkönig-Integration von Home
+  Assistant; ohne nationale Ladesäulen-Quelle einen kostenlosen Schlüssel von
+  [Open Charge Map](https://openchargemap.org/).
 - **Optional:** Steckdose oder Wallbox mit kWh-Sensor; Nabu Casa oder eine externe Adresse, um die Handy-App
   unterwegs zu nutzen.
 
@@ -149,12 +150,9 @@ Bei mehreren Autos fügst du die Integration einmal pro Auto hinzu; Panel und Ap
   Ladeverluste.
 - **Reiter Karte:** Ladesäulen und Tankstellen im Umkreis von 5, 10 oder 25 km um Auto oder Zuhause, die
   günstigste hervorgehoben, *Navigieren* (Apple oder Google Maps) und *Hier erfassen*.
-  - Ladesäulen: in Deutschland die AFIR-Daten, weitergegeben von [MobiData BW](https://www.mobidata-bw.de/) (ohne
-    Schlüssel); anderswo, oder wenn nichts gefunden wird, [Open Charge Map](https://openchargemap.org/) mit deinem
-    kostenlosen API-Schlüssel. Ein Preis erscheint nur, wenn er veröffentlicht ist. Die Mobilithek wird nicht
-    direkt abgefragt: Sie verlangt Registrierung und ein Maschinenzertifikat.
-  - Tankstellen: die der Home-Assistant-Integration **Tankerkönig**, und/oder die im Umkreis mit deinem
-    Tankerkönig-API-Schlüssel.
+  - **Ladesäulen und Tankstellen** kommen aus offiziellen offenen Quellen, gewählt nach dem Land von Auto oder
+    Zuhause (nahe einer Grenze beide Seiten): siehe [Länder und Quellen](#länder-und-quellen). Jede Station
+    zeigt Land, Quelle, Währung und Zeit des Preises. Ein Preis erscheint nur, wenn er veröffentlicht ist.
   - **Selbst gesehene Preise:** was du an einer Ladesäule bezahlt hast, mit Datum.
   - **Auf Tablet oder PC** nimmt die Karte die volle Höhe ein, die Liste steht daneben, beide folgen einander;
     auf dem Handy öffnet ⛶ das Vollbild. Nahe Punkte werden zu einem mit Anzahl; grün am günstigsten, rot am teuersten.
@@ -172,7 +170,7 @@ Bei mehreren Autos fügst du die Integration einmal pro Auto hinzu; Panel und Ap
   (Nominatim) gesucht; der Eintrag fragt dann *Ist das der Ort?* In der Karte listet **Meine Preise**, was du
   bezahlt hast, mit oder ohne Position.
 - **Was dein Zuhause verlässt**, wenn du diese Reiter öffnest: die auf etwa 1 km gerundeten Koordinaten des
-  Gebiets und der Radius (an die Dienste für Ladesäulen und Kraftstoff) und die betrachteten Kartenkacheln (an
+  Gebiets und der Radius (an die Dienste für Ladesäulen und Kraftstoff, die nach Gebiet fragen; die meisten nationalen Quellen erhalten nichts, siehe Datenschutz) und die betrachteten Kartenkacheln (an
   OpenStreetMap, geholt von Home Assistant, nicht vom Handy). Bei einem Eintrag, dessen Station keine Position
   hat, gehen **Name und Ort der Station, wie dort geschrieben**, an Nominatim (einmal, höchstens eine Anfrage pro
   Sekunde). Keine Fahrzeugdaten, Positionen oder Beträge. *Navigieren* öffnet Apple oder Google Maps.
@@ -180,6 +178,31 @@ Bei mehreren Autos fügst du die Integration einmal pro Auto hinzu; Panel und Ap
 - **Wie alt der Stand ist:** Die Karte Sicherheit nennt die Zeit der Fahrzeugdaten (Sensor *letzte
   Aktualisierung*). Älter als 15 Minuten warnt sie und bietet **↻ Status aktualisieren**, das das Auto höchstens
   einmal in 10 Minuten weckt. Offener Kofferraum, Motorhaube, Tür oder Fenster stehen rot da.
+
+### Länder und Quellen
+
+| Land | Spritpreise | Ladesäulen | Schlüssel | Lizenz / Bedingungen |
+|---|---|---|---|---|
+| Deutschland | [Tankerkönig](https://creativecommons.tankerkoenig.de/) und/oder die Home-Assistant-Integration | [MobiData BW](https://www.mobidata-bw.de/): AFIR-Daten und Register, Live-Status, Ad-hoc-Preise wo veröffentlicht | Tankerkönig: kostenlos; Ladesäulen: keiner | CC BY 4.0; je Datensatz |
+| Italien | [MIMIT Osservaprezzi](https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti): Preise von 8:00 Uhr, einmal täglich | Open Charge Map | Ladesäulen: kostenlos | IODL 2.0 |
+| Frankreich | [Prix des carburants](https://www.data.gouv.fr/datasets/prix-des-carburants-en-france-flux-instantane-v2-amelioree), etwa alle 10 Minuten | [IRVE-Register](https://www.data.gouv.fr/datasets/beta-bases-nationales-des-points-de-recharge-pour-vehicules-electriques-en-france-irve): statisch, Preis nur als Text des Betreibers, ohne Belegung | keiner | Licence Ouverte 2.0 |
+| Spanien | [Dienst des Ministeriums](https://datos.gob.es/es/catalogo/e05068001-precio-de-carburantes-en-las-gasolineras-espanolas), alle 30 Minuten | Open Charge Map | Ladesäulen: kostenlos | Weiterverwendung mit Quellenangabe |
+| Portugal (Festland) | [DGEG](https://precoscombustiveis.dgeg.gov.pt/), wie die Tankstellen melden | Open Charge Map | Ladesäulen: kostenlos | freie Nutzung mit DGEG und Zeitangabe |
+| Niederlande | – | [NDW](https://opendata.ndw.nu/): Belegung und Ad-hoc-Preise | keiner | CC0 1.0 |
+| Finnland | – | [Fintraffic Digitraffic](https://www.digitraffic.fi/en/road-traffic/afir/): Preise wo veröffentlicht, ohne Belegung | keiner | CC BY 4.0 |
+| Anderswo | – (deine bezahlten Preise) | [Open Charge Map](https://openchargemap.org/) | kostenlos | je Datenanbieter, an jedem Punkt genannt |
+
+- **Nicht genutzt:** der Spritpreisrechner der E-Control (Österreich): Laut Betreiber dürfen Apps Dritter ihn
+  nicht verwenden. Zugangspunkte mit Registrierung werden nicht abgefragt (etwa
+  [ladestellen.at](https://www.ladestellen.at/) und die Mobilithek).
+- **Quellen abschalten** in den Optionen, Schritt *Mein Auto*; daneben steht ihr Zustand. Die *Einstellungen*
+  der App listen sie mit Quellenangaben.
+- **Dateien eines ganzen Landes** (Italien, Niederlande, Finnland, französische Ladesäulen, Portugal und die
+  spanische Provinzliste) werden im Hintergrund in den Ordner `car_costs_cache` der Konfiguration geladen, nie
+  öfter als nötig; beim ersten Mal kann es eine Minute dauern. Fällt eine Quelle aus, sieht man die letzten
+  guten Daten mit ihrer Zeit. Die französischen und niederländischen Dateien brauchen je etwa 30 MB (beim Lesen
+  bis 200 MB).
+- Preise stehen in der Währung der Quelle; nichts wird umgerechnet.
 
 ### Ladekarten
 
@@ -252,8 +275,10 @@ und keine Statistik.
 
 | An | Was | Wann |
 |---|---|---|
-| [MobiData BW](https://www.mobidata-bw.de/) / Open Charge Map | die auf etwa 1 km gerundeten Koordinaten der Gegend und der Umkreis (an Open Charge Map auch dein Schlüssel) | Reiter Karte, Ladesäulen |
-| [Tankerkönig](https://creativecommons.tankerkoenig.de/) | dieselbe gerundete Gegend, der Umkreis und dein Schlüssel | Reiter Karte, Tankstellen mit deinem Schlüssel |
+| [MobiData BW](https://www.mobidata-bw.de/) / [Open Charge Map](https://openchargemap.org/) | die auf etwa 1 km gerundeten Koordinaten der Gegend und der Umkreis (an Open Charge Map auch dein Schlüssel) | Reiter Karte, Ladesäulen in Deutschland / ohne nationale Quelle |
+| [Tankerkönig](https://creativecommons.tankerkoenig.de/) / [data.economie.gouv.fr](https://data.economie.gouv.fr/) | dieselbe gerundete Gegend und der Umkreis (an Tankerkönig auch dein Schlüssel) | Reiter Karte, Tankstellen in Deutschland mit deinem Schlüssel / in Frankreich |
+| Spanisches Ministerium | die Nummern der umliegenden Provinzen, keine Koordinaten | Reiter Karte, Tankstellen in Spanien |
+| MIMIT, DGEG, NDW, data.gouv.fr, Digitraffic | nichts über dich oder deinen Standort: die Datei des ganzen Landes wird geladen | Reiter Karte, in oder nahe diesem Land |
 | [OpenStreetMap](https://www.openstreetmap.org/)-Kacheln | die angesehenen Kartenausschnitte (von Home Assistant geholt, nicht vom Handy) | Reiter Auto und Karte |
 | [Nominatim](https://nominatim.openstreetmap.org/) | Name und Ort der Tankstelle, wie im Eintrag geschrieben | von selbst, für eine Station im Eintrag ohne Position; zuerst wird sie unter den Säulen oder Tankstellen um das Zuhause gesucht (Zeilen oben) |
 | Die gewählte KI | das Bonfoto und die Anweisung, es zu lesen | beim Scannen eines Bons |
@@ -264,10 +289,11 @@ Kennzeichen werden nicht abgefragt.
 ## Quellenangaben
 
 - Karte: © [OpenStreetMap](https://www.openstreetmap.org/copyright)-Mitwirkende; Suche mit Nominatim.
-- Ladesäulen in Deutschland: AFIR-Daten, weiterverbreitet von [MobiData BW](https://www.mobidata-bw.de/);
-  anderswo [Open Charge Map](https://openchargemap.org/).
-- Spritpreise: Daten: [Tankerkönig](https://creativecommons.tankerkoenig.de/) / MTS-K,
-  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- Ladesäulen und Kraftstoff: die Quellen unter [Länder und Quellen](#länder-und-quellen), genannt auf der Karte
+  und in den Einstellungen der App. Spritpreise in Deutschland: Daten:
+  [Tankerkönig](https://creativecommons.tankerkoenig.de/) / MTS-K,
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Italien: Fonte: MIMIT, IODL 2.0. Frankreich: Licence
+  Ouverte 2.0. Finnland: Source: Fintraffic / digitraffic.fi, license CC 4.0 BY (bearbeitet).
 
 ## Sprache
 
@@ -369,7 +395,8 @@ Home Assistant; andere sehen Englisch.
 - Auf einer echten Installation mit einem Škoda über MySkoda geprüft: echte Kosten und Vergleich, Zahlungsplan,
   Reiter Auto mit Schließzustand und Uhrzeit der Daten, Karte mit MobiData BW und Tankerkönig, Zuordnung der
   Stationsnamen, Ladekarte, automatische Aktualisierung der Handy-App.
-- Im Alltag weniger erprobt: Lade- und Blockiergebühr-Hinweise, Open Charge Map, andere Automarken. Bitte
+- Im Alltag weniger erprobt: die neuen Quellen außerhalb Deutschlands (in der Entwicklung von den echten
+  Diensten geladen und gelesen, noch nicht auf einer Installation im Ausland benutzt), Lade- und Blockiergebühr-Hinweise, Open Charge Map, andere Automarken. Bitte
   [melde](https://github.com/EdisonACDC/car-costs/issues), was nicht passt.
 - Erkannte Ladungen sind Schätzungen (Ladeverluste fehlen).
 - In den ersten Wochen schwanken die Zahlen: Das Benzin des neuen Autos wird beim Tanken gezählt, die

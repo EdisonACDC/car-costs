@@ -1,39 +1,27 @@
 {
- "version": "0.4.0",
+ "version": "0.5.0b1",
  "en": [
-  "Phone web app: linked with a QR code and confirmed on the phone, no Home Assistant account; permissions per phone, works offline with the last summary and updates itself with the integration.",
-  "Car tab for your car's device (MySkoda or any other car integration): battery, charging, climate, lock and position, with commands behind their own phone permission; it says how old the data is and names what is open. Charges are recognised by themselves.",
-  "Map of chargers and petrol stations with prices, on phone, tablet and PC, together with your own paid prices.",
-  "Real cost of the km: worked out from the fuel and energy actually used (tank and battery level); the tank is never assumed full.",
-  "How the car is paid: down payment, instalments and balloon, what the old car covers and what is still to pay.",
-  "Charging cards with monthly fee, AC/DC prices and blocking fee, with a changeable *ADAC e-Charge* preset; notifications to unplug and before a blocking fee starts.",
-  "Also: vehicle types (petrol/diesel, plug-in hybrid, electric), real electric km, EUR/CZK/GBP, Czech, receipt photos."
+  "More countries: fuel prices in Italy (MIMIT), France, Spain and mainland Portugal (DGEG); charging stations in the Netherlands (NDW, with availability and prices), France (IRVE) and Finland (Digitraffic). Open Charge Map stands in where there is no national source. Near a border both sides are asked.",
+  "Every price says where it is from: country and source on each station, currency and time of the price (\"yesterday at 08:00\" in Italy), nothing converted; Super 98, LPG and CNG where they exist.",
+  "Sources in your hands: switch each one off in the options (*My car*), see its state, and find all credits in the app's settings. Where a country publishes no prices, the map says so.",
+  "Austria's fuel prices are not included: E-Control does not allow third-party apps. ☕ ko-fi.com/edisonacdc"
  ],
  "it": [
-  "Web app sul telefono: collegata con un QR e confermata dal telefono, senza account di Home Assistant; permessi per telefono, funziona offline con l'ultimo riepilogo e si aggiorna da sola con l'integrazione.",
-  "Scheda Auto per il dispositivo della tua auto (MySkoda o un'altra integrazione): batteria, ricarica, clima, serratura e posizione, con comandi dietro un permesso del telefono; dice quanto sono vecchi i dati e nomina ciò che è aperto. Le ricariche sono riconosciute da sole.",
-  "Mappa di colonnine e distributori con prezzi, su telefono, tablet e PC, insieme ai tuoi prezzi pagati.",
-  "Costo reale dei km: calcolato sul carburante e sull'energia davvero consumati (livello di serbatoio e batteria); il serbatoio non è mai presunto pieno.",
-  "Come è pagata l'auto: anticipo, rate e maxi rata, quanto copre l'auto vecchia e quanto resta.",
-  "Tessere di ricarica con canone, prezzi AC/DC e penale di sosta, con un preset *ADAC e-Charge* modificabile; notifiche per staccare e prima che inizi la penale.",
-  "Inoltre: tipi di auto (benzina/diesel, ibrida plug-in, elettrica), km elettrici reali, EUR/CZK/GBP, ceco, foto degli scontrini."
+  "Più paesi: prezzi del carburante in Italia (MIMIT), Francia, Spagna e Portogallo continentale (DGEG); colonnine nei Paesi Bassi (NDW, con disponibilità e prezzi), Francia (IRVE) e Finlandia (Digitraffic). Open Charge Map fa da ripiego dove manca una fonte nazionale. Vicino a un confine si chiede a entrambi i paesi.",
+  "Ogni prezzo dice da dove viene: paese e fonte su ogni stazione, valuta e ora del dato («ieri alle 08:00» in Italia), nessuna conversione; Super 98, GPL e metano dove ci sono.",
+  "Fonti sotto controllo: ognuna si spegne nelle opzioni (*La mia auto*), con il suo stato; le attribuzioni sono nelle impostazioni dell'app. Dove un paese non pubblica prezzi, la mappa lo dice.",
+  "Il carburante in Austria non c'è: E-Control non permette l'uso ad app di terzi. ☕ ko-fi.com/edisonacdc"
  ],
  "de": [
-  "Web-App fürs Handy: per QR-Code verbunden und am Handy bestätigt, ohne Home-Assistant-Konto; Rechte je Handy, offline mit der letzten Übersicht, aktualisiert sich selbst mit der Integration.",
-  "Reiter Auto für das Gerät deines Autos (MySkoda oder eine andere Auto-Integration): Batterie, Laden, Klima, Verriegelung und Standort, Befehle nur mit eigenem Handy-Recht; zeigt das Alter der Daten und nennt, was offen ist. Ladevorgänge werden selbst erkannt.",
-  "Karte mit Ladesäulen und Tankstellen samt Preisen, auf Handy, Tablet und PC, dazu deine bezahlten Preise.",
-  "Echte Kosten der km: aus dem wirklich verbrauchten Kraftstoff und Strom (Tank- und Batteriestand); der Tank gilt nie einfach als voll.",
-  "Wie das Auto bezahlt wird: Anzahlung, Raten und Schlussrate, was das alte Auto deckt und was offen ist.",
-  "Ladekarten mit Grundgebühr, AC/DC-Preisen und Blockiergebühr, mit änderbarer Vorlage *ADAC e-Charge*; Hinweise zum Abstecken und vor Beginn der Blockiergebühr.",
-  "Außerdem: Fahrzeugarten (Benzin/Diesel, Plug-in-Hybrid, Elektro), echte elektrische km, EUR/CZK/GBP, Tschechisch, Belegfotos."
+  "Mehr Länder: Spritpreise in Italien (MIMIT), Frankreich, Spanien und Festland-Portugal (DGEG); Ladesäulen in den Niederlanden (NDW, mit Belegung und Preisen), Frankreich (IRVE) und Finnland (Digitraffic). Open Charge Map springt ein, wo es keine nationale Quelle gibt. Nahe einer Grenze werden beide Seiten gefragt.",
+  "Jeder Preis nennt seine Herkunft: Land und Quelle an jeder Station, Währung und Zeit des Preises (in Italien „gestern um 08:00“), ohne Umrechnung; Super 98, Autogas und Erdgas, wo es sie gibt.",
+  "Quellen im Griff: jede lässt sich in den Optionen (*Mein Auto*) abschalten, mit ihrem Zustand; alle Quellenangaben stehen in den Einstellungen der App. Wo ein Land keine Preise veröffentlicht, sagt es die Karte.",
+  "Spritpreise in Österreich fehlen: Die E-Control erlaubt Apps Dritter die Nutzung nicht. ☕ ko-fi.com/edisonacdc"
  ],
  "cs": [
-  "Webová aplikace v telefonu: propojená QR kódem a potvrzená v telefonu, bez účtu Home Assistant; oprávnění pro každý telefon, funguje offline s posledním přehledem a sama se aktualizuje.",
-  "Karta Auto pro zařízení vašeho auta (MySkoda nebo jiná integrace): baterie, nabíjení, klimatizace, zámek a poloha, příkazy jen se zvláštním oprávněním; ukazuje stáří dat a jmenuje, co je otevřené. Nabíjení rozpozná sama.",
-  "Mapa nabíječek a čerpacích stanic s cenami na telefonu, tabletu i PC, spolu s vašimi zaplacenými cenami.",
-  "Skutečné náklady na km: z opravdu spotřebovaného paliva a energie (stav nádrže a baterie); nádrž se nikdy nepovažuje za plnou.",
-  "Jak je auto placené: akontace, splátky a poslední splátka, co pokryje staré auto a co zbývá.",
-  "Nabíjecí karty s měsíčním poplatkem, cenami AC/DC a poplatkem za stání, s upravitelnou předvolbou *ADAC e-Charge*; upozornění na odpojení a před začátkem poplatku.",
-  "Také: typy vozidel (benzín/nafta, plug-in hybrid, elektro), skutečné elektrické km, EUR/CZK/GBP, čeština, fotky účtenek."
+  "Více zemí: ceny paliv v Itálii (MIMIT), Francii, Španělsku a pevninském Portugalsku (DGEG); nabíječky v Nizozemsku (NDW, s obsazeností a cenami), ve Francii (IRVE) a Finsku (Digitraffic). Open Charge Map zaskočí tam, kde není národní zdroj. U hranic se ptá obou zemí.",
+  "Každá cena říká, odkud je: země a zdroj u každé stanice, měna a čas ceny (v Itálii „včera v 08:00“), bez přepočtu; Natural 98, LPG a CNG tam, kde jsou.",
+  "Zdroje pod kontrolou: každý lze vypnout v možnostech (*Moje auto*), s jeho stavem; uvedení zdrojů je v nastavení aplikace. Kde země ceny nezveřejňuje, mapa to řekne.",
+  "Ceny paliv v Rakousku chybí: E-Control nedovoluje použití aplikacím třetích stran. ☕ ko-fi.com/edisonacdc"
  ]
 }

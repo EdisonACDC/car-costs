@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
 from typing import Any
 
 import voluptuous as vol
@@ -10,7 +11,7 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import selector
 from homeassistant.util import dt as dt_util
 
-from . import lang, payment, vehicle
+from . import lang, payment, sources, vehicle
 from .const import (
     CONF_AI_TASK_ENTITY,
     CONF_AWAY_PRICE,
@@ -51,6 +52,7 @@ from .const import (
     CONF_REF_REPAIRS,
     CONF_REF_TAX,
     CONF_SHOW_PANEL,
+    CONF_SOURCES_OFF,
     CONF_START_DATE,
     CONF_START_ODOMETER,
     CONF_TANK_CAPACITY,
@@ -205,8 +207,49 @@ def _secret() -> selector.TextSelector:
     )
 
 
-def vehicle_schema(v: dict[str, Any]) -> dict[Any, Any]:
-    """ "My car": the car's device in Home Assistant, its battery and the optional map keys."""
+SOURCES_ON = "sources_on"  # the form asks which are on; what is saved is which are off
+
+
+def _source_label(hass: HomeAssistant, source: dict[str, Any]) -> str:
+    """ "MIMIT · IT · fuel – ok at 10:05"."""
+    where = ", ".join(source["countries"]) or lang.text(hass, "src_everywhere")
+    label = f"{source['name']} · {where} · {lang.text(hass, 'src_' + source['kind'])}"
+    state = source["state"]
+    if state == "unused":
+        return label
+    at = dt_util.parse_datetime(source["at"]) if source["at"] else None
+    time = dt_util.as_local(at).strftime("%H:%M") if at else ""
+    return f"{label} – {lang.text(hass, 'src_' + state, time=time)}"
+
+
+def _sources_field(hass: HomeAssistant, v: dict[str, Any]) -> dict[Any, Any]:
+    """Every source of prices, to switch on or off, with what is known about it."""
+    known = sources.status(SimpleNamespace(hass=hass, opt=v.get))
+    off = set(v.get(CONF_SOURCES_OFF) or ())
+    options = [
+        selector.SelectOptionDict(value=s["id"], label=_source_label(hass, s)) for s in known
+    ]
+    return {
+        vol.Required(
+            SOURCES_ON, default=[s["id"] for s in known if s["id"] not in off]
+        ): selector.SelectSelector(
+            selector.SelectSelectorConfig(
+                options=options, multiple=True, mode=selector.SelectSelectorMode.LIST
+            )
+        )
+    }
+
+
+def _sources_result(user_input: dict[str, Any]) -> dict[str, Any]:
+    """The step's answer, with the switched-off sources in place of the switched-on ones."""
+    result = dict(user_input)
+    if (on := result.pop(SOURCES_ON, None)) is not None:
+        result[CONF_SOURCES_OFF] = [p.id for p in sources.PROVIDERS if p.id not in on]
+    return result
+
+
+def vehicle_schema(hass: HomeAssistant, v: dict[str, Any]) -> dict[Any, Any]:
+    """ "My car": the car's device in Home Assistant, its battery and the map's sources."""
     return {
         _opt(CONF_CAR_DEVICE, v): selector.DeviceSelector(),
         _opt(CONF_BATTERY_CAPACITY, v)
@@ -223,6 +266,7 @@ def vehicle_schema(v: dict[str, Any]) -> dict[Any, Any]:
         ): _number("L", 300, 0.5),
         _opt(CONF_OCM_KEY, v): _secret(),
         _opt(CONF_TANKERKOENIG_KEY, v): _secret(),
+        **_sources_field(hass, v),
     }
 
 
@@ -347,12 +391,12 @@ class CarCostsConfigFlow(ConfigFlow, domain=DOMAIN):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         if user_input is not None:
-            self._data.update(user_input)
+            self._data.update(_sources_result(user_input))
             if self._data.get(CONF_CAR_DEVICE):
                 return await self.async_step_roles()
             return self._create()
         return self.async_show_form(
-            step_id="vehicle", data_schema=vol.Schema(vehicle_schema(self._data))
+            step_id="vehicle", data_schema=vol.Schema(vehicle_schema(self.hass, self._data))
         )
 
     async def async_step_roles(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
@@ -443,10 +487,13 @@ class CarCostsOptionsFlow(OptionsFlow):
     async def async_step_vehicle(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        schema = vehicle_schema(self._current())
+        schema = vehicle_schema(self.hass, self._current())
         if user_input is not None:
             before = self._current().get(CONF_CAR_DEVICE)
-            self._store(user_input, schema)
+            self._store(user_input, {k: v for k, v in schema.items() if str(k) != SOURCES_ON})
+            if SOURCES_ON in user_input:
+                chosen = _sources_result(user_input)
+                self._data[CONF_SOURCES_OFF] = chosen[CONF_SOURCES_OFF]
             if self._data.get(CONF_CAR_DEVICE) != before:
                 self._data[CONF_CAR_OVERRIDES] = {}  # another car: nothing to carry over
             if self._data.get(CONF_CAR_DEVICE):

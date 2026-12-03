@@ -64,9 +64,10 @@
   reale dei km; senza, i km vengono da un sensore o dai rifornimenti.
 - **Per le foto degli scontrini (facoltativo):** un'entità **AI Task** che legge immagini, per esempio Google
   Gemini con una chiave gratuita.
-- **Per i prezzi dei distributori sulla mappa (facoltativo):** una
-  [chiave API Tankerkönig](https://creativecommons.tankerkoenig.de/) gratuita o l'integrazione Tankerkönig di
-  Home Assistant (Germania). Le colonnine in Germania non chiedono chiavi; altrove una chiave gratuita
+- **Per i prezzi sulla mappa (facoltativo):** nella maggior parte dei paesi non serve nulla (vedi
+  [Paesi e fonti](#paesi-e-fonti)). Il carburante in Germania chiede una
+  [chiave API Tankerkönig](https://creativecommons.tankerkoenig.de/) gratuita o l'integrazione Tankerkönig di Home
+  Assistant; dove non c'è una fonte nazionale di colonnine, una chiave gratuita
   [Open Charge Map](https://openchargemap.org/).
 - **Facoltativi:** una presa o wallbox con sensore kWh; Nabu Casa o un indirizzo esterno per usare l'app del
   telefono fuori casa.
@@ -152,12 +153,9 @@ Con più auto aggiungi l'integrazione una volta per auto; il pannello e l'app of
   perdite di ricarica non ci sono.
 - **Scheda Mappa:** colonnine e distributori entro 5, 10 o 25 km dall'auto o da casa, il più economico
   evidenziato, *Naviga* (Apple o Google Maps) e *Registra qui*.
-  - Colonnine: in Germania i dati AFIR ridistribuiti da [MobiData BW](https://www.mobidata-bw.de/) (senza
-    chiave); altrove, o se non trova nulla, [Open Charge Map](https://openchargemap.org/) con la tua chiave API
-    gratuita. Il prezzo compare solo se pubblicato. La Mobilithek non è interrogata direttamente: richiede
-    registrazione e un certificato macchina.
-  - Distributori: quelli dell'integrazione **Tankerkönig** di Home Assistant, e/o quelli intorno a te con la tua
-    chiave API Tankerkönig.
+  - **Colonnine e distributori** arrivano da fonti ufficiali aperte, scelte in base al paese dell'auto o di
+    casa (vicino a un confine, entrambi): vedi [Paesi e fonti](#paesi-e-fonti). Ogni stazione mostra paese,
+    fonte, valuta e ora del prezzo. Il prezzo compare solo se pubblicato.
   - **Prezzi visti da me:** quanto hai pagato a una colonnina, con la data.
   - **Su tablet o PC** la mappa è a tutta altezza con l'elenco a fianco, e i due si seguono; sul telefono ⛶ la
     apre a schermo intero. I segnaposti vicini diventano uno con il numero; verde il più economico, rosso il più caro.
@@ -175,7 +173,7 @@ Con più auto aggiungi l'integrazione una volta per auto; il pannello e l'app of
   OpenStreetMap (Nominatim); la voce poi chiede *È questo il posto?* In mappa, **I miei prezzi** elenca quello che
   hai pagato, con o senza posizione.
 - **Cosa esce da casa** quando apri queste schede: le coordinate dell'area arrotondate a circa 1 km e il raggio
-  (ai servizi di colonnine e carburante) e le tessere di mappa guardate (a OpenStreetMap, scaricate da Home
+  (ai servizi di colonnine e carburante che chiedono per zona; la maggior parte delle fonti nazionali non riceve nulla, vedi Privacy) e le tessere di mappa guardate (a OpenStreetMap, scaricate da Home
   Assistant, non dal telefono). Per una voce la cui stazione non ha posizione, **il nome e la città della stazione
   come scritti nella voce** vanno a Nominatim (una volta, al massimo una richiesta al secondo). Nessun dato
   dell'auto, posizione o importo. *Naviga* apre Apple o Google Maps.
@@ -183,6 +181,30 @@ Con più auto aggiungi l'integrazione una volta per auto; il pannello e l'app of
 - **Quanto è vecchio lo stato:** la card Sicurezza dice l'ora dei dati dell'auto (il sensore *ultimo
   aggiornamento*). Oltre 15 minuti avvisa e offre **↻ Aggiorna stato**, che risveglia l'auto al massimo una volta
   ogni 10 minuti. Bagagliaio, cofano, porta o finestrino aperto sono scritti in rosso.
+
+### Paesi e fonti
+
+| Paese | Prezzi carburante | Colonnine | Chiave | Licenza / condizioni |
+|---|---|---|---|---|
+| Germania | [Tankerkönig](https://creativecommons.tankerkoenig.de/) e/o l'integrazione di Home Assistant | [MobiData BW](https://www.mobidata-bw.de/): dati AFIR e registro, stato in tempo reale, prezzi ad hoc dove pubblicati | Tankerkönig: gratuita; colonnine: nessuna | CC BY 4.0; per ogni insieme di dati |
+| Italia | [MIMIT Osservaprezzi](https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti): prezzi delle 8:00, una volta al giorno | Open Charge Map | colonnine: gratuita | IODL 2.0 |
+| Francia | [Prix des carburants](https://www.data.gouv.fr/datasets/prix-des-carburants-en-france-flux-instantane-v2-amelioree), circa ogni 10 minuti | [Registro IRVE](https://www.data.gouv.fr/datasets/beta-bases-nationales-des-points-de-recharge-pour-vehicules-electriques-en-france-irve): statico, prezzo solo come testo del gestore, senza disponibilità | nessuna | Licence Ouverte 2.0 |
+| Spagna | [Servizio del Ministero](https://datos.gob.es/es/catalogo/e05068001-precio-de-carburantes-en-las-gasolineras-espanolas), ogni 30 minuti | Open Charge Map | colonnine: gratuita | riuso permesso citando la fonte |
+| Portogallo (continente) | [DGEG](https://precoscombustiveis.dgeg.gov.pt/), quando i distributori comunicano | Open Charge Map | colonnine: gratuita | uso libero citando DGEG e l'ora del dato |
+| Paesi Bassi | – | [NDW](https://opendata.ndw.nu/): disponibilità e prezzi ad hoc | nessuna | CC0 1.0 |
+| Finlandia | – | [Fintraffic Digitraffic](https://www.digitraffic.fi/en/road-traffic/afir/): prezzi dove pubblicati, senza disponibilità | nessuna | CC BY 4.0 |
+| Altrove | – (i tuoi prezzi pagati) | [Open Charge Map](https://openchargemap.org/) | gratuita | per fornitore, indicato su ogni punto |
+
+- **Non usata:** la calcolatrice prezzi di E-Control (Austria): il gestore dice che le app di terzi non possono
+  usarla. I punti di accesso che chiedono registrazione non sono interrogati (per esempio
+  [ladestellen.at](https://www.ladestellen.at/) in Austria e la Mobilithek in Germania).
+- **Le fonti si spengono** nelle opzioni, passo *La mia auto*; accanto a ognuna c'è il suo stato. Nelle
+  *Impostazioni* dell'app c'è l'elenco con le attribuzioni.
+- **I file di un intero paese** (Italia, Paesi Bassi, Finlandia, colonnine francesi, Portogallo e l'elenco delle
+  province spagnole) sono scaricati in sottofondo nella cartella `car_costs_cache` della configurazione, mai più
+  spesso del necessario; la prima volta può volerci un minuto. Se una fonte non risponde si vede l'ultimo dato
+  buono con la sua ora. I file francesi e olandesi occupano circa 30 MB l'uno (fino a 200 MB durante la lettura).
+- I prezzi sono nella valuta della fonte; nessuna conversione.
 
 ### Tessere di ricarica
 
@@ -253,8 +275,10 @@ server o statistiche di Car Costs.
 
 | Verso | Cosa | Quando |
 |---|---|---|
-| [MobiData BW](https://www.mobidata-bw.de/) / Open Charge Map | le coordinate della zona arrotondate a circa 1 km e il raggio (a Open Charge Map anche la tua chiave) | scheda Mappa, colonnine |
-| [Tankerkönig](https://creativecommons.tankerkoenig.de/) | la stessa zona arrotondata, il raggio e la tua chiave | scheda Mappa, distributori con la tua chiave |
+| [MobiData BW](https://www.mobidata-bw.de/) / [Open Charge Map](https://openchargemap.org/) | le coordinate della zona arrotondate a circa 1 km e il raggio (a Open Charge Map anche la tua chiave) | scheda Mappa, colonnine in Germania / dove manca una fonte nazionale |
+| [Tankerkönig](https://creativecommons.tankerkoenig.de/) / [data.economie.gouv.fr](https://data.economie.gouv.fr/) | la stessa zona arrotondata e il raggio (a Tankerkönig anche la tua chiave) | scheda Mappa, distributori in Germania con la tua chiave / in Francia |
+| Ministero spagnolo | i numeri delle province vicine, nessuna coordinata | scheda Mappa, distributori in Spagna |
+| MIMIT, DGEG, NDW, data.gouv.fr, Digitraffic | nulla su di te o sulla posizione: si scarica il file dell'intero paese | scheda Mappa, in quel paese o vicino |
 | Tasselli [OpenStreetMap](https://www.openstreetmap.org/) | i riquadri di mappa guardati (scaricati da Home Assistant, non dal telefono) | schede Auto e Mappa |
 | [Nominatim](https://nominatim.openstreetmap.org/) | nome e città del distributore come scritti in una voce | da solo, per un distributore scritto in una voce senza posizione; prima lo cerca tra le colonnine o pompe intorno a casa (righe sopra) |
 | L'AI che hai scelto | la foto dello scontrino e l'istruzione per leggerla | quando fai la foto di uno scontrino |
@@ -265,10 +289,10 @@ di contratto o targhe.
 ## Attribuzioni
 
 - Mappa: © contributori [OpenStreetMap](https://www.openstreetmap.org/copyright); ricerca con Nominatim.
-- Colonnine in Germania: dati AFIR ridistribuiti da [MobiData BW](https://www.mobidata-bw.de/); altrove
-  [Open Charge Map](https://openchargemap.org/).
-- Prezzi carburante: Daten: [Tankerkönig](https://creativecommons.tankerkoenig.de/) / MTS-K,
-  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- Colonnine e carburante: le fonti di [Paesi e fonti](#paesi-e-fonti), citate sulla mappa e nelle impostazioni
+  dell'app. Carburante in Germania: Daten: [Tankerkönig](https://creativecommons.tankerkoenig.de/) / MTS-K,
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Italia: Fonte: MIMIT, IODL 2.0. Francia: Licence
+  Ouverte 2.0. Finlandia: Source: Fintraffic / digitraffic.fi, license CC 4.0 BY (adattato).
 
 ## Lingua
 
@@ -369,7 +393,8 @@ altre vedono l'inglese.
 - Verificato su un'installazione vera con una Škoda tramite MySkoda: costo reale e confronto, piano di
   pagamento, scheda Auto con lo stato della serratura e l'ora dei dati, mappa con MobiData BW e Tankerkönig,
   abbinamento dei nomi dei distributori, tessera di ricarica, aggiornamento automatico dell'app del telefono.
-- Meno provati dal vivo: le notifiche di ricarica e penale, Open Charge Map, le altre marche d'auto.
+- Meno provati dal vivo: le nuove fonti fuori dalla Germania (scaricate e lette dai servizi veri durante lo
+  sviluppo, non ancora usate su un'installazione all'estero), le notifiche di ricarica e penale, Open Charge Map, le altre marche d'auto.
   [Segnala](https://github.com/EdisonACDC/car-costs/issues) ciò che non torna.
 - Le ricariche riconosciute sono stime (le perdite di ricarica non ci sono).
 - Nelle prime settimane i numeri oscillano: la benzina della nuova auto è contata quando fai il pieno, il

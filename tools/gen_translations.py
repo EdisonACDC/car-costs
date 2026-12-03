@@ -252,7 +252,7 @@ NEW = {
  "en": [
   [
    "My car",
-   "Optional. Choose your car's device (from any car integration): Car Costs finds its entities, shows the “Car” tab and recognises charges. The battery capacity is the usable one, used to estimate the energy of a recognised charge. The keys are only needed for map data."
+   "Optional. Choose your car's device (from any car integration): Car Costs finds its entities, shows the “Car” tab and recognises charges. The battery capacity is the usable one, used to estimate the energy of a recognised charge. The keys and sources only concern the map: each source of prices can be switched off; its state is shown beside it."
   ],
   [
    "What was found on the car",
@@ -262,8 +262,8 @@ NEW = {
    "Car device",
    "Usable battery capacity",
    "Fuel tank capacity (for the real cost of the km)",
-   "Open Charge Map API key (optional, chargers outside Germany)",
-   "Tankerkönig API key (optional, fuel prices without the Tankerkönig integration)"
+   "Open Charge Map API key (optional, chargers where there is no national source)",
+   "Tankerkönig API key (optional, fuel prices in Germany without the Tankerkönig integration)"
   ],
   [
    [
@@ -279,7 +279,7 @@ NEW = {
  "it": [
   [
    "La mia auto",
-   "Facoltativo. Scegli il dispositivo della tua auto (di qualsiasi integrazione auto): Costi Auto trova le sue entità, mostra la scheda «Auto» e riconosce le ricariche. La capacità è quella utile della batteria, serve a stimare l'energia di una ricarica riconosciuta. Le chiavi servono solo per i dati della mappa."
+   "Facoltativo. Scegli il dispositivo della tua auto (di qualsiasi integrazione auto): Costi Auto trova le sue entità, mostra la scheda «Auto» e riconosce le ricariche. La capacità è quella utile della batteria, serve a stimare l'energia di una ricarica riconosciuta. Chiavi e fonti riguardano solo la mappa: ogni fonte di prezzi si può spegnere; accanto c'è il suo stato."
   ],
   [
    "Cosa è stato trovato sull'auto",
@@ -289,8 +289,8 @@ NEW = {
    "Dispositivo dell'auto",
    "Capacità utile della batteria",
    "Capacità del serbatoio (per il costo reale dei km)",
-   "Chiave API Open Charge Map (facoltativa, colonnine fuori dalla Germania)",
-   "Chiave API Tankerkönig (facoltativa, prezzi carburante senza l'integrazione Tankerkönig)"
+   "Chiave API Open Charge Map (facoltativa, colonnine dove manca una fonte nazionale)",
+   "Chiave API Tankerkönig (facoltativa, prezzi carburante in Germania senza l'integrazione Tankerkönig)"
   ],
   [
    [
@@ -306,7 +306,7 @@ NEW = {
  "de": [
   [
    "Mein Auto",
-   "Optional. Wähle das Gerät deines Autos (aus einer beliebigen Auto-Integration): Car Costs findet seine Entitäten, zeigt den Reiter „Auto“ und erkennt Ladevorgänge. Die Kapazität ist die nutzbare, damit wird die Energie eines erkannten Ladevorgangs geschätzt. Die Schlüssel braucht nur die Karte."
+   "Optional. Wähle das Gerät deines Autos (aus einer beliebigen Auto-Integration): Car Costs findet seine Entitäten, zeigt den Reiter „Auto“ und erkennt Ladevorgänge. Die Kapazität ist die nutzbare, damit wird die Energie eines erkannten Ladevorgangs geschätzt. Schlüssel und Quellen betreffen nur die Karte: Jede Preisquelle lässt sich abschalten; daneben steht ihr Zustand."
   ],
   [
    "Was am Auto gefunden wurde",
@@ -316,8 +316,8 @@ NEW = {
    "Gerät des Autos",
    "Nutzbare Batteriekapazität",
    "Tankinhalt (für die echten Kosten der km)",
-   "API-Schlüssel Open Charge Map (optional, Ladesäulen außerhalb Deutschlands)",
-   "API-Schlüssel Tankerkönig (optional, Spritpreise ohne Tankerkönig-Integration)"
+   "API-Schlüssel Open Charge Map (optional, Ladesäulen ohne nationale Quelle)",
+   "API-Schlüssel Tankerkönig (optional, Spritpreise in Deutschland ohne Tankerkönig-Integration)"
   ],
   [
    [
@@ -333,7 +333,7 @@ NEW = {
  "cs": [
   [
    "Moje auto",
-   "Volitelné. Vyberte zařízení svého auta (z libovolné integrace): Car Costs najde jeho entity, zobrazí kartu „Auto“ a rozpozná nabíjení. Kapacita je využitelná kapacita baterie pro odhad energie rozpoznaného nabíjení. Klíče jsou potřeba jen pro mapu."
+   "Volitelné. Vyberte zařízení svého auta (z libovolné integrace): Car Costs najde jeho entity, zobrazí kartu „Auto“ a rozpozná nabíjení. Kapacita je využitelná kapacita baterie pro odhad energie rozpoznaného nabíjení. Klíče a zdroje se týkají jen mapy: každý zdroj cen lze vypnout; vedle je jeho stav."
   ],
   [
    "Co bylo na autě nalezeno",
@@ -343,8 +343,8 @@ NEW = {
    "Zařízení auta",
    "Využitelná kapacita baterie",
    "Objem nádrže (pro skutečné náklady na km)",
-   "Klíč API Open Charge Map (volitelný, nabíječky mimo Německo)",
-   "Klíč API Tankerkönig (volitelný, ceny paliv bez integrace Tankerkönig)"
+   "Klíč API Open Charge Map (volitelný, nabíječky tam, kde není národní zdroj)",
+   "Klíč API Tankerkönig (volitelný, ceny paliv v Německu bez integrace Tankerkönig)"
   ],
   [
    [
@@ -358,14 +358,16 @@ NEW = {
   ]
  ]
 }
-VEHICLE_FIELDS = ["car_device", "battery_capacity", "tank_capacity", "ocm_key", "tankerkoenig_key"]
+VEHICLE_FIELDS = ["car_device", "battery_capacity", "tank_capacity", "ocm_key", "tankerkoenig_key", "sources_on"]
 ROLE_FIELDS = [
     "odometer_entity", "image", "location", "battery", "charge_state", "charge_power", "charge_time",
     "range_electric", "range_fuel", "range_total", "fuel_level", "fuel_average", "trip_fuel_average", "electric_average", "outside_temperature", "climate",
     "charge_switch", "window_heating", "charge_limit", "lock", "honk_flash", "flash", "refresh",
     "plug", "locked", "last_update", "openings",
 ]
+SOURCES_LABEL = {"en": "Sources of the map's prices", "it": "Fonti dei prezzi sulla mappa", "de": "Preisquellen der Karte", "cs": "Zdroje cen na mapě"}
 for _code, (_vehicle, _roles, _fields, _places) in NEW.items():
+    _fields.append(SOURCES_LABEL[_code])
     T[_code]["steps"]["vehicle"] = tuple(_vehicle)
     T[_code]["steps"]["roles"] = tuple(_roles)
     T[_code]["fields"].update(zip(VEHICLE_FIELDS, _fields))

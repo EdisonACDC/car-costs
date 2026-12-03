@@ -71,13 +71,14 @@
       },
       "vehicle": {
         "title": "La mia auto",
-        "description": "Facoltativo. Scegli il dispositivo della tua auto (di qualsiasi integrazione auto): Costi Auto trova le sue entità, mostra la scheda «Auto» e riconosce le ricariche. La capacità è quella utile della batteria, serve a stimare l'energia di una ricarica riconosciuta. Le chiavi servono solo per i dati della mappa.",
+        "description": "Facoltativo. Scegli il dispositivo della tua auto (di qualsiasi integrazione auto): Costi Auto trova le sue entità, mostra la scheda «Auto» e riconosce le ricariche. La capacità è quella utile della batteria, serve a stimare l'energia di una ricarica riconosciuta. Chiavi e fonti riguardano solo la mappa: ogni fonte di prezzi si può spegnere; accanto c'è il suo stato.",
         "data": {
           "car_device": "Dispositivo dell'auto",
           "battery_capacity": "Capacità utile della batteria",
           "tank_capacity": "Capacità del serbatoio (per il costo reale dei km)",
-          "ocm_key": "Chiave API Open Charge Map (facoltativa, colonnine fuori dalla Germania)",
-          "tankerkoenig_key": "Chiave API Tankerkönig (facoltativa, prezzi carburante senza l'integrazione Tankerkönig)"
+          "ocm_key": "Chiave API Open Charge Map (facoltativa, colonnine dove manca una fonte nazionale)",
+          "tankerkoenig_key": "Chiave API Tankerkönig (facoltativa, prezzi carburante in Germania senza l'integrazione Tankerkönig)",
+          "sources_on": "Fonti dei prezzi sulla mappa"
         }
       },
       "roles": {
@@ -191,13 +192,14 @@
       },
       "vehicle": {
         "title": "La mia auto",
-        "description": "Facoltativo. Scegli il dispositivo della tua auto (di qualsiasi integrazione auto): Costi Auto trova le sue entità, mostra la scheda «Auto» e riconosce le ricariche. La capacità è quella utile della batteria, serve a stimare l'energia di una ricarica riconosciuta. Le chiavi servono solo per i dati della mappa.",
+        "description": "Facoltativo. Scegli il dispositivo della tua auto (di qualsiasi integrazione auto): Costi Auto trova le sue entità, mostra la scheda «Auto» e riconosce le ricariche. La capacità è quella utile della batteria, serve a stimare l'energia di una ricarica riconosciuta. Chiavi e fonti riguardano solo la mappa: ogni fonte di prezzi si può spegnere; accanto c'è il suo stato.",
         "data": {
           "car_device": "Dispositivo dell'auto",
           "battery_capacity": "Capacità utile della batteria",
           "tank_capacity": "Capacità del serbatoio (per il costo reale dei km)",
-          "ocm_key": "Chiave API Open Charge Map (facoltativa, colonnine fuori dalla Germania)",
-          "tankerkoenig_key": "Chiave API Tankerkönig (facoltativa, prezzi carburante senza l'integrazione Tankerkönig)"
+          "ocm_key": "Chiave API Open Charge Map (facoltativa, colonnine dove manca una fonte nazionale)",
+          "tankerkoenig_key": "Chiave API Tankerkönig (facoltativa, prezzi carburante in Germania senza l'integrazione Tankerkönig)",
+          "sources_on": "Fonti dei prezzi sulla mappa"
         }
       },
       "roles": {

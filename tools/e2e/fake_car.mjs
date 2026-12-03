@@ -50,11 +50,34 @@ export const newVehicle = () => ({ car: newCar(), activity: [], version: 0, dela
 export const PICTURE = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300"><path d="M60 210 Q70 160 140 150 L215 90 Q240 72 280 72 L430 72 Q470 74 500 105 L545 150 Q600 158 600 195 L600 215 Q598 228 580 228 L80 228 Q60 228 60 210 Z" fill="#5b7f9e"/><path d="M228 98 L172 150 L320 150 L320 90 L262 90 Q242 90 228 98 Z M340 90 L340 150 L500 150 L468 108 Q452 90 424 90 Z" fill="#cfe6f5"/><g fill="#1c242c"><circle cx="175" cy="228" r="45"/><circle cx="475" cy="228" r="45"/></g><g fill="#c9d1d8"><circle cx="175" cy="228" r="20"/><circle cx="475" cy="228" r="20"/></g></svg>`;
 
 // ------------------------------------------------------------------- the map
+const source = (id, kind, countries, name, attribution, state = "ok") => ({ id, kind, countries, name, url: "https://example.org/", license: "open data", attribution, state, at: state === "ok" ? new Date().toISOString() : null });
+export const SOURCES = [
+  source("mobidata", "charger", ["DE"], "MobiData BW", "MobiData BW (AFIR, Bundesnetzagentur)"),
+  source("tankerkoenig", "fuel", ["DE"], "Tankerkönig", "Daten: Tankerkönig / MTS-K, CC BY 4.0"),
+  source("mimit", "fuel", ["IT"], "MIMIT", "Fonte: MIMIT, Osservaprezzi carburanti – IODL 2.0"),
+  source("openchargemap", "charger", [], "Open Charge Map", "© Open Charge Map contributors and their data providers", "needs_key"),
+];
+
+/** Italy: yesterday's prices at 8, LPG and CNG, and no national source of chargers. */
+function italy(url, now) {
+  const radius = Number(url.searchParams.get("radius") || 10);
+  const home = { lat: 45.46, lon: 9.19 };
+  const morning = new Date(); morning.setDate(morning.getDate() - 1); morning.setHours(8, 0, 0, 0);
+  const pump = (id, name, dlat, km, prices, served = {}) => ({ id, name, address: "Via Esempio 1, Borgo Prova", lat: home.lat + dlat, lon: home.lon + dlat, km, open: null, prices, served, source: "mimit", provider: "mimit", country: "IT", currency: "EUR", price_at: morning.toISOString() });
+  return {
+    center: { ...home, kind: "home" }, car: null, home, radius, chargers: [], mine: [], country: "IT",
+    fuel: [pump("it1", "Pompa Esempio", 0.004, 0.6, { e5: 1.749, diesel: 1.659, lpg: 0.729 }, { e5: 1.939 }), pump("it2", "Distributore Prova", -0.01, 1.5, { e5: 1.719, cng: 1.459 })],
+    updated: { chargers: null, fuel: morning.toISOString() }, stale: { chargers: null, fuel: null },
+    sources: ["mimit"], errors: ["chargers_need_key"], providers: SOURCES.map((s) => ({ ...s, at: now })),
+  };
+}
+
 export function mapData(url, log, station = {}, db = {}) {
+  if (station.italy) return italy(url, new Date().toISOString());
   const radius = Number(url.searchParams.get("radius") || 10);
   const kind = url.searchParams.get("center") === "home" ? "home" : "car";
   const home = { lat: 51.623, lon: 10.69 }, car = { lat: 51.621, lon: 10.662 };
-  const charger = (id, name, dlat, dlon, o) => ({ id, name, operator: name.split(" ")[0], address: "Hauptstraße 12, Neudorf", lat: car.lat + dlat, lon: car.lon + dlon, total: 2, free: 1, price: null, extra_fees: false, price_text: null, source: "mobidata", ac_kw: 22, dc_kw: null, plugs: [{ type: "Type 2", kw: 22, dc: false, count: 2 }], mine: null, km: 1, ...o });
+  const charger = (id, name, dlat, dlon, o) => ({ id, name, operator: name.split(" ")[0], address: "Hauptstraße 12, Neudorf", lat: car.lat + dlat, lon: car.lon + dlon, total: 2, free: 1, price: null, extra_fees: false, price_text: null, source: "mobidata", provider: "mobidata", country: "DE", currency: "EUR", price_at: new Date().toISOString(), ac_kw: 22, dc_kw: null, plugs: [{ type: "Type 2", kw: 22, dc: false, count: 2 }], mine: null, km: 1, ...o });
   const paid = log.find((e) => e.station === "EnBW Neudorf");
   const mine = paid ? { price: Math.round((paid.total_cost / paid.kwh) * 1000) / 1000, date: paid.date } : null;
   const chargers = [
@@ -64,7 +87,7 @@ export function mapData(url, log, station = {}, db = {}) {
     charger("mb4", "Autohaus Beispiel", -0.028, -0.024, { km: 3.6, free: null, total: 1 }),
     charger("mb5", "Fern Ladestation", 0.06, 0.07, { km: 8.4, price: 0.69 }),
   ].filter((c) => c.km <= radius);
-  const pump = (id, name, dlat, dlon, km, e10, open = true) => ({ id, name, address: "Waldstraße 3, Neudorf", lat: car.lat + dlat, lon: car.lon + dlon, km, open, prices: { e10, e5: e10 == null ? null : e10 + 0.06, diesel: e10 == null ? null : e10 - 0.09 }, source: "tankerkoenig" });
+  const pump = (id, name, dlat, dlon, km, e10, open = true) => ({ id, name, address: "Waldstraße 3, Neudorf", lat: car.lat + dlat, lon: car.lon + dlon, km, open, prices: { e10, e5: e10 == null ? null : e10 + 0.06, diesel: e10 == null ? null : e10 - 0.09 }, source: "tankerkoenig", provider: "tankerkoenig", country: "DE", currency: "EUR", price_at: new Date().toISOString() });
   const fuel = [pump("tk1", "ARAL", 0.009, -0.007, 1.1, 1.769), pump("tk2", "Shell", -0.006, 0.018, 1.5, 1.699), pump("tk3", "Esso", 0.018, 0.024, 2.7, 1.649, false)].filter((f) => f.km <= radius);
   const paidList = mine ? [{ id: paid.id, name: "EnBW Neudorf", lat: car.lat + 0.004, lon: car.lon + 0.006, km: 0.6, matched: false, kind: "charge", guess: false, ...mine }] : [];
   const lost = station.unplaced && log.find((e) => e.id === "e4");
@@ -84,13 +107,13 @@ export function mapData(url, log, station = {}, db = {}) {
   if (station.chargersDown) return {
     center: { ...(kind === "car" ? car : home), kind }, car, home, radius, chargers: [], fuel,
     mine: paidList, updated: { chargers: null, fuel: now }, stale: { chargers: null },
-    sources: ["tankerkoenig"], errors: ["chargers_failed"],
+    sources: ["tankerkoenig"], errors: ["chargers_failed"], providers: SOURCES, country: "DE",
   };
   return {
     stale: { chargers: null },
     center: { ...(kind === "car" ? car : home), kind }, car, home, radius, chargers, fuel,
     mine: paidList, updated: { chargers: now, fuel: now },
-    sources: ["mobidata", "tankerkoenig"], errors: [],
+    sources: ["mobidata", "tankerkoenig"], errors: [], providers: SOURCES, country: "DE",
   };
 }
 

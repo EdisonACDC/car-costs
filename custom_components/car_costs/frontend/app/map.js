@@ -7,7 +7,7 @@
 
 import * as auth from "./auth.js?v=__VERSION__";
 import { LoginRequired, ApiError } from "./auth.js?v=__VERSION__";
-import { t, num, symbol, shortDate, clockLabel } from "./i18n.js?v=__VERSION__";
+import { t, num, symbol, shortDate, clockLabel, relativeDay, isoDay } from "./i18n.js?v=__VERSION__";
 import { $, $$, esc, buzz, openSheet, toast, errorText, parseNum } from "./ui.js?v=__VERSION__";
 import { myPosition } from "./locate.js?v=__VERSION__";
 
@@ -15,14 +15,15 @@ let ctx; // { state, relogin, record, go }
 export function initMap(c) { ctx = c; }
 
 const RADII = [5, 10, 25];
-const FUELS = ["e10", "e5", "diesel"];
+const FUELS = ["e10", "e5", "p98", "diesel", "lpg", "cng"];
+const USUAL = ["e10", "e5", "diesel"];
+const TANKERKOENIG = ["tankerkoenig", "home_assistant"];
 const CHARGERS_EVERY = 15 * 60000;
 const FUEL_EVERY = 5 * 60000;
 const AGAIN_AFTER = 61000;   // chargers that could not be asked: once more, by itself
 const SHOWN = 12;
 const MINE_SHOWN = 4;
 const GROUP_X = 62, GROUP_Y = 32;     // pins closer than this (in screen points) become one
-const NAMES = { mobidata: "MobiData BW", openchargemap: "Open Charge Map", tankerkoenig: "Tankerkönig", home_assistant: "Home Assistant" };
 const FUEL_CREDIT = "Daten: Tankerkönig / MTS-K, CC BY 4.0";
 const store = (key, value) => { try { if (value === undefined) return localStorage.getItem(key); localStorage.setItem(key, value); } catch { /* blocked */ } return null; };
 const wide = () => matchMedia("(min-width:900px)").matches;
@@ -168,19 +169,50 @@ export function mountMap() {
   if (!busy && old()) load({ quiet: dataKey === key() }); else draw();
 }
 
-const again = () => !!data && (missing() || !!data.stale?.chargers) && Date.now() - fetched >= AGAIN_AFTER;
+const again = () => !!data && (missing() || loading() || !!data.stale?.chargers) && Date.now() - fetched >= AGAIN_AFTER;
 setInterval(() => {
   if (!document.hidden && !busy && data && $("#mapview") && (old() || again())) load({ quiet: true });
 }, 5000);
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && view.full && !$("#layer .sheet")) setFull(false); });
 
+// ------------------------------------------------------- sources and times
+/** What is known about a source of prices (its name, licence and the words it asks for). */
+const provider = (id) => data?.providers?.find((p) => p.id === id) || { id, name: id, attribution: id, kind: TANKERKOENIG.includes(id) ? "fuel" : "charger" };
+const sourceOf = (item) => item.provider || item.source;
+/** "IT · MIMIT" */
+const origin = (item) => [item.country, provider(sourceOf(item)).name].filter(Boolean).join(" · ");
+/** "yesterday at 08:00"; a source that only knows the day gives the day. */
+export function whenLabel(iso) {
+  if (!iso) return "";
+  const dateOnly = /T00:00:00/.test(iso);
+  const day = relativeDay(dateOnly ? iso.slice(0, 10) : isoDay(new Date(iso))).toLocaleLowerCase();
+  return dateOnly ? day : t("map_at", { day, time: clockLabel(iso) });
+}
+const hasPrice = (kind, item) => (kind === "fuel" ? Object.values(item.prices).some((p) => p != null) : item.price != null || !!item.price_text);
+const priceTime = (kind, item) => (hasPrice(kind, item) && item.price_at ? t("map_prices_from", { when: whenLabel(item.price_at) }) : "");
+const metaLine = (kind, item) => `<div class="d meta"><span class="src">${esc(origin(item))}</span>${esc(priceTime(kind, item))}</div>`;
+
+/** The fuels that have a price around here; where none has, the usual three. */
+function grades() {
+  const found = FUELS.filter((g) => data?.fuel.some((f) => f.prices[g] != null));
+  return found.length ? found : USUAL;
+}
+/** The chosen fuel, or the nearest one this country has; the choice itself is kept. */
+function grade() {
+  const list = grades();
+  if (list.includes(view.grade)) return view.grade;
+  return view.grade === "e10" && list.includes("e5") ? "e5" : list[0];
+}
+const fuelUnit = (g) => (g === "cng" ? "kg" : "L");
+
 // ----------------------------------------------------------------- the lists
-const euro = (p) => `${num(p, 3)} €`;
+/** A price in the source's own currency: nothing is converted. */
+const euro = (p, currency = "EUR") => `${num(p, 3)} ${!currency || currency === "EUR" ? "€" : currency}`;
 const unit = (kind) => (kind === "refuel" ? "L" : "kWh");
 const paid = (m) => t("map_paid", { price: `${num(m.price, m.kind === "refuel" ? 3 : 2)} ${symbol()}/${unit(m.kind)}`, date: shortDate(m.date) });
 const mineName = (m) => m.name || t(m.kind === "refuel" ? "refuel" : "charge");
 /** A charger costs what is cheapest there: the public price or one of my cards. */
-const priceOf = (kind, item) => (kind === "fuel" ? item.prices[view.grade] : kind === "mine" ? item.price : item.best_price ?? item.price);
+const priceOf = (kind, item) => (kind === "fuel" ? item.prices[grade()] ?? null : kind === "mine" ? item.price : item.best_price ?? item.price);
 /** The card that makes a charger cheaper than its public price, if any. */
 const byCard = (item) => { const first = item.cards?.[0]; return first && (item.price == null || first.best < item.price) ? first : null; };
 const cardLine = (o) => `💳 ${o.name} (${t(o.network === "own" ? "net_own" : "net_roaming")}): ${[o.ac != null ? `AC ${euro(o.ac)}` : "", o.dc != null ? `DC ${euro(o.dc)}` : ""].filter(Boolean).join(" · ")}`;
@@ -213,12 +245,12 @@ function power(c) {
   return [c.dc_kw ? `DC ${num(c.dc_kw, 0)} kW` : "", c.ac_kw ? `AC ${num(c.ac_kw, 0)} kW` : ""].filter(Boolean).join(" · ");
 }
 const availability = (c) => (c.free == null ? t("map_unknown_free", { n: c.total }) : t("map_free", { free: c.free, n: c.total }));
-const priceText = (c) => (c.price != null ? `${euro(c.price)}/kWh${c.extra_fees ? " +" : ""}` : c.price_text || t("map_no_price"));
+const priceText = (c) => (c.price != null ? `${euro(c.price, c.currency)}/kWh${c.extra_fees ? " +" : ""}` : c.price_text || t("map_no_price"));
 const shownPrice = (kind, item) => {
   const price = priceOf(kind, item);
-  if (kind === "fuel") return price != null ? euro(price) : "–";
+  if (kind === "fuel") return price != null ? euro(price, item.currency) : "–";
   if (kind === "chargers" && byCard(item)) return `${euro(price)} 💳`;
-  return price != null ? `${euro(price)}${item.extra_fees ? " +" : ""}` : "";
+  return price != null ? `${euro(price, item.currency)}${item.extra_fees ? " +" : ""}` : "";
 };
 const subline = (kind, item) => [item.km != null ? `${num(item.km, 1)} km` : "",
   kind === "fuel" ? (item.open === false ? t("map_closed") : item.address) : [power(item), availability(item)].filter(Boolean).join(" · ")].filter(Boolean).join(" · ");
@@ -234,7 +266,7 @@ function row(kind, item, best) {
     : card ? [card.name, item.price != null ? t("map_public", { price: euro(item.price) }) : ""].filter(Boolean).join(" · ") : "";
   const mine = !fuel && item.mine ? paid(item.mine) : "";
   return `<button class="row place ${item.id === best ? "best" : ""} ${isSelected(kind, item.id) ? "sel" : ""}" data-place="${esc(item.id)}" data-kind="${kind}"><div class="badge">${fuel ? "⛽" : item.free === 0 ? "⛔" : "🔌"}</div>
-    <div class="m"><div class="t">${esc(item.name)}</div><div class="d">${esc(subline(kind, item))}</div>${note || mine ? `<div class="d">${esc([note, mine].filter(Boolean).join(" · "))}</div>` : ""}</div>
+    <div class="m"><div class="t">${esc(item.name)}</div><div class="d">${esc(subline(kind, item))}</div>${note || mine ? `<div class="d">${esc([note, mine].filter(Boolean).join(" · "))}</div>` : ""}${metaLine(kind, item)}</div>
     <div class="p">${unpriced && item.mine ? `${esc(euro(item.mine.price))}` : esc(shownPrice(kind, item))}${item.id === best ? `<small>${esc(t("map_cheapest"))}</small>` : ""}</div></button>`;
 }
 
@@ -243,13 +275,41 @@ function section(kind, title) {
   const best = cheapest(kind, sorted);
   const shown = view.more[kind] ? sorted : sorted.slice(0, SHOWN);
   return `<div class="sec"><h2>${esc(title)}</h2>${sorted.length > SHOWN ? `<button data-more="${kind}">${esc(view.more[kind] ? t("map_less") : t("map_more", { n: sorted.length }))}</button>` : ""}</div>
-    <section class="list glass" id="list-${kind}">${shown.length ? shown.map((i) => row(kind, i, best)).join("") : `<div class="empty">${esc(t(data[kind].length ? "map_filtered" : kind === "chargers" && missing() ? "map_again" : "map_none"))}</div>`}</section>`;
+    <section class="list glass" id="list-${kind}">${shown.length ? shown.map((i) => row(kind, i, best)).join("") : `<div class="empty">${esc(t(emptyText(kind)))}</div>`}</section>`;
 }
 
 /** The chargers could not be asked: nothing is known, which is not "none here". */
 const missing = () => !!data?.errors.includes("chargers_failed");
+const loading = () => !!data?.errors.some((e) => e.endsWith("_loading"));
 
-const fuelPriced = () => view.fuel && !!data?.fuel.some((f) => Object.values(f.prices).some((p) => p != null));
+/** Why a list is empty: it says so instead of just being empty. */
+function emptyText(kind) {
+  if (data[kind].length) return "map_filtered";
+  const has = (e) => data.errors.includes(e);
+  if (has(`${kind}_loading`)) return "map_loading_source";
+  if (has(`${kind}_failed`)) return "map_again";
+  if (kind === "fuel" && (has("no_fuel_country") || has("no_fuel_source"))) return "map_no_fuel_here";
+  if (kind === "chargers" && has("chargers_need_key")) return "map_no_chargers_here";
+  return "map_none";
+}
+
+const fuelPriced = () => view.fuel && !!data?.fuel.some((f) => TANKERKOENIG.includes(sourceOf(f)) && hasPrice("fuel", f));
+
+/** The sources behind what is shown, in the order they were asked. */
+const shownSources = () => (data?.sources || []).map(provider).filter((p) => (p.kind === "fuel" ? view.fuel : view.chargers));
+
+function problem(error) {
+  const kind = error.startsWith("chargers") ? "charger" : "fuel";
+  const names = error.endsWith("_failed") ? (data.providers || []).filter((p) => p.kind === kind && p.state === "error").map((p) => p.name) : [];
+  return `${t(`map_${error}`)}${names.length ? ` (${names.join(", ")})` : ""}`;
+}
+
+/** Every source asks to be named; some also want a link to them. */
+function credits() {
+  const seen = new Map();
+  for (const p of shownSources()) if (!TANKERKOENIG.includes(p.id)) seen.set(p.attribution, p.url);
+  return [...seen].map(([text, url]) => (url ? `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(text)}</a>` : esc(text))).join(" · ");
+}
 
 /** "My prices": what I paid away from home, also where the place is not known yet. */
 function mineSection() {
@@ -270,14 +330,17 @@ function mineSection() {
 function lists() {
   if (failed) return `<div class="empty">${esc(failed)}<div class="btns"><button class="btn ghost" data-again>${esc(t("retry"))}</button></div></div>`;
   if (!data) return `<div class="empty"><div class="spin"></div>${esc(t("loading"))}</div>`;
-  const stale = data.stale?.chargers;
-  const notes = [...new Set(data.errors)].map((e) => `<div class="note warn">${esc(t(`map_${e}`))}</div>`).join("")
-    + (view.chargers && stale ? `<div class="note warn" id="map-stale">${esc(t("map_stale", { time: clockLabel(stale) }))}</div>` : "");
+  const stale = data.stale?.chargers, staleFuel = data.stale?.fuel;
+  const unpriced = view.chargers && data.chargers.length > 0 && data.chargers.every((c) => !hasPrice("chargers", c) && c.best_price == null);
+  const notes = [...new Set(data.errors)].map((e) => `<div class="note warn">${esc(problem(e))}</div>`).join("")
+    + (view.chargers && stale ? `<div class="note warn" id="map-stale">${esc(t("map_stale", { time: clockLabel(stale) }))}</div>` : "")
+    + (view.fuel && staleFuel ? `<div class="note warn" id="map-stale-fuel">${esc(t("map_stale_fuel", { when: whenLabel(staleFuel) }))}</div>` : "")
+    + (unpriced ? `<div class="note" id="map-unpriced">${esc(t("map_chargers_unpriced"))}</div>` : "");
   const mine = mineSection();
-  const others = data.sources.filter((s) => s !== "tankerkoenig").map((s) => (s === "mobidata" ? "MobiData BW (AFIR, Bundesnetzagentur)" : NAMES[s])).filter(Boolean);
+  const others = credits();
   return `${notes}${mine}${view.chargers ? section("chargers", t("map_chargers")) : ""}${view.fuel ? section("fuel", t("map_fuel")) : ""}
     <div class="footnote">${esc(t("map_legend"))}</div>
-    ${others.length ? `<div class="footnote">${esc(t("map_data"))} ${esc(others.join(" · "))}</div>` : ""}
+    ${others ? `<div class="footnote" id="source-credits">${esc(t("map_data"))} ${others}</div>` : ""}
     ${fuelPriced() ? `<div class="footnote" id="fuel-credit">${esc(FUEL_CREDIT)}</div>` : ""}`;
 }
 
@@ -288,7 +351,7 @@ function controls() {
   return `<div class="chips">${noCar ? "" : chip("center", "car", view.center === "car", `🚙 ${t("map_center_car")}`)}${chip("center", "home", view.center === "home" || noCar, `🏠 ${t("place_home")}`)}
       ${RADII.map((r) => chip("radius", r, view.radius === r, `${r} km`)).join("")}</div>
     <div class="chips">${chip("layer", "chargers", view.chargers, `🔌 ${t("map_chargers")}`)}${chip("layer", "fuel", view.fuel, `⛽ ${t("map_fuel")}`)}
-      ${view.fuel ? FUELS.map((f) => chip("grade", f, view.grade === f, t(`grade_${f}`))).join("") : ""}</div>
+      ${view.fuel ? grades().map((f) => chip("grade", f, grade() === f, t(`grade_${f}`))).join("") : ""}</div>
     <div class="chips">${chip("sort", "price", view.sort === "price", `↕ ${t("map_sort_price")}`)}${chip("sort", "km", view.sort === "km", `📍 ${t("map_distance")}`)}
       ${view.chargers ? chip("filter", "free", view.free, t("map_only_free")) + chip("filter", "ac", view.ac, t("map_only_ac")) : ""}</div>`;
 }
@@ -297,8 +360,10 @@ function controls() {
 function bar() {
   if (!data) return "";
   const times = ["chargers", "fuel"].filter((k) => view[k]).map((k) => data.updated?.[k]).filter(Boolean).sort();
-  const names = data.sources.filter((s) => (["tankerkoenig", "home_assistant"].includes(s) ? view.fuel : view.chargers)).map((s) => NAMES[s]).filter(Boolean);
-  const text = [times.length ? t("map_updated", { time: clockLabel(times[0]) }) : "", ...names].filter(Boolean).join(" · ");
+  const names = shownSources().map((p) => p.name);
+  const today = times.length && isoDay(new Date(times[0])) === isoDay(new Date());
+  const since = !times.length ? "" : today ? t("map_updated", { time: clockLabel(times[0]) }) : t("map_updated_on", { when: whenLabel(times[0]) });
+  const text = [since, ...names].filter(Boolean).join(" · ");
   return `<div class="pricebar"><span id="map-updated">${esc(text)}</span><button class="chip ${busy ? "turning" : ""}" data-refresh aria-label="${esc(t("map_refresh"))}" title="${esc(t("map_refresh"))}" ${busy ? "disabled" : ""}><span>↻</span></button></div>`;
 }
 function drawBar() { const el = $("#mapbar"); if (el) el.innerHTML = bar(); }
@@ -427,12 +492,13 @@ function markers(L) {
   box.dataset.zoom = String(zoom);
 }
 
-let credited = false;
+let credited = new Set();
 function credit() {
-  const wanted = fuelPriced();
-  if (wanted === credited) return;
+  const wanted = new Set(shownSources().filter((p) => !TANKERKOENIG.includes(p.id)).map((p) => esc(p.attribution)));
+  if (fuelPriced()) wanted.add(FUEL_CREDIT);
+  for (const text of credited) if (!wanted.has(text)) map.attributionControl.removeAttribution(text);
+  for (const text of wanted) if (!credited.has(text)) map.attributionControl.addAttribution(text);
   credited = wanted;
-  map.attributionControl[wanted ? "addAttribution" : "removeAttribution"](FUEL_CREDIT);
 }
 
 function openCluster(L, items) {
@@ -478,8 +544,8 @@ function choose(kind, id, from) {
   selected = { kind, id };
   const node = document.createElement("div");
   node.className = "pop";
-  const info = kind === "mine" ? paid(item) : [...(kind === "fuel" ? [item.prices[view.grade] != null ? `${euro(item.prices[view.grade])}/L` : ""]
-    : [...priceLines(item), item.mine ? paid(item.mine) : ""]), subline(kind, item)].filter(Boolean).join("\n");
+  const info = kind === "mine" ? paid(item) : [...(kind === "fuel" ? [item.prices[grade()] != null ? `${euro(item.prices[grade()], item.currency)}/${fuelUnit(grade())}` : ""]
+    : [...priceLines(item), item.mine ? paid(item.mine) : ""]), subline(kind, item), origin(item), priceTime(kind, item)].filter(Boolean).join("\n");
   node.innerHTML = `<b>${esc(kind === "mine" ? mineName(item) : item.name)}</b><p>${esc(info)}</p><button type="button" class="btn" data-open>${esc(t("map_details"))}</button>`;
   $("[data-open]", node).onclick = () => details(kind, item);
   popup.setLatLng([item.lat, item.lon]).setContent(node).openOn(map);
@@ -566,7 +632,8 @@ function details(kind, item) {
   const rows = [
     item.address && [t("map_address"), item.address],
     item.km != null && [t("map_distance"), `${num(item.km, 1)} km`],
-    ...(fuel ? FUELS.map((f) => [t(`grade_${f}`), item.prices[f] != null ? `${euro(item.prices[f])}/L` : "–"])
+    ...(fuel ? grades().map((f) => [t(`grade_${f}`), item.prices[f] != null
+      ? [`${euro(item.prices[f], item.currency)}/${fuelUnit(f)}`, item.served?.[f] != null && item.served[f] !== item.prices[f] ? t("map_served", { price: euro(item.served[f], item.currency) }) : "", item.price_sources?.[f] ? provider(item.price_sources[f]).name : ""].filter(Boolean).join(" · ") : "–"])
       : [
         item.operator && item.operator !== item.name && [t("map_operator"), item.operator],
         ...item.plugs.map((p) => [`${p.count}× ${p.type}`, `${p.kw ? `${num(p.kw, 0)} kW ` : ""}${p.dc ? "DC" : "AC"}`]),
@@ -579,12 +646,16 @@ function details(kind, item) {
         item.mine && [t("map_my_price"), paid(item.mine)],
       ]),
     fuel && item.open != null && [t("map_availability"), t(item.open ? "map_open_now" : "map_closed")],
+    item.price_sources?.kwh && [t("map_price_from"), provider(item.price_sources.kwh).name],
+    hasPrice(kind, item) && item.price_at && [t("map_time"), whenLabel(item.price_at)],
+    [t("map_source"), origin(item)],
+    item.credit && [t("map_credit"), item.credit],
   ];
-  const price = fuel ? item.prices[view.grade] : item.price;
+  const price = fuel ? item.prices[grade()] : item.price;
   const fee = !fuel && ctx.state.perm === "edit" && ctx.state.ov?.cards?.length ? { penalty: item } : null;
   pointSheet(item.name, rows, item, {
     kind: fuel ? "refuel" : "charge", station: stationName(item), price: price ?? null, lat: item.lat, lon: item.lon,
-    note: fuel ? t(`grade_${view.grade}`) : "",
+    note: fuel ? t(`grade_${grade()}`) : "",
     ...(fuel ? {} : { operator: item.operator || item.name, ac: !!item.ac_kw, dc: !!item.dc_kw }),
   }, fee);
 }
@@ -598,6 +669,16 @@ function openMine(m) {
     place: write ? m : null,
     confirm: write && (m.guess || m.matched) ? m : null,
   });
+}
+
+// ------------------------------------------------------- the list of sources
+/** Settings: every source of prices, its state, and the words its licence asks for. */
+export function sourcesHtml(list) {
+  if (!list?.length) return "";
+  const state = (s) => (s.state === "unused" ? t("src_state_unused") : t(`src_state_${s.state}`, { time: s.at ? clockLabel(s.at) : "" }));
+  const line = (s) => `<div class="srcrow"><div class="srchead"><span>${esc(s.name)}<small>${esc(s.countries.join(", ") || t("src_everywhere"))} · ${esc(t(s.kind === "fuel" ? "map_fuel" : "map_chargers"))}</small></span><span class="vv ${s.state === "error" ? "neg" : ""}">${esc(state(s))}</span></div>
+    <a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.attribution)}</a><small>${esc(s.license)}</small></div>`;
+  return `<section class="group glass" id="sources"><h3>${esc(t("src_title"))}</h3>${list.map(line).join("")}<div class="footnote">${esc(t("src_note"))}</div></section>`;
 }
 
 // ------------------------------------------------- an entry put on the map by hand

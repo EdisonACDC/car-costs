@@ -365,6 +365,13 @@ label.btn{position:relative;cursor:pointer;text-align:center}
 .pricebar .chip span{display:inline-block}
 #maplist .row.sel{box-shadow:inset 0 0 0 2px var(--acc)}
 .row .d.warnline{color:var(--gold)}
+.row .d.meta{font-size:11.5px;color:var(--t3);white-space:normal;line-height:1.6}
+.row .d .src{display:inline-block;border:1px solid currentColor;border-radius:6px;padding:0 5px;margin-right:6px;line-height:1.5}
+.footnote a{color:inherit;text-decoration:underline}
+.srcrow{padding:10px 16px;font-size:13px;display:flex;flex-direction:column;gap:3px;overflow-wrap:anywhere}
+.srcrow .srchead{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.srcrow small{display:block;color:var(--t3);font-size:11.5px}
+.srcrow a{color:var(--t2)}
 .mineitem+.mineitem{border-top:1px solid var(--stroke)}
 .mineitem .chip.put{margin:-4px 16px 12px 62px}
 #placebar{flex-wrap:wrap}

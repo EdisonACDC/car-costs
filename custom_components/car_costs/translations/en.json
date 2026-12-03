@@ -71,13 +71,14 @@
       },
       "vehicle": {
         "title": "My car",
-        "description": "Optional. Choose your car's device (from any car integration): Car Costs finds its entities, shows the “Car” tab and recognises charges. The battery capacity is the usable one, used to estimate the energy of a recognised charge. The keys are only needed for map data.",
+        "description": "Optional. Choose your car's device (from any car integration): Car Costs finds its entities, shows the “Car” tab and recognises charges. The battery capacity is the usable one, used to estimate the energy of a recognised charge. The keys and sources only concern the map: each source of prices can be switched off; its state is shown beside it.",
         "data": {
           "car_device": "Car device",
           "battery_capacity": "Usable battery capacity",
           "tank_capacity": "Fuel tank capacity (for the real cost of the km)",
-          "ocm_key": "Open Charge Map API key (optional, chargers outside Germany)",
-          "tankerkoenig_key": "Tankerkönig API key (optional, fuel prices without the Tankerkönig integration)"
+          "ocm_key": "Open Charge Map API key (optional, chargers where there is no national source)",
+          "tankerkoenig_key": "Tankerkönig API key (optional, fuel prices in Germany without the Tankerkönig integration)",
+          "sources_on": "Sources of the map's prices"
         }
       },
       "roles": {
@@ -191,13 +192,14 @@
       },
       "vehicle": {
         "title": "My car",
-        "description": "Optional. Choose your car's device (from any car integration): Car Costs finds its entities, shows the “Car” tab and recognises charges. The battery capacity is the usable one, used to estimate the energy of a recognised charge. The keys are only needed for map data.",
+        "description": "Optional. Choose your car's device (from any car integration): Car Costs finds its entities, shows the “Car” tab and recognises charges. The battery capacity is the usable one, used to estimate the energy of a recognised charge. The keys and sources only concern the map: each source of prices can be switched off; its state is shown beside it.",
         "data": {
           "car_device": "Car device",
           "battery_capacity": "Usable battery capacity",
           "tank_capacity": "Fuel tank capacity (for the real cost of the km)",
-          "ocm_key": "Open Charge Map API key (optional, chargers outside Germany)",
-          "tankerkoenig_key": "Tankerkönig API key (optional, fuel prices without the Tankerkönig integration)"
+          "ocm_key": "Open Charge Map API key (optional, chargers where there is no national source)",
+          "tankerkoenig_key": "Tankerkönig API key (optional, fuel prices in Germany without the Tankerkönig integration)",
+          "sources_on": "Sources of the map's prices"
         }
       },
       "roles": {

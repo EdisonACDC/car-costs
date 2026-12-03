@@ -71,13 +71,14 @@
       },
       "vehicle": {
         "title": "Mein Auto",
-        "description": "Optional. Wähle das Gerät deines Autos (aus einer beliebigen Auto-Integration): Car Costs findet seine Entitäten, zeigt den Reiter „Auto“ und erkennt Ladevorgänge. Die Kapazität ist die nutzbare, damit wird die Energie eines erkannten Ladevorgangs geschätzt. Die Schlüssel braucht nur die Karte.",
+        "description": "Optional. Wähle das Gerät deines Autos (aus einer beliebigen Auto-Integration): Car Costs findet seine Entitäten, zeigt den Reiter „Auto“ und erkennt Ladevorgänge. Die Kapazität ist die nutzbare, damit wird die Energie eines erkannten Ladevorgangs geschätzt. Schlüssel und Quellen betreffen nur die Karte: Jede Preisquelle lässt sich abschalten; daneben steht ihr Zustand.",
         "data": {
           "car_device": "Gerät des Autos",
           "battery_capacity": "Nutzbare Batteriekapazität",
           "tank_capacity": "Tankinhalt (für die echten Kosten der km)",
-          "ocm_key": "API-Schlüssel Open Charge Map (optional, Ladesäulen außerhalb Deutschlands)",
-          "tankerkoenig_key": "API-Schlüssel Tankerkönig (optional, Spritpreise ohne Tankerkönig-Integration)"
+          "ocm_key": "API-Schlüssel Open Charge Map (optional, Ladesäulen ohne nationale Quelle)",
+          "tankerkoenig_key": "API-Schlüssel Tankerkönig (optional, Spritpreise in Deutschland ohne Tankerkönig-Integration)",
+          "sources_on": "Preisquellen der Karte"
         }
       },
       "roles": {
@@ -191,13 +192,14 @@
       },
       "vehicle": {
         "title": "Mein Auto",
-        "description": "Optional. Wähle das Gerät deines Autos (aus einer beliebigen Auto-Integration): Car Costs findet seine Entitäten, zeigt den Reiter „Auto“ und erkennt Ladevorgänge. Die Kapazität ist die nutzbare, damit wird die Energie eines erkannten Ladevorgangs geschätzt. Die Schlüssel braucht nur die Karte.",
+        "description": "Optional. Wähle das Gerät deines Autos (aus einer beliebigen Auto-Integration): Car Costs findet seine Entitäten, zeigt den Reiter „Auto“ und erkennt Ladevorgänge. Die Kapazität ist die nutzbare, damit wird die Energie eines erkannten Ladevorgangs geschätzt. Schlüssel und Quellen betreffen nur die Karte: Jede Preisquelle lässt sich abschalten; daneben steht ihr Zustand.",
         "data": {
           "car_device": "Gerät des Autos",
           "battery_capacity": "Nutzbare Batteriekapazität",
           "tank_capacity": "Tankinhalt (für die echten Kosten der km)",
-          "ocm_key": "API-Schlüssel Open Charge Map (optional, Ladesäulen außerhalb Deutschlands)",
-          "tankerkoenig_key": "API-Schlüssel Tankerkönig (optional, Spritpreise ohne Tankerkönig-Integration)"
+          "ocm_key": "API-Schlüssel Open Charge Map (optional, Ladesäulen ohne nationale Quelle)",
+          "tankerkoenig_key": "API-Schlüssel Tankerkönig (optional, Spritpreise in Deutschland ohne Tankerkönig-Integration)",
+          "sources_on": "Preisquellen der Karte"
         }
       },
       "roles": {

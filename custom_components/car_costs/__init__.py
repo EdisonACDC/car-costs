@@ -31,7 +31,7 @@ from homeassistant.helpers.typing import ConfigType
 from homeassistant.util import dt as dt_util
 from homeassistant.util.location import distance
 
-from . import cards, geocode, payment, vehicle
+from . import cards, geocode, payment, sources, vehicle
 from .const import (
     ATTR_AUTO_ADD,
     ATTR_CARD,
@@ -619,6 +619,7 @@ def overview(tracker: CarCostTracker, limit: int = 50) -> dict[str, Any]:
         "config_entry_id": tracker.entry.entry_id,
         "title": tracker.entry.title,
         "version": VERSION,
+        "sources": sources.status(tracker),
         "app": app_link(tracker.hass),
         "start_date": tracker.start_date.isoformat(),
         "ref_name": tracker.opt("ref_name"),

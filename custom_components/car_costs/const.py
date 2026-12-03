@@ -40,6 +40,7 @@ CONF_BATTERY_CAPACITY = "battery_capacity"  # usable kWh
 CONF_TANK_CAPACITY = "tank_capacity"  # litres
 CONF_OCM_KEY = "ocm_key"
 CONF_TANKERKOENIG_KEY = "tankerkoenig_key"
+CONF_SOURCES_OFF = "sources_off"  # ids of the price sources switched off
 
 # --- reference (old) car -------------------------------------------------
 CONF_REF_NAME = "ref_name"
