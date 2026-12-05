@@ -77,6 +77,7 @@ SERVICE_SAVE_CHARGE_QR = "save_charge_qr"
 SERVICE_REMOVE_CHARGE_QR = "remove_charge_qr"
 SERVICE_SET_CHARGE_QR_OPTIONS = "set_charge_qr_options"
 SERVICE_SET_CHARGE_POINT = "set_charge_point"
+SERVICE_REPORT_QR_READ = "report_qr_read"
 
 # --- how the car is paid (payment.py) --------------------------------------
 CONF_PAY_DOWN = "pay_down"

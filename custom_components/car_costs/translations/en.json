@@ -925,6 +925,56 @@
           "description": "Where the station is."
         }
       }
+    },
+    "report_qr_read": {
+      "name": "Report a QR read",
+      "description": "How the app looked for a station's QR (photo or camera), written to the Home Assistant log. The picture is never sent.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Car",
+          "description": "Needed only if you track more than one car."
+        },
+        "result": {
+          "name": "Result",
+          "description": "read, no_qr, unreadable or no_decoder."
+        },
+        "source": {
+          "name": "Source",
+          "description": "photo or camera."
+        },
+        "type": {
+          "name": "Picture type",
+          "description": "For example image/jpeg or image/heic."
+        },
+        "size_kb": {
+          "name": "Size (kB)",
+          "description": "Size of the picture."
+        },
+        "width": {
+          "name": "Width (px)",
+          "description": "Width of the picture."
+        },
+        "height": {
+          "name": "Height (px)",
+          "description": "Height of the picture."
+        },
+        "tries": {
+          "name": "Tries",
+          "description": "How many ways the picture was tried."
+        },
+        "ms": {
+          "name": "Time (ms)",
+          "description": "How long it took."
+        },
+        "time_up": {
+          "name": "Time up",
+          "description": "The time limit was reached."
+        },
+        "error": {
+          "name": "Error",
+          "description": "Why the picture could not be opened."
+        }
+      }
     }
   },
   "exceptions": {

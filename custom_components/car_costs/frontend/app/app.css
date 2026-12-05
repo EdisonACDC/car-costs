@@ -593,6 +593,9 @@ p.photokept { text-align: center; margin: 12px 4px 8px; }
 .scanbox{position:relative;margin:12px 0;border-radius:20px;overflow:hidden;background:#000;aspect-ratio:3/4;max-height:52vh;width:100%}
 .scanbox video{width:100%;height:100%;object-fit:cover;display:block}
 .scanframe{position:absolute;inset:18%;border:3px solid rgba(255,255,255,.9);border-radius:18px;box-shadow:0 0 0 999px rgba(0,0,0,.28);pointer-events:none}
+#qr-photo.busy{opacity:.55;pointer-events:none}
+.pasteform{margin-top:10px}
+.pasteform .field{margin-bottom:8px}
 #qr-hint.warn{border-color:var(--gold);color:var(--t1)}
 #qr-torch.on{background:rgba(255,200,0,.35)}
 #qr-photo{cursor:pointer}

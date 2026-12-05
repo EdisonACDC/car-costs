@@ -221,6 +221,36 @@ def check(link: str, station: dict[str, Any]) -> dict[str, Any]:
 
 
 # ------------------------------------------------------------------ what is saved
+READ_RESULTS = ("read", "no_qr", "unreadable", "no_decoder")
+_READ_WORDS = {
+    "read": "QR letto",
+    "no_qr": "nessun QR trovato",
+    "unreadable": "immagine non leggibile",
+    "no_decoder": "lettore di QR non caricato",
+}
+
+
+def read_note(d: dict[str, Any]) -> tuple[int, str]:
+    """A line for Home Assistant's log: how a QR was looked for (never the picture or the link)."""
+    result = d.get("result", "no_qr")
+    source = "foto" if d.get("source", "photo") == "photo" else "fotocamera"
+    facts = [f"{_READ_WORDS.get(result, result)} ({source})"]
+    if d.get("type"):
+        facts.append(str(d["type"]))
+    if d.get("size_kb") is not None:
+        facts.append(f"{d['size_kb']} kB")
+    if d.get("width") and d.get("height"):
+        facts.append(f"{d['width']}×{d['height']} px")
+    if d.get("tries") is not None:
+        facts.append(f"{d['tries']} tentativi")
+    if d.get("ms") is not None:
+        facts.append(f"{d['ms']} ms" + (", tempo scaduto" if d.get("time_up") else ""))
+    if d.get("error"):
+        facts.append(f"errore: {d['error']}")
+    level = logging.INFO if result == "read" else logging.WARNING
+    return level, "Lettura del QR: " + ", ".join(facts)
+
+
 def saved(data: dict[str, Any]) -> list[dict[str, Any]]:
     found: list[dict[str, Any]] = data.get(KEY) or []
     return found

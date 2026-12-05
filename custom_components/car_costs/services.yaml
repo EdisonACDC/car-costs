@@ -444,3 +444,43 @@ set_charge_point:
     longitude:
       selector:
         number: {min: -180, max: 180, step: any, mode: box}
+report_qr_read:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: car_costs
+    result:
+      required: true
+      example: "no_qr"
+      selector:
+        select:
+          options: ["read", "no_qr", "unreadable", "no_decoder"]
+    source:
+      selector:
+        select:
+          options: ["photo", "camera"]
+    type:
+      selector:
+        text:
+    size_kb:
+      selector:
+        number: {min: 0, max: 10000000, mode: box}
+    width:
+      selector:
+        number: {min: 0, max: 10000000, mode: box}
+    height:
+      selector:
+        number: {min: 0, max: 10000000, mode: box}
+    tries:
+      selector:
+        number: {min: 0, max: 10000000, mode: box}
+    ms:
+      selector:
+        number: {min: 0, max: 10000000, mode: box}
+    time_up:
+      selector:
+        boolean:
+    error:
+      selector:
+        text:

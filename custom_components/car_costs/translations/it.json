@@ -925,6 +925,56 @@
           "description": "Dove si trova la stazione."
         }
       }
+    },
+    "report_qr_read": {
+      "name": "Segnala la lettura di un QR",
+      "description": "Come la app ha cercato il QR di una colonnina (foto o fotocamera), scritto nel registro di Home Assistant. La foto non viene mai inviata.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Serve solo se segui più di un'auto."
+        },
+        "result": {
+          "name": "Esito",
+          "description": "read, no_qr, unreadable o no_decoder."
+        },
+        "source": {
+          "name": "Origine",
+          "description": "photo o camera."
+        },
+        "type": {
+          "name": "Tipo d'immagine",
+          "description": "Ad esempio image/jpeg o image/heic."
+        },
+        "size_kb": {
+          "name": "Dimensione (kB)",
+          "description": "Dimensione dell'immagine."
+        },
+        "width": {
+          "name": "Larghezza (px)",
+          "description": "Larghezza dell'immagine."
+        },
+        "height": {
+          "name": "Altezza (px)",
+          "description": "Altezza dell'immagine."
+        },
+        "tries": {
+          "name": "Tentativi",
+          "description": "In quanti modi è stata provata l'immagine."
+        },
+        "ms": {
+          "name": "Tempo (ms)",
+          "description": "Quanto è durato."
+        },
+        "time_up": {
+          "name": "Tempo scaduto",
+          "description": "È stato raggiunto il tempo massimo."
+        },
+        "error": {
+          "name": "Errore",
+          "description": "Perché l'immagine non si è aperta."
+        }
+      }
     }
   },
   "exceptions": {

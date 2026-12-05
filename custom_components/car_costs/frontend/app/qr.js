@@ -2,7 +2,8 @@
  *
  * When the car is parked at a station (or the phone is there, if its position was allowed), a banner
  * proposes to scan the station's QR: one tap opens the camera inside the app, the QR is read
- * (BarcodeDetector where there is one, else the bundled jsQR: iPhone) and kept on that station.
+ * (BarcodeDetector where there is one, else the bundled jsQR: iPhone; qrread.js) and kept on that station.
+ * A photo from the gallery works too, and when nothing reads it the link can be pasted.
  * Afterwards "⚡ Start and pay" opens the saved link in the phone's browser: the operator's own page.
  * Car Costs never pays and never sees a card.
  *
@@ -15,6 +16,7 @@ import { LoginRequired } from "./auth.js?v=__VERSION__";
 import { t, shortDate } from "./i18n.js?v=__VERSION__";
 import { $, esc, buzz, toast, openSheet, confirmDialog, errorText } from "./ui.js?v=__VERSION__";
 import { myPosition } from "./locate.js?v=__VERSION__";
+import { decoder, loadPicture, readStill, Unreadable } from "./qrread.js?v=__VERSION__";
 
 let ctx; // { state, refresh, relogin }
 export function initQr(c) {
@@ -209,21 +211,14 @@ async function usedPoint(evse, station, { quiet = false } = {}) {
 // ------------------------------------------------------------------ camera
 let reading = null;   // the scanner that is open: { stop }
 
-async function decoder() {
-  if ("BarcodeDetector" in window) {
-    try {
-      if ((await window.BarcodeDetector.getSupportedFormats()).includes("qr_code")) {
-        const detector = new window.BarcodeDetector({ formats: ["qr_code"] });
-        return async (canvas) => (await detector.detect(canvas))[0]?.rawValue || null;
-      }
-    } catch { /* not usable here */ }
-  }
-  if (!self.jsQR) await import("./vendor/jsQR.js?v=__VERSION__");
-  return async (canvas) => {
-    const c = canvas.getContext("2d", { willReadFrequently: true });
-    const img = c.getImageData(0, 0, canvas.width, canvas.height);
-    return self.jsQR(img.data, img.width, img.height, { inversionAttempts: "attemptBoth" })?.data || null;
-  };
+const DEEP_AFTER = 5000;   // the camera found nothing for so long: try bigger and closer too
+
+/** What happened when a QR was looked for, in Home Assistant's log (never the picture). */
+function report(result, more = {}) {
+  auth.apiJson("/api/services/car_costs/report_qr_read", {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ config_entry_id: ctx.state.entry, result, ...more }),
+  }).catch(() => { /* only a note */ });
 }
 
 /** Draw an image or a video frame, at most 800 px wide. */
@@ -245,9 +240,15 @@ export function openScanner(station) {
     <div class="btns" id="qr-start-wrap" hidden><button class="btn" type="button" id="qr-start">📷 ${esc(t("qr_open_camera"))}</button></div>
     <div class="btns two"><button class="btn ghost" type="button" id="qr-torch" hidden>🔦 ${esc(t("qr_torch"))}</button>
       <label class="btn ghost" id="qr-photo">🖼️ ${esc(t("qr_photo"))}<input type="file" accept="image/*" hidden></label></div>
+    <div class="btns" id="qr-paste-wrap" hidden><button class="btn ghost" type="button" id="qr-paste">📋 ${esc(t("qr_paste"))}</button></div>
+    <form id="qr-paste-form" class="pasteform" hidden><div class="field"><label for="qr-link">${esc(t("qr_paste_label"))}</label>
+      <input id="qr-link" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://…"></div>
+      <div class="btns"><button class="btn" type="submit">${esc(t("qr_paste_save"))}</button></div></form>
     <p class="footnote">${esc(t("qr_private"))}</p>`, { onClose: () => { stop(); if (reading?.sheet === sheet) reading = null; } });
   const video = $("#qr-video", sheet.el), hint = $("#qr-hint", sheet.el), canvas = document.createElement("canvas");
-  let stream = null, timer = null, done = false, busy = false, read = null, torch = false, refused = "";
+  let stream = null, timer = null, done = false, busy = false, read = null, torch = false, refused = "", since = 0, deepAt = 0;
+  const big = document.createElement("canvas");
+  const offerPaste = () => { $("#qr-paste-wrap", sheet.el).hidden = !$("#qr-paste-form", sheet.el).hidden; };
   const say = (text, warn = false) => { hint.textContent = text; hint.classList.toggle("warn", warn); };
   /** The camera off (the sheet may stay, to read again). */
   function stop() {
@@ -266,13 +267,14 @@ export function openScanner(station) {
   }
 
   async function startCamera() {
-    if (!navigator.mediaDevices?.getUserMedia) { say(t(window.isSecureContext ? "qr_no_camera" : "qr_need_https"), true); return; }
+    if (!navigator.mediaDevices?.getUserMedia) { say(t(window.isSecureContext ? "qr_no_camera" : "qr_need_https"), true); offerPaste(); return; }
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } }, audio: false });
     } catch (e) {
       // iPhone opens the camera only after a tap: one more, here
       $("#qr-start-wrap", sheet.el).hidden = false;
       say(t(e?.name === "NotAllowedError" ? "qr_camera_tap" : "qr_no_camera"), e?.name !== "NotAllowedError");
+      if (e?.name !== "NotAllowedError") offerPaste();
       return;
     }
     if (!reading || reading.sheet !== sheet) return stop();
@@ -281,12 +283,20 @@ export function openScanner(station) {
     await video.play().catch(() => {});
     const track = stream.getVideoTracks()[0];
     try { $("#qr-torch", sheet.el).hidden = !track?.getCapabilities?.().torch; } catch { /* not told */ }
-    read ||= await decoder();
+    try { read ||= await decoder(); } catch { say(t("qr_no_decoder"), true); offerPaste(); return; }
+    since = Date.now(); deepAt = 0;
     timer = setInterval(async () => {
       if (busy || done || !video.videoWidth) return;
       busy = true;
       try {
-        const text = await read(frame(canvas, video, video.videoWidth, video.videoHeight));
+        let text = await read(frame(canvas, video, video.videoWidth, video.videoHeight));
+        // nothing for 5 s: now and then the whole frame, bigger and in parts (a small or far sticker)
+        if (!text && Date.now() - since > DEEP_AFTER && Date.now() - deepAt > 1500) {
+          const deep = await readStill(video, video.videoWidth, video.videoHeight, read, { budget: 1500, from: 1600, canvas: big, stop: () => done || !timer });
+          deepAt = Date.now();
+          text = deep.text;
+          if (text) report("read", { source: "camera", tries: deep.tries, ms: Math.round(deep.ms), width: video.videoWidth, height: video.videoHeight });
+        }
         if (text) await found(text);
       } catch { /* the next frame */ }
       busy = false;
@@ -304,15 +314,50 @@ export function openScanner(station) {
   $("#qr-photo input", sheet.el).onchange = async (e) => {
     const file = e.target.files?.[0];
     e.target.value = "";
-    if (!file) return;
+    if (!file || busy) return;
+    const facts = { source: "photo", type: file.type || file.name.split(".").pop() || "", size_kb: Math.round(file.size / 1024) };
+    const label = $("#qr-photo", sheet.el);
+    busy = true;
+    label.classList.add("busy");
+    say(t("qr_searching"));
+    let picture = null;
     try {
-      const bitmap = await createImageBitmap(file);
+      picture = await loadPicture(file);
       read ||= await decoder();
-      const text = await read(frame(canvas, bitmap, bitmap.width, bitmap.height));
-      bitmap.close?.();
-      if (text) return found(text);
-    } catch { /* not an image */ }
-    say(t("qr_not_found"), true);
+      const got = await readStill(picture.source, picture.width, picture.height, read, { canvas: big });
+      const more = { ...facts, width: picture.width, height: picture.height, tries: got.tries, ms: Math.round(got.ms) };
+      if (got.text) {
+        report("read", more);
+        busy = false;
+        label.classList.remove("busy");
+        return found(got.text);
+      }
+      report("no_qr", { ...more, time_up: got.timeUp });
+      say(t("qr_not_found"), true);
+    } catch (err) {
+      const unreadable = err instanceof Unreadable;
+      report(unreadable ? "unreadable" : "no_decoder", { ...facts, error: String(err?.cause?.message || err?.message || err).slice(0, 120) });
+      say(t(unreadable ? "qr_unreadable" : "qr_no_decoder"), true);
+    } finally {
+      picture?.close();
+      busy = false;
+      label.classList.remove("busy");
+    }
+    offerPaste();
+  };
+  $("#qr-paste", sheet.el).onclick = () => {
+    $("#qr-paste-wrap", sheet.el).hidden = true;
+    $("#qr-paste-form", sheet.el).hidden = false;
+    $("#qr-link", sheet.el).focus();
+  };
+  $("#qr-paste-form", sheet.el).onsubmit = async (e) => {
+    e.preventDefault();
+    const text = $("#qr-link", sheet.el).value.trim();
+    if (!text || done) return;
+    done = true;
+    stop();
+    const kept = await keep(station, text, sheet);
+    if (!kept) done = false;
   };
   startCamera();
 }

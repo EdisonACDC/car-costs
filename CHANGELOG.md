@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.5.0b9
+
+Beta: *Choose a photo of the QR* reads real phone photos.
+
+### English
+
+- **Photos from the gallery:** a 12 MP photo with the station's sticker small in it is now read. The photo is opened like Safari shows it (HEIC, turned as the camera held it) and looked through at 800 and 1600 px, in the middle, in a 3×3 grid of parts and at full size, also in grey with more contrast, for at most about 3 s, with *Looking for the QR…*.
+- **When it does not work, it says why:** *Can't find the QR: take the photo closer to the QR or crop it*, or *This picture can't be opened*, and **Paste the link**: the link of the QR as text, with the same checks against fake stickers.
+- **The camera:** if nothing is found for 5 s, it also looks at the whole frame bigger and in parts (a small or far sticker).
+- **In Home Assistant's log:** read, no QR or picture not readable, with size, tries and time; never the picture or the link. New service `car_costs.report_qr_read`.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Italiano
+
+- **Foto dalla galleria:** una foto da 12 MP con l'adesivo della colonnina piccolo ora viene letta. La foto si apre come la mostra Safari (HEIC, girata come la teneva la fotocamera) e viene esaminata a 800 e 1600 px, al centro, in una griglia 3×3 di pezzi e a piena dimensione, anche in grigio con più contrasto, per circa 3 s al massimo, con *Cerco il QR…*.
+- **Quando non funziona, dice perché:** *Non trovo il QR: avvicina la foto al QR o ritagliala*, oppure *Non riesco ad aprire questa immagine*, e **Incolla il link**: il link del QR come testo, con gli stessi controlli contro gli adesivi falsi.
+- **Fotocamera:** se per 5 s non trova niente, guarda anche l'intera inquadratura più grande e a pezzi (adesivo piccolo o lontano).
+- **Nel registro di Home Assistant:** letto, nessun QR o immagine non leggibile, con dimensione, tentativi e tempo; mai la foto né il link. Nuovo servizio `car_costs.report_qr_read`.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Deutsch
+
+- **Fotos aus der Galerie:** ein 12-MP-Foto mit kleinem Aufkleber der Säule wird jetzt gelesen. Das Foto wird geöffnet, wie Safari es zeigt (HEIC, richtig gedreht), und in 800 und 1600 px, in der Mitte, in einem 3×3-Raster und in voller Größe durchsucht, auch in Grau mit mehr Kontrast, höchstens etwa 3 s, mit *Suche den QR-Code…*.
+- **Wenn es nicht klappt, sagt es warum:** *QR-Code nicht gefunden: nimm das Foto näher auf oder schneide es zu* oder *Dieses Bild lässt sich nicht öffnen*, und **Link einfügen** mit denselben Prüfungen.
+- **Kamera:** nach 5 s ohne Treffer auch größer und in Teilen. **Im Protokoll von Home Assistant:** gelesen, kein QR oder Bild nicht lesbar, nie das Bild. Neuer Dienst `car_costs.report_qr_read`. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Čeština
+
+- **Fotky z galerie:** fotka 12 MP s malou nálepkou nabíječky se nyní přečte: otevře se jako v Safari (HEIC, správně otočená) a prohledá se v 800 a 1600 px, uprostřed, v mřížce 3×3 a v plné velikosti, i v šedé s vyšším kontrastem, nejvýš asi 3 s, s *Hledám QR…*.
+- **Když to nejde, řekne proč:** *QR nenalezen: vyfoťte QR zblízka nebo fotku ořízněte* nebo *Tento obrázek nejde otevřít*, a **Vložit odkaz** se stejnými kontrolami.
+- **Fotoaparát:** po 5 s bez výsledku hledá i ve větším a po částech. **V protokolu Home Assistantu:** přečteno, žádný QR nebo nečitelný obrázek, nikdy obrázek. Nová služba `car_costs.report_qr_read`. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
 ## 0.5.0b8
 
 Beta: the charge points of a station, AC and DC, each by its code.
