@@ -31,7 +31,7 @@ from homeassistant.helpers.typing import ConfigType
 from homeassistant.util import dt as dt_util
 from homeassistant.util.location import distance
 
-from . import cards, charge_qr, geocode, payment, sources, vehicle
+from . import cards, charge_qr, geocode, payment, points, sources, vehicle
 from .const import (
     ATTR_AUTO_ADD,
     ATTR_CARD,
@@ -88,6 +88,7 @@ from .const import (
     SERVICE_SAVE_CHARGE_QR,
     SERVICE_SCAN_RECEIPT,
     SERVICE_SET_CARD,
+    SERVICE_SET_CHARGE_POINT,
     SERVICE_SET_CHARGE_QR_OPTIONS,
     SERVICE_SET_PAYMENT,
     SERVICE_SET_STATION_PENALTY,
@@ -208,6 +209,15 @@ QR_OPTIONS_SCHEMA = vol.Schema(
         vol.Optional("radius_m"): vol.All(
             vol.Coerce(float), vol.Range(min=charge_qr.MIN_RADIUS, max=charge_qr.MAX_RADIUS)
         ),
+    }
+)
+CHARGE_POINT_SCHEMA = vol.Schema(
+    {
+        **_BASE,
+        vol.Required("evse"): vol.All(cv.string, vol.Length(max=48)),
+        vol.Optional("station_id"): vol.Any(None, _TEXT),
+        vol.Optional("latitude"): vol.Any(None, cv.latitude),
+        vol.Optional("longitude"): vol.Any(None, cv.longitude),
     }
 )
 REFUEL_SCHEMA = vol.Schema(
@@ -646,8 +656,27 @@ def _register_services(hass: HomeAssistant) -> None:
         tracker.changed()
         return {"options": chosen}
 
+    async def set_charge_point(call: ServiceCall) -> ServiceResponse:
+        """The charge point used ("CS0002 · 01"): for the charge that follows."""
+        d = call.data
+        tracker = get_tracker(hass, d.get(ATTR_CONFIG_ENTRY_ID))
+        used = points.record_used(
+            tracker, d["evse"], d.get("station_id"), d.get("latitude"), d.get("longitude")
+        )
+        if used is None:
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_evse")
+        tracker.changed()
+        return {"point": used}
+
     hass.services.async_register(
         DOMAIN, SERVICE_SAVE_CHARGE_QR, save_charge_qr, SAVE_QR_SCHEMA, SupportsResponse.OPTIONAL
+    )
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_SET_CHARGE_POINT,
+        set_charge_point,
+        CHARGE_POINT_SCHEMA,
+        SupportsResponse.OPTIONAL,
     )
     hass.services.async_register(
         DOMAIN, SERVICE_REMOVE_CHARGE_QR, remove_charge_qr, REMOVE_QR_SCHEMA
@@ -786,6 +815,7 @@ def overview(tracker: CarCostTracker, limit: int = 50) -> dict[str, Any]:
         "doubles": tracker.doubles(),
         "charge_qr": charge_qr.saved(tracker.data),  # stays in this Home Assistant
         "charge_qr_options": charge_qr.options(tracker.data),
+        "car_kw": points.car_power(tracker),
     }
 
 

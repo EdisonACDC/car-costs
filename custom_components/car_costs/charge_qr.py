@@ -31,7 +31,7 @@ from homeassistant.core import Event, EventStateChangedData, HomeAssistant, call
 from homeassistant.helpers.event import async_call_later, async_track_state_change_event
 from homeassistant.util import dt as dt_util
 
-from . import parking, places, vehicle
+from . import parking, places, points, vehicle
 from .const import DOMAIN, PANEL_URL_PATH
 from .lang import text
 from .sources.base import evse_key, same_evse
@@ -100,7 +100,7 @@ SHORTENERS = (
     "tinyurl.com",
 )
 
-# An EVSE ID in a link: "DE*384*E086533CS0002*01", also without the stars or %2A-encoded.
+# An EVSE ID in a link: "DE*XYZ*E0009999CS0002*01", also without the stars or %2A-encoded.
 _EVSE_IN = re.compile(
     r"(?<![A-Z0-9])[A-Z]{2}\*?[A-Z0-9]{3}\*?E[A-Z0-9]+(?:\*[A-Z0-9]+)*(?![A-Z0-9])"
 )
@@ -146,18 +146,24 @@ def _station_keys(station: dict[str, Any]) -> list[str]:
     return [k for k in (evse_key(e) for e in station.get("evse") or []) if k]
 
 
-def _point_of(found: dict[str, Any] | None, station: dict[str, Any]) -> str | None:
-    """Which charge point ("01") of the station: as the link writes it, or what its ID adds to
-    the station's."""
+def _point_of(
+    found: dict[str, Any] | None, station: dict[str, Any]
+) -> tuple[str | None, str | None]:
+    """(the ID, as the station writes it where it has it; the charge point's number "01"): as
+    the link writes it, or what its ID adds to the station's. No number: the QR of a whole pillar
+    (or station)."""
     if found is None:
-        return None
+        return None, None
+    for known in station.get("evse") or []:
+        if points.same_point(found["evse"], known) and points.number_of(known):
+            return points.written(known), points.number_of(known)
     if found["point"]:
-        return str(found["point"])
+        return found["evse"], str(found["point"])
     for key in _station_keys(station):
         extra = len(found["key"]) - len(key)
         if 0 < extra <= 3 and found["key"].startswith(key):
-            return str(found["key"][len(key) :])
-    return None
+            return found["evse"], str(found["key"][len(key) :])
+    return found["evse"], None
 
 
 def _host_is_address(host: str) -> bool:
@@ -201,13 +207,15 @@ def check(link: str, station: dict[str, Any]) -> dict[str, Any]:
         warn.append("no_id")
     elif keys and not any(same_evse(found["key"], k) for k in keys):
         warn.append("other_station")
+    evse, point = _point_of(found, station)
     return {
         "refused": None,
         "url": link,
         "domain": host,
         "known": known,
-        "evse": found["evse"] if found else None,
-        "point": _point_of(found, station),
+        "evse": evse,
+        "point": point,
+        "short": points.short_code(evse),
         "warn": warn,
     }
 
@@ -231,9 +239,51 @@ def _belongs(item: dict[str, Any], station: dict[str, Any]) -> bool:
 
 
 def for_station(data: dict[str, Any], station: dict[str, Any]) -> list[dict[str, Any]]:
-    """The QR codes saved for this station, one for each charge point."""
+    """The QR codes saved for this station: one for each charge point, pillar or the station."""
     mine = [q for q in saved(data) if _belongs(q, station)]
-    return sorted(mine, key=lambda q: (q.get("point") is None, str(q.get("point") or "")))
+    return sorted(mine, key=lambda q: (q.get("point") is None, str(q.get("evse") or "")))
+
+
+def _same_slot(a: dict[str, Any], b: dict[str, Any]) -> bool:
+    """Whether two QR codes are for the same charge point (or the same pillar, or both for the
+    whole station): one replaces the other."""
+    if bool(a.get("point")) != bool(b.get("point")) or bool(a.get("evse")) != bool(b.get("evse")):
+        return False
+    if a.get("point"):
+        return points.same_point(a["evse"], b["evse"])
+    if a.get("evse"):
+        return evse_key(points.pillar_of(a["evse"]) or a["evse"]) == evse_key(
+            points.pillar_of(b["evse"]) or b["evse"]
+        )
+    return True
+
+
+def qr_for_point(codes: list[dict[str, Any]], point: dict[str, Any]) -> dict[str, Any] | None:
+    """The QR to start at this point: its own; else its pillar's or the station's, and then which
+    point was used is asked ("ask")."""
+
+    def pick(q: dict[str, Any], ask: bool) -> dict[str, Any]:
+        return {"id": q["id"], "url": q["url"], "domain": q["domain"], "ask": ask}
+
+    evse = point.get("evse")
+    if evse:
+        own = next(
+            (q for q in codes if q.get("point") and points.same_point(q.get("evse"), evse)), None
+        )
+        if own:
+            return pick(own, False)
+        pillar = next(
+            (
+                q
+                for q in codes
+                if not q.get("point") and q.get("evse") and points.on_pillar(evse, q["evse"])
+            ),
+            None,
+        )
+        if pillar:
+            return pick(pillar, True)
+    whole = next((q for q in codes if not q.get("evse")), None)
+    return pick(whole, True) if whole else None
 
 
 def save(
@@ -247,7 +297,7 @@ def save(
     if looked["refused"]:
         return {"status": "refused", "reason": looked["refused"], "domain": looked["domain"]}
     point = looked["point"]
-    same = next((q for q in for_station(data, station) if q.get("point") == point), None)
+    same = next((q for q in for_station(data, station) if _same_slot(q, looked)), None)
     other_domain = same is not None and same["domain"] != looked["domain"]
     if not confirm and (looked["warn"] or other_domain):
         return {
@@ -265,6 +315,7 @@ def save(
         "lon": station.get("lon"),
         "evse": looked["evse"],
         "point": point,
+        "short": looked["short"],
         "url": looked["url"],
         "domain": looked["domain"],
         "warned": bool(looked["warn"]),
@@ -283,7 +334,7 @@ def remove(data: dict[str, Any], qr_id: str) -> bool:
 
 # ------------------------------------------------------------------ arrival
 def short_name(station: dict[str, Any]) -> str:
-    """ "EDEKA Pestalozziallee": the name's first word and the street, when both are known."""
+    """ "Muster Beispielweg": the name's first word and the street, when both are known."""
     name = str(station.get("name") or station.get("operator") or "").strip()
     street = str(station.get("address") or "").split(",")[0].strip()
     street = re.sub(r"\s+\d+\s*[a-zA-Z]?$", "", street)
@@ -294,8 +345,27 @@ def short_name(station: dict[str, Any]) -> str:
 
 
 def _public(station: dict[str, Any]) -> dict[str, Any]:
-    keys = ("id", "name", "operator", "address", "lat", "lon", "evse")
+    keys = (
+        *("id", "name", "operator", "address", "lat", "lon", "evse"),
+        *("points", "usual", "last", "fit", "kw_car"),
+    )
     return {k: station.get(k) for k in keys} | {"short": short_name(station)}
+
+
+def _asks_point(
+    tracker: CarCostTracker, found: dict[str, Any], codes: list[dict[str, Any]], since: Any
+) -> bool:
+    """Charging there with the QR of a whole pillar (or station): which point is it? Asked once
+    for each parking, unless it was told already."""
+    if not codes or all(q.get("point") for q in codes):
+        return False
+    if len([p for p in found.get("points") or [] if p.get("qr") and p["qr"]["ask"]]) < 2:
+        return False
+    used = tracker.data.get(points.USED_KEY) or {}
+    if used.get("at") and since and str(used["at"]) >= str(since):
+        return False
+    _raw, category = vehicle.charge_state(tracker.hass, vehicle.roles_of(tracker))
+    return category == "charging"
 
 
 async def _station_at(
@@ -364,12 +434,15 @@ async def arrival(
             continue
         station, metres = at
         codes = for_station(tracker.data, station)
+        seen = points.describe(tracker, station)
         return {
             "via": via,
             "since": since,
             "metres": round(metres),
-            "station": _public(station),
+            "station": _public(seen),
             "qr": codes,
+            "offer": [p["evse"] for p in points.offer(seen) if p.get("evse")],
+            "ask_point": via == "car" and _asks_point(tracker, seen, codes, since),
             "propose_scan": bool(chosen["propose_scan"] and not codes),
             "options": chosen,
         }
@@ -380,7 +453,7 @@ async def arrival(
 async def notify_arrival(
     hass: HomeAssistant, tracker: CarCostTracker, found: dict[str, Any]
 ) -> bool:
-    """ "Are you at the EDEKA station? Scan the QR", or "…: start charging" with the link."""
+    """ "Are you at the station? Scan the QR", or "…: start charging" with the link."""
     from .devices import hub_of  # noqa: PLC0415
 
     chosen = found["options"]
@@ -388,7 +461,33 @@ async def notify_arrival(
     tag = f"{DOMAIN}_{tracker.entry.entry_id}_arrival"
     title = f"{text(hass, 'app_name')} · {tracker.entry.title}"
     codes = found["qr"]
-    if codes:
+    offered = [
+        p
+        for e in found.get("offer") or []
+        for p in found["station"].get("points") or []
+        if p.get("evse") == e and p.get("qr")
+    ]
+    if offered:
+        if not chosen["notify_arrival"]:
+            return False
+        first = offered[0]
+        message = text(hass, "arrival_point", station=name, point=_point_label(first))
+        if free := [_point_label(p) for p in offered[1:]]:
+            message += " · " + text(hass, "arrival_free", points=", ".join(free[:3]))
+        data = {
+            "title": title,
+            "message": message,
+            "data": {
+                "tag": tag,
+                "url": first["qr"]["url"],
+                "clickAction": first["qr"]["url"],
+                "actions": [
+                    {"action": "URI", "title": f"⚡ {_point_label(p)}", "uri": p["qr"]["url"]}
+                    for p in offered[:3]
+                ],
+            },
+        }
+    elif codes:
         if not chosen["notify_arrival"]:
             return False
         actions = [
@@ -430,6 +529,11 @@ async def notify_arrival(
         except Exception:  # noqa: BLE001 - a missing phone must not stop the others
             _LOGGER.warning("Could not notify %s", service)
     return True
+
+
+def _point_label(point: dict[str, Any]) -> str:
+    """ "CS0002 · 01 CCS" """
+    return " ".join(str(x) for x in (point.get("short"), point.get("plug")) if x and x != "?")
 
 
 class ArrivalWatcher:

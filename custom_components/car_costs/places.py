@@ -18,7 +18,7 @@ import aiohttp
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from . import cards, charge_qr, parking, sources, vehicle
+from . import cards, charge_qr, parking, points, sources, vehicle
 from .const import DOMAIN, KIND_CHARGE, KIND_REFUEL, LOCATION_HOME, SOURCE_AUTO
 from .sources.base import (
     _AREAS,
@@ -473,6 +473,7 @@ async def map_data(
     shown += [c for c in around[MAX_CHARGERS:] if c.get("price") is not None][:MAX_PRICED]
     charged = [p for p in mine if p["kind"] == KIND_CHARGE and p["km"] is not None]
     _at_the_car(charged, [c for c in shown if not c.get("own")])
+    car_kw, power, at_points = points.car_power(tracker), points.battery(tracker), None
     for charger in shown:
         # the station the name spoke of; else, for a price no name claimed, the one it was at
         paid = next((p for p in charged if p.get("at") == charger["id"]), None) or next(
@@ -490,6 +491,9 @@ async def map_data(
         charger["cards"] = cards.offers(tracker.data, charger)
         charger["penalty"] = cards.station_of(tracker.data, charger["name"])
         charger["qr"] = charge_qr.for_station(tracker.data, charger)  # "Start and pay"
+        at_points = at_points if at_points is not None else points.paid_points(tracker)
+        seen = points.describe(tracker, charger, car_kw, power, at_points)
+        charger.update({k: seen[k] for k in ("points", "fit", "kw_car", "usual", "last")})
         _best_way(charger)
     return {
         "center": {**spot, "kind": kind},
@@ -505,6 +509,7 @@ async def map_data(
         "stale": {"chargers": c_at if old else None, "fuel": f_at if f_old else None},
         "country": country_of(lat, lon),
         "providers": sources.status(tracker),
+        "car_kw": car_kw,
     }
 
 

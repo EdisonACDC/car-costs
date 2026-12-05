@@ -17,7 +17,9 @@ from .const import (
     CONF_AI_TASK_ENTITY,
     CONF_AWAY_PRICE,
     CONF_BATTERY_CAPACITY,
+    CONF_CAR_AC_KW,
     CONF_CAR_ADDRESS,
+    CONF_CAR_DC_KW,
     CONF_CAR_DEVICE,
     CONF_CAR_OVERRIDES,
     CONF_CHARGE_EFFICIENCY,
@@ -254,6 +256,11 @@ def _sources_result(user_input: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
+def _kw(v: dict[str, Any], key: str) -> float:
+    value = v.get(key)
+    return float(value) if isinstance(value, int | float) else float(str(DEFAULTS[key]))
+
+
 def vehicle_schema(hass: HomeAssistant, v: dict[str, Any]) -> dict[Any, Any]:
     """ "My car": the car's device in Home Assistant, its battery and the map's sources."""
     return {
@@ -270,6 +277,9 @@ def vehicle_schema(hass: HomeAssistant, v: dict[str, Any]) -> dict[Any, Any]:
             CONF_CHARGE_EFFICIENCY,
             description={"suggested_value": DEFAULTS[CONF_CHARGE_EFFICIENCY]},
         ): _number("%", 100, 1),
+        # 0 is an answer (no DC): kept, not replaced by the usual value
+        vol.Optional(CONF_CAR_AC_KW, default=_kw(v, CONF_CAR_AC_KW)): _number("kW", 43, 0.1),
+        vol.Optional(CONF_CAR_DC_KW, default=_kw(v, CONF_CAR_DC_KW)): _number("kW", 500, 1),
         _opt(CONF_TANK_CAPACITY, v)
         if v.get(CONF_TANK_CAPACITY)
         else vol.Optional(

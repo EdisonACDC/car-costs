@@ -829,6 +829,11 @@ class CarCostTracker:
         if unpriced:
             fields["unpriced"] = True
         fields.update({k: v for k, v in (session or {}).items() if k in SESSION_FIELDS and v})
+        if location != LOCATION_HOME and not fields.get("evse_id"):
+            from . import points  # noqa: PLC0415 - points needs the tracker
+
+            if chosen := points.used_now(self, latitude, longitude):
+                fields["evse_id"] = chosen  # the point chosen at "Start and pay"
         if known := self._to_replace(replace, KIND_CHARGE):
             return self._merge(known, fields)
         if source != SOURCE_AUTO and not separate and (known := self._recognised(day, float(kwh))):

@@ -17,7 +17,10 @@ import { $, esc, buzz, toast, openSheet, confirmDialog, errorText } from "./ui.j
 import { myPosition } from "./locate.js?v=__VERSION__";
 
 let ctx; // { state, refresh, relogin }
-export function initQr(c) { ctx = c; }
+export function initQr(c) {
+  ctx = c;
+  document.addEventListener("click", paid);   // "Start and pay": which point (below)
+}
 
 const LATER_KEY = "car_costs_qr_later";   // "not now" for a station, until the next day
 const ASK_EVERY = 55000;
@@ -27,6 +30,15 @@ const store = (key, value) => { try { if (value === undefined) return localStora
 const today = () => new Date().toISOString().slice(0, 10);
 const canEdit = () => ctx.state.perm === "edit";
 export const stationLabel = (s) => s?.short || s?.name || s?.operator || t("qr_station");
+/** "CS0002 · 01 CCS": the code on the sticker and the plug. */
+export const pointLabel = (p, sep = " ") => [p?.short || t("pt_point"), p?.plug && p.plug !== "?" ? p.plug : ""].filter(Boolean).join(sep);
+const plainId = (id) => String(id || "").toUpperCase().replace(/[*\- ]/g, "");
+const sameId = (a, b) => !!a && !!b && (a === b || plainId(a) === plainId(b));
+/** What the scanner needs of a station: also its points' IDs, so a QR finds its point. */
+export const scanTarget = (item) => ({
+  id: item.id, name: item.name, operator: item.operator, address: item.address, lat: item.lat, lon: item.lon,
+  evse: [...new Set([...(item.evse || []), ...(item.points || []).map((p) => p.evse)].filter(Boolean))], points: item.points || [],
+});
 
 // ------------------------------------------------------------------ arrival
 /** The phone's position only when its user already allowed it: never a question by itself. */
@@ -65,7 +77,7 @@ export async function scanFromNotice() {
   const found = await lookArrival({ force: true });
   if (!canEdit()) return;
   if (!found) return toast(t("qr_no_station"));
-  openScanner(found.station);
+  openScanner(scanTarget(found.station));
 }
 
 function laterFor(station) {
@@ -91,31 +103,107 @@ export function drawBanner() {
         el.hidden = true;
         return;
       }
-      if (e.target.closest("[data-scan]")) { buzz(8); openScanner(arrival.station); }
+      if (e.target.closest("[data-scan]")) { buzz(8); openScanner(scanTarget(arrival.station)); }
+      const pick = e.target.closest("[data-pick]");
+      if (pick) { buzz(8); usedPoint(pick.dataset.pick, arrival.station).then(() => { arrival.ask_point = false; drawBanner(); }); }
     });
   }
   const a = arrival;
+  const asking = !!a?.ask_point && canEdit() && askable(a.station).length > 1;
   const show = !!a && ctx.state.ov && !$("#ask") && !laterFor(a.station)
-    && (a.propose_scan ? canEdit() : a.qr.length > 0 && ctx.state.tab === "overview");
+    && (asking || (a.propose_scan ? canEdit() : a.qr.length > 0 && ctx.state.tab === "overview"));
   el.hidden = !show;
   if (!show) { el.innerHTML = ""; return; }
   const name = stationLabel(a.station);
+  const close = `<button type="button" class="arrival-x" data-later aria-label="${esc(t("qr_later"))}">✕</button>`;
   el.className = "arrival glass";
-  el.innerHTML = a.propose_scan
-    ? `<button type="button" class="arrival-go" data-scan id="arrival-scan"><b>${esc(t("qr_arrival", { station: name }))}</b><span>📷 ${esc(t("qr_arrival_scan"))}</span></button>
-      <button type="button" class="arrival-x" data-later aria-label="${esc(t("qr_later"))}">✕</button>`
-    : `<div class="arrival-go"><b>${esc(t("qr_arrival_pay", { station: name }))}</b>${payButtons(a.qr)}</div>
-      <button type="button" class="arrival-x" data-later aria-label="${esc(t("qr_later"))}">✕</button>`;
+  el.innerHTML = asking
+    ? `<div class="arrival-go" id="arrival-which"><b>${esc(t("pt_which_now", { station: name }))}</b><div class="pickbtns">${askable(a.station).map((p) => `<button type="button" class="btn ghost small" data-pick="${esc(p.evse)}">${esc(pointLabel(p))}</button>`).join("")}</div></div>${close}`
+    : a.propose_scan
+      ? `<button type="button" class="arrival-go" data-scan id="arrival-scan"><b>${esc(t("qr_arrival", { station: name }))}</b><span>📷 ${esc(t("qr_arrival_scan"))}</span></button>${close}`
+      : `<div class="arrival-go"><b>${esc(t("qr_arrival_pay", { station: name }))}</b>${offerButtons(a)}</div>${close}`;
 }
 
+/** The points a QR of a whole pillar (or station) may have started: those it is for. */
+const askable = (station) => (station?.points || []).filter((p) => p.evse && p.qr?.ask && p.fit !== false);
+
 // ------------------------------------------------------------- start and pay
-/** "⚡ Start and pay" for each saved charge point, with the domain it goes to. */
-export function payButtons(codes, { small = false } = {}) {
-  codes = (codes || []).filter((q) => /^https:\/\//i.test(q.url || ""));   // Home Assistant keeps only these
+const https = (q) => /^https:\/\//i.test(q?.url || "");   // Home Assistant keeps only these
+const pays = new Map();   // a button → { station, point: the point it starts, ask: the points to ask among }
+let payCount = 0;
+
+/** One "⚡ Start and pay": opens the operator's page; the point it was for is kept for the charge.
+ * A pillar's (or station's) QR without a point: which one is asked afterwards. */
+export function payLink(q, { station, point = null, ask = [], label = t("qr_start_pay"), small = false } = {}) {
+  if (!https(q)) return "";
+  if (pays.size > 400) pays.clear();
+  const ref = `pay${++payCount}`;
+  pays.set(ref, { station, point, ask: point ? [] : ask });
+  return `<a class="btn pay ${small ? "small" : ""}" data-pay="${esc(q.id)}" data-pay-ref="${ref}" href="${esc(q.url)}" target="_blank" rel="noopener noreferrer">⚡ ${esc(label)}</a>`;
+}
+const domains = (codes) => `<div class="paydomain">🔒 ${esc([...new Set(codes.map((q) => q.domain))].join(" · "))}</div>`;
+
+/** "⚡ Start and pay" for each QR saved at a station (where its points are not known). */
+export function payButtons(codes, { small = false, station = null } = {}) {
+  codes = (codes || []).filter(https);
   if (!codes.length) return "";
   const many = codes.length > 1;
-  return `<div class="paybtns">${codes.map((q) => `<a class="btn pay ${small ? "small" : ""}" data-pay="${esc(q.id)}" href="${esc(q.url)}" target="_blank" rel="noopener noreferrer">⚡ ${esc(t("qr_start_pay"))}${many && q.point ? ` · ${esc(q.point)}` : ""}</a>`).join("")}
-    <div class="paydomain">🔒 ${esc([...new Set(codes.map((q) => q.domain))].join(" · "))}</div></div>`;
+  return `<div class="paybtns">${codes.map((q) => {
+    const on = (station?.points || []).filter((p) => p.evse && (q.point ? sameId(p.evse, q.evse) : p.qr?.id === q.id));
+    const label = `${t("qr_start_pay")}${many && (q.short || q.point) ? ` · ${q.short || q.point}` : ""}`;
+    return payLink(q, { station, small, label, point: q.point ? q.evse : null, ask: q.point ? [] : on });
+  }).join("")}${domains(codes)}</div>`;
+}
+
+/** At a station on arrival: the point I use and the free ones, each with its own button. */
+export function offerButtons(a, { small = false } = {}) {
+  const offered = (a.offer || []).map((id) => (a.station.points || []).find((p) => p.evse === id)).filter((p) => p?.qr);
+  if (!offered.length) return payButtons(a.qr, { small, station: a.station });
+  return `<div class="paybtns">${offered.map((p) => payLink(p.qr, { station: a.station, point: p.evse, small, label: pointLabel(p) })).join("")}${domains(offered.map((p) => p.qr))}</div>`;
+}
+
+/** A tap on "Start and pay": the page opens by itself (it is a link); here the point is kept. */
+function paid(e) {
+  const link = e.target.closest?.("a[data-pay-ref]");
+  const how = link && pays.get(link.dataset.payRef);
+  if (!how) return;
+  buzz(8);
+  if (how.point) { usedPoint(how.point, how.station, { quiet: true }); return; }
+  if (how.ask.length === 1) { usedPoint(how.ask[0].evse, how.station); return; }
+  if (how.ask.length > 1 && canEdit()) setTimeout(() => askPoint(how.station, how.ask), 350);
+}
+
+/** "Which point did you use?": the QR was the whole pillar's. */
+export function askPoint(station, choices) {
+  const sheet = openSheet(`<h2>${esc(t("pt_which"))}</h2><p class="muted">${esc(stationLabel(station))}</p>
+    <div class="pickbtns big" id="pt-pick">${choices.map((p) => `<button type="button" class="btn ghost" data-pick="${esc(p.evse)}">${esc(pointLabel(p, " · "))}</button>`).join("")}</div>
+    <div class="btns"><button type="button" class="btn ghost" id="pt-unknown">${esc(t("pt_dont_know"))}</button></div>`);
+  sheet.el.id = "pt-ask";
+  $("#pt-pick", sheet.el).onclick = (e) => {
+    const b = e.target.closest("[data-pick]");
+    if (!b) return;
+    sheet.close();
+    usedPoint(b.dataset.pick, station);
+  };
+  $("#pt-unknown", sheet.el).onclick = () => sheet.close();
+}
+
+/** The point used, kept in Home Assistant for the charge that follows. */
+async function usedPoint(evse, station, { quiet = false } = {}) {
+  if (!canEdit() || !evse) return;
+  const point = (station?.points || []).find((p) => sameId(p.evse, evse));
+  try {
+    await auth.apiJson("/api/services/car_costs/set_charge_point?return_response", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ config_entry_id: ctx.state.entry, evse, station_id: station?.id != null ? String(station.id) : null, latitude: station?.lat ?? null, longitude: station?.lon ?? null }),
+    });
+  } catch (e) {
+    if (e instanceof LoginRequired) return ctx.relogin();
+    if (!quiet) toast(t("save_error", { msg: errorText(e.message) }));
+    return;
+  }
+  if (!quiet) toast(t("pt_saved", { point: point ? pointLabel(point, " · ") : evse }));
+  askedAt = 0;
 }
 
 // ------------------------------------------------------------------ camera
@@ -234,7 +322,7 @@ async function save(station, url, confirm) {
   const body = {
     config_entry_id: ctx.state.entry, url, confirm,
     station_id: String(station.id), station_name: station.name || null, operator: station.operator || null, address: station.address || null,
-    latitude: station.lat ?? null, longitude: station.lon ?? null, evse: (station.evse || []).filter(Boolean).slice(0, 40),
+    latitude: station.lat ?? null, longitude: station.lon ?? null, evse: scanTarget(station).evse.slice(0, 40),
   };
   const res = await auth.apiJson("/api/services/car_costs/save_charge_qr?return_response", {
     method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
@@ -270,7 +358,11 @@ async function keep(station, text, sheet) {
   if (answer.status !== "saved") return false;
   sheet.close();
   const q = answer.qr;
-  toast(`${t("qr_saved")} · ${q.domain}${q.point ? ` · ${t("qr_point", { n: q.point })}` : ""}`);
+  const on = q.point && (station.points || []).find((p) => sameId(p.evse, q.evse));
+  const where = q.point ? t("qr_saved_point", { point: on ? pointLabel(on, " · ") : q.short || q.point })
+    : q.short ? t("qr_saved_pillar", { pillar: q.short }) : t("qr_saved");
+  toast(`${where} · ${q.domain}`);
+  document.dispatchEvent(new CustomEvent("cc-qr-saved"));
   arrival = null; askedAt = 0;
   await ctx.refresh({ quiet: true });
   lookArrival({ force: true });
@@ -296,7 +388,7 @@ export function qrBox() {
   const o = ov.charge_qr_options || { propose_scan: true, notify_arrival: true, radius_m: 50 };
   const edit = canEdit();
   const sw = (id, on, label) => `<div class="row"><label class="k" for="${id}">${esc(label)}</label><label class="switch"><input type="checkbox" id="${id}" ${on ? "checked" : ""} ${edit ? "" : "disabled"}></label></div>`;
-  const row = (q) => `<div class="qrrow" data-qr="${esc(q.id)}"><div class="m"><span class="t">${esc(q.name || q.operator || t("qr_station"))}${q.point ? ` · ${esc(t("qr_point", { n: q.point }))}` : ""}</span>
+  const row = (q) => `<div class="qrrow" data-qr="${esc(q.id)}"><div class="m"><span class="t">${esc(q.name || q.operator || t("qr_station"))}${q.short ? ` · ${esc(q.short)}` : q.point ? ` · ${esc(t("qr_point", { n: q.point }))}` : ""}</span>
       <span class="d">🔒 ${esc(q.domain)}${q.warned ? " · ⚠️" : ""} · ${esc(t("qr_saved_on", { date: fmtDay(q.saved) }))}</span></div>
       ${edit ? `<div class="btns two"><button class="btn ghost small" type="button" data-qr-again="${esc(q.id)}">📷 ${esc(t("qr_scan_again"))}</button><button class="btn danger small" type="button" data-qr-remove="${esc(q.id)}">${esc(t("qr_remove"))}</button></div>` : ""}</div>`;
   return `<section class="group glass" id="qrbox"><h3>${esc(t("qr_title"))}</h3>
@@ -359,8 +451,8 @@ export function changeQr(el) {
   return false;
 }
 
-/** A sheet of the map: start and pay there, or scan its QR. */
-export const stationQr = (item) => ({
-  pay: payButtons(item.qr),
+/** A sheet of the map: start and pay there, or scan its QR (with its points: at each point). */
+export const stationQr = (item) => (item.points?.length ? { pay: "", scan: "" } : {
+  pay: payButtons(item.qr, { station: item }),
   scan: canEdit() && !item.qr?.length && !item.own ? `<div class="btns"><button class="btn ghost" type="button" id="qr-scan-station">📷 ${esc(t("qr_scan_station"))}</button></div>` : "",
 });

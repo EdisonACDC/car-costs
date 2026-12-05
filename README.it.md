@@ -160,7 +160,7 @@ Con più auto aggiungi l'integrazione una volta per auto; il pannello e l'app of
   - **Su tablet o PC** la mappa è a tutta altezza con l'elenco a fianco, e i due si seguono; sul telefono ⛶ la
     apre a schermo intero. I segnaposti vicini diventano uno con il numero; verde il più economico, rosso il più caro.
   - **Prezzi:** ora dell'ultimo aggiornamento e ↻; si aggiornano da soli mentre la scheda è aperta (colonnine
-    15 minuti, carburante 5). Ordine per prezzo o distanza, *solo libere*, *solo AC*. Un prezzo pagato a una
+    15 minuti, carburante 5). Ordine per prezzo o distanza, *solo libere*, *compatibili con la mia auto*. Un prezzo pagato a una
     stazione senza posizione viene abbinato dal nome, oppure lo metti sulla mappa con un tocco. Carburante:
     Daten: Tankerkönig / MTS-K, CC BY 4.0.
 - **Foto scontrino** nei moduli di rifornimento e ricarica (compila solo i campi vuoti); aggiungi, cambia o togli
@@ -199,13 +199,19 @@ In alto nella mappa, **Cerca un luogo o un indirizzo** propone i posti mentre sc
 Molte colonnine si pagano senza tessera, dal QR sulla colonnina (Apple Pay, PayPal, carta sulla pagina dell'operatore). Quando l'auto è parcheggiata entro 50 m da una colonnina della mappa, o il telefono è lì, e non c'è un QR salvato, la app propone di scansionarlo: un tocco apre la fotocamera dentro la app e il QR letto viene salvato su quella colonnina (uno per punto di ricarica). Da lì **⚡ Avvia e paga** — sulla mappa, nella card *Auto* e nella notifica d'arrivo — apre quel link nel browser del telefono. Car Costs non paga e non vede i dati della carta; la ricevuta si unisce alla ricarica come sempre.
 I QR falsi sulle colonnine sono una truffa nota: si salvano solo link https, il dominio è sempre mostrato, un dominio sconosciuto o un link senza l'ID della colonnina si salva solo dopo un avviso, e un QR con un altro dominio non sostituisce mai quello salvato senza chiedere. I link restano nel tuo Home Assistant; *Impostazioni → QR delle colonnine* li elenca (Rimuovi, Scansiona di nuovo) e ha le opzioni e il raggio. La fotocamera vuole https (Nabu Casa o indirizzo esterno); altrimenti scegli una foto del QR.
 
+### Punti di ricarica AC e DC
+
+Una colonnina ha di solito più punti, ognuno con il suo codice (EVSE ID, ad esempio `DE*ABC*E1234CS0002*01`) stampato sull'adesivo e nel QR: un cavo CCS (DC) e una presa Type 2 (AC). Toccando la colonnina sulla mappa, il fumetto e il foglio mostrano i punti in due gruppi, **⚡ DC veloce** e **🔌 AC**: codice corto come sull'adesivo (`CS0002 · 01`), presa, potenza e quanto ne prende la tua auto (*per te 11 kW*), stato (libero, occupato, non noto), prezzo (pubblico, quanto hai pagato tu su quel punto, le tue tessere), stato del QR e il suo pulsante: **⚡ Avvia e paga** o **📷 Scansiona QR**. Prima i punti compatibili e liberi, DC in alto se l'auto lo supporta, con la stima *≈ 25 min per arrivare all'80 %* (livello attuale, capacità utile, potenza effettiva). La potenza AC e DC dell'auto si imposta in *La mia auto* (11 kW AC e 50 kW DC se non cambiata; 0 = niente DC). Un'ibrida plug-in non carica per forza solo in AC: il filtro è *Compatibili con la mia auto* (Type 2 e CCS).
+
+Un QR con il codice del punto viene assegnato da solo a quel punto (*QR salvato su CS0002 · 01 · CCS*); un QR di tutta la colonnina, senza numero del punto, resta sulla colonnina e serve tutti i suoi punti: mentre carichi la app chiede *quale punto?*. Il punto usato viene salvato con la ricarica (anche dal PDF della ricevuta) e la colonnina mostra *Ultima volta: CS0002 · 01 il 14/11, 0,52 €/kWh*. La notifica d'arrivo propone il punto che usi di solito e gli altri liberi. Lo stesso codice nelle diverse fonti (MobiData BW/AFIR, Ladesäulenregister, ricevute) è lo stesso punto.
+
 ### Ricariche rilevate e scontrini
 
 Con l'auto collegata, una ricarica fuori casa compare da sola, **da confermare**. I kWh sono stimati dalla batteria: (fine − inizio) × capacità utile ÷ efficienza di carica (90% se non impostata). Un prezzo è usato solo se è noto (quanto hai pagato lì, o quello pubblicato dalla colonnina); altrimenti la voce è senza costo e non conta finché non lo inserisci. Salvando lo scontrino lo stesso giorno viene proposto di aggiornare quella voce, così resta una sola. Lo scontrino può essere una foto o un **PDF**; il PDF viene letto dal tuo AI Task e non conservato.
 
 ### La mappa sul telefono
 
-Una sola riga: la ricerca, con a destra i **Filtri** (⚙︎, con il numero delle scelte diverse dal solito), e sotto una riga sottile che dice cosa è mostrato. Nei **Filtri**: raggio, colonnine e distributori, carburante, *Tutte / Solo con prezzo / Solo libere / Solo AC*, ordine; *Applica* li prende e restano salvati su quel telefono.
+Una sola riga: la ricerca, con a destra i **Filtri** (⚙︎, con il numero delle scelte diverse dal solito), e sotto una riga sottile che dice cosa è mostrato. Nei **Filtri**: raggio, colonnine e distributori, carburante, *Tutte / Solo con prezzo / Solo libere / Compatibili con la mia auto*, ordine; *Applica* li prende e restano salvati su quel telefono.
 La mappa ha lo schermo; auto, casa e destinazione sono pulsanti rotondi sopra. L'elenco è un foglio sul bordo basso: chiuso mostra la stazione più economica, tirato a metà qualche riga, tirato tutto l'elenco completo. I prezzi vicini diventano un gruppo che dice da quale prezzo (*21 · da 0,34 €*). Su PC o tablet l'elenco resta a fianco della mappa.
 
 ### Paesi e fonti
@@ -386,6 +392,7 @@ compilando un modulo. Venendo dalla 0.4.0b1 o precedenti, chiudi e riapri l'app 
 | `car_costs.set_station_penalty` | penale di una colonnina: `station`, `penalty_per_min`, `grace_min` |
 | `car_costs.update_entry` | `entry_id` + i campi da cambiare |
 | `car_costs.delete_entry` | `entry_id` (cancella anche la foto) |
+| `car_costs.set_charge_point` | il punto di ricarica usato (`evse`, il codice EVSE), per la ricarica che segue |
 
 `add_charge` e `update_entry` accettano anche `card`, `card_network` (own/roaming), `current` (ac/dc), `duration_min`, `penalty_per_min`, `grace_min`.
 

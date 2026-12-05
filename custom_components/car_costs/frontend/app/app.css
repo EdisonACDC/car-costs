@@ -605,3 +605,26 @@ p.photokept { text-align: center; margin: 12px 4px 8px; }
 .btn.small{padding:10px;font-size:15px;border-radius:14px;min-height:44px}
 .dialog p{white-space:pre-line}
 #arrival.glass{background:var(--sheet);-webkit-backdrop-filter:blur(24px) saturate(1.4);backdrop-filter:blur(24px) saturate(1.4)}
+
+/* The charge points of a station (points.js) */
+.points{display:flex;flex-direction:column;gap:12px;margin:12px 0}
+.points .plast{margin:0;font-size:14px;color:var(--t2)}
+.pgroup{display:flex;flex-direction:column;gap:6px}
+.pgroup>.lbl{padding:0 2px}
+.prow{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center;padding:10px 12px;border:1px solid var(--stroke);border-radius:16px;background:var(--glass2)}
+.prow.free{border-color:color-mix(in srgb,var(--pos) 45%,var(--stroke))}
+.prow.unfit{opacity:.55}
+.pcode{font-weight:750;font-size:16px;line-height:1.2;font-variant-numeric:tabular-nums;padding:6px 9px;border-radius:10px;background:var(--sheet);border:1px solid var(--stroke);white-space:nowrap;align-self:start}
+.pinfo{min-width:0;display:flex;flex-direction:column;gap:2px}
+.pinfo .t{font-weight:650}
+.pinfo .d{font-size:14px;color:var(--t2)}
+.pinfo .d.eta{color:var(--t1)}
+.pact{grid-column:1/-1}
+.pact .btn{width:100%}
+.points.compact{gap:8px;margin:8px 0;min-width:280px;max-height:340px;overflow:auto;overscroll-behavior:contain}
+.points.compact .prow{padding:8px 10px;gap:2px 8px}
+.points.compact .pcode{font-size:14px;padding:4px 7px}
+.pickbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.pickbtns .btn{flex:1 1 auto;min-width:0}
+.pickbtns.big{flex-direction:column;margin:12px 0}
+.pickbtns.big .btn{font-weight:700;font-size:17px;font-variant-numeric:tabular-nums}

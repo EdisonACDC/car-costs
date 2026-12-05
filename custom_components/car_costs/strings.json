@@ -77,6 +77,8 @@
           "car_device": "Car device",
           "battery_capacity": "Usable battery capacity",
           "charge_efficiency": "Charging efficiency",
+          "car_ac_kw": "Car: most AC power (Type 2)",
+          "car_dc_kw": "Car: most DC power (CCS, 0 = no DC)",
           "tank_capacity": "Fuel tank capacity (for the real cost of the km)",
           "ocm_key": "Open Charge Map API key (optional, chargers where there is no national source)",
           "tankerkoenig_key": "Tankerkönig API key (optional, fuel prices in Germany without the Tankerkönig integration)",
@@ -203,6 +205,8 @@
           "car_device": "Car device",
           "battery_capacity": "Usable battery capacity",
           "charge_efficiency": "Charging efficiency",
+          "car_ac_kw": "Car: most AC power (Type 2)",
+          "car_dc_kw": "Car: most DC power (CCS, 0 = no DC)",
           "tank_capacity": "Fuel tank capacity (for the real cost of the km)",
           "ocm_key": "Open Charge Map API key (optional, chargers where there is no national source)",
           "tankerkoenig_key": "Tankerkönig API key (optional, fuel prices in Germany without the Tankerkönig integration)",
@@ -895,6 +899,32 @@
           "description": "How near the car or the phone must be."
         }
       }
+    },
+    "set_charge_point": {
+      "name": "Charge point used",
+      "description": "The charge point (EVSE ID) used at a station, for the charge that follows.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Car",
+          "description": "Needed only if you track more than one car."
+        },
+        "evse": {
+          "name": "Charge point ID",
+          "description": "The point's EVSE ID, as on its sticker (e.g. DE*ABC*E1234*01)."
+        },
+        "station_id": {
+          "name": "Station",
+          "description": "The station's ID on the map."
+        },
+        "latitude": {
+          "name": "Latitude",
+          "description": "Where the station is."
+        },
+        "longitude": {
+          "name": "Longitude",
+          "description": "Where the station is."
+        }
+      }
     }
   },
   "exceptions": {
@@ -915,6 +945,9 @@
     },
     "card_limit": {
       "message": "Too many cards."
+    },
+    "no_evse": {
+      "message": "That is not the ID of a charge point."
     }
   }
 }

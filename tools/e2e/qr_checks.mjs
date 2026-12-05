@@ -16,7 +16,7 @@ const OTHER = "https://laden.allego.example/DE*XYZ*E0001234*01";
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 /** Runs in every page and frame before the app: the camera shows window.__qrText as a QR. */
-function fakeCamera() {
+export function fakeCamera() {
   try { delete window.BarcodeDetector; } catch { /* not there */ }
   window.__cameraOpened = 0;
   if (!navigator.mediaDevices) return;
@@ -85,10 +85,10 @@ export async function qrChecks({ browser, fake, ok, OUT }) {
     ok(await page.locator(".sheet.in #qr-photo input[type=file]").count() === 1, "\"Scegli foto del QR\" is there too");
     await shot(page, S("1-camera"));   // the camera, before the sticker is in front of it
     await page.evaluate((t) => { window.__qrText = t; }, LINK);
-    const savedToast = await toastHas(page, "QR salvato ✓");
-    ok(savedToast, "the QR is read and saved: \"QR salvato ✓\"");
+    const savedToast = await toastHas(page, "QR salvato su");
+    ok(savedToast, "the QR is read and saved: \"QR salvato su …\"");
     const toastText = await page.locator("#toast").innerText();
-    ok(toastText.includes("laden.m8mit.de") && toastText.includes("punto 01"), `the toast shows the domain and the charge point (${toastText})`);
+    ok(toastText.includes("laden.m8mit.de") && toastText.includes("· 01"), `the toast shows the domain and the charge point (${toastText})`);
     const sent = lastSave();
     ok(saves() === before + 1 && sent?.url === LINK && sent.station_id === "mb0" && sent.confirm === false && sent.evse?.[0] === "DE*XYZ*E0001234", "saved on that station, without asking (known domain, its ID)");
     ok(await page.locator(".sheet.in").count() === 0, "no form: the camera closes by itself");
@@ -152,7 +152,7 @@ export async function qrChecks({ browser, fake, ok, OUT }) {
     ok(lastSave().confirm === false && fake.calls.filter((c) => c.service === "save_charge_qr").length === count + 1, "the first try only asks Home Assistant, nothing replaced");
     await shot(page, S("8-other-domain"));
     await page.click('.dialog.in [data-r="1"]');
-    ok(await toastHas(page, "QR salvato ✓"), "\"Sostituisci\": saved");
+    ok(await toastHas(page, "QR salvato"), "\"Sostituisci\": saved");
     ok(lastSave().confirm === true && lastSave().url === OTHER, "saved again with the confirmation");
     await page.waitForFunction(() => document.querySelector("#qrbox")?.innerText.includes("laden.allego.example"), null, { timeout: 10000 });
     ok(true, "Settings shows the new domain");
