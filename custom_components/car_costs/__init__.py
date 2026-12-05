@@ -31,7 +31,7 @@ from homeassistant.helpers.typing import ConfigType
 from homeassistant.util import dt as dt_util
 from homeassistant.util.location import distance
 
-from . import cards, geocode, payment, sources, vehicle
+from . import cards, charge_qr, geocode, payment, sources, vehicle
 from .const import (
     ATTR_AUTO_ADD,
     ATTR_CARD,
@@ -84,8 +84,11 @@ from .const import (
     SERVICE_ADD_REFUEL,
     SERVICE_DELETE_CARD,
     SERVICE_DELETE_ENTRY,
+    SERVICE_REMOVE_CHARGE_QR,
+    SERVICE_SAVE_CHARGE_QR,
     SERVICE_SCAN_RECEIPT,
     SERVICE_SET_CARD,
+    SERVICE_SET_CHARGE_QR_OPTIONS,
     SERVICE_SET_PAYMENT,
     SERVICE_SET_STATION_PENALTY,
     SERVICE_SETTLE_DOUBLE,
@@ -177,6 +180,34 @@ STATION_PENALTY_SCHEMA = vol.Schema(
         vol.Required("station"): cv.string,
         vol.Optional("penalty_per_min"): _ZERO_UP,
         vol.Optional("grace_min"): _ZERO_UP,
+    }
+)
+_TEXT = vol.All(cv.string, vol.Length(max=200))
+SAVE_QR_SCHEMA = vol.Schema(
+    {
+        **_BASE,
+        vol.Required("url"): vol.All(cv.string, vol.Length(max=charge_qr.MAX_URL)),
+        vol.Required("station_id"): _TEXT,
+        vol.Optional("station_name"): vol.Any(None, _TEXT),
+        vol.Optional("operator"): vol.Any(None, _TEXT),
+        vol.Optional("address"): vol.Any(None, _TEXT),
+        vol.Optional("latitude"): vol.Any(None, cv.latitude),
+        vol.Optional("longitude"): vol.Any(None, cv.longitude),
+        vol.Optional("evse"): vol.All(
+            cv.ensure_list, [vol.All(cv.string, vol.Length(max=48))], vol.Length(max=40)
+        ),
+        vol.Optional("confirm", default=False): cv.boolean,
+    }
+)
+REMOVE_QR_SCHEMA = vol.Schema({**_BASE, vol.Required("qr_id"): _TEXT})
+QR_OPTIONS_SCHEMA = vol.Schema(
+    {
+        **_BASE,
+        vol.Optional("propose_scan"): cv.boolean,
+        vol.Optional("notify_arrival"): cv.boolean,
+        vol.Optional("radius_m"): vol.All(
+            vol.Coerce(float), vol.Range(min=charge_qr.MIN_RADIUS, max=charge_qr.MAX_RADIUS)
+        ),
     }
 )
 REFUEL_SCHEMA = vol.Schema(
@@ -309,6 +340,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: CarCostsConfigEntry) -> 
     parked = ParkingWatcher(tracker)
     parked.async_start()
     entry.async_on_unload(parked.async_stop)
+    arriving = charge_qr.ArrivalWatcher(tracker)
+    arriving.async_start()
+    entry.async_on_unload(arriving.async_stop)
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))
     await async_sync_panel(hass)
     if HUB_KEY in hass.data:
@@ -581,6 +615,50 @@ def _register_services(hass: HomeAssistant) -> None:
         cards.set_station(tracker.data, d["station"], d.get("penalty_per_min"), d.get("grace_min"))
         tracker.changed()
 
+    async def save_charge_qr(call: ServiceCall) -> ServiceResponse:
+        d = call.data
+        tracker = get_tracker(hass, d.get(ATTR_CONFIG_ENTRY_ID))
+        station = {
+            "id": d["station_id"],
+            "name": d.get("station_name"),
+            "operator": d.get("operator"),
+            "address": d.get("address"),
+            "lat": d.get("latitude"),
+            "lon": d.get("longitude"),
+            "evse": d.get("evse") or [],
+        }
+        result = charge_qr.save(tracker.data, station, d["url"], d["confirm"])
+        if result["status"] == "saved":
+            tracker.changed()
+        return result
+
+    async def remove_charge_qr(call: ServiceCall) -> None:
+        tracker = get_tracker(hass, call.data.get(ATTR_CONFIG_ENTRY_ID))
+        if charge_qr.remove(tracker.data, call.data["qr_id"]):
+            tracker.changed()
+
+    async def set_charge_qr_options(call: ServiceCall) -> ServiceResponse:
+        d = call.data
+        tracker = get_tracker(hass, d.get(ATTR_CONFIG_ENTRY_ID))
+        chosen = charge_qr.set_options(
+            tracker.data, d.get("propose_scan"), d.get("notify_arrival"), d.get("radius_m")
+        )
+        tracker.changed()
+        return {"options": chosen}
+
+    hass.services.async_register(
+        DOMAIN, SERVICE_SAVE_CHARGE_QR, save_charge_qr, SAVE_QR_SCHEMA, SupportsResponse.OPTIONAL
+    )
+    hass.services.async_register(
+        DOMAIN, SERVICE_REMOVE_CHARGE_QR, remove_charge_qr, REMOVE_QR_SCHEMA
+    )
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_SET_CHARGE_QR_OPTIONS,
+        set_charge_qr_options,
+        QR_OPTIONS_SCHEMA,
+        SupportsResponse.OPTIONAL,
+    )
     hass.services.async_register(
         DOMAIN, SERVICE_SET_CARD, set_card, CARD_SCHEMA, SupportsResponse.OPTIONAL
     )
@@ -706,6 +784,8 @@ def overview(tracker: CarCostTracker, limit: int = 50) -> dict[str, Any]:
         "usual_card": (cards.usual(tracker.data) or {}).get("id"),
         "entries": entries,
         "doubles": tracker.doubles(),
+        "charge_qr": charge_qr.saved(tracker.data),  # stays in this Home Assistant
+        "charge_qr_options": charge_qr.options(tracker.data),
     }
 
 

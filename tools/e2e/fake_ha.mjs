@@ -3,7 +3,7 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { newVehicle, command, mapData, SOURCES, PICTURE, TILE } from "./fake_car.mjs";
+import { newVehicle, command, mapData, SOURCES, PICTURE, TILE, QR_STATION } from "./fake_car.mjs";
 
 const FRONTEND = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../custom_components/car_costs/frontend");
 export const FRONTEND_DIR = FRONTEND;
@@ -112,11 +112,41 @@ export function startFake({ port = 0, ai = true, aiResult = null } = {}) {
       investment: 26000, amortization: 4.0, real_cost: r2(fuelCost + elCost - 34), fuel_used_l: r2(fuelL - 17), fuel_used_cost: r2(fuelCost - 31), electricity_used_kwh: 150, electricity_used_cost: r2(elCost - 3), fuel_basis: "level", electricity_basis: "level", fuel_since: iso(ago(60)), fuel_before_l: 12.8, fuel_before_km: 145, fuel_before_basis: "board", electricity_since: iso(ago(60)), electricity_before_kwh: 0, electricity_before_km: 145, electricity_before_basis: "none", fuel_board: 8.8, fuel_board_trips: false, tank_liters: 29.2, tank_value: 54.67, battery_kwh: 12.6, battery_value: 6.18, break_even_date: iso(new Date(new Date().getFullYear() + 6, 5, 1)), savings_per_month: 343, ev_share_pct: 71,
     };
   };
+  // 0.5.0b7: the QR codes of charging stations, as charge_qr.py keeps and checks them
+  const qrOptions = () => ({ propose_scan: true, notify_arrival: true, radius_m: 50, ...(db.qrOptions || {}) });
+  const checkQr = (url, evse) => {
+    let u;
+    try { u = new URL(url); } catch { return { refused: "not_https", domain: null }; }
+    if (u.protocol !== "https:" || u.username || u.password) return { refused: "not_https", domain: u.hostname || null };
+    const domain = u.hostname.toLowerCase(), warn = [];
+    if (!(domain === "m8mit.de" || domain.endsWith(".m8mit.de"))) warn.push("unknown_domain");
+    const found = decodeURIComponent(url).toUpperCase().match(/[A-Z]{2}\*[A-Z0-9]{3}\*E[A-Z0-9]+(?:\*[A-Z0-9]+)*/)?.[0];
+    if (!found) warn.push("no_id"); else if (!evse.some((e) => found.startsWith(e))) warn.push("other_station");
+    const parts = found ? found.split("*") : [];
+    return { refused: null, url, domain, known: !warn.includes("unknown_domain"), evse: found || null, point: parts.length >= 4 ? parts.at(-1) : null, warn };
+  };
+  const saveQr = (data) => {
+    const c = checkQr(data.url, data.evse || []);
+    if (c.refused) return { status: "refused", reason: c.refused, domain: c.domain };
+    db.qr ||= [];
+    const same = db.qr.find((q) => q.station === data.station_id && q.point === c.point);
+    const other = !!same && same.domain !== c.domain;
+    if (!data.confirm && (c.warn.length || other)) return { status: "check", check: c, old_domain: other ? same.domain : null };
+    const item = { id: same?.id || `q${db.qr.length + 1}abc`, station: data.station_id, name: data.station_name, operator: data.operator, address: data.address, lat: data.latitude, lon: data.longitude, evse: c.evse, point: c.point, url: c.url, domain: c.domain, warned: c.warn.length > 0, saved: new Date().toISOString() };
+    db.qr = [...db.qr.filter((q) => q !== same), item];
+    return { status: "saved", qr: item, check: c };
+  };
+  const arrival = () => {
+    if (!station.qrStation) return null;
+    const qr = (db.qr || []).filter((q) => q.station === QR_STATION.id);
+    return { via: "car", since: new Date().toISOString(), metres: 22, station: { ...QR_STATION, short: "Muster Beispielweg" }, qr, propose_scan: qrOptions().propose_scan && !qr.length, options: qrOptions() };
+  };
   const overview = () => ({
     config_entry_id: "car1", title: "Kodiaq iV", version: "0.5.0b6", sources: SOURCES, app: station.app, start_date: iso(ago(92)), ref_name: "VW Passat B8", ref_fuel: "diesel", ref_consumption: 5.8,
     electricity_price: 0.32, ref_fuel_price: 1.65, ev_consumption: 22, vehicle_type: "phev", currency: station.currency, away_price: station.awayPrice, language: station.language, has_repairs: false, has_depreciation: false, has_home_meter: true, has_car: station.hasCar, car_position: station.hasCar, ai_task_available: station.ai, pending_receipts: station.pending || [], doubles: station.doubles || [],
     last_station: db.log.filter((e) => e.kind === "refuel" && e.station).sort((a, b) => b.date.localeCompare(a.date))[0]?.station || null,
     cards: db.cards || [], usual_card: (db.cards || []).find((c) => c.default && !c.off)?.id || null, station_penalties: db.penalties || {},
+    charge_qr: db.qr || [], charge_qr_options: qrOptions(),
     summary: summary(), payment: { down: 7000, down_old: 4500, down_own: 2500, count: 36, paid_count: 2, amount: 350, first: iso(ago(61)), next: iso(ago(-29)), remaining_rates: 11900, balloon: 13400, balloon_old: 2500, balloon_own: 10900, balloon_date: "2029-12-28", balloon_paid: false, old_car: 7000, own_out: 3200, total: 33000, paid_total: 7700, progress_pct: 23.33, mismatch: {} }, entries: [...db.log].sort((a, b) => (b.date + b.created).localeCompare(a.date + a.created)),
   });
   const history = () => {
@@ -234,6 +264,7 @@ export function startFake({ port = 0, ai = true, aiResult = null } = {}) {
       if (!phone && req.headers.authorization !== "Bearer tok") return send(res, 401, { message: "Unauthorized" });
       if (p === "/api/car_costs/cars") return send(res, 200, station.noCars ? [] : [{ config_entry_id: "car1", title: "Kodiaq iV" }]);
       if (p === "/api/car_costs/overview") return send(res, 200, overview());
+      if (p === "/api/car_costs/arrival") { calls.push({ path: p, action: "arrival", query: url.search }); return send(res, 200, { arrival: arrival() }); }
       if (p === "/api/car_costs/history") return send(res, 200, history());
       if (p === "/api/car_costs/vehicle") return send(res, 200, panelState());
       if (p === "/api/car_costs/vehicle/command" && req.method === "POST") {
@@ -287,6 +318,9 @@ export function startFake({ port = 0, ai = true, aiResult = null } = {}) {
       if (m && req.method === "POST") {
         const data = JSON.parse((await readBody(req)).toString() || "{}");
         calls.push({ service: m[1], data });
+        if (m[1] === "save_charge_qr") return send(res, 200, { changed_states: [], service_response: saveQr(data) });
+        if (m[1] === "set_charge_qr_options") { db.qrOptions = { ...(db.qrOptions || {}), ...Object.fromEntries(Object.entries(data).filter(([k]) => k !== "config_entry_id")) }; return send(res, 200, { changed_states: [], service_response: { options: qrOptions() } }); }
+        if (m[1] === "remove_charge_qr") { db.qr = (db.qr || []).filter((q) => q.id !== data.qr_id); return send(res, 200, []); }
         if (m[1] === "settle_double") {
           if (data.merge) db.log = db.log.filter((x) => x.id !== data.entry_id);
           station.doubles = null;
@@ -323,7 +357,7 @@ export function startFake({ port = 0, ai = true, aiResult = null } = {}) {
     send(res, 404, "not found", "text/plain");
   });
   return new Promise((resolve) => server.listen(port, "127.0.0.1", () => {
-    resolve({ url: `http://127.0.0.1:${server.address().port}`, calls, station, decide: (status) => { for (const r of requests.values()) if (r.status === "pending") r.status = status; }, addUnknown: () => { station.own = true; db.log.push({ id: "a0f1e2d3c4", kind: "charge", date: iso(new Date()), created: new Date().toISOString(), kwh: 10, total_cost: 4.6, location: "public", station: null, odometer: null, note: null, source: "auto", priced: true, ask_station: true, compare: { name: "ADAC e-Charge", total: 7.5, diff: 2.9 }, image: null, has_image: false, latitude: 51.6222, longitude: 10.6605 }); }, addUnpriced: () => db.log.push({ id: "b6b6b6b6b6b6", kind: "charge", date: iso(new Date()), created: new Date().toISOString(), started_at: new Date(Date.now() - 3600e3).toISOString(), ended_at: new Date(Date.now() - 600e3).toISOString(), kwh: 2.41, total_cost: 0, unpriced: true, estimated: true, soc: [64, 75], location: "public", station: null, odometer: null, note: null, source: "auto", confirm: true, image: null, has_image: false }), addDouble: () => { const today = iso(new Date()); db.log.push({ id: "b6b6b6b6b6b6", kind: "charge", date: today, created: new Date().toISOString(), kwh: 15.4, total_cost: 6.35, location: "public", source: "auto", image: null, has_image: false }, { id: "b6000000000a", kind: "charge", date: today, created: new Date().toISOString(), kwh: 13.1, total_cost: 6.4, location: "public", station: "Hofladen Erfunden", source: "receipt", image: null, has_image: false }); station.doubles = [{ auto: "b6b6b6b6b6b6", other: "b6000000000a", reason: "same_day", kind: "charge", date: today, amount: 15.4, cost: 6.35, other_date: today, other_amount: 13.1, other_cost: 6.4, other_station: "Hofladen Erfunden" }]; }, addConfirm: () => db.log.push({ id: "a0f1e2d3c4", kind: "charge", date: iso(new Date()), created: new Date().toISOString(), kwh: 12.4, total_cost: 6.82, location: "public", station: null, odometer: null, note: null, source: "auto", confirm: true, image: null, has_image: false }), entry: (id) => db.log.find((e) => e.id === id), vehicle: () => vehicle, reset: () => { db = seed(); vehicle = newVehicle(); station.control = false; station.hasCar = true; phones = newPhones(); station.app = { url: "https://demo.ui.nabu.casa/car-costs", external: true }; usedLinks.clear(); requests.clear(); station.notify = []; station.limited = false; station.root = FRONTEND; station.version = "0.5.0b6"; station.files = null; station.italy = false; station.down = false; station.unplaced = false; calls.length = 0; station.perm = "edit"; station.revoked = false; station.strictLinks = false; station.ai = true; station.aiResult = null; station.busy = 0; station.pending = []; station.doubles = null; station.own = false; station.noCars = false; station.language = "it"; station.currency = "EUR"; station.awayPrice = null; station.chargersDown = false; }, close: () => new Promise((r) => server.close(r)) });
+    resolve({ url: `http://127.0.0.1:${server.address().port}`, calls, station, decide: (status) => { for (const r of requests.values()) if (r.status === "pending") r.status = status; }, addUnknown: () => { station.own = true; db.log.push({ id: "a0f1e2d3c4", kind: "charge", date: iso(new Date()), created: new Date().toISOString(), kwh: 10, total_cost: 4.6, location: "public", station: null, odometer: null, note: null, source: "auto", priced: true, ask_station: true, compare: { name: "ADAC e-Charge", total: 7.5, diff: 2.9 }, image: null, has_image: false, latitude: 51.6222, longitude: 10.6605 }); }, addUnpriced: () => db.log.push({ id: "b6b6b6b6b6b6", kind: "charge", date: iso(new Date()), created: new Date().toISOString(), started_at: new Date(Date.now() - 3600e3).toISOString(), ended_at: new Date(Date.now() - 600e3).toISOString(), kwh: 2.41, total_cost: 0, unpriced: true, estimated: true, soc: [64, 75], location: "public", station: null, odometer: null, note: null, source: "auto", confirm: true, image: null, has_image: false }), addDouble: () => { const today = iso(new Date()); db.log.push({ id: "b6b6b6b6b6b6", kind: "charge", date: today, created: new Date().toISOString(), kwh: 15.4, total_cost: 6.35, location: "public", source: "auto", image: null, has_image: false }, { id: "b6000000000a", kind: "charge", date: today, created: new Date().toISOString(), kwh: 13.1, total_cost: 6.4, location: "public", station: "Hofladen Erfunden", source: "receipt", image: null, has_image: false }); station.doubles = [{ auto: "b6b6b6b6b6b6", other: "b6000000000a", reason: "same_day", kind: "charge", date: today, amount: 15.4, cost: 6.35, other_date: today, other_amount: 13.1, other_cost: 6.4, other_station: "Hofladen Erfunden" }]; }, addConfirm: () => db.log.push({ id: "a0f1e2d3c4", kind: "charge", date: iso(new Date()), created: new Date().toISOString(), kwh: 12.4, total_cost: 6.82, location: "public", station: null, odometer: null, note: null, source: "auto", confirm: true, image: null, has_image: false }), entry: (id) => db.log.find((e) => e.id === id), vehicle: () => vehicle, reset: () => { db = seed(); vehicle = newVehicle(); station.control = false; station.hasCar = true; phones = newPhones(); station.app = { url: "https://demo.ui.nabu.casa/car-costs", external: true }; usedLinks.clear(); requests.clear(); station.notify = []; station.limited = false; station.root = FRONTEND; station.version = "0.5.0b6"; station.files = null; station.italy = false; station.down = false; station.unplaced = false; calls.length = 0; station.perm = "edit"; station.revoked = false; station.strictLinks = false; station.ai = true; station.aiResult = null; station.busy = 0; station.pending = []; station.doubles = null; station.own = false; station.noCars = false; station.language = "it"; station.currency = "EUR"; station.awayPrice = null; station.chargersDown = false; station.qrStation = false; }, close: () => new Promise((r) => server.close(r)) });
   }));
 }
 

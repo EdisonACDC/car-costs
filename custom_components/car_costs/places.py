@@ -18,7 +18,7 @@ import aiohttp
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 
-from . import cards, parking, sources, vehicle
+from . import cards, charge_qr, parking, sources, vehicle
 from .const import DOMAIN, KIND_CHARGE, KIND_REFUEL, LOCATION_HOME, SOURCE_AUTO
 from .sources.base import (
     _AREAS,
@@ -489,6 +489,7 @@ async def map_data(
             charger["mine"] = charger.pop("paid")
         charger["cards"] = cards.offers(tracker.data, charger)
         charger["penalty"] = cards.station_of(tracker.data, charger["name"])
+        charger["qr"] = charge_qr.for_station(tracker.data, charger)  # "Start and pay"
         _best_way(charger)
     return {
         "center": {**spot, "kind": kind},

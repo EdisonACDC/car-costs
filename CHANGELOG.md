@@ -1,5 +1,43 @@
 # Changelog
 
+## 0.5.0b7
+
+Beta: the QR of the charging station, and **⚡ Start and pay**.
+
+### English
+
+- **On arrival:** with the car parked within 50 m of a charging station on the map (or the phone there, if its position is allowed), and no QR saved for it, a banner at the top of the app asks *Are you at the … charging station? 📷 Scan the QR for next time*, and the same notice reaches the phone.
+- **One tap, the camera:** the camera opens inside the app and reads the QR (also on iPhone), with the torch where there is one, or *Choose a photo of the QR*. Read means saved on that station: *QR saved ✓* with the domain, no form. With several charge points (*01, *02) each one keeps its own.
+- **⚡ Start and pay:** in the station's bubble on the map, in the *Car* card while parked there and in the arrival notice. It opens the saved link in the phone's browser: the operator's own page. Car Costs handles no payment and never sees card data. The receipt is merged with the charge afterwards, as in 0.5.0b6.
+- **Against fake QR stickers:** only https links; the domain is shown; a domain no operator is known for, or a link without the station's ID, gets *Check that the QR is not a sticker stuck over the real one*. A QR with another domain for a station already saved is never replaced without asking.
+- **Settings → QR codes of charging stations:** the saved ones with domain and date, *Remove* and *Scan again*; *Propose scanning the QR on arrival*, *Arrival notice with Start and pay* (both on) and the radius (50 m). The links stay in your Home Assistant.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Italiano
+
+- **All'arrivo:** con l'auto parcheggiata entro 50 m da una colonnina della mappa (o il telefono lì, se la sua posizione è permessa) e nessun QR salvato, un banner in alto nella app chiede *Sei alla colonnina …? 📷 Scansiona il QR per la prossima volta*, e la stessa notifica arriva al telefono.
+- **Un tocco, la fotocamera:** si apre dentro la app e legge il QR (anche su iPhone), con la torcia dove c'è, oppure *Scegli foto del QR*. Letto vuol dire salvato su quella colonnina: *QR salvato ✓* con il dominio, nessun modulo. Con più punti di ricarica (*01, *02) ognuno tiene il suo.
+- **⚡ Avvia e paga:** nel fumetto della colonnina sulla mappa, nella card *Auto* quando è parcheggiata lì e nella notifica d'arrivo. Apre il link salvato nel browser del telefono: la pagina ufficiale dell'operatore. Car Costs non gestisce pagamenti e non vede i dati della carta. La ricevuta viene poi unita alla ricarica, come nella 0.5.0b6.
+- **Contro i QR falsi:** solo link https; il dominio viene mostrato; un dominio che non è di un operatore noto, o un link senza l'ID della colonnina, dà *Controlla che il QR non sia un adesivo sovrapposto*. Un QR con un altro dominio su una colonnina già salvata non sostituisce mai quello vecchio senza chiedere.
+- **Impostazioni → QR delle colonnine:** quelli salvati con dominio e data, *Rimuovi* e *Scansiona di nuovo*; *Proponi la scansione del QR all'arrivo*, *Notifica d'arrivo con Avvia e paga* (entrambe attive) e il raggio (50 m). I link restano nel tuo Home Assistant.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Deutsch
+
+- **Bei Ankunft:** steht das Auto bis 50 m von einer Ladesäule der Karte (oder das Handy dort, wenn sein Standort erlaubt ist) und ist kein QR-Code gespeichert, fragt ein Banner oben in der App *Bist du an der Ladesäule …? 📷 Scanne den QR-Code für das nächste Mal*, und derselbe Hinweis kommt aufs Handy.
+- **Ein Tipp, die Kamera:** sie öffnet sich in der App und liest den QR-Code (auch auf dem iPhone), mit Taschenlampe, wo es eine gibt, oder *Foto des QR wählen*. Gelesen heißt gespeichert: *QR-Code gespeichert ✓* mit der Domain, kein Formular. Mehrere Ladepunkte (*01, *02) haben je ihren eigenen.
+- **⚡ Starten und bezahlen:** in der Blase der Säule auf der Karte, in der Karte *Auto*, wenn es dort steht, und im Ankunftshinweis. Öffnet den gespeicherten Link im Browser: die Seite des Betreibers. Car Costs wickelt keine Zahlung ab und sieht keine Kartendaten.
+- **Gegen gefälschte QR-Aufkleber:** nur https; die Domain wird gezeigt; unbekannte Domain oder Link ohne die ID der Säule: Warnung. Ein QR-Code mit anderer Domain ersetzt den gespeicherten nie ohne Rückfrage.
+- **Einstellungen → QR-Codes der Ladesäulen:** gespeicherte mit Domain und Datum, *Entfernen*, *Neu scannen*; die beiden Optionen und der Umkreis (50 m). Die Links bleiben in deinem Home Assistant. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Čeština
+
+- **Při příjezdu:** když auto parkuje do 50 m od nabíječky z mapy (nebo je tam telefon, pokud je poloha povolena) a není uložen žádný QR, banner nahoře v aplikaci se zeptá *Jste u nabíječky …? 📷 Naskenujte QR kód pro příště* a stejné upozornění přijde do telefonu.
+- **Jedno klepnutí, fotoaparát:** otevře se v aplikaci a přečte QR (i na iPhonu), se svítilnou, kde je, nebo *Vybrat fotku QR*. Přečteno znamená uloženo: *QR uložen ✓* s doménou, žádný formulář. Více nabíjecích bodů (*01, *02) má každý svůj.
+- **⚡ Spustit a zaplatit:** v bublině nabíječky na mapě, v kartě *Auto*, když tam parkuje, a v upozornění při příjezdu. Otevře uložený odkaz v prohlížeči: stránku provozovatele. Car Costs nezpracovává platby a nevidí údaje karty.
+- **Proti falešným QR nálepkám:** jen https; doména se zobrazí; neznámá doména nebo odkaz bez ID nabíječky: varování. QR s jinou doménou nikdy nenahradí uložený bez dotazu.
+- **Nastavení → QR kódy nabíječek:** uložené s doménou a datem, *Odebrat*, *Naskenovat znovu*; obě volby a okruh (50 m). Odkazy zůstávají ve vašem Home Assistantu. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
 ## 0.5.0b6
 
 Beta: recognised charges that were wrong or counted twice. **Please look at the log after updating.**

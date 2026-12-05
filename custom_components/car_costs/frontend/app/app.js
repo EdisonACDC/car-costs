@@ -14,6 +14,7 @@ import { initCar, carHtml, mountCar, leaveCar } from "./car.js?v=__VERSION__";
 import { APP_VERSION, startUpdates, checkVersion, isStarting, showNews } from "./update.js?v=__VERSION__";
 import { initCards, cardsBox, tapCards, cardStats } from "./cards.js?v=__VERSION__";
 import { initMap, mapHtml, mountMap, setCenter, staleMap, putOnMap, savePlace, sourcesHtml } from "./map.js?v=__VERSION__";
+import { initQr, lookArrival, scanFromNotice, qrBox, tapQr, changeQr, drawBanner } from "./qr.js?v=__VERSION__";
 
 { const th = new URLSearchParams(location.search).get("theme"); if (th) document.documentElement.dataset.theme = th; }
 const CACHE_KEY = "car_costs_cache";
@@ -27,6 +28,8 @@ const state = {
   offline: false, perm: "edit",
   receipt: new URLSearchParams(location.search).get("receipt") || "",   // opened from the "charge finished" notice
   add: new URLSearchParams(location.search).get("add") === "charge",    // from "I saw a charge: enter the receipt"
+  scan: new URLSearchParams(location.search).get("scan") === "1",       // from "Are you at the station? Scan the QR"
+  arrival: null,                                                        // the charging station the car is at (qr.js)
 };
 const root = $("#app");
 let loading = false;
@@ -45,7 +48,7 @@ function speak(language) {
 if (auth.EMBEDDED) window.__carCostsLanguage = speak;
 
 // ---------------------------------------------------------------- screens
-function setScreen(html) { leaveCar(); root.innerHTML = html; $("#tabs").hidden = true; }
+function setScreen(html) { leaveCar(); root.innerHTML = html; $("#tabs").hidden = true; $("#arrival")?.setAttribute("hidden", ""); }
 
 const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
 // index.html has no manifest: Safari reads it while loading, so it can not be taken out later. Only
@@ -227,6 +230,7 @@ async function refresh({ quiet = false } = {}) {
     maybeWelcome();
     showReceipt();
     showNews();
+    if (state.scan) { state.scan = false; scanFromNotice(); } else lookArrival();
     return true;
   } catch (e) {
     if (e instanceof LoginRequired) { localStorage.removeItem(CACHE_KEY); state.ov = null; showRequest("off"); return false; }
@@ -247,6 +251,7 @@ initForms({ state, refresh, relogin, putOnMap, savePlace });
 initCards({ state, relogin, refresh });
 initCar({ state, relogin, go: (tab, options) => go(tab, options) });
 initMap({ state, relogin, refresh, record: (entry) => openAt(entry), go: (tab) => go(tab), askWhere });
+initQr({ state, relogin, refresh });
 
 /** The "charge finished" notice: show that entry, ready for its receipt. */
 function showReceipt() {
@@ -257,7 +262,13 @@ function showReceipt() {
   if (m) openDetail(m);
 }
 // The panel calls this when the notice is opened while the app is already there.
-if (auth.EMBEDDED) window.__carCostsOpen = (id) => { if (id === "add") state.add = true; else state.receipt = id; refresh({ quiet: true }).then((ok) => ok || showReceipt()); };
+if (auth.EMBEDDED) {
+  window.__carCostsOpen = (id) => {
+    if (id === "scan") { if (state.ov) scanFromNotice(); else state.scan = true; return; }
+    if (id === "add") state.add = true; else state.receipt = id;
+    refresh({ quiet: true }).then((ok) => ok || showReceipt());
+  };
+}
 
 // ------------------------------------------------------------------ model
 function movements() {
@@ -519,6 +530,7 @@ function settingsHtml() {
       ${auth.EMBEDDED ? `<a class="row" href="${auth.BASE}/config/integrations/integration/car_costs" target="_blank" rel="noopener"><span>${esc(t("s_edit_ha"))}</span><span>↗</span></a>` : ""}
       <div class="footnote">${esc(t("s_prices_note"))}</div></section>
     ${cardsBox()}
+    ${qrBox()}
     ${phoneBox()}
     ${auth.EMBEDDED && auth.isAdmin() ? `<section class="group glass reset" id="reset"><h3>${esc(t("reset_title"))}</h3>
       <div class="footnote">${esc(t("reset_text"))}</div>
@@ -571,6 +583,7 @@ function render() {
   if (state.tab === "car") mountCar();
   if (state.tab === "map") mountMap();
   $("#fab").style.visibility = state.perm === "view" ? "hidden" : "";
+  drawBanner();
   window.scrollTo(0, y);
   hideSplash();
 }
@@ -622,6 +635,7 @@ document.addEventListener("click", (e) => {
   const tip = el.closest("[data-tip]");
   if (tip) { const r = tip.closest(".chart")?.querySelector("[data-readout]"); if (r) r.textContent = tip.dataset.tip; return; }
   if (tapCards(el)) return;
+  if (tapQr(el)) return;
   const where = el.closest("[data-askwhere]");
   if (where) return askWhere(where.dataset.askwhere);
   if (el.closest("#reset-go")) return resetHome();
@@ -640,6 +654,7 @@ document.addEventListener("change", (e) => {
   if (e.target.id === "car") {
     state.entry = e.target.value; state.ov = null; localStorage.setItem(ENTRY_KEY, state.entry); skeleton(); refresh();
   } else if (e.target.id === "lang") { setLanguage(e.target.value); render(); }
+  else changeQr(e.target);
 });
 
 // refresh when coming back to the foreground, and every minute while open

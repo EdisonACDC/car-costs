@@ -186,6 +186,11 @@ Above the map, **Search a place or an address** suggests places while you type. 
 **that** country (see below: outside Germany most chargers need the free Open Charge Map key), distances from the destination, the same sorting and filters. 🚙 *Car* · 🏠 *Home* · 📍 *Destination* switch between them.
 **Take me there** opens Apple or Google Maps with navigation; **Save as favourite** keeps a station. The last 5 destinations and your favourites stay in that phone or browser only, and can be deleted.
 
+### The station's QR and ⚡ Start and pay
+
+Many stations are paid without a card, through the QR on the station (Apple Pay, PayPal, a card on the operator's page). When the car is parked within 50 m of a station on the map, or the phone is there, and no QR is saved for it, the app proposes to scan it: one tap opens the camera inside the app, and the QR read is saved on that station (one for each charge point). From then on **⚡ Start and pay** — on the map, in the *Car* card and in the arrival notice — opens that link in the phone's browser. Car Costs never pays and never sees card data; the receipt is merged with the charge as usual.
+Fake QR stickers are a known scam: only https links are kept, the domain is always shown, an unknown domain or a link without the station's ID is saved only after a warning, and a QR with another domain never replaces a saved one without asking. The links stay in your Home Assistant; *Settings → QR codes of charging stations* lists them (Remove, Scan again) and has the options and the radius. The camera needs https (Nabu Casa or an external address); otherwise choose a photo of the QR.
+
 ### Recognised charges and receipts
 
 With a linked car, a charge away from home appears by itself, **to be confirmed**. Its kWh are estimated from the battery (end − start) × usable capacity ÷ charging efficiency (90% unless set otherwise). A price is only used if it is known (what you paid there, or what the station publishes); otherwise the entry has no cost and counts nowhere until you enter it. Saving the receipt the same day offers to update that entry, so there is one. A receipt can be a photo or a **PDF**; a PDF is read by your AI Task and not kept.

@@ -192,6 +192,11 @@ Bei mehreren Autos fügst du die Integration einmal pro Auto hinzu; Panel und Ap
 (siehe unten: außerhalb Deutschlands braucht es für die meisten Ladesäulen den kostenlosen Open-Charge-Map-Schlüssel), Entfernungen vom Ziel, dieselbe Sortierung und dieselben Filter. 🚙 *Auto* · 🏠 *Zuhause* · 📍 *Ziel* wechseln dazwischen.
 **Dorthin führen** öffnet Apple oder Google Maps mit Navigation; **Als Favorit speichern** merkt sich eine Station. Die letzten 5 Ziele und deine Favoriten bleiben nur auf diesem Handy oder Browser und lassen sich löschen.
 
+### Der QR-Code der Ladesäule und ⚡ Starten und bezahlen
+
+Viele Säulen zahlt man ohne Karte über den QR-Code an der Säule (Apple Pay, PayPal, Karte auf der Seite des Betreibers). Steht das Auto bis 50 m von einer Säule der Karte, oder ist das Handy dort, und ist kein QR-Code gespeichert, schlägt die App das Scannen vor: ein Tipp öffnet die Kamera in der App, der gelesene QR-Code wird bei dieser Säule gespeichert (je Ladepunkt einer). Danach öffnet **⚡ Starten und bezahlen** — auf der Karte, in der Karte *Auto* und im Ankunftshinweis — den Link im Browser des Handys. Car Costs bezahlt nie und sieht keine Kartendaten.
+Gefälschte QR-Aufkleber sind eine bekannte Masche: nur https-Links, die Domain wird immer gezeigt, eine unbekannte Domain oder ein Link ohne die ID der Säule wird nur nach einer Warnung gespeichert, und ein QR-Code mit anderer Domain ersetzt den gespeicherten nie ohne Rückfrage. Die Links bleiben in deinem Home Assistant; *Einstellungen → QR-Codes der Ladesäulen* zeigt sie (Entfernen, Neu scannen) mit Optionen und Umkreis. Die Kamera braucht https (Nabu Casa oder externe Adresse); sonst ein Foto des QR-Codes wählen.
+
 ### Erkannte Ladungen und Belege
 
 Mit verknüpftem Auto erscheint eine Ladung unterwegs von selbst, **zu bestätigen**. Die kWh werden aus der Batterie geschätzt: (Ende − Anfang) × nutzbare Kapazität ÷ Ladewirkungsgrad (90 %, einstellbar). Ein Preis wird nur verwendet, wenn er bekannt ist; sonst hat der Eintrag keinen Betrag und zählt erst, wenn du ihn einträgst. Beim Speichern des Belegs am selben Tag wird angeboten, diesen Eintrag zu aktualisieren. Der Beleg kann ein Foto oder eine **PDF** sein; eine PDF wird vom AI Task gelesen und nicht aufbewahrt.

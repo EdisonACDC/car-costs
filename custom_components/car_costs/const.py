@@ -71,6 +71,9 @@ CARD_FIELDS = (
 SERVICE_SET_CARD = "set_charge_card"
 SERVICE_DELETE_CARD = "delete_charge_card"
 SERVICE_SET_STATION_PENALTY = "set_station_penalty"
+SERVICE_SAVE_CHARGE_QR = "save_charge_qr"
+SERVICE_REMOVE_CHARGE_QR = "remove_charge_qr"
+SERVICE_SET_CHARGE_QR_OPTIONS = "set_charge_qr_options"
 
 # --- how the car is paid (payment.py) --------------------------------------
 CONF_PAY_DOWN = "pay_down"
