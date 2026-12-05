@@ -325,6 +325,13 @@ nav.tabs .fab{flex:none}
 #maplist .spin{margin-bottom:10px}
 
 .banner{display:block;width:100%;text-align:left;margin-bottom:14px}
+.waitbadge{display:inline-block;background:var(--gold);color:#1b1300;border-radius:6px;padding:0 6px;margin-right:6px;font-weight:600;line-height:1.5}
+.waiting+.row,.row+.waiting,.waiting+.waiting{border-top:1px solid var(--stroke)}
+.waitbar{display:flex;gap:8px;padding:0 16px 12px}
+.waitbar .btn{flex:1;min-width:0;min-height:44px;padding:8px 6px;font-size:14px}
+.note.double{margin-bottom:14px}
+.note.double .dline{display:block}
+.note.double .btns{margin-top:10px}
 .reset .row{justify-content:space-between;gap:12px}
 .reset input{background:var(--field);border:1px solid var(--stroke);border-radius:12px;padding:8px 10px}
 .opt small{display:block;font-size:12px;color:var(--t2)}

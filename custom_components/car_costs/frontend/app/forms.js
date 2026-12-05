@@ -23,7 +23,7 @@ export function openAdd() {
   const sheet = openSheet(`<h2>${esc(t("add_title"))}</h2>
     ${waiting ? `<button class="choice waiting" data-pending><span class="e">🧾</span><span><b>${esc(t("pending_title"))}</b><small>${esc(t("pending_sub", { time: when(waiting.at) }))}</small></span></button>` : ""}
     <label class="choice primary" for="scanfile"><span class="e">📷</span><span><b>${esc(t("add_scan"))}</b><small>${esc(t("add_scan_sub"))}</small></span>
-      <input id="scanfile" class="vh" type="file" accept="image/*" aria-label="${esc(t("add_scan"))}"></label>
+      <input id="scanfile" class="vh" type="file" accept="image/*,application/pdf" aria-label="${esc(t("add_scan"))}"></label>
     <button class="choice" data-kind="refuel"><span class="e">⛽</span><span><b>${esc(t("add_refuel"))}</b><small>${esc(t("add_refuel_sub"))}</small></span></button>
     <button class="choice" data-kind="charge"><span class="e">🔌</span><span><b>${esc(t("add_charge"))}</b><small>${esc(t("add_charge_sub"))}</small></span></button>`);
   $("#scanfile", sheet.el).onchange = (e) => { const file = e.target.files[0]; if (file) scanFlow(sheet, { file }); };
@@ -60,7 +60,8 @@ async function post(query, body) {
 
 async function photoForm(file) {
   const fd = new FormData();
-  fd.append("file", await shrinkImage(file), "receipt.jpg");
+  if (file.type === "application/pdf" || /\.pdf$/i.test(file.name || "")) fd.append("file", file, "receipt.pdf");
+  else fd.append("file", await shrinkImage(file), "receipt.jpg");
   return fd;
 }
 
@@ -118,7 +119,7 @@ async function scanFlow(sheet, from) {
     if (r.station) read.add("station");
     buzz([10, 40, 10]);
     openForm(sheet, {
-      mode: "add", kind: r.kind, scan: true, allowKind: true, image: r.image, read, missing,
+      mode: "add", kind: r.kind, scan: true, allowKind: true, image: r.image, read, missing, session: sessionOf(r),
       location: "public",
       values: { date: r.date, station: r.station || "", qty: r.liters ?? r.kwh ?? "", total: r.total_cost ?? "", note: r.fuel || "" },
     });
@@ -197,7 +198,7 @@ function formHtml(f) {
     ${f.unitPrice > 0 && !home ? `<div class="muted herePrice">${esc(t("price_here", { price: `${num(f.unitPrice, 3)} ${symbol()}/${refuel ? "L" : "kWh"}` }))}</div>` : ""}
     <datalist id="stations">${stationList().map((s) => `<option value="${esc(s)}">`).join("")}</datalist>
     ${f.mode === "add" && !f.scan ? `<label class="btn ghost photo" id="photo">${f.photoBusy ? `<span class="spin small"></span>${esc(t("photo_reading"))}` : f.image ? `✓ ${esc(t("photo_attached"))} · ${esc(t("photo_change"))}` : `📷 ${esc(t("photo_receipt"))}`}
-      <input class="vh" id="f_photo" type="file" accept="image/*" aria-label="${esc(t("photo_receipt"))}"></label>` : ""}
+      <input class="vh" id="f_photo" type="file" accept="image/*,application/pdf" aria-label="${esc(t("photo_receipt"))}"></label>` : ""}
     <div class="muted" id="priceLine" style="min-height:20px;text-align:center"></div>
     <div class="btns"><button class="btn" type="submit" id="save">${esc(t("save"))}</button></div>
   </form>`;
@@ -208,6 +209,19 @@ function collect(sheet, f) {
     const el = $(`#f_${k}`, sheet.el);
     if (el) f.values[k] = el.value;
   }
+}
+
+const SESSION_KEYS = ["time_start", "time_end", "evse_id"];
+const sessionOf = (r) => Object.fromEntries(SESSION_KEYS.filter((k) => r?.[k]).map((k) => [k, r[k]]));
+
+/** The entry only recognised from the car, still to be confirmed, that this one may really be:
+ * of that day, or of the last 12 hours for one entered today. */
+function recognised(kind, date, session) {
+  const lately = (e) => date === todayIso() && Date.now() - new Date(e.ended_at || e.created) < 12 * 3600e3;
+  const found = ctx.state.ov.entries.filter((e) => e.confirm && e.source === "auto" && e.kind === kind && (e.date === date || e.start_date === date || lately(e)));
+  const asked = session?.time_start ? new Date(`${date}T${session.time_start}`) : null;
+  const away = (e) => (asked ? Math.abs(new Date(e.started_at || e.created) - asked) : -new Date(e.created));
+  return found.sort((a, b) => away(a) - away(b))[0] || null;
 }
 
 /** Values read from a receipt go only where nothing was entered. Returns how many. */
@@ -221,6 +235,7 @@ function fillEmpty(f, r) {
   if ((!v.station || v.station === f.suggested) && r.station) put("station", r.station);
   if (!f.dateTyped && v.date === todayIso() && r.date && r.date !== v.date) put("date", r.date);
   if (!v.note && r.fuel) v.note = r.fuel;
+  if (r.kind === f.kind) f.session = { ...f.session, ...sessionOf(r) };
   return filled;
 }
 
@@ -312,10 +327,11 @@ async function submit(sheet, f) {
   const card = !refuel && !home && !!v.card;
   const preview = card ? cardPreview(ctx.state.ov, f, sheet.el) : false;
   const byCard = card && !f.totalTyped && !f.read.has("total");   // Home Assistant works it out
-  const optional = home || price > 0 || (card && (!byCard || !!preview));
+  const owed = f.unpriced && !byCard;   // recognised without a cost: it needs one now (0: free)
+  const optional = !owed && (home || price > 0 || (card && (!byCard || !!preview)));
   const bad = [];
   if (!(qty > 0)) bad.push("qty");
-  if (!optional && !(total > 0)) bad.push("total");
+  if (!optional && !(owed ? total >= 0 : total > 0)) bad.push("total");
   if (optional && v.total !== "" && !(total >= 0)) bad.push("total");
   if (!v.date) bad.push("date");
   const level = parseNum(v.level);
@@ -328,7 +344,19 @@ async function submit(sheet, f) {
   const odometer = Number.isFinite(km) && km > 0 ? km : null;
   const data = { [refuel ? "liters" : "kwh"]: qty, date: v.date, station, odometer };
   if (!byCard && (!optional || Number.isFinite(total))) data.total_cost = total;
-  if (!refuel) Object.assign(data, { location: f.location }, cardData(f, home));
+  if (!refuel) Object.assign(data, { location: f.location }, cardData(f, home), home ? {} : f.session);
+  if (f.mode === "add") {
+    const auto = recognised(f.kind, v.date, f.session);
+    if (auto) {
+      const yes = await confirmDialog({
+        title: t(refuel ? "replace_q_fuel" : "replace_q", { time: clockLabel(auto.started_at || auto.created) }),
+        text: t("replace_text"), ok: t("replace_yes"), no: t("replace_no"), danger: false,
+      });
+      if (yes === null) return;
+      if (yes) data.replace = auto.id;
+      else if (!refuel) data.separate = true;
+    }
+  }
   const btn = $("#save", sheet.el);
   btn.disabled = true;
   try {
@@ -396,12 +424,47 @@ export function askWhere(id) {
   };
 }
 
-export function openDetail(m) {
+/** What a recognised entry rests on: the battery's readings and where its price is from. */
+function estimateRows(e) {
+  const price = e.price != null ? `${num(e.price, 3)} ${symbol()}/kWh` : "";
+  return [
+    e.estimated && e.soc && [t("est_label"), t("est_soc", { a: num(e.soc[0], 0), b: num(e.soc[1], 0) })],
+    e.price_source && [t("est_price"), t(`price_${e.price_source}`, { price })],
+    e.time_start && [t("f_session"), esc([e.time_start, e.time_end].filter(Boolean).join(" – "))],
+    e.evse_id && [t("f_evse"), esc(e.evse_id)],
+  ];
+}
+
+/** The buttons under an entry still to be confirmed. */
+export async function entryAction(m, action) {
+  const e = m.entry;
+  if (action === "edit" || (action === "confirm" && e.unpriced)) return openDetail(m, { edit: true });
+  if (action === "delete") {
+    const yes = await confirmDialog({ title: t("confirm_delete"), text: t("confirm_delete_text"), ok: t("delete") });
+    if (!yes) return;
+  }
+  try { await service(action === "delete" ? "delete_entry" : "update_entry", { entry_id: e.id }); }
+  catch (err) { if (err instanceof LoginRequired) return ctx.relogin(); return toast(t("save_error", { msg: errorText(err.message) })); }
+  buzz([10, 30, 10]);
+  toast(t(action === "delete" ? "deleted" : "saved_toast"));
+  await ctx.refresh();
+}
+
+/** "Entered twice?": one entry or both. */
+export async function settleDouble(auto, other, merge) {
+  try { await service("settle_double", { entry_id: auto, other_id: other, merge }); }
+  catch (err) { if (err instanceof LoginRequired) return ctx.relogin(); return toast(t("save_error", { msg: errorText(err.message) })); }
+  buzz([10, 30, 10]);
+  toast(t("saved_toast"));
+  await ctx.refresh();
+}
+
+export function openDetail(m, { edit: editNow = false } = {}) {
   const e = m.entry;
   const refuel = e.kind === "refuel", home = e.location === "home";
   const title = refuel ? e.station || t("refuel") : home ? t("charge_home") : e.station || t("charge");
   const qty = refuel ? `${num(e.liters, 2)} L` : `${num(e.kwh, 2)} kWh`;
-  const unit = `${eur(e.total_cost / (refuel ? e.liters : e.kwh), 3)}/${refuel ? "L" : "kWh"}`;
+  const unit = e.unpriced ? "—" : `${eur(e.total_cost / (refuel ? e.liters : e.kwh), 3)}/${refuel ? "L" : "kWh"}`;
   const rows = [
     [t("f_date"), dateLabel(e.date)],
     e.station && [t("f_station"), esc(e.station)],
@@ -409,18 +472,20 @@ export function openDetail(m) {
     [`${symbol()}/${refuel ? "L" : "kWh"}`, unit],
     !refuel && [t("f_place"), home ? t("place_home") : t("place_public")],
     ...cardRows(e).map(([k, val]) => [esc(k), esc(val)]),
+    ...estimateRows(e),
     e.odometer && [t("f_km"), `${num(e.odometer, 0)} km`],
     refuel && e.level_after != null && [t("f_level"), `${num(e.level_after, 0)} %`],
     e.note && [refuel ? t("f_fuel_name") : t("f_note"), esc(e.note)],
     [" ", e.source === "receipt" ? `🧾 ${t("source_receipt")}` : e.source === "auto" ? `🚙 ${t("source_auto")}${e.confirm ? ` · ${t("to_confirm")}` : ""}` : t("source_manual")],
   ].filter(Boolean);
   const sheet = openSheet(`<h2>${esc(title)}</h2>
-    <div class="detail-amount">${eur(e.total_cost, 2)}</div>
+    <div class="detail-amount">${e.unpriced ? "—" : eur(e.total_cost, 2)}</div>
+    ${e.unpriced ? `<div class="note warn" id="d_unpriced">${esc(t("unpriced_hint"))}</div>` : ""}
     <div id="receipt"></div>
     <div class="kv">${rows.map(([k, val]) => `<div><span>${k}</span><span>${val}</span></div>`).join("")}</div>
     ${placeHtml(e)}
     ${e.ask_station && !e.station && ctx.state.perm === "edit" ? `<div class="note ask" id="d_where"><b>${esc(t("where_title"))}</b>${esc(t("where_hint"))}<div class="btns"><button class="btn" id="d_name">✏️ ${esc(t("where_name"))}</button></div></div>` : ""}
-    ${ctx.state.perm === "edit" ? `${e.confirm ? `<div class="btns two"><label class="btn" id="receipt-add">📷 ${esc(t("add_receipt"))}<input class="vh" id="d_photo" type="file" accept="image/*" aria-label="${esc(t("add_receipt"))}"></label>
+    ${ctx.state.perm === "edit" ? `${e.confirm ? `<div class="btns two"><label class="btn" id="receipt-add">📷 ${esc(t("add_receipt"))}<input class="vh" id="d_photo" type="file" accept="image/*,application/pdf" aria-label="${esc(t("add_receipt"))}"></label>
       <button class="btn ghost" id="fine">${esc(t("confirm_ok"))}</button></div>`
       : `<div class="btns ${e.has_image ? "two" : ""}"><label class="btn ghost">📷 ${esc(t(e.has_image ? "photo_change" : "photo_add"))}<input class="vh" id="d_photo" type="file" accept="image/*" aria-label="${esc(t(e.has_image ? "photo_change" : "photo_add"))}"></label>
       ${e.has_image ? `<button class="btn ghost" id="d_nophoto">${esc(t("photo_remove"))}</button>` : ""}</div>`}<div class="btns two"><button class="btn ghost" id="edit">✏️ ${esc(t("edit"))}</button><button class="btn danger" id="del">🗑️ ${esc(t("delete"))}</button></div>` : ""}`);
@@ -434,11 +499,11 @@ export function openDetail(m) {
   const name = $("#d_name", sheet.el);
   if (name) name.onclick = () => { sheet.close(); askWhere(e.id); };
   if (ctx.state.perm === "edit") {
-  const current = () => ({ date: e.date, qty: refuel ? e.liters : e.kwh, total: e.total_cost, km: e.odometer ?? "", station: e.station || "", note: e.note || "",
+  const current = () => ({ date: e.date, qty: refuel ? e.liters : e.kwh, total: e.unpriced ? "" : e.total_cost, km: e.odometer ?? "", station: e.station || "", note: e.note || "",
     ...Object.fromEntries(CARD_KEYS.map((k) => [k, e[k] ?? ""])), hadCard: !!e.card });
   const edit = (extra = {}) => openForm(sheet, { mode: "edit", id: e.id, kind: e.kind, location: e.location || "public", image: e.image, values: current(),
     before: current(), chosen: new Set(e.card ? ["card_network", "current"] : []),
-    totalTyped: !!e.image || (!e.card_cost && (e.priced ?? e.source !== "auto")), ...extra });   // what was paid stays
+    totalTyped: !e.unpriced && (!!e.image || (!e.card_cost && (e.priced ?? e.source !== "auto"))), unpriced: !!e.unpriced, ...extra });   // what was paid stays
   $("#edit", sheet.el).onclick = () => edit();
   const change = async (data, message) => {
     try { await service("update_entry", { entry_id: e.id, ...data }); }
@@ -455,7 +520,7 @@ export function openDetail(m) {
   if (yes) yes.onclick = async () => { if (await ctx.savePlace(e.id, e.latitude, e.longitude)) sheet.close(); };
   if (no) no.onclick = async () => { if (await ctx.savePlace(e.id, null, null)) { sheet.close(); ctx.putOnMap(e); } };
   const fine = $("#fine", sheet.el);
-  if (fine) fine.onclick = () => change({}, t("saved_toast"));
+  if (fine) fine.onclick = () => (e.unpriced ? edit() : change({}, t("saved_toast")));
   $("#d_photo", sheet.el).onchange = async (ev) => {
     const file = ev.target.files[0];
     if (!file) return;
@@ -469,7 +534,7 @@ export function openDetail(m) {
     const values = current();
     const read = new Set();
     for (const [key, value] of [["qty", r?.kwh], ["total", r?.total_cost], ["station", r?.station]]) if (value != null && value !== "") { values[key] = value; read.add(key); }
-    edit({ values, read, newImage: photo.image });
+    edit({ values, read, newImage: photo.image, session: sessionOf(r) });
   };
   const noPhoto = $("#d_nophoto", sheet.el);
   if (noPhoto) noPhoto.onclick = async () => {
@@ -487,5 +552,6 @@ export function openDetail(m) {
     toast(t("deleted"));
     await ctx.refresh();
   };
+  if (editNow) edit();
   }
 }

@@ -216,11 +216,11 @@ class CarCostsCard extends HTMLElement {
     const refuel = e.kind === "refuel";
     const icon = refuel ? "mdi:gas-station" : e.location === "home" ? "mdi:home-lightning-bolt" : "mdi:ev-station";
     const qty = refuel ? `${this._num(e.liters, 2)} L` : `${this._num(e.kwh, 2)} kWh`;
-    const unit = refuel ? (e.liters ? e.total_cost / e.liters : null) : (e.kwh ? e.total_cost / e.kwh : null);
+    const unit = e.unpriced ? null : refuel ? (e.liters ? e.total_cost / e.liters : null) : (e.kwh ? e.total_cost / e.kwh : null);
     const extra = [e.station, e.note].filter(Boolean).join(" · ");
     return `<div class="row">
       <ha-icon icon="${icon}"></ha-icon>
-      <div class="rm"><div>${qty} · <b>${this._eur(e.total_cost)}</b>${unit ? ` <span class="muted">(${this._num(unit, 3)} ${SYMBOLS[this._currency]}/${refuel ? "L" : "kWh"})</span>` : ""}</div>
+      <div class="rm"><div>${qty} · <b>${e.unpriced ? "—" : this._eur(e.total_cost)}</b>${unit ? ` <span class="muted">(${this._num(unit, 3)} ${SYMBOLS[this._currency]}/${refuel ? "L" : "kWh"})</span>` : ""}</div>
       <div class="muted">${this._date(e.date)}${extra ? " · " + esc(extra) : ""}${e.source === "receipt" ? ' · <ha-icon class="mini" icon="mdi:receipt-text-check"></ha-icon>' : ""}</div></div>
       <button class="x" data-del="${esc(e.id)}" title="${esc(t.del_confirm)}"><ha-icon icon="mdi:delete-outline"></ha-icon></button>
     </div>`;

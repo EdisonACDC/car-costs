@@ -76,6 +76,7 @@
         "data": {
           "car_device": "Gerät des Autos",
           "battery_capacity": "Nutzbare Batteriekapazität",
+          "charge_efficiency": "Ladewirkungsgrad",
           "tank_capacity": "Tankinhalt (für die echten Kosten der km)",
           "ocm_key": "API-Schlüssel Open Charge Map (optional, Ladesäulen ohne nationale Quelle)",
           "tankerkoenig_key": "API-Schlüssel Tankerkönig (optional, Spritpreise in Deutschland ohne Tankerkönig-Integration)",
@@ -201,6 +202,7 @@
         "data": {
           "car_device": "Gerät des Autos",
           "battery_capacity": "Nutzbare Batteriekapazität",
+          "charge_efficiency": "Ladewirkungsgrad",
           "tank_capacity": "Tankinhalt (für die echten Kosten der km)",
           "ocm_key": "API-Schlüssel Open Charge Map (optional, Ladesäulen ohne nationale Quelle)",
           "tankerkoenig_key": "API-Schlüssel Tankerkönig (optional, Spritpreise in Deutschland ohne Tankerkönig-Integration)",
@@ -445,6 +447,10 @@
         "level_after": {
           "name": "Tankstand danach",
           "description": "Tankstand direkt nach dem Tanken in % (optional)."
+        },
+        "replace": {
+          "name": "Ersetzt",
+          "description": "ID des erkannten Eintrags, der dieser ist."
         }
       }
     },
@@ -527,6 +533,26 @@
         "grace_min": {
           "name": "Minuten vor der Gebühr",
           "description": "Minuten vor der Gebühr"
+        },
+        "time_start": {
+          "name": "Ladebeginn",
+          "description": "HH:MM"
+        },
+        "time_end": {
+          "name": "Ladeende",
+          "description": "HH:MM"
+        },
+        "evse_id": {
+          "name": "Ladepunkt-ID",
+          "description": "EVSE-ID wie auf dem Beleg."
+        },
+        "replace": {
+          "name": "Ersetzt",
+          "description": "ID des erkannten Eintrags, der dieser ist."
+        },
+        "separate": {
+          "name": "Ein anderer",
+          "description": "Nicht mit einer erkannten Ladung zusammenführen."
         }
       }
     },
@@ -627,6 +653,18 @@
         "grace_min": {
           "name": "Minuten vor der Gebühr",
           "description": "Minuten vor der Gebühr"
+        },
+        "time_start": {
+          "name": "Ladebeginn",
+          "description": "HH:MM"
+        },
+        "time_end": {
+          "name": "Ladeende",
+          "description": "HH:MM"
+        },
+        "evse_id": {
+          "name": "Ladepunkt-ID",
+          "description": "EVSE-ID wie auf dem Beleg."
         }
       }
     },
@@ -751,6 +789,28 @@
         "grace_min": {
           "name": "Minuten vor der Gebühr",
           "description": "Minuten vor der Gebühr"
+        }
+      }
+    },
+    "settle_double": {
+      "name": "Möglicher doppelter Eintrag",
+      "description": "Führt einen erkannten und einen eingetragenen Eintrag zusammen oder behält beide.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Nur bei mehreren Autos nötig."
+        },
+        "entry_id": {
+          "name": "Erkannter Eintrag",
+          "description": "ID des erkannten Eintrags."
+        },
+        "other_id": {
+          "name": "Anderer Eintrag",
+          "description": "ID des eingetragenen Eintrags."
+        },
+        "merge": {
+          "name": "Zusammenführen",
+          "description": "Zusammenführen (die eingetragenen Zahlen bleiben) oder beide behalten."
         }
       }
     }

@@ -186,6 +186,10 @@ Above the map, **Search a place or an address** suggests places while you type. 
 **that** country (see below: outside Germany most chargers need the free Open Charge Map key), distances from the destination, the same sorting and filters. 🚙 *Car* · 🏠 *Home* · 📍 *Destination* switch between them.
 **Take me there** opens Apple or Google Maps with navigation; **Save as favourite** keeps a station. The last 5 destinations and your favourites stay in that phone or browser only, and can be deleted.
 
+### Recognised charges and receipts
+
+With a linked car, a charge away from home appears by itself, **to be confirmed**. Its kWh are estimated from the battery (end − start) × usable capacity ÷ charging efficiency (90% unless set otherwise). A price is only used if it is known (what you paid there, or what the station publishes); otherwise the entry has no cost and counts nowhere until you enter it. Saving the receipt the same day offers to update that entry, so there is one. A receipt can be a photo or a **PDF**; a PDF is read by your AI Task and not kept.
+
 ### The map on the phone
 
 One row: the search, with **Filters** (⚙︎, with the number of choices that differ from the usual ones) at its right, and a thin line that says what is shown. In **Filters**: radius, chargers and petrol stations, fuel, *All / With a price only / Free only / AC only*, order; *Apply* takes them over and they are kept on that phone.

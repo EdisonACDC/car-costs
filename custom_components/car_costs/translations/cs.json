@@ -76,6 +76,7 @@
         "data": {
           "car_device": "Zařízení auta",
           "battery_capacity": "Využitelná kapacita baterie",
+          "charge_efficiency": "Účinnost nabíjení",
           "tank_capacity": "Objem nádrže (pro skutečné náklady na km)",
           "ocm_key": "Klíč API Open Charge Map (volitelný, nabíječky tam, kde není národní zdroj)",
           "tankerkoenig_key": "Klíč API Tankerkönig (volitelný, ceny paliv v Německu bez integrace Tankerkönig)",
@@ -201,6 +202,7 @@
         "data": {
           "car_device": "Zařízení auta",
           "battery_capacity": "Využitelná kapacita baterie",
+          "charge_efficiency": "Účinnost nabíjení",
           "tank_capacity": "Objem nádrže (pro skutečné náklady na km)",
           "ocm_key": "Klíč API Open Charge Map (volitelný, nabíječky tam, kde není národní zdroj)",
           "tankerkoenig_key": "Klíč API Tankerkönig (volitelný, ceny paliv v Německu bez integrace Tankerkönig)",
@@ -445,6 +447,10 @@
         "level_after": {
           "name": "Stav nádrže po",
           "description": "Stav nádrže hned po tankování v % (volitelné)."
+        },
+        "replace": {
+          "name": "Nahrazuje",
+          "description": "ID rozpoznaného záznamu, kterým ve skutečnosti je."
         }
       }
     },
@@ -527,6 +533,26 @@
         "grace_min": {
           "name": "Minuty před poplatkem",
           "description": "Minuty před poplatkem"
+        },
+        "time_start": {
+          "name": "Začátek nabíjení",
+          "description": "HH:MM"
+        },
+        "time_end": {
+          "name": "Konec nabíjení",
+          "description": "HH:MM"
+        },
+        "evse_id": {
+          "name": "ID nabíjecího bodu",
+          "description": "EVSE ID podle účtenky."
+        },
+        "replace": {
+          "name": "Nahrazuje",
+          "description": "ID rozpoznaného záznamu, kterým ve skutečnosti je."
+        },
+        "separate": {
+          "name": "Jiné",
+          "description": "Neslučovat s rozpoznaným nabíjením."
         }
       }
     },
@@ -627,6 +653,18 @@
         "grace_min": {
           "name": "Minuty před poplatkem",
           "description": "Minuty před poplatkem"
+        },
+        "time_start": {
+          "name": "Začátek nabíjení",
+          "description": "HH:MM"
+        },
+        "time_end": {
+          "name": "Konec nabíjení",
+          "description": "HH:MM"
+        },
+        "evse_id": {
+          "name": "ID nabíjecího bodu",
+          "description": "EVSE ID podle účtenky."
         }
       }
     },
@@ -751,6 +789,28 @@
         "grace_min": {
           "name": "Minuty před poplatkem",
           "description": "Minuty před poplatkem"
+        }
+      }
+    },
+    "settle_double": {
+      "name": "Možný dvojitý záznam",
+      "description": "Sloučí rozpoznaný a zadaný záznam, nebo ponechá oba.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Jen při více autech."
+        },
+        "entry_id": {
+          "name": "Rozpoznaný záznam",
+          "description": "ID rozpoznaného záznamu."
+        },
+        "other_id": {
+          "name": "Druhý záznam",
+          "description": "ID zadaného záznamu."
+        },
+        "merge": {
+          "name": "Sloučit",
+          "description": "Sloučit (zůstanou zadaná čísla), nebo ponechat oba."
         }
       }
     }

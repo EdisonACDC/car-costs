@@ -54,6 +54,8 @@ from .const import (
     ATTR_PENALTY_PER_MIN,
     ATTR_PHONE_LATITUDE,
     ATTR_PHONE_LONGITUDE,
+    ATTR_REPLACE,
+    ATTR_SEPARATE,
     ATTR_STATION,
     ATTR_TOTAL_COST,
     CARD_FIELDS,
@@ -86,6 +88,7 @@ from .const import (
     SERVICE_SET_CARD,
     SERVICE_SET_PAYMENT,
     SERVICE_SET_STATION_PENALTY,
+    SERVICE_SETTLE_DOUBLE,
     SERVICE_UPDATE_ENTRY,
     SOURCE_RECEIPT,
     STORAGE_VERSION,
@@ -97,7 +100,9 @@ from .network import app_link
 from .panel import async_sync_panel
 from .receipt import (
     MIME_BY_SUFFIX,
+    PDF,
     AiError,
+    async_delete_file,
     async_discard_pending,
     async_keep_pending,
     async_read_receipt,
@@ -117,6 +122,21 @@ MAX_UPLOAD = 15 * 1024 * 1024
 type CarCostsConfigEntry = ConfigEntry[CarCostTracker]
 
 _BASE: dict[Any, Any] = {vol.Optional(ATTR_CONFIG_ENTRY_ID): cv.string}
+SESSION = ("time_start", "time_end", "evse_id")  # what a receipt says about a charge
+_CLOCK = vol.Match(r"^([01]\d|2[0-3]):[0-5]\d$")
+_SESSION: dict[Any, Any] = {
+    vol.Optional("time_start"): _CLOCK,
+    vol.Optional("time_end"): _CLOCK,
+    vol.Optional("evse_id"): vol.All(cv.string, vol.Length(max=48)),
+}
+SETTLE_SCHEMA = vol.Schema(
+    {
+        **_BASE,
+        vol.Required(ATTR_ENTRY_ID): cv.string,
+        vol.Required("other_id"): cv.string,
+        vol.Required("merge"): cv.boolean,
+    }
+)
 _COMMON: dict[Any, Any] = {
     vol.Optional(ATTR_ODOMETER): vol.Coerce(float),
     vol.Optional(ATTR_DATE): cv.string,
@@ -166,6 +186,7 @@ REFUEL_SCHEMA = vol.Schema(
         vol.Required(ATTR_LITERS): vol.All(vol.Coerce(float), vol.Range(min=0.1)),
         vol.Required(ATTR_TOTAL_COST): vol.All(vol.Coerce(float), vol.Range(min=0)),
         vol.Optional(ATTR_LEVEL_AFTER): _LEVEL,
+        vol.Optional(ATTR_REPLACE): cv.string,
     }
 )
 CHARGE_SCHEMA = vol.Schema(
@@ -178,6 +199,9 @@ CHARGE_SCHEMA = vol.Schema(
             [LOCATION_HOME, LOCATION_PUBLIC]
         ),
         **_ON_A_CARD,
+        **_SESSION,
+        vol.Optional(ATTR_REPLACE): cv.string,
+        vol.Optional(ATTR_SEPARATE): cv.boolean,
     }
 )
 DELETE_SCHEMA = vol.Schema({**_BASE, vol.Required(ATTR_ENTRY_ID): cv.string})
@@ -200,6 +224,7 @@ UPDATE_SCHEMA = vol.Schema(
         vol.Inclusive(ATTR_LONGITUDE, "place"): vol.Any(None, cv.longitude),
         vol.Optional(ATTR_LEVEL_AFTER): vol.Any(None, _LEVEL),
         **_ON_A_CARD,
+        **_SESSION,
     }
 )
 _MONEY = vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0, max=5_000_000)))
@@ -400,7 +425,7 @@ async def async_scan(
                 station=result["station"],
                 note=result["fuel"],
                 source=SOURCE_RECEIPT,
-                image=media_id,
+                image=result["image"],
                 **_place_now(hass, tracker, result["date"]),
             )
         else:
@@ -411,7 +436,8 @@ async def async_scan(
                 day=result["date"],
                 station=result["station"],
                 source=SOURCE_RECEIPT,
-                image=media_id,
+                image=result["image"],
+                session={k: str(result[k]) for k in SESSION if result.get(k)},
                 **_place_now(hass, tracker, result["date"]),
             )
     if added:
@@ -437,6 +463,7 @@ def _register_services(hass: HomeAssistant) -> None:
             note=d.get(ATTR_NOTE),
             image=d.get(ATTR_IMAGE),
             level_after=d.get(ATTR_LEVEL_AFTER),
+            replace=d.get(ATTR_REPLACE),
             **_place_of(hass, tracker, d),
         )
         geocode.locate_later(tracker)
@@ -456,6 +483,9 @@ def _register_services(hass: HomeAssistant) -> None:
             note=d.get(ATTR_NOTE),
             image=d.get(ATTR_IMAGE),
             card={k: d[k] for k in CARD_FIELDS if k in d},
+            session={k: d[k] for k in SESSION if k in d},
+            replace=d.get(ATTR_REPLACE),
+            separate=bool(d.get(ATTR_SEPARATE)),
             **_place_of(hass, tracker, d),
         )
         geocode.locate_later(tracker)
@@ -474,6 +504,14 @@ def _register_services(hass: HomeAssistant) -> None:
             )
         geocode.locate_later(tracker)
         return {"entry": item}
+
+    async def settle_double(call: ServiceCall) -> None:
+        tracker = get_tracker(hass, call.data.get(ATTR_CONFIG_ENTRY_ID))
+        d = call.data
+        if not tracker.settle_double(d[ATTR_ENTRY_ID], d["other_id"], d["merge"]):
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="log_entry_not_found"
+            )
 
     async def delete_entry(call: ServiceCall) -> None:
         tracker = get_tracker(hass, call.data.get(ATTR_CONFIG_ENTRY_ID))
@@ -560,6 +598,7 @@ def _register_services(hass: HomeAssistant) -> None:
         DOMAIN, SERVICE_ADD_CHARGE, add_charge, CHARGE_SCHEMA, SupportsResponse.OPTIONAL
     )
     hass.services.async_register(DOMAIN, SERVICE_DELETE_ENTRY, delete_entry, DELETE_SCHEMA)
+    hass.services.async_register(DOMAIN, SERVICE_SETTLE_DOUBLE, settle_double, SETTLE_SCHEMA)
     hass.services.async_register(
         DOMAIN, SERVICE_UPDATE_ENTRY, update_entry, UPDATE_SCHEMA, SupportsResponse.OPTIONAL
     )
@@ -666,6 +705,7 @@ def overview(tracker: CarCostTracker, limit: int = 50) -> dict[str, Any]:
         "station_penalties": tracker.data.get("station_penalties", {}),
         "usual_card": (cards.usual(tracker.data) or {}).get("id"),
         "entries": entries,
+        "doubles": tracker.doubles(),
     }
 
 
@@ -802,13 +842,28 @@ async def read_receipt_upload(
             content.extend(chunk)
             if len(content) > MAX_UPLOAD:
                 return {"message": text(hass, "file_too_large")}, 413
+        pdf = bytes(content[:5]) == b"%PDF-"
+        if pdf and request.query.get("read") == "0":
+            return {"message": text(hass, "pdf_not_kept"), "code": "pdf_not_kept"}, 422
         media_id, mime = await async_save_image(
-            hass, bytes(content), field.filename or "receipt.jpg", tracker.entry.entry_id
+            hass,
+            bytes(content),
+            "receipt.pdf" if pdf else field.filename or "receipt.jpg",
+            tracker.entry.entry_id,
         )
         if request.query.get("read") == "0":  # only attach it to an entry
             return {"image": media_id}, 200
     auto_add = request.query.get("auto_add") == "1"
     waits = () if request.query.get("once") == "1" else None
+    if mime == PDF:  # read once and thrown away, also when it could not be read
+        try:
+            return await async_scan(hass, tracker, media_id, mime, auto_add, waits), 200
+        except HomeAssistantError as err:
+            code = err.code if isinstance(err, AiError) else "ai_failed"
+            said = f"{err} {text(hass, 'pdf_hint')}"
+            return {"error": said, "code": code, "retry": False}, 422
+        finally:
+            await async_delete_file(hass, media_id)
     try:
         result = await async_scan(hass, tracker, media_id, mime, auto_add, waits)
     except AiError as err:

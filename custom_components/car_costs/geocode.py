@@ -19,6 +19,7 @@ from homeassistant.core import HomeAssistant, callback
 
 from . import places
 from .const import DOMAIN, KIND_CHARGE, LOCATION_HOME, SOURCE_AUTO
+from .sources.base import evse_key
 from .tracker import CarCostTracker
 
 _LOGGER = logging.getLogger(__name__)
@@ -203,9 +204,40 @@ async def known_station(
     return (item["lat"], item["lon"]) if item else None
 
 
+def _by_id(tracker: CarCostTracker) -> list[dict[str, Any]]:
+    """Entries whose charge point's ID is known and was not yet found on the map."""
+    return [
+        e
+        for e in tracker.data["log"]
+        if e["kind"] == KIND_CHARGE and e.get("evse_id") and not e.get("evse_placed")
+    ]
+
+
+async def locate_by_id(tracker: CarCostTracker) -> int:
+    """Put a charge exactly where the station with that charge point's ID is: looked for around
+    home and around the position the entry has."""
+    done = 0
+    home = (tracker.hass.config.latitude, tracker.hass.config.longitude)
+    for entry in _by_id(tracker)[:PER_RUN]:
+        key = evse_key(entry["evse_id"])
+        spots = [(home, max(places.RADII))]
+        if entry.get("latitude") is not None:
+            spots.insert(0, ((entry["latitude"], entry["longitude"]), min(places.RADII)))
+        for spot, radius in spots:
+            found = (
+                await places.chargers_around(tracker, round(spot[0], 2), round(spot[1], 2), radius)
+            )[0]
+            station = places.station_of_evse(key, found) if key else None
+            if station and entry in tracker.data["log"]:
+                tracker.set_exact_place(entry, station["lat"], station["lon"])
+                done += 1
+                break
+    return done
+
+
 async def locate(tracker: CarCostTracker) -> int:
     """Look up the places that are missing. Returns how many entries got one."""
-    done = 0
+    done = await locate_by_id(tracker)
     for entry in _wanting(tracker)[:PER_RUN]:
         name = str(entry["station"]).strip()
         try:
@@ -223,7 +255,7 @@ async def locate(tracker: CarCostTracker) -> int:
 @callback
 def locate_later(tracker: CarCostTracker) -> None:
     """In the background: nobody waits for Nominatim."""
-    if tracker.locating or not _wanting(tracker):
+    if tracker.locating or not (_wanting(tracker) or _by_id(tracker)):
         return
     tracker.locating = True
 

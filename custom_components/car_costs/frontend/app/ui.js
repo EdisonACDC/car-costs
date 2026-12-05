@@ -89,7 +89,8 @@ export const closeAllSheets = () => [...stack].forEach((s) => s.close());
 document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeTopSheet(); });
 
 /** Glass confirmation dialog. Resolves true/false. */
-export function confirmDialog({ title, text, ok, danger = true }) {
+/** With `no` (a second answer, not just "cancel") a tap beside the dialog answers null. */
+export function confirmDialog({ title, text, ok, no = "", danger = true }) {
   return new Promise((resolve) => {
     const backdrop = document.createElement("div");
     backdrop.className = "backdrop";
@@ -98,7 +99,7 @@ export function confirmDialog({ title, text, ok, danger = true }) {
     box.className = "dialog glass";
     box.setAttribute("role", "alertdialog");
     box.innerHTML = `<h3>${esc(title)}</h3><p>${esc(text)}</p>
-      <div class="btns two"><button class="btn ghost" data-r="0">${esc(t("cancel"))}</button>
+      <div class="btns two"><button class="btn ghost" data-r="0">${esc(no || t("cancel"))}</button>
       <button class="btn ${danger ? "danger" : ""}" data-r="1">${esc(ok)}</button></div>`;
     $("#layer").append(backdrop, box);
     const done = (v) => {
@@ -106,7 +107,7 @@ export function confirmDialog({ title, text, ok, danger = true }) {
       setTimeout(() => { backdrop.remove(); box.remove(); }, 250);
       resolve(v);
     };
-    backdrop.onclick = () => done(false);
+    backdrop.onclick = () => done(no ? null : false);
     box.onclick = (e) => { const b = e.target.closest("[data-r]"); if (b) done(b.dataset.r === "1"); };
     requestAnimationFrame(() => { backdrop.classList.add("in"); box.classList.add("in"); });
   });
