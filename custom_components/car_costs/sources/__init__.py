@@ -19,6 +19,7 @@ from ..const import CONF_SOURCES_OFF, DOMAIN
 from . import bnetza, de, es, fi, fr, it, nl, ocm, pt
 from .base import Answer, Loading, Provider, SourceError, km
 from .countries import countries_near, country_of
+from .evse import merge as merge_points
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -194,7 +195,12 @@ def merge(lists: list[list[dict[str, Any]]]) -> list[dict[str, Any]]:
             twin = known.twin(item)
             if twin is None:
                 added.append(item)
-            elif "prices" in twin:
+                continue
+            if item.get("points"):  # the same point in two sources: one point
+                twin["points"] = merge_points(twin.get("points") or [], item["points"])
+            if item.get("evse"):
+                twin["evse"] = sorted({*(twin.get("evse") or []), *item["evse"]})
+            if "prices" in twin:
                 for grade, value in item.get("prices", {}).items():
                     if value is not None and twin["prices"].get(grade) is None:
                         twin["prices"] = {**twin["prices"], grade: value}

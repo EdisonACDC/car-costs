@@ -29,6 +29,8 @@ from .base import (
     price,
     text,
 )
+from .evse import make as make_point
+from .evse import merge as merge_points
 
 _LOGGER = logging.getLogger(__package__)
 
@@ -107,6 +109,7 @@ def parse_mobidata(
         statuses: list[str] = []
         prices: list[tuple[float, bool]] = []
         ids: set[str] = set()
+        points: list[dict[str, Any]] = []
         for pool in item.get("charging_pool") or []:
             for evse in pool.get("evses") or []:
                 status = str(evse.get("status") or "").upper()
@@ -114,8 +117,10 @@ def parse_mobidata(
                     continue
                 statuses.append(status)
                 ids |= {k for f in ("evse_id", "evseid", "uid") if (k := evse_key(evse.get(f)))}
+                own: list[tuple[str, float, bool]] = []
+                own_prices: list[tuple[float, bool]] = []
                 for c in evse.get("connectors") or []:
-                    connectors.append(
+                    own.append(
                         (
                             plug_name(str(c.get("standard") or "")),
                             round((number(c.get("max_electric_power")) or 0) / 1000),
@@ -125,7 +130,21 @@ def parse_mobidata(
                     for key in c.get("tariff_ids") or []:
                         value, extra = tariffs.get(str(key), (None, False))
                         if value is not None:
-                            prices.append((value, extra))
+                            own_prices.append((value, extra))
+                connectors += own
+                prices += own_prices
+                cheapest = min(own_prices, default=None)
+                points.append(
+                    make_point(
+                        next(
+                            (e for f in ("evse_id", "evseid") if evse_key(e := evse.get(f))), None
+                        ),
+                        own,
+                        status,
+                        cheapest[0] if cheapest else None,
+                        cheapest[1] if cheapest else False,
+                    )
+                )
         if not statuses:
             continue
         live = [s for s in statuses if s not in ("STATIC", "UNKNOWN", "")]
@@ -146,6 +165,7 @@ def parse_mobidata(
                 extra_fees=low[1] if low else False,
                 price_text=None,
                 source=str(item.get("source") or "mobidata"),
+                points=points,
                 **({"evse": sorted(ids)} if ids else {}),
             )
         )
@@ -155,12 +175,17 @@ def parse_mobidata(
 def drop_register_doubles(chargers: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """The register (no status, no price) is left out where an operator's own feed has the place."""
     own = [c for c in chargers if not c["source"].startswith("bnetza")]
-    return own + [
-        c
-        for c in chargers
-        if c["source"].startswith("bnetza")
-        and not any(km((c["lat"], c["lon"]), o["lat"], o["lon"]) <= 0.03 for o in own)
-    ]
+    kept = []
+    for c in chargers:
+        if not c["source"].startswith("bnetza"):
+            continue
+        near = [o for o in own if km((c["lat"], c["lon"]), o["lat"], o["lon"]) <= 0.03]
+        if not near:
+            kept.append(c)
+            continue
+        twin = min(near, key=lambda o: km((c["lat"], c["lon"]), o["lat"], o["lon"]))
+        twin["points"] = merge_points(twin.get("points") or [], c.get("points") or [])
+    return own + kept
 
 
 async def _stations(

@@ -1,5 +1,40 @@
 # Changelog
 
+## 0.5.0b8
+
+Beta: the charge points of a station, AC and DC, each by its code.
+
+### English
+
+- **Points by code:** the bubble and the sheet of a station on the map show its charge points in two groups, **⚡ DC fast** and **🔌 AC**. Each with the short code on its sticker (*CS0002 · 01*), plug, power and what your car takes of it (*11 kW for you*), free / busy / unknown, price (public, what you last paid on that point, your cards), QR state and **⚡ Start and pay** or **📷 Scan QR**. Suitable and free points first, DC on top when the car takes it, with *≈ 25 min to reach 80 %*.
+- **Your car's power:** *My car* has the car's AC power (11 kW) and DC power (50 kW; 0 = no DC). The effective power is the lower of the point's and the car's. A plug-in hybrid can charge on DC too: the map filter *AC only* is now **Suitable for my car** (Type 2 and CCS).
+- **QR per point:** a QR with the point's code is saved on that point by itself (*QR saved for CS0002 · 01*). A QR for the whole station, without the point's number, stays on the station; after *Start and pay* the app asks which point you used. Fixed: two points with the same number on different pillars no longer overwrite each other's QR.
+- **Arrival notice:** offers the point you usually use (*⚡ CS0002 · 01 CCS*) and the other free ones.
+- **One point, all sources:** MobiData BW/AFIR, the Ladesäulenregister and your receipts (EVSE from the PDF) are merged by code. Charges keep the point used, and the station shows *Last time: CS0002 · 01 on …, … €/kWh*. New service `car_costs.set_charge_point`.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Italiano
+
+- **Punti per codice:** il fumetto e il foglio di una colonnina sulla mappa mostrano i punti di ricarica in due gruppi, **⚡ DC veloce** e **🔌 AC**. Ognuno con il codice corto dell'adesivo (*CS0002 · 01*), presa, potenza e quanto ne prende la tua auto (*per te 11 kW*), libero / occupato / non noto, prezzo (pubblico, il tuo ultimo pagato su quel punto, le tessere), stato del QR e **⚡ Avvia e paga** oppure **📷 Scansiona QR**. Prima i punti compatibili e liberi, DC in alto se l'auto lo supporta, con *≈ 25 min per arrivare all'80 %*.
+- **La potenza della tua auto:** in *La mia auto* ci sono la potenza AC (11 kW) e DC (50 kW; 0 = niente DC). La potenza effettiva è la minore tra quella del punto e quella dell'auto. Un'ibrida plug-in può caricare anche in DC: il filtro *Solo AC* della mappa diventa **Compatibili con la mia auto** (Type 2 e CCS).
+- **QR per punto:** un QR con il codice del punto si salva da solo su quel punto (*QR salvato su CS0002 · 01*). Un QR di tutta la colonnina, senza numero del punto, resta sulla colonnina; dopo *Avvia e paga* la app chiede quale punto hai usato. Corretto: due punti con lo stesso numero su colonnine diverse non si sovrascrivono più il QR.
+- **Notifica d'arrivo:** propone il punto che usi di solito (*⚡ CS0002 · 01 CCS*) e gli altri liberi.
+- **Un punto, tutte le fonti:** MobiData BW/AFIR, il Ladesäulenregister e le tue ricevute (EVSE dal PDF) vengono uniti per codice. Le ricariche tengono il punto usato e la colonnina mostra *Ultima volta: CS0002 · 01 il …, … €/kWh*. Nuovo servizio `car_costs.set_charge_point`.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Deutsch
+
+- **Punkte nach Code:** Blase und Blatt einer Säule auf der Karte zeigen ihre Ladepunkte in zwei Gruppen, **⚡ DC schnell** und **🔌 AC**: kurzer Code vom Aufkleber (*CS0002 · 01*), Stecker, Leistung und was dein Auto davon nimmt (*für dich 11 kW*), frei / belegt / unbekannt, Preis (öffentlich, zuletzt dort bezahlt, deine Karten), QR-Zustand und **⚡ Starten und bezahlen** oder **📷 QR scannen**. Passende und freie zuerst, DC oben, wenn das Auto es kann, mit *≈ 25 Min. bis 80 %*.
+- **Leistung deines Autos:** unter *Mein Auto* AC-Leistung (11 kW) und DC-Leistung (50 kW; 0 = kein DC); wirksam ist die kleinere von Punkt und Auto. Der Kartenfilter *Nur AC* heißt jetzt **Passend für mein Auto** (Type 2 und CCS).
+- **QR je Punkt:** ein QR-Code mit dem Code des Punktes wird von selbst dort gespeichert; einer für die ganze Säule bleibt bei der Säule, und nach *Starten und bezahlen* fragt die App, welchen Punkt du benutzt hast. Behoben: gleiche Punktnummern an verschiedenen Säulen überschreiben ihren QR-Code nicht mehr.
+- **Ankunftshinweis** mit dem Punkt, den du meist nimmst, und den anderen freien. MobiData BW/AFIR, Ladesäulenregister und Belege werden nach Code zusammengeführt; Ladungen merken sich den Punkt. Neuer Dienst `car_costs.set_charge_point`. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Čeština
+
+- **Body podle kódu:** bublina a list nabíječky na mapě ukazují nabíjecí body ve dvou skupinách, **⚡ DC rychlé** a **🔌 AC**: krátký kód z nálepky (*CS0002 · 01*), konektor, výkon a kolik z něj vezme vaše auto (*pro vás 11 kW*), volné / obsazené / neznámé, cena, stav QR a **⚡ Spustit a zaplatit** nebo **📷 Naskenovat QR**. Vhodné a volné nejdřív, DC nahoře, s *≈ 25 min do 80 %*.
+- **Výkon auta:** v *Moje auto* výkon AC (11 kW) a DC (50 kW; 0 = bez DC); platí menší z bodu a auta. Filtr mapy *Jen AC* je nyní **Vhodné pro moje auto** (Type 2 a CCS).
+- **QR pro bod:** QR s kódem bodu se uloží k tomu bodu sám; QR celé nabíječky zůstane u nabíječky a po *Spustit a zaplatit* se aplikace zeptá, který bod jste použili. Upozornění při příjezdu nabídne obvyklý bod a další volné. Nová služba `car_costs.set_charge_point`. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
 ## 0.5.0b7
 
 Beta: the QR of the charging station, and **⚡ Start and pay**.

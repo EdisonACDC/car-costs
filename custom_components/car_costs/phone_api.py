@@ -70,6 +70,7 @@ SERVICES = {
     "save_charge_qr": EDIT,
     "remove_charge_qr": EDIT,
     "set_charge_qr_options": EDIT,
+    "set_charge_point": EDIT,
 }
 
 
@@ -378,6 +379,7 @@ class ServiceView(_PhoneView):
                     "set_charge_card",
                     "save_charge_qr",
                     "set_charge_qr_options",
+                    "set_charge_point",
                 ),
             )
         except vol.Invalid:

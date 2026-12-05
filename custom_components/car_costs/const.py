@@ -41,6 +41,8 @@ CONF_CAR_OVERRIDES = "car_overrides"  # {role: entity} only where it differs fro
 CONF_BATTERY_CAPACITY = "battery_capacity"  # usable kWh
 CONF_CHARGE_EFFICIENCY = "charge_efficiency"  # % of the socket's kWh that reach it
 CONF_TANK_CAPACITY = "tank_capacity"  # litres
+CONF_CAR_AC_KW = "car_ac_kw"  # the most the car takes from AC (Type 2)
+CONF_CAR_DC_KW = "car_dc_kw"  # the most it takes from DC (CCS); 0: none
 CONF_OCM_KEY = "ocm_key"
 CONF_TANKERKOENIG_KEY = "tankerkoenig_key"
 CONF_SOURCES_OFF = "sources_off"  # ids of the price sources switched off
@@ -74,6 +76,7 @@ SERVICE_SET_STATION_PENALTY = "set_station_penalty"
 SERVICE_SAVE_CHARGE_QR = "save_charge_qr"
 SERVICE_REMOVE_CHARGE_QR = "remove_charge_qr"
 SERVICE_SET_CHARGE_QR_OPTIONS = "set_charge_qr_options"
+SERVICE_SET_CHARGE_POINT = "set_charge_point"
 
 # --- how the car is paid (payment.py) --------------------------------------
 CONF_PAY_DOWN = "pay_down"
@@ -133,6 +136,8 @@ DEFAULTS = {
     CONF_BATTERY_CAPACITY: 19.7,
     CONF_CHARGE_EFFICIENCY: 90,
     CONF_TANK_CAPACITY: 45.0,
+    CONF_CAR_AC_KW: 11.0,
+    CONF_CAR_DC_KW: 50.0,
 }
 
 # --- log entries ---------------------------------------------------------

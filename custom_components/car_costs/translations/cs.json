@@ -77,6 +77,8 @@
           "car_device": "Zařízení auta",
           "battery_capacity": "Využitelná kapacita baterie",
           "charge_efficiency": "Účinnost nabíjení",
+          "car_ac_kw": "Auto: nejvyšší výkon AC (Type 2)",
+          "car_dc_kw": "Auto: nejvyšší výkon DC (CCS, 0 = bez DC)",
           "tank_capacity": "Objem nádrže (pro skutečné náklady na km)",
           "ocm_key": "Klíč API Open Charge Map (volitelný, nabíječky tam, kde není národní zdroj)",
           "tankerkoenig_key": "Klíč API Tankerkönig (volitelný, ceny paliv v Německu bez integrace Tankerkönig)",
@@ -203,6 +205,8 @@
           "car_device": "Zařízení auta",
           "battery_capacity": "Využitelná kapacita baterie",
           "charge_efficiency": "Účinnost nabíjení",
+          "car_ac_kw": "Auto: nejvyšší výkon AC (Type 2)",
+          "car_dc_kw": "Auto: nejvyšší výkon DC (CCS, 0 = bez DC)",
           "tank_capacity": "Objem nádrže (pro skutečné náklady na km)",
           "ocm_key": "Klíč API Open Charge Map (volitelný, nabíječky tam, kde není národní zdroj)",
           "tankerkoenig_key": "Klíč API Tankerkönig (volitelný, ceny paliv v Německu bez integrace Tankerkönig)",
@@ -895,6 +899,32 @@
           "description": "Jak blízko musí být auto nebo telefon."
         }
       }
+    },
+    "set_charge_point": {
+      "name": "Použitý nabíjecí bod",
+      "description": "Nabíjecí bod (EVSE ID) použitý na stanici, pro následující nabíjení.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Potřeba jen při sledování více aut."
+        },
+        "evse": {
+          "name": "ID nabíjecího bodu",
+          "description": "EVSE ID bodu, jako na nálepce (např. DE*ABC*E1234*01)."
+        },
+        "station_id": {
+          "name": "Stanice",
+          "description": "ID stanice na mapě."
+        },
+        "latitude": {
+          "name": "Zeměpisná šířka",
+          "description": "Kde stanice stojí."
+        },
+        "longitude": {
+          "name": "Zeměpisná délka",
+          "description": "Kde stanice stojí."
+        }
+      }
     }
   },
   "exceptions": {
@@ -915,6 +945,9 @@
     },
     "card_limit": {
       "message": "Příliš mnoho karet."
+    },
+    "no_evse": {
+      "message": "To není ID nabíjecího bodu."
     }
   }
 }

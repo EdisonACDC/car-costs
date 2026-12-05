@@ -77,6 +77,8 @@
           "car_device": "Gerät des Autos",
           "battery_capacity": "Nutzbare Batteriekapazität",
           "charge_efficiency": "Ladewirkungsgrad",
+          "car_ac_kw": "Auto: höchste AC-Leistung (Typ 2)",
+          "car_dc_kw": "Auto: höchste DC-Leistung (CCS, 0 = kein DC)",
           "tank_capacity": "Tankinhalt (für die echten Kosten der km)",
           "ocm_key": "API-Schlüssel Open Charge Map (optional, Ladesäulen ohne nationale Quelle)",
           "tankerkoenig_key": "API-Schlüssel Tankerkönig (optional, Spritpreise in Deutschland ohne Tankerkönig-Integration)",
@@ -203,6 +205,8 @@
           "car_device": "Gerät des Autos",
           "battery_capacity": "Nutzbare Batteriekapazität",
           "charge_efficiency": "Ladewirkungsgrad",
+          "car_ac_kw": "Auto: höchste AC-Leistung (Typ 2)",
+          "car_dc_kw": "Auto: höchste DC-Leistung (CCS, 0 = kein DC)",
           "tank_capacity": "Tankinhalt (für die echten Kosten der km)",
           "ocm_key": "API-Schlüssel Open Charge Map (optional, Ladesäulen ohne nationale Quelle)",
           "tankerkoenig_key": "API-Schlüssel Tankerkönig (optional, Spritpreise in Deutschland ohne Tankerkönig-Integration)",
@@ -895,6 +899,32 @@
           "description": "Wie nah Auto oder Handy sein müssen."
         }
       }
+    },
+    "set_charge_point": {
+      "name": "Genutzter Ladepunkt",
+      "description": "Der an einer Ladesäule genutzte Ladepunkt (EVSE-ID), für den folgenden Ladevorgang.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Nur nötig, wenn du mehr als ein Auto erfasst."
+        },
+        "evse": {
+          "name": "Ladepunkt-ID",
+          "description": "Die EVSE-ID des Punkts, wie auf dem Aufkleber (z. B. DE*ABC*E1234*01)."
+        },
+        "station_id": {
+          "name": "Station",
+          "description": "Die ID der Station auf der Karte."
+        },
+        "latitude": {
+          "name": "Breitengrad",
+          "description": "Wo die Station steht."
+        },
+        "longitude": {
+          "name": "Längengrad",
+          "description": "Wo die Station steht."
+        }
+      }
     }
   },
   "exceptions": {
@@ -915,6 +945,9 @@
     },
     "card_limit": {
       "message": "Zu viele Karten."
+    },
+    "no_evse": {
+      "message": "Das ist keine ID eines Ladepunkts."
     }
   }
 }

@@ -157,7 +157,7 @@ Bei mehreren Autos fügst du die Integration einmal pro Auto hinzu; Panel und Ap
   - **Auf Tablet oder PC** nimmt die Karte die volle Höhe ein, die Liste steht daneben, beide folgen einander;
     auf dem Handy öffnet ⛶ das Vollbild. Nahe Punkte werden zu einem mit Anzahl; grün am günstigsten, rot am teuersten.
   - **Preise:** Uhrzeit der letzten Aktualisierung und ↻; bei offenem Reiter von selbst (Ladesäulen 15 Minuten,
-    Kraftstoff 5). Sortierung nach Preis oder Entfernung, *nur freie*, *nur AC*. Ein bezahlter Preis ohne bekannte
+    Kraftstoff 5). Sortierung nach Preis oder Entfernung, *nur freie*, *passend für mein Auto*. Ein bezahlter Preis ohne bekannte
     Position wird über den Stationsnamen zugeordnet, oder du setzt ihn mit einem Tipp auf die Karte. Kraftstoff:
     Daten: Tankerkönig / MTS-K, CC BY 4.0.
 - **Belegfoto** in den Formularen für Tanken und Laden (füllt nur leere Felder); Foto eines gespeicherten Eintrags
@@ -197,13 +197,19 @@ Bei mehreren Autos fügst du die Integration einmal pro Auto hinzu; Panel und Ap
 Viele Säulen zahlt man ohne Karte über den QR-Code an der Säule (Apple Pay, PayPal, Karte auf der Seite des Betreibers). Steht das Auto bis 50 m von einer Säule der Karte, oder ist das Handy dort, und ist kein QR-Code gespeichert, schlägt die App das Scannen vor: ein Tipp öffnet die Kamera in der App, der gelesene QR-Code wird bei dieser Säule gespeichert (je Ladepunkt einer). Danach öffnet **⚡ Starten und bezahlen** — auf der Karte, in der Karte *Auto* und im Ankunftshinweis — den Link im Browser des Handys. Car Costs bezahlt nie und sieht keine Kartendaten.
 Gefälschte QR-Aufkleber sind eine bekannte Masche: nur https-Links, die Domain wird immer gezeigt, eine unbekannte Domain oder ein Link ohne die ID der Säule wird nur nach einer Warnung gespeichert, und ein QR-Code mit anderer Domain ersetzt den gespeicherten nie ohne Rückfrage. Die Links bleiben in deinem Home Assistant; *Einstellungen → QR-Codes der Ladesäulen* zeigt sie (Entfernen, Neu scannen) mit Optionen und Umkreis. Die Kamera braucht https (Nabu Casa oder externe Adresse); sonst ein Foto des QR-Codes wählen.
 
+### AC- und DC-Ladepunkte
+
+Eine Säule hat meist mehrere Ladepunkte, jeder mit seinem Code (EVSE-ID, zum Beispiel `DE*ABC*E1234CS0002*01`) auf dem Aufkleber und im QR-Code: ein CCS-Kabel (DC) und eine Type-2-Dose (AC). Tippt man eine Säule auf der Karte an, zeigen Blase und Blatt die Punkte in zwei Gruppen, **⚡ DC schnell** und **🔌 AC**: kurzer Code wie auf dem Aufkleber (`CS0002 · 01`), Stecker, Leistung und wie viel davon dein Auto nimmt (*für dich 11 kW*), Zustand (frei, belegt, unbekannt), Preis (öffentlich, was du an diesem Punkt bezahlt hast, deine Karten), Zustand des QR-Codes und sein Knopf: **⚡ Starten und bezahlen** oder **📷 QR scannen**. Passende und freie Punkte zuerst, DC oben, wenn das Auto es kann, mit der Schätzung *≈ 25 Min. bis 80 %* (aktueller Stand, nutzbare Kapazität, tatsächliche Leistung). Die AC- und DC-Leistung des Autos stellst du unter *Mein Auto* ein (11 kW AC und 50 kW DC, wenn nicht geändert; 0 = kein DC). Ein Plug-in-Hybrid lädt nicht unbedingt nur AC: der Filter heißt *Passend für mein Auto* (Type 2 und CCS).
+
+Ein QR-Code mit dem Code des Punktes kommt von selbst zu diesem Punkt (*QR-Code gespeichert für CS0002 · 01 · CCS*); ein QR-Code für die ganze Säule, ohne Nummer des Punktes, bleibt bei der Säule und gilt für alle ihre Punkte: während du lädst, fragt die App *welcher Punkt?*. Der benutzte Punkt wird mit der Ladung gespeichert (auch aus der PDF des Belegs), und die Säule zeigt *Zuletzt: CS0002 · 01 am 14.11., 0,52 €/kWh*. Der Ankunftshinweis schlägt den Punkt vor, den du meist nimmst, und die anderen freien. Derselbe Code in verschiedenen Quellen (MobiData BW/AFIR, Ladesäulenregister, Belege) ist derselbe Punkt.
+
 ### Erkannte Ladungen und Belege
 
 Mit verknüpftem Auto erscheint eine Ladung unterwegs von selbst, **zu bestätigen**. Die kWh werden aus der Batterie geschätzt: (Ende − Anfang) × nutzbare Kapazität ÷ Ladewirkungsgrad (90 %, einstellbar). Ein Preis wird nur verwendet, wenn er bekannt ist; sonst hat der Eintrag keinen Betrag und zählt erst, wenn du ihn einträgst. Beim Speichern des Belegs am selben Tag wird angeboten, diesen Eintrag zu aktualisieren. Der Beleg kann ein Foto oder eine **PDF** sein; eine PDF wird vom AI Task gelesen und nicht aufbewahrt.
 
 ### Die Karte auf dem Handy
 
-Eine Zeile: die Suche, rechts darin die **Filter** (⚙︎, mit der Zahl der abweichenden Einstellungen), darunter eine schmale Zeile mit dem, was gezeigt wird. In den **Filtern**: Umkreis, Ladesäulen und Tankstellen, Kraftstoff, *Alle / Nur mit Preis / Nur freie / Nur AC*, Reihenfolge; *Anwenden* übernimmt sie, und sie bleiben auf diesem Handy gespeichert.
+Eine Zeile: die Suche, rechts darin die **Filter** (⚙︎, mit der Zahl der abweichenden Einstellungen), darunter eine schmale Zeile mit dem, was gezeigt wird. In den **Filtern**: Umkreis, Ladesäulen und Tankstellen, Kraftstoff, *Alle / Nur mit Preis / Nur freie / Passend für mein Auto*, Reihenfolge; *Anwenden* übernimmt sie, und sie bleiben auf diesem Handy gespeichert.
 Die Karte hat den Bildschirm; Auto, Zuhause und Ziel sind runde Knöpfe darauf. Die Liste ist ein Blatt am unteren Rand: geschlossen zeigt sie die günstigste Station, halb hochgezogen einige, ganz hochgezogen alle. Nahe Preise werden zu einer Gruppe mit dem kleinsten Preis (*21 · ab 0,34 €*). Auf PC oder Tablet bleibt die Liste neben der Karte.
 
 ### Länder und Quellen
@@ -390,6 +396,7 @@ Neustart, lädt dann die neue Version und zeigt einmal die Neuerungen. Bei offen
 | `car_costs.set_station_penalty` | Blockiergebühr einer Säule: `station`, `penalty_per_min`, `grace_min` |
 | `car_costs.update_entry` | `entry_id` + die zu ändernden Felder |
 | `car_costs.delete_entry` | `entry_id` (löscht auch das Foto) |
+| `car_costs.set_charge_point` | der benutzte Ladepunkt (`evse`, sein EVSE-Code), für die folgende Ladung |
 
 `add_charge` und `update_entry` nehmen auch `card`, `card_network` (own/roaming), `current` (ac/dc), `duration_min`, `penalty_per_min`, `grace_min`.
 

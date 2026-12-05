@@ -10,7 +10,7 @@ import { LoginRequired, ApiError } from "./auth.js?v=__VERSION__";
 import { t, num, relativeDay, isoDay, clockLabel } from "./i18n.js?v=__VERSION__";
 import { $, esc, buzz, toast, confirmDialog, errorText, shrinkImage } from "./ui.js?v=__VERSION__";
 import { miniMap } from "./map.js?v=__VERSION__";
-import { payButtons, stationLabel } from "./qr.js?v=__VERSION__";
+import { offerButtons, stationLabel } from "./qr.js?v=__VERSION__";
 
 let ctx; // { state, relogin, go }
 export function initCar(c) { ctx = c; }
@@ -245,7 +245,7 @@ function positionHtml() {
   const out = l.lat == null ? "" : `<a class="btn ghost" id="position-maps" target="_blank" rel="noopener" href="${mapsUrl(l)}">🗺️ ${esc(t("car_pos_maps"))}</a>`;
   const a = ctx.state.arrival;
   const pay = a && a.via === "car" && a.qr?.length && !l.home
-    ? `<div class="paycar" id="car-pay"><div class="lbl">${esc(t("qr_at_station", { station: stationLabel(a.station) }))}</div>${payButtons(a.qr)}</div>` : "";
+    ? `<div class="paycar" id="car-pay"><div class="lbl">${esc(t("qr_at_station", { station: stationLabel(a.station) }))}</div>${offerButtons(a)}</div>` : "";
   return `<section class="card glass" id="card-position"><div class="lbl">📍 ${esc(t("car_position"))}</div>${pay}
     ${l.lat == null ? "" : '<div class="minimap" id="minimap"></div>'}
     <button class="row wherebtn" data-where><span class="m"><span class="t" id="where">${esc(title)}</span>${sub ? `<span class="d" id="where-when">${esc(sub)}</span>` : ""}<span class="d">${esc(t("car_open_map"))}</span></span><span>›</span></button>

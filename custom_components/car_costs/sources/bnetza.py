@@ -29,6 +29,7 @@ from .base import (
     number,
     text,
 )
+from .evse import make as make_point
 from .national import National, Unchanged, read_meta
 
 PAGE = (
@@ -72,17 +73,34 @@ def plug(written: str) -> tuple[str, bool]:
     return written.split(" ", 1)[-1][:20] or "?", dc
 
 
-def _connectors(row: dict[str, str]) -> list[tuple[str, float, bool]]:
+def _evse_column(row: dict[str, str], i: int) -> str | None:
+    """The EVSE ID of the device's point i ("EVSE-ID1", however the file spells the column)."""
+    for column, value in row.items():
+        name = (column or "").upper().replace("_", "-").replace(" ", "")
+        if name.startswith("EVSE") and name.endswith(str(i)) and not name[-2:-1].isdigit():
+            return value
+    return None
+
+
+def _points(row: dict[str, str]) -> list[dict[str, Any]]:
+    """The device's charge points: each with its plugs and, where the file has it, its ID."""
     whole = number(row.get("Nennleistung Ladeeinrichtung [kW]")) or 0.0
-    result: list[tuple[str, float, bool]] = []
+    result = []
     for i in range(1, POINTS + 1):
         kinds = [k.strip() for k in (row.get(f"Steckertypen{i}") or "").split(";") if k.strip()]
         powers = [number(p) for p in (row.get(f"Nennleistung Stecker{i}") or "").split(";")]
+        plugs: list[tuple[str, float | None, bool]] = []
         for at, written in enumerate(kinds):
             name, dc = plug(written)
             kw = powers[min(at, len(powers) - 1)] if powers else None
-            result.append((name, round(kw or whole), dc))
+            plugs.append((name, round(kw or whole), dc))
+        if plugs:
+            result.append(make_point(_evse_column(row, i), plugs))
     return result
+
+
+def _connectors(row: dict[str, str]) -> list[tuple[str, float, bool]]:
+    return [(p["type"], p["kw"] or 0.0, p["dc"]) for point in _points(row) for p in point["plugs"]]
 
 
 def _encoding(path: Path) -> str:
@@ -133,9 +151,11 @@ def read_register(path: Path) -> tuple[list[tuple[float, float, dict[str, Any]]]
                     "address": text(street, (row.get("Ort") or "").strip()),
                     "points": 0,
                     "connectors": [],
+                    "point_list": [],
                     "evse": set(),
                 }
             connectors = _connectors(row)
+            station["point_list"] += _points(row)
             for column, written in row.items():
                 if column and column.upper().replace("_", "-").startswith("EVSE"):
                     station["evse"] |= {
@@ -159,6 +179,7 @@ def read_register(path: Path) -> tuple[list[tuple[float, float, dict[str, Any]]]
                 extra_fees=False,
                 price_text=None,
                 source="bnetza",
+                points=s["point_list"],
                 **({"evse": sorted(s["evse"])} if s["evse"] else {}),
             ),
         )

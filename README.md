@@ -156,7 +156,7 @@ With several cars, add the integration once per car; the panel and the app offer
   - **On a tablet or PC** the map is full height with the list beside it, and the two follow each other; on a
     phone ⛶ opens it full screen. Near pins become one with their number; green is cheapest, red dearest.
   - **Prices:** the time of the last update and ↻; asked again by itself while open (chargers 15 minutes, petrol
-    5). Order by price or distance, *only free*, *AC only*. A price you paid at a station without a known position
+    5). Order by price or distance, *only free*, *suitable for my car*. A price you paid at a station without a known position
     is matched by the station's name, or you put it on the map with one tap. Petrol prices: Daten: Tankerkönig /
     MTS-K, CC BY 4.0.
 - **Receipt photo** in the refuel and charge forms (it fills only the empty fields); add, change or remove the
@@ -191,13 +191,19 @@ Above the map, **Search a place or an address** suggests places while you type. 
 Many stations are paid without a card, through the QR on the station (Apple Pay, PayPal, a card on the operator's page). When the car is parked within 50 m of a station on the map, or the phone is there, and no QR is saved for it, the app proposes to scan it: one tap opens the camera inside the app, and the QR read is saved on that station (one for each charge point). From then on **⚡ Start and pay** — on the map, in the *Car* card and in the arrival notice — opens that link in the phone's browser. Car Costs never pays and never sees card data; the receipt is merged with the charge as usual.
 Fake QR stickers are a known scam: only https links are kept, the domain is always shown, an unknown domain or a link without the station's ID is saved only after a warning, and a QR with another domain never replaces a saved one without asking. The links stay in your Home Assistant; *Settings → QR codes of charging stations* lists them (Remove, Scan again) and has the options and the radius. The camera needs https (Nabu Casa or an external address); otherwise choose a photo of the QR.
 
+### AC and DC charge points
+
+A station usually has several charge points, each with its own code (EVSE ID, for example `DE*ABC*E1234CS0002*01`) printed on its sticker and in its QR: a CCS cable (DC) and a Type 2 socket (AC). Tapping a station on the map, the bubble and the sheet show its points in two groups, **⚡ DC fast** and **🔌 AC**: the short code as on the sticker (`CS0002 · 01`), plug, power and how much of it your car takes (*11 kW for you*), state (free, busy, unknown), price (public, what you paid on that point, your cards), the QR state and its button: **⚡ Start and pay** or **📷 Scan QR**. Suitable and free points first, DC on top when the car takes it, with the estimate *≈ 25 min to reach 80 %* (current level, usable capacity, effective power). The car's AC and DC power is set in *My car* (11 kW AC and 50 kW DC unless changed; 0 = no DC). A plug-in hybrid does not necessarily charge on AC only: the filter is *Suitable for my car* (Type 2 and CCS).
+
+A QR with the point's code goes to that point by itself (*QR saved for CS0002 · 01 · CCS*); a QR for the whole station, without the point's number, stays on the station and serves all its points: while you charge the app asks *which point?*. The point used is saved with the charge (also from the receipt's PDF) and the station shows *Last time: CS0002 · 01 on 14/11, 0.52 €/kWh*. The arrival notice offers the point you usually use and the other free ones. The same code in different sources (MobiData BW/AFIR, Ladesäulenregister, receipts) is the same point.
+
 ### Recognised charges and receipts
 
 With a linked car, a charge away from home appears by itself, **to be confirmed**. Its kWh are estimated from the battery (end − start) × usable capacity ÷ charging efficiency (90% unless set otherwise). A price is only used if it is known (what you paid there, or what the station publishes); otherwise the entry has no cost and counts nowhere until you enter it. Saving the receipt the same day offers to update that entry, so there is one. A receipt can be a photo or a **PDF**; a PDF is read by your AI Task and not kept.
 
 ### The map on the phone
 
-One row: the search, with **Filters** (⚙︎, with the number of choices that differ from the usual ones) at its right, and a thin line that says what is shown. In **Filters**: radius, chargers and petrol stations, fuel, *All / With a price only / Free only / AC only*, order; *Apply* takes them over and they are kept on that phone.
+One row: the search, with **Filters** (⚙︎, with the number of choices that differ from the usual ones) at its right, and a thin line that says what is shown. In **Filters**: radius, chargers and petrol stations, fuel, *All / With a price only / Free only / Suitable for my car*, order; *Apply* takes them over and they are kept on that phone.
 The map has the screen; car, home and destination are round buttons on it. The list is a sheet over its lower edge: closed it shows the cheapest station, pulled half up a few of them, pulled all the way up the whole list. Prices close to each other become one group that says from which price (*21 · from 0,34 €*). On a PC or tablet the list stays beside the map.
 
 ### Countries and sources
@@ -374,6 +380,7 @@ From 0.4.0b1 or older, close and reopen the app once.
 | `car_costs.set_station_penalty` | blocking fee of one station: `station`, `penalty_per_min`, `grace_min` |
 | `car_costs.update_entry` | `entry_id` + the fields to change |
 | `car_costs.delete_entry` | `entry_id` (also deletes the photo) |
+| `car_costs.set_charge_point` | the charge point used (`evse`, its EVSE code), for the charge that follows |
 
 `add_charge` and `update_entry` also take `card`, `card_network` (own/roaming), `current` (ac/dc), `duration_min`, `penalty_per_min`, `grace_min`.
 

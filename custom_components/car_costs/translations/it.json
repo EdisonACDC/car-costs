@@ -77,6 +77,8 @@
           "car_device": "Dispositivo dell'auto",
           "battery_capacity": "Capacità utile della batteria",
           "charge_efficiency": "Efficienza di carica",
+          "car_ac_kw": "Auto: potenza AC massima (Type 2)",
+          "car_dc_kw": "Auto: potenza DC massima (CCS, 0 = niente DC)",
           "tank_capacity": "Capacità del serbatoio (per il costo reale dei km)",
           "ocm_key": "Chiave API Open Charge Map (facoltativa, colonnine dove manca una fonte nazionale)",
           "tankerkoenig_key": "Chiave API Tankerkönig (facoltativa, prezzi carburante in Germania senza l'integrazione Tankerkönig)",
@@ -203,6 +205,8 @@
           "car_device": "Dispositivo dell'auto",
           "battery_capacity": "Capacità utile della batteria",
           "charge_efficiency": "Efficienza di carica",
+          "car_ac_kw": "Auto: potenza AC massima (Type 2)",
+          "car_dc_kw": "Auto: potenza DC massima (CCS, 0 = niente DC)",
           "tank_capacity": "Capacità del serbatoio (per il costo reale dei km)",
           "ocm_key": "Chiave API Open Charge Map (facoltativa, colonnine dove manca una fonte nazionale)",
           "tankerkoenig_key": "Chiave API Tankerkönig (facoltativa, prezzi carburante in Germania senza l'integrazione Tankerkönig)",
@@ -895,6 +899,32 @@
           "description": "Quanto vicini devono essere l'auto o il telefono."
         }
       }
+    },
+    "set_charge_point": {
+      "name": "Punto di ricarica usato",
+      "description": "Il punto di ricarica (codice EVSE) usato a una colonnina, per la ricarica che segue.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Serve solo se segui più di un'auto."
+        },
+        "evse": {
+          "name": "Codice del punto",
+          "description": "Il codice EVSE del punto, come sull'adesivo (es. DE*ABC*E1234*01)."
+        },
+        "station_id": {
+          "name": "Stazione",
+          "description": "L'ID della stazione sulla mappa."
+        },
+        "latitude": {
+          "name": "Latitudine",
+          "description": "Dove si trova la stazione."
+        },
+        "longitude": {
+          "name": "Longitudine",
+          "description": "Dove si trova la stazione."
+        }
+      }
     }
   },
   "exceptions": {
@@ -915,6 +945,9 @@
     },
     "card_limit": {
       "message": "Troppe tessere."
+    },
+    "no_evse": {
+      "message": "Questo non è il codice di un punto di ricarica."
     }
   }
 }
