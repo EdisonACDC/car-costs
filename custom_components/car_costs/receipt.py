@@ -45,6 +45,8 @@ Receipts are usually German, Italian, Czech or English. Extract:
 - fuel: product name (e.g. "Super E10", "Diesel")
 - time_start, time_end: begin and end of the charging session as HH:MM (charging receipts)
 - evse_id: the ID of the charge point (EVSE ID, like "DE*ABC*E1234567*1"), if printed
+- receipt_number: the receipt's own number (Beleg-Nr., Rechnungsnummer, Transaktions-ID,
+  numero scontrino), if printed; never a card or account number
 Never report card numbers, expiry dates, account numbers, names of the payer or any other
 payment data, in no field.
 Use a dot as decimal separator. If a value is not readable, leave it out.
@@ -144,6 +146,10 @@ def structure(currency: str) -> dict[str, Any]:
         "time_start": {"description": "Charging began, HH:MM", "selector": {"text": {}}},
         "time_end": {"description": "Charging ended, HH:MM", "selector": {"text": {}}},
         "evse_id": {"description": "EVSE ID of the charge point", "selector": {"text": {}}},
+        "receipt_number": {
+            "description": "The receipt's own number, never a card number",
+            "selector": {"text": {}},
+        },
     }
 
 
@@ -340,6 +346,30 @@ def _words(value: Any) -> str | None:
     return clean[:80] or None
 
 
+def _luhn(digits: str) -> bool:
+    total = 0
+    for n, d in enumerate(reversed(digits)):
+        k = int(d) * (2 if n % 2 else 1)
+        total += k - 9 if k > 9 else k
+    return total % 10 == 0
+
+
+def receipt_number(value: Any) -> str | None:
+    """The receipt's own number ("R-2026-004711"), or None: never what may be a card or an account
+    (masked digits, an IBAN, 13 to 19 digits that pass the cards' check)."""
+    raw = str(value or "").strip().upper()
+    iban = re.search(r"\b[A-Z]{2}\d{2}[A-Z0-9 ]{10,}", raw)
+    if not raw or re.search(r"[*•#]|XX", raw) or iban:
+        return None
+    plain = re.sub(r"[\s]", "", raw)
+    if not re.fullmatch(r"[A-Z0-9][A-Z0-9/._-]{2,31}", plain):
+        return None
+    digits = re.sub(r"\D", "", plain)
+    if digits == plain.replace("-", "") and 13 <= len(digits) <= 19 and _luhn(digits):
+        return None
+    return plain
+
+
 def _clock(value: Any) -> str | None:
     found = _TIME.search(str(value or ""))
     return f"{int(found[1]):02d}:{found[2]}" if found else None
@@ -369,6 +399,8 @@ def normalise(raw: dict[str, Any], media_content_id: str | None = None) -> dict[
         "fuel": _words(raw.get("fuel")),
         "image": media_content_id,
     }
+    if number := receipt_number(raw.get("receipt_number")):
+        result["receipt_no"] = number
     if kind == KIND_REFUEL:
         result["liters"] = qty
     else:

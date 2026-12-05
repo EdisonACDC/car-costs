@@ -27,14 +27,16 @@ from collections.abc import Callable
 from typing import Any
 from urllib.parse import unquote, urlsplit
 
+import aiohttp
 from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.event import async_call_later, async_track_state_change_event
 from homeassistant.util import dt as dt_util
 
 from . import parking, places, points, vehicle
 from .const import DOMAIN, PANEL_URL_PATH
 from .lang import text
-from .sources.base import evse_key, same_evse
+from .sources.base import USER_AGENT, evse_key, same_evse
 from .sources.base import km as _km
 from .tracker import CarCostTracker
 
@@ -399,7 +401,39 @@ def save(
     }
     kept = [q for q in saved(data) if q is not same]
     data[KEY] = [*kept, item][-MAX_SAVED:]
-    return {"status": "saved", "qr": item, "check": looked, "already": False}
+    # "replaced": a new QR took the place of the old one of that point ("QR updated – CS0002 · 1")
+    return {
+        "status": "saved",
+        "qr": item,
+        "check": looked,
+        "already": False,
+        "replaced": same is not None,
+    }
+
+
+PROBE_TIMEOUT = aiohttp.ClientTimeout(total=8)
+GONE = (404, 410)
+
+
+async def probe(hass: HomeAssistant, data: dict[str, Any], qr_id: str) -> dict[str, Any]:
+    """Whether the operator's page of a saved QR still answers, after "Start and pay": "gone" for
+    404/410 (the QR on the pillar may have changed). Only a saved https link to a name, never an
+    address of the network; nothing is sent but the request for the page."""
+    item = next((q for q in saved(data) if q.get("id") == qr_id), None)
+    if item is None:
+        return {"known": False, "status": None, "gone": False}
+    url = str(item.get("url") or "")
+    host = urlsplit(url).hostname or ""
+    if not url.lower().startswith("https://") or "." not in host or _host_is_address(host):
+        return {"known": True, "status": None, "gone": False}
+    try:
+        async with async_get_clientsession(hass).get(
+            url, headers={"User-Agent": USER_AGENT}, timeout=PROBE_TIMEOUT, allow_redirects=True
+        ) as response:
+            status = response.status
+    except (aiohttp.ClientError, TimeoutError):
+        return {"known": True, "status": None, "gone": False}
+    return {"known": True, "status": status, "gone": status in GONE}
 
 
 def remove(data: dict[str, Any], qr_id: str) -> bool:

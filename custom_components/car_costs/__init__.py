@@ -127,12 +127,15 @@ MAX_UPLOAD = 15 * 1024 * 1024
 type CarCostsConfigEntry = ConfigEntry[CarCostTracker]
 
 _BASE: dict[Any, Any] = {vol.Optional(ATTR_CONFIG_ENTRY_ID): cv.string}
-SESSION = ("time_start", "time_end", "evse_id")  # what a receipt says about a charge
+# what a receipt says about a charge; "receipt_read": "pdf", read from a PDF that was not kept
+SESSION = ("time_start", "time_end", "evse_id", "receipt_no", "receipt_read")
 _CLOCK = vol.Match(r"^([01]\d|2[0-3]):[0-5]\d$")
 _SESSION: dict[Any, Any] = {
     vol.Optional("time_start"): _CLOCK,
     vol.Optional("time_end"): _CLOCK,
     vol.Optional("evse_id"): vol.All(cv.string, vol.Length(max=48)),
+    vol.Optional("receipt_no"): vol.Any(None, vol.All(cv.string, vol.Length(max=32))),
+    vol.Optional("receipt_read"): vol.Any(None, vol.In(["pdf", "photo"])),
 }
 SETTLE_SCHEMA = vol.Schema(
     {
@@ -477,9 +480,16 @@ async def async_scan(
         waits=waits,
     )
     added = None
+    if mime == PDF:
+        result["image"] = None  # the file itself is not kept: payment data
+        if result["kind"] == KIND_CHARGE:
+            result["receipt_read"] = "pdf"
+    if known := tracker.known_receipt(result):
+        # "This receipt is already registered": never a second entry
+        result["duplicate"] = {k: known.get(k) for k in ("id", "date", "station", "time_start")}
     # A public charge without an amount is complete enough when its price per kWh is set.
     priced = result["kind"] == KIND_CHARGE and bool(result.get("kwh")) and tracker.away_price > 0
-    if auto_add and (result["complete"] or priced):
+    if auto_add and not result.get("duplicate") and (result["complete"] or priced):
         if result["kind"] == KIND_REFUEL:
             added = tracker.add_refuel(
                 result["liters"],
@@ -536,6 +546,10 @@ def _register_services(hass: HomeAssistant) -> None:
         d = call.data
         tracker = get_tracker(hass, d.get(ATTR_CONFIG_ENTRY_ID))
         _check_card(tracker, d)
+        if d.get("receipt_no") and tracker.known_receipt(
+            {"kind": KIND_CHARGE, "receipt_no": d["receipt_no"]}
+        ):
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="receipt_known")
         item = tracker.add_charge(
             d[ATTR_KWH],
             d.get(ATTR_TOTAL_COST),

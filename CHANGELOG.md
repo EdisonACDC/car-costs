@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.5.0rc2
+
+Release candidate: PDF receipts uploaded by hand or shared from the mail app, and the QR of a point managed on the map.
+
+### English
+
+- **📄 Upload PDF receipt:** the **+** sheet has two big buttons, *📷 Photo of the receipt* and *📄 Upload PDF receipt* (PDF files only), with how to do it on an iPhone: *open the email → tap the PDF → Share → Save to Files, then pick the file here*. The PDF is read (session time, charge point, kWh, €/kWh, total, receipt number) and **never kept**: no preview, only a summary of what was read. Card numbers, expiry dates and payment data in the PDF are never saved or shown.
+- **One entry per charge:** a receipt completes the charge recognised from the car, or a charge already entered at the same time (*Update the charge of 16:42?*). A receipt whose number (or time and amounts) is already there: *This receipt is already registered*, with *Open the entry*.
+- **📄 Attach PDF** on an entry (also in *Change photo*): the entry is updated with what the PDF says.
+- **Android:** *Share → Car Costs* from Gmail, Yahoo Mail or Files sends the PDF straight to the app (installed on the home screen). On iPhone, the file choice.
+- **QR on the map:** every point with **QR ✓** has a small **⋯** menu with *📷 Scan again* and *Remove QR*, not only in Settings. If *Start and pay* does not work (you are back in the app within seconds, or the operator's page answers 404): *Has the QR changed? 📷 Scan again*. A new QR in place of the old one: *QR updated – CS0002 · 1*.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Italiano
+
+- **📄 Carica ricevuta PDF:** il foglio **+** ha due pulsanti grandi, *📷 Foto dello scontrino* e *📄 Carica ricevuta PDF* (solo file PDF), con come fare su iPhone: *apri l'email → tocca il PDF → Condividi → Salva su File, poi qui scegli il file*. Il PDF viene letto (orario della sessione, punto di ricarica, kWh, €/kWh, totale, numero della ricevuta) e **mai conservato**: niente anteprima, solo una ricevuta riassuntiva con i dati letti. Numero della carta, scadenza e dati di pagamento presenti nel PDF non vengono mai salvati né mostrati.
+- **Una voce per ricarica:** la ricevuta completa la ricarica rilevata dall'auto, o una ricarica già inserita alla stessa ora (*Aggiorno la ricarica delle 16:42?*). Una ricevuta con un numero (o orario e importi) già presente: *Questa ricevuta è già registrata*, con *Apri la voce*.
+- **📄 Allega PDF** in una voce (anche in *Cambia foto*): la voce si aggiorna con i dati del PDF.
+- **Android:** *Condividi → Costi Auto* da Gmail, Yahoo Mail o File manda il PDF direttamente all'app (installata nella schermata Home). Su iPhone, la scelta del file.
+- **QR sulla mappa:** ogni punto con **QR ✓** ha un piccolo menu **⋯** con *📷 Scansiona di nuovo* e *Rimuovi QR*, non solo in Impostazioni. Se *Avvia e paga* non funziona (torni nell'app entro pochi secondi, o la pagina dell'operatore risponde 404): *Il QR è cambiato? 📷 Scansiona di nuovo*. Un QR nuovo al posto del vecchio: *QR aggiornato – CS0002 · 1*.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Deutsch
+
+- **📄 PDF-Beleg hochladen:** das **+**-Blatt hat zwei große Schaltflächen, *📷 Foto vom Beleg* und *📄 PDF-Beleg hochladen*, mit der Anleitung fürs iPhone (*E-Mail öffnen → PDF antippen → Teilen → In Dateien sichern, dann hier die Datei wählen*). Die PDF wird gelesen (Uhrzeit, Ladepunkt, kWh, €/kWh, Gesamt, Belegnummer) und **nie aufbewahrt**; Kartendaten werden nie gespeichert oder gezeigt.
+- **Ein Eintrag pro Ladung:** der Beleg ergänzt die vom Auto erkannte oder eine schon eingetragene Ladung zur selben Zeit (*Die Ladung um 16:42 aktualisieren?*); ein bekannter Beleg: *Dieser Beleg ist schon erfasst*. **📄 PDF anhängen** in einem Eintrag. **Android:** *Teilen → Autokosten* aus der Mail-App.
+- **QR-Codes auf der Karte:** jeder Punkt mit **QR ✓** hat ein Menü **⋯** (*📷 Neu scannen*, *QR-Code entfernen*); geht *Starten und bezahlen* nicht (sofort zurück oder 404): *Hat sich der QR-Code geändert?*; ein neuer QR-Code: *QR-Code aktualisiert – CS0002 · 1*. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Čeština
+
+- **📄 Nahrát účtenku PDF:** list **+** má dvě velká tlačítka, *📷 Fotka účtenky* a *📄 Nahrát účtenku PDF*, s návodem pro iPhone (*otevřete e-mail → klepněte na PDF → Sdílet → Uložit do Souborů, pak zde vyberte soubor*). PDF se přečte (čas, nabíjecí bod, kWh, €/kWh, celkem, číslo účtenky) a **nikdy se neuchovává**; údaje o kartě se nikdy neukládají ani nezobrazují.
+- **Jeden záznam na nabíjení:** účtenka doplní nabíjení rozpoznané autem nebo už zadané ve stejný čas (*Aktualizovat nabíjení v 16:42?*); známá účtenka: *Tato účtenka už je zaznamenaná*. **📄 Přiložit PDF** u záznamu. **Android:** *Sdílet → Náklady na auto* z pošty.
+- **QR na mapě:** každý bod s **QR ✓** má menu **⋯** (*📷 Naskenovat znovu*, *Odebrat QR*); když *Spustit a zaplatit* nefunguje (hned zpět nebo 404): *Změnil se QR?*; nový QR: *QR aktualizován – CS0002 · 1*. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
 ## 0.5.0rc1
 
 Release candidate: the saved QR codes on their charge points, a screen after each scan, and version numbers Home Assistant orders right.

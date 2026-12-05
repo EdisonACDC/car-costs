@@ -8,7 +8,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
-from typing import Any
+from typing import Any, cast
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
@@ -852,6 +852,35 @@ class CarCostTracker:
             return self._merge(known, fields)
         return self._add(fields)
 
+    def known_receipt(self, read: dict[str, Any]) -> dict[str, Any] | None:
+        """The entry a receipt already is: the same receipt number; without one, the same day,
+        start, quantity and amount."""
+        kind = read.get("kind")
+        number = str(read.get("receipt_no") or "").upper()
+        qty = read.get("liters" if kind == KIND_REFUEL else "kwh")
+        log: list[dict[str, Any]] = self.data["log"]
+        for e in reversed(log):
+            if e.get("kind") != kind:
+                continue
+            if number and str(e.get("receipt_no") or "").upper() == number:
+                return cast(dict[str, Any], e)
+            if (
+                (not number or not e.get("receipt_no"))
+                and read.get("time_start")
+                and e.get("source") != SOURCE_AUTO
+            ):
+                same = (
+                    e.get("date") == read.get("date")
+                    and e.get("time_start") == read["time_start"]
+                    and qty
+                    and abs(float(e.get("kwh") or e.get("liters") or 0) - float(qty)) < 0.01
+                    and read.get("total_cost") is not None
+                    and abs(float(e.get("total_cost") or 0) - float(read["total_cost"])) < 0.01
+                )
+                if same:
+                    return cast(dict[str, Any], e)
+        return None
+
     def _named_near(self, latitude: float | None, longitude: float | None) -> str | None:
         """The name given before to this place, where no source has a station."""
         if latitude is None or longitude is None:
@@ -1531,7 +1560,7 @@ class CarCostTracker:
 # what says that an entry is only recognised from the car, gone once the real one is there
 ESTIMATE_MARKS = ("confirm", "unpriced", "estimated", "price_source", "price", "reminded")
 # what a receipt says about the session: its time and the charge point's ID
-SESSION_FIELDS = ("time_start", "time_end", "evse_id")
+SESSION_FIELDS = ("time_start", "time_end", "evse_id", "receipt_no", "receipt_read")
 # two amounts this close on one day are asked about
 DOUBLE_ALIKE = 0.25
 

@@ -1,27 +1,29 @@
 {
- "version": "0.5.0rc1",
+ "version": "0.5.0rc2",
  "en": [
-  "Version numbers: Home Assistant compares versions as text, so 0.5.0b10 looked older than 0.5.0b9 and was not offered as an update. This is 0.5.0rc1 (after every beta); the next stable is 0.5.0. From now on at most nine betas per version (b1…b9, then rc1…rc9).",
-  "The saved QR codes are on their points: when a source knows a station's points but not their codes, the codes of your QR codes and receipts name them (and the one still missing, from the others): every point shows its code (CS0002 · 1), QR ✓ and ⚡ Start and pay; *Scan QR* only where no QR is saved. QR codes are found by the point's code (*1 = *01), by the station's code, or nearby (30 m, 50 m with the same operator). On top of the sheet: *3 of 4 points with a QR*, and the price you paid there.",
-  "QR codes saved before get their code (CS0001 · 2 instead of *point 2*).",
-  "After a scan a screen stays: *✓ QR saved – station · CS0002 · 1 · CCS 50 kW*, with *⚡ Start and pay now* and *OK*, then the station's sheet with that point lit up. The same QR again: *This QR was already saved (CS0002 · 1, since 05/12)*.",
+  "📄 Upload PDF receipt: the + sheet has two big buttons, *📷 Photo of the receipt* and *📄 Upload PDF receipt* (PDF files only), with how to do it on an iPhone: *open the email → tap the PDF → Share → Save to Files, then pick the file here*. The PDF is read (session time, charge point, kWh, €/kWh, total, receipt number) and never kept: no preview, only a summary of what was read. Card numbers, expiry dates and payment data in the PDF are never saved or shown.",
+  "One entry per charge: a receipt completes the charge recognised from the car, or a charge already entered at the same time (*Update the charge of 16:42?*). A receipt whose number (or time and amounts) is already there: *This receipt is already registered*, with *Open the entry*.",
+  "📄 Attach PDF on an entry (also in *Change photo*): the entry is updated with what the PDF says.",
+  "Android: *Share → Car Costs* from Gmail, Yahoo Mail or Files sends the PDF straight to the app (installed on the home screen). On iPhone, the file choice.",
+  "QR on the map: every point with QR ✓ has a small ⋯ menu with *📷 Scan again* and *Remove QR*, not only in Settings. If *Start and pay* does not work (you are back in the app within seconds, or the operator's page answers 404): *Has the QR changed? 📷 Scan again*. A new QR in place of the old one: *QR updated – CS0002 · 1*.",
   "☕ ko-fi.com/edisonacdc"
  ],
  "it": [
-  "Numeri di versione: Home Assistant confronta le versioni come testo, quindi 0.5.0b10 risultava più vecchia di 0.5.0b9 e non veniva proposta come aggiornamento. Questa è la 0.5.0rc1 (dopo tutte le beta); la prossima stabile sarà la 0.5.0. D'ora in poi al massimo nove beta per versione (b1…b9, poi rc1…rc9).",
-  "I QR salvati sono sui loro punti: se una fonte conosce i punti di una stazione ma non i loro codici, i codici dei tuoi QR e delle tue ricevute li nominano (e quello che manca, dagli altri): ogni punto mostra il suo codice (CS0002 · 1), QR ✓ e ⚡ Avvia e paga; *Scansiona QR* solo dove non c'è un QR. I QR si trovano per codice del punto (*1 = *01), per codice della stazione o per vicinanza (30 m, 50 m con lo stesso gestore). In cima al foglio: *3 di 4 punti con QR* e il prezzo che hai pagato lì.",
-  "I QR salvati prima ricevono il loro codice (CS0001 · 2 invece di *punto 2*).",
-  "Dopo la scansione resta una schermata: *✓ QR salvato – stazione · CS0002 · 1 · CCS 50 kW*, con *⚡ Avvia e paga ora* e *OK*, poi il foglio della stazione con quel punto evidenziato. Lo stesso QR di nuovo: *Questo QR era già salvato (CS0002 · 1, dal 05/12)*.",
+  "📄 Carica ricevuta PDF: il foglio + ha due pulsanti grandi, *📷 Foto dello scontrino* e *📄 Carica ricevuta PDF* (solo file PDF), con come fare su iPhone: *apri l'email → tocca il PDF → Condividi → Salva su File, poi qui scegli il file*. Il PDF viene letto (orario della sessione, punto di ricarica, kWh, €/kWh, totale, numero della ricevuta) e mai conservato: niente anteprima, solo una ricevuta riassuntiva con i dati letti. Numero della carta, scadenza e dati di pagamento presenti nel PDF non vengono mai salvati né mostrati.",
+  "Una voce per ricarica: la ricevuta completa la ricarica rilevata dall'auto, o una ricarica già inserita alla stessa ora (*Aggiorno la ricarica delle 16:42?*). Una ricevuta con un numero (o orario e importi) già presente: *Questa ricevuta è già registrata*, con *Apri la voce*.",
+  "📄 Allega PDF in una voce (anche in *Cambia foto*): la voce si aggiorna con i dati del PDF.",
+  "Android: *Condividi → Costi Auto* da Gmail, Yahoo Mail o File manda il PDF direttamente all'app (installata nella schermata Home). Su iPhone, la scelta del file.",
+  "QR sulla mappa: ogni punto con QR ✓ ha un piccolo menu ⋯ con *📷 Scansiona di nuovo* e *Rimuovi QR*, non solo in Impostazioni. Se *Avvia e paga* non funziona (torni nell'app entro pochi secondi, o la pagina dell'operatore risponde 404): *Il QR è cambiato? 📷 Scansiona di nuovo*. Un QR nuovo al posto del vecchio: *QR aggiornato – CS0002 · 1*.",
   "☕ ko-fi.com/edisonacdc"
  ],
  "de": [
-  "Versionsnummern: Home Assistant vergleicht Versionen als Text, daher wirkte 0.5.0b10 älter als 0.5.0b9. Dies ist 0.5.0rc1; die nächste stabile ist 0.5.0. Künftig höchstens neun Betas pro Version (b1…b9, dann rc1…rc9).",
-  "Gespeicherte QR-Codes an ihren Ladepunkten: kennt eine Quelle die Punkte, aber nicht ihre Codes, benennen deine QR-Codes und Belege sie; jeder Punkt zeigt seinen Code, QR ✓ und ⚡ Starten und bezahlen; oben *3 von 4 Ladepunkten mit QR-Code* und dein bezahlter Preis. Ältere QR-Codes erhalten ihren Code.",
-  "Nach dem Scannen bleibt ein Bildschirm (*✓ QR-Code gespeichert – Station · CS0002 · 1 · CCS 50 kW*), danach das Blatt der Station mit dem Punkt hervorgehoben; ein schon gespeicherter QR-Code wird gemeldet. ☕ ko-fi.com/edisonacdc"
+  "📄 PDF-Beleg hochladen: das +-Blatt hat zwei große Schaltflächen, *📷 Foto vom Beleg* und *📄 PDF-Beleg hochladen*, mit der Anleitung fürs iPhone (*E-Mail öffnen → PDF antippen → Teilen → In Dateien sichern, dann hier die Datei wählen*). Die PDF wird gelesen (Uhrzeit, Ladepunkt, kWh, €/kWh, Gesamt, Belegnummer) und nie aufbewahrt; Kartendaten werden nie gespeichert oder gezeigt.",
+  "Ein Eintrag pro Ladung: der Beleg ergänzt die vom Auto erkannte oder eine schon eingetragene Ladung zur selben Zeit (*Die Ladung um 16:42 aktualisieren?*); ein bekannter Beleg: *Dieser Beleg ist schon erfasst*. 📄 PDF anhängen in einem Eintrag. Android: *Teilen → Autokosten* aus der Mail-App.",
+  "QR-Codes auf der Karte: jeder Punkt mit QR ✓ hat ein Menü ⋯ (*📷 Neu scannen*, *QR-Code entfernen*); geht *Starten und bezahlen* nicht (sofort zurück oder 404): *Hat sich der QR-Code geändert?*; ein neuer QR-Code: *QR-Code aktualisiert – CS0002 · 1*. ☕ ko-fi.com/edisonacdc"
  ],
  "cs": [
-  "Čísla verzí: Home Assistant porovnává verze jako text, takže 0.5.0b10 vypadala starší než 0.5.0b9. Toto je 0.5.0rc1; další stabilní bude 0.5.0. Nadále nejvýš devět bet na verzi (b1…b9, pak rc1…rc9).",
-  "Uložené QR jsou u svých bodů: když zdroj zná body stanice, ale ne jejich kódy, pojmenují je kódy vašich QR a účtenek; každý bod ukazuje svůj kód, QR ✓ a ⚡ Spustit a zaplatit; nahoře *3 z 4 bodů s QR* a vaše zaplacená cena. Starší QR dostanou svůj kód.",
-  "Po naskenování zůstane obrazovka (*✓ QR uložen – stanice · CS0002 · 1 · CCS 50 kW*), pak list stanice se zvýrazněným bodem; už uložený QR se ohlásí. ☕ ko-fi.com/edisonacdc"
+  "📄 Nahrát účtenku PDF: list + má dvě velká tlačítka, *📷 Fotka účtenky* a *📄 Nahrát účtenku PDF*, s návodem pro iPhone (*otevřete e-mail → klepněte na PDF → Sdílet → Uložit do Souborů, pak zde vyberte soubor*). PDF se přečte (čas, nabíjecí bod, kWh, €/kWh, celkem, číslo účtenky) a nikdy se neuchovává; údaje o kartě se nikdy neukládají ani nezobrazují.",
+  "Jeden záznam na nabíjení: účtenka doplní nabíjení rozpoznané autem nebo už zadané ve stejný čas (*Aktualizovat nabíjení v 16:42?*); známá účtenka: *Tato účtenka už je zaznamenaná*. 📄 Přiložit PDF u záznamu. Android: *Sdílet → Náklady na auto* z pošty.",
+  "QR na mapě: každý bod s QR ✓ má menu ⋯ (*📷 Naskenovat znovu*, *Odebrat QR*); když *Spustit a zaplatit* nefunguje (hned zpět nebo 404): *Změnil se QR?*; nový QR: *QR aktualizován – CS0002 · 1*. ☕ ko-fi.com/edisonacdc"
  ]
 }

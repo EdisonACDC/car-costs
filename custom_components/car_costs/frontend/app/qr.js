@@ -24,6 +24,7 @@ let ctx; // { state, refresh, relogin }
 export function initQr(c) {
   ctx = c;
   document.addEventListener("click", paid);   // "Start and pay": which point (below)
+  document.addEventListener("visibilitychange", cameBack);   // back at once: the page did not work?
 }
 
 const LATER_KEY = "car_costs_qr_later";   // "not now" for a station, until the next day
@@ -172,9 +173,50 @@ function paid(e) {
   const how = link && pays.get(link.dataset.payRef);
   if (!how) return;
   buzz(8);
+  watchPay(link.dataset.pay, how);
   if (how.point) { usedPoint(how.point, how.station, { quiet: true }); return; }
   if (how.ask.length === 1) { usedPoint(how.ask[0].evse, how.station); return; }
   if (how.ask.length > 1 && canEdit()) setTimeout(() => askPoint(how.station, how.ask), 350);
+}
+
+// ------------------------------------------------- a page that does not work (0.5 rc 2)
+const BACK_SOON = 10000;   // back in the app this soon after "Start and pay": the page did not open?
+let lastPay = null;
+
+/** After "Start and pay": Home Assistant asks the operator's page (a 404 cannot be seen from here),
+ * and coming back at once is noticed. Either way: "Has the QR changed? 📷 Scan again". */
+function watchPay(qrId, how) {
+  const pay = { qrId, station: how.station, point: how.point, at: Date.now(), left: document.hidden, said: false };
+  lastPay = pay;
+  const query = new URLSearchParams({ config_entry_id: ctx.state.entry, qr: qrId });
+  auth.apiJson(`/api/car_costs/qr_check?${query}`).then((r) => { if (r?.gone) brokenPage(pay, "gone"); }).catch(() => {});
+}
+function cameBack() {
+  const pay = lastPay;
+  if (!pay || Date.now() - pay.at > BACK_SOON) return;
+  if (document.hidden) { pay.left = true; return; }
+  if (pay.left) brokenPage(pay, "back");
+}
+/** "Has the QR changed?": scan that point's QR again, or say the page works. */
+function brokenPage(pay, why) {
+  if (pay.said || !canEdit()) return;
+  pay.said = true;
+  if (lastPay === pay) lastPay = null;
+  buzz([20, 40, 20]);
+  const sheet = openSheet(`<h2 id="qr-broken-title">${esc(t("qr_broken_title"))}</h2>
+    <p class="note warn" id="qr-broken-why">${esc(t(why === "gone" ? "qr_broken_gone" : "qr_broken_back"))}</p>
+    <div class="btns two"><button class="btn" type="button" id="qr-broken-scan">📷 ${esc(t("qr_scan_again"))}</button>
+      <button class="btn ghost" type="button" id="qr-broken-ok">${esc(t("qr_broken_ok"))}</button></div>`);
+  sheet.el.id = "qr-broken";
+  $("#qr-broken-scan", sheet.el).onclick = () => { sheet.close(); openScanner(scanTarget(pay.station || {})); };
+  $("#qr-broken-ok", sheet.el).onclick = () => sheet.close();
+}
+
+/** The "⋯" of a point with "QR ✓" on the map: scan it again, or remove it. */
+export function qrMenu(item, qrId, action, close = () => {}) {
+  if (action === "again") { close(); openScanner(scanTarget(item)); return; }
+  const q = (ctx.state.ov?.charge_qr || []).find((x) => x.id === qrId) || (item.points || []).map((p) => p.qr).find((x) => x?.id === qrId);
+  if (q) removeQr(q, async () => { close(); document.dispatchEvent(new CustomEvent("cc-qr-saved")); showStation(await freshStation(item)); });
 }
 
 /** "Which point did you use?": the QR was the whole pillar's. */
@@ -404,7 +446,7 @@ async function keep(station, text, sheet) {
   }
   if (answer.status !== "saved") return false;
   sheet.close();
-  savedScreen(station, answer.qr, !!answer.already);
+  savedScreen(station, answer.qr, !!answer.already, !!answer.replaced);
   if (answer.already) return true;
   document.dispatchEvent(new CustomEvent("cc-qr-saved"));
   arrival = null; askedAt = 0;
@@ -415,7 +457,7 @@ async function keep(station, text, sheet) {
 
 /** "✓ QR saved – Station · CS0002 · 1 · CCS 50 kW": stays until OK, then the station's sheet with
  * that point lit up. The same QR again: "This QR was already saved (CS0002 · 1, since 05/12)". */
-function savedScreen(station, q, already) {
+function savedScreen(station, q, already, replaced = false) {
   buzz(already ? [20] : [30, 60, 30]);
   const name = stationLabel(station);
   const code = q.short || (q.point ? t("qr_point", { n: q.point }) : "");
@@ -424,7 +466,7 @@ function savedScreen(station, q, already) {
   const known = (station.points || []).find((p) => samePoint(p.evse, q.evse));
   const sheet = openSheet(`<div class="qrdone ${already ? "again" : ""}" id="qr-done">
       <div class="tick" aria-hidden="true">${already ? "ℹ️" : "✓"}</div>
-      <h2>${esc(already ? t("qr_already_title") : t("qr_done_title"))}</h2>
+      <h2 id="qr-done-title">${esc(already ? t("qr_already_title") : replaced ? t("qr_updated", { point: code || name }) : t("qr_done_title"))}</h2>
       <p class="where" id="qr-done-where">${esc(where(known))}</p>
       ${already ? `<p class="muted" id="qr-done-already">${esc(t("qr_already", { point: code || name, date: fmtDay(q.saved) }))}</p>` : ""}
       <p class="muted">🔒 ${esc(q.domain)}</p>
@@ -487,7 +529,7 @@ async function setOptions(data) {
   await ctx.refresh({ quiet: true });
 }
 
-async function removeQr(q) {
+async function removeQr(q, after = null) {
   const yes = await confirmDialog({ title: t("qr_remove_q"), text: `${q.name || ""} · ${q.domain}`, ok: t("qr_remove") });
   if (!yes) return;
   try {
@@ -501,6 +543,7 @@ async function removeQr(q) {
   toast(t("qr_removed"));
   askedAt = 0;
   await ctx.refresh({ quiet: true });
+  if (after) await after();
 }
 
 /** Clicks and changes of the settings box; true when one was handled. */

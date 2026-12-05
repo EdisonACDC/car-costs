@@ -1041,6 +1041,9 @@
     },
     "no_evse": {
       "message": "That is not the ID of a charge point."
+    },
+    "receipt_known": {
+      "message": "This receipt is already registered."
     }
   }
 }
