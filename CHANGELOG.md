@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.5.0rc4
+
+Release candidate: *Start and pay* in the browser you choose, and the plug of a point only from what is certain.
+
+### English
+
+- **Open payments with:** *Settings → QR codes of charging stations* has *Default browser · Chrome · Safari · Firefox · Edge*, kept on each phone, so the operator's page opens where your saved cards, Google Pay and logins are. On an iPhone Chrome opens with `googlechromes://`, Firefox with `firefox://open-url?url=`, Edge with `microsoft-edge-https://`; on Android Chrome (and Firefox, Edge) by an intent. If the browser chosen does not open within 1.5 s, the app says it once with a button for the normal link, and this phone then opens the normal link at once. The link is always the one saved from the QR (https only, the same checks).
+- **Open in Maps with:** *Default · Apple Maps · Google Maps · Waze*, for *Take me there* and the car's position.
+- **The plug of a point only from what is certain:** operators number their points as they like, so a QR's `*1` no longer means CCS. The plug comes from a source with the point's ID, from you, or from a charge there faster than your car charges with AC (for example 18 kW for a car taking 11 kW AC = DC). A point that only got its ID in order is *Plug type to confirm*.
+- **Asked once after a scan:** *This point is: ⚡ CCS (DC) · 🔌 Type 2 (AC)*, the likely one chosen already; the answer is saved on the point.
+- **⋯ on every point:** *Change plug type* (CCS / Type 2 / CHAdeMO) moves it to the right group, next to *Scan again* and *Remove QR*.
+- **A charge that does not fit:** *You charged at 18 kW at a point marked AC: is it CCS?*
+- Points saved before whose plug was only guessed are now *to confirm*.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Italiano
+
+- **Apri i pagamenti con:** *Impostazioni → QR delle colonnine* ha *Browser predefinito · Chrome · Safari · Firefox · Edge*, salvato su ogni telefono, così la pagina dell'operatore si apre dove hai carte salvate, Google Pay e login. Su iPhone Chrome si apre con `googlechromes://`, Firefox con `firefox://open-url?url=`, Edge con `microsoft-edge-https://`; su Android Chrome (e Firefox, Edge) con un intent. Se il browser scelto non si apre entro 1,5 s, la app lo dice una volta con un pulsante per il link normale, e quel telefono da lì apre subito il link normale. Il link è sempre quello salvato dal QR (solo https, stessi controlli).
+- **Apri in Mappe con:** *Predefinita · Apple Maps · Google Maps · Waze*, per *Portami qui* e la posizione dell'auto.
+- **Il tipo di presa solo da dati certi:** i gestori numerano i punti come vogliono, quindi il `*1` di un QR non vuol più dire CCS. La presa viene da una fonte con l'ID del punto, da te, o da una ricarica lì più veloce di quanto l'auto carica in AC (es. 18 kW con un'auto che in AC prende 11 kW = DC). Un punto che ha avuto il suo ID solo in ordine è *Tipo presa da confermare*.
+- **Chiesto una volta dopo la scansione:** *Questo punto è: ⚡ CCS (DC) · 🔌 Type 2 (AC)*, con la proposta già scelta; la risposta resta sul punto.
+- **⋯ su ogni punto:** *Cambia tipo presa* (CCS / Type 2 / CHAdeMO) lo sposta nel gruppo giusto, accanto a *Scansiona di nuovo* e *Rimuovi QR*.
+- **Una ricarica che non torna:** *Hai caricato a 18 kW su un punto segnato AC: è un CCS?*
+- I punti già salvati con il tipo solo dedotto tornano *da confermare*.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Deutsch
+
+- **Zahlungen öffnen mit:** *Standardbrowser · Chrome · Safari · Firefox · Edge* (pro Handy) unter *Einstellungen → QR-Codes der Ladesäulen*; auf dem iPhone über `googlechromes://`, `firefox://open-url?url=`, `microsoft-edge-https://`, auf Android per Intent. Öffnet sich der Browser nicht, wird es einmal gesagt und danach der normale Link geöffnet. **In Karten öffnen mit:** Apple Maps, Google Maps, Waze.
+- **Steckertyp nur aus sicheren Daten:** die Nummer eines Punkts sagt nicht CCS; nach dem Scannen wird einmal gefragt (*Dieser Punkt ist: CCS (DC) · Typ 2 (AC)*), **⋯** hat *Steckertyp ändern*, und eine Ladung mit 18 kW an einem AC-Punkt wird hinterfragt. Nur geratene Punkte sind wieder *zu bestätigen*. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Čeština
+
+- **Platby otevírat v:** *Výchozí prohlížeč · Chrome · Safari · Firefox · Edge* (pro každý telefon); na iPhonu přes `googlechromes://`, `firefox://open-url?url=`, `microsoft-edge-https://`, na Androidu přes intent. Když se prohlížeč neotevře, řekne se to jednou a pak se otevírá běžný odkaz. **Otevírat v mapách:** Apple Maps, Google Maps, Waze.
+- **Typ konektoru jen z jistých údajů:** číslo bodu neříká CCS; po naskenování se jednou zeptá (*Tento bod je: CCS (DC) · Type 2 (AC)*), **⋯** má *Změnit typ konektoru* a nabíjení 18 kW na bodě AC se ověří. Jen odhadnuté body jsou znovu *k potvrzení*. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
 ## 0.5.0rc3
 
 Release candidate: electric and petrol km **measured** from the car's readings, the estimate before them made once, *Climate and stops*.

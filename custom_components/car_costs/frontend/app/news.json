@@ -1,33 +1,31 @@
 {
- "version": "0.5.0rc3",
+ "version": "0.5.0rc4",
  "en": [
-  "Measured km (plug-in hybrids): between two readings of the car (MySkoda and the like) in which the km went up, only the battery going down gives electric km, only the tank petrol km, both are divided by the energy (kWh against litres). Small drops of the tank (64 ↔ 65 %) add up until they are more than 1 %. Every step is kept by day, so what was measured never changes again. The share of electric km is now *measured*.",
-  "Overview: a ⚡/⛽ bar with the percentages, *measured since 02/12*, the real kWh/100 km and L/100 km, and *before the car's readings: ~X km petrol / ~Y km electric (estimate)*, made once and kept. The card This month: *This month electric only 🎉* when no petrol was used. The real cost and the comparison use the measured split.",
-  "The estimate before the first reading no longer moves: the litres before were recomputed every day with the board computer's average of that day (4.65 L one day, 10.2 L another). The consumption is now taken once and kept.",
-  "Climate and stops: the battery that goes down while the km stay the same (climate from the app, the car standing) is not counted in the km: *Climate and stops while parked: 3.2 kWh · 1.57 € this week*, and its own chart.",
-  "Charts: electric and petrol km by day, week or month, the real consumption, the kWh of climate and stops.",
-  "Charges below 1 kWh are marked *to check* (a wrong reading or just a top-up).",
-  "The measured km are rebuilt once from Home Assistant's history, so they start from the first reading kept there.",
+  "Open payments with: *Settings → QR codes of charging stations* has *Default browser · Chrome · Safari · Firefox · Edge*, kept on each phone, so the operator's page opens where your saved cards, Google Pay and logins are. On an iPhone Chrome opens with googlechromes://, Firefox with firefox://open-url?url=, Edge with microsoft-edge-https://; on Android Chrome (and Firefox, Edge) by an intent. If the browser chosen does not open within 1.5 s, the app says it once with a button for the normal link, and this phone then opens the normal link at once. The link is always the one saved from the QR (https only, the same checks).",
+  "Open in Maps with: *Default · Apple Maps · Google Maps · Waze*, for *Take me there* and the car's position.",
+  "The plug of a point only from what is certain: operators number their points as they like, so a QR's *1 no longer means CCS. The plug comes from a source with the point's ID, from you, or from a charge there faster than your car charges with AC (for example 18 kW for a car taking 11 kW AC = DC). A point that only got its ID in order is *Plug type to confirm*.",
+  "Asked once after a scan: *This point is: ⚡ CCS (DC) · 🔌 Type 2 (AC)*, the likely one chosen already; the answer is saved on the point.",
+  "⋯ on every point: *Change plug type* (CCS / Type 2 / CHAdeMO) moves it to the right group, next to *Scan again* and *Remove QR*.",
+  "A charge that does not fit: *You charged at 18 kW at a point marked AC: is it CCS?*",
+  "Points saved before whose plug was only guessed are now *to confirm*.",
   "☕ ko-fi.com/edisonacdc"
  ],
  "it": [
-  "Km misurati (ibride plug-in): tra due letture dell'auto (MySkoda e simili) in cui i km sono saliti, se è scesa solo la batteria i km sono elettrici, se è sceso solo il serbatoio sono a benzina, se sono scesi entrambi si dividono in proporzione all'energia (kWh contro litri). I piccoli cali del serbatoio (64 ↔ 65 %) si sommano finché superano l'1 %. Ogni passo viene salvato per giorno, così quanto misurato non cambia più. La quota elettrica ora è *misurata*.",
-  "Panoramica: barra ⚡/⛽ con le percentuali, *misurato dal 02/12*, i kWh/100 km e L/100 km reali e *prima delle letture dell'auto: ~X km benzina / ~Y km elettrici (stima)*, calcolata una volta sola e conservata. Card Questo mese: *Questo mese solo in elettrico 🎉* quando non è stata usata benzina. Costo reale e confronto con l'auto di riferimento usano la divisione misurata.",
-  "La stima prima della prima lettura non cambia più: i litri di prima venivano ricalcolati ogni giorno con la media del computer di bordo di quel giorno (4,65 L un giorno, 10,2 L un altro). Ora il consumo viene preso una volta e conservato.",
-  "Clima e soste: la batteria che scende mentre i km restano fermi (clima dall'app, auto in sosta) non finisce nei km: *Clima e soste da fermo: 3,2 kWh · 1,57 € questa settimana*, con un grafico suo.",
-  "Grafici: km elettrici e a benzina per giorno, settimana o mese, consumo reale, kWh di clima e soste.",
-  "Ricariche sotto 1 kWh segnate *da controllare* (una lettura sbagliata o solo un rabbocco).",
-  "I km misurati vengono ricostruiti una volta dallo storico di Home Assistant, così partono dalla prima lettura conservata lì.",
+  "Apri i pagamenti con: *Impostazioni → QR delle colonnine* ha *Browser predefinito · Chrome · Safari · Firefox · Edge*, salvato su ogni telefono, così la pagina dell'operatore si apre dove hai carte salvate, Google Pay e login. Su iPhone Chrome si apre con googlechromes://, Firefox con firefox://open-url?url=, Edge con microsoft-edge-https://; su Android Chrome (e Firefox, Edge) con un intent. Se il browser scelto non si apre entro 1,5 s, la app lo dice una volta con un pulsante per il link normale, e quel telefono da lì apre subito il link normale. Il link è sempre quello salvato dal QR (solo https, stessi controlli).",
+  "Apri in Mappe con: *Predefinita · Apple Maps · Google Maps · Waze*, per *Portami qui* e la posizione dell'auto.",
+  "Il tipo di presa solo da dati certi: i gestori numerano i punti come vogliono, quindi il *1 di un QR non vuol più dire CCS. La presa viene da una fonte con l'ID del punto, da te, o da una ricarica lì più veloce di quanto l'auto carica in AC (es. 18 kW con un'auto che in AC prende 11 kW = DC). Un punto che ha avuto il suo ID solo in ordine è *Tipo presa da confermare*.",
+  "Chiesto una volta dopo la scansione: *Questo punto è: ⚡ CCS (DC) · 🔌 Type 2 (AC)*, con la proposta già scelta; la risposta resta sul punto.",
+  "⋯ su ogni punto: *Cambia tipo presa* (CCS / Type 2 / CHAdeMO) lo sposta nel gruppo giusto, accanto a *Scansiona di nuovo* e *Rimuovi QR*.",
+  "Una ricarica che non torna: *Hai caricato a 18 kW su un punto segnato AC: è un CCS?*",
+  "I punti già salvati con il tipo solo dedotto tornano *da confermare*.",
   "☕ ko-fi.com/edisonacdc"
  ],
  "de": [
-  "Gemessene km (Plug-in-Hybride): zwischen zwei Messwerten des Autos mit mehr km gilt: nur Akku gesunken → elektrische km, nur Tank → Benzin-km, beides → nach Energie geteilt. Kleine Tankschwankungen (64 ↔ 65 %) zählen erst ab mehr als 1 %. Jeder Schritt wird pro Tag gespeichert und ändert sich nicht mehr.",
-  "Übersicht: ⚡/⛽-Balken mit Prozent, *gemessen seit 02/12*, echter Verbrauch und *vor den Daten des Autos: ~X km Benzin / ~Y km elektrisch (Schätzung)*, einmal berechnet und behalten; Karte Diesen Monat (*nur elektrisch 🎉*). Die Schätzung davor ändert sich nicht mehr mit dem Bordcomputer-Durchschnitt des Tages.",
-  "Klima und Standzeit: Akku, der im Stand sinkt, zählt nicht zu den km (*Klima und Standzeit: 3,2 kWh · 1,57 € diese Woche*). Diagramme pro Tag, Woche, Monat. Ladungen unter 1 kWh: *prüfen*. ☕ ko-fi.com/edisonacdc"
+  "Zahlungen öffnen mit: *Standardbrowser · Chrome · Safari · Firefox · Edge* (pro Handy) unter *Einstellungen → QR-Codes der Ladesäulen*; auf dem iPhone über googlechromes://, firefox://open-url?url=, microsoft-edge-https://, auf Android per Intent. Öffnet sich der Browser nicht, wird es einmal gesagt und danach der normale Link geöffnet. In Karten öffnen mit: Apple Maps, Google Maps, Waze.",
+  "Steckertyp nur aus sicheren Daten: die Nummer eines Punkts sagt nicht CCS; nach dem Scannen wird einmal gefragt (*Dieser Punkt ist: CCS (DC) · Typ 2 (AC)*), ⋯ hat *Steckertyp ändern*, und eine Ladung mit 18 kW an einem AC-Punkt wird hinterfragt. Nur geratene Punkte sind wieder *zu bestätigen*. ☕ ko-fi.com/edisonacdc"
  ],
  "cs": [
-  "Změřené km (plug-in hybridy): mezi dvěma údaji z auta s více km: klesla jen baterie → km na elektřinu, jen nádrž → km na benzín, obojí → podle energie. Malé výkyvy nádrže (64 ↔ 65 %) se počítají až nad 1 %. Každý krok se ukládá po dnech a už se nemění.",
-  "Přehled: pruh ⚡/⛽ s procenty, *měřeno od 02/12*, skutečná spotřeba a *před údaji z auta: ~X km na benzín / ~Y km na elektřinu (odhad)*, spočítaný jednou; karta Tento měsíc (*jen na elektřinu 🎉*). Odhad předtím se už nemění s průměrem palubního počítače.",
-  "Klimatizace a stání: baterie, která klesá v klidu, se nepočítá do km. Grafy po dnech, týdnech, měsících. Nabíjení pod 1 kWh: *zkontrolovat*. ☕ ko-fi.com/edisonacdc"
+  "Platby otevírat v: *Výchozí prohlížeč · Chrome · Safari · Firefox · Edge* (pro každý telefon); na iPhonu přes googlechromes://, firefox://open-url?url=, microsoft-edge-https://, na Androidu přes intent. Když se prohlížeč neotevře, řekne se to jednou a pak se otevírá běžný odkaz. Otevírat v mapách: Apple Maps, Google Maps, Waze.",
+  "Typ konektoru jen z jistých údajů: číslo bodu neříká CCS; po naskenování se jednou zeptá (*Tento bod je: CCS (DC) · Type 2 (AC)*), ⋯ má *Změnit typ konektoru* a nabíjení 18 kW na bodě AC se ověří. Jen odhadnuté body jsou znovu *k potvrzení*. ☕ ko-fi.com/edisonacdc"
  ]
 }

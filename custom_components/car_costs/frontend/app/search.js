@@ -2,6 +2,7 @@
  * the favourites. The words go to Home Assistant, which asks Photon; nothing is asked while nobody
  * types. Destinations and favourites are kept in this browser only. */
 
+import { mapsUrl } from "./open.js?v=__VERSION__";
 import * as auth from "./auth.js?v=__VERSION__";
 import { LoginRequired } from "./auth.js?v=__VERSION__";
 import { t } from "./i18n.js?v=__VERSION__";
@@ -39,10 +40,9 @@ export function toggleSaved(p) {
   return on;
 }
 
-/** Navigation to a spot: Apple's maps on Apple's devices, else Google's. */
-export const takeMeUrl = (p) => (/Mac|iPhone|iPad|iPod/.test(navigator.userAgent)
-  ? `https://maps.apple.com/?daddr=${p.lat},${p.lon}&dirflg=d`
-  : `https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lon}&travelmode=driving`);
+/** Navigation to a spot: the maps app chosen on this phone (0.5 rc 4), else Apple's maps on
+ * Apple's devices and Google's on the others. */
+export const takeMeUrl = (p) => mapsUrl(p.lat, p.lon);
 
 // --------------------------------------------------------------------- the box
 let box = null, hooks = null;

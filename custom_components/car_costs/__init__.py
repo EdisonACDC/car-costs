@@ -92,6 +92,7 @@ from .const import (
     SERVICE_SET_CHARGE_POINT,
     SERVICE_SET_CHARGE_QR_OPTIONS,
     SERVICE_SET_PAYMENT,
+    SERVICE_SET_POINT_PLUG,
     SERVICE_SET_STATION_PENALTY,
     SERVICE_SETTLE_DOUBLE,
     SERVICE_UPDATE_ENTRY,
@@ -238,6 +239,14 @@ CHARGE_POINT_SCHEMA = vol.Schema(
         vol.Optional("station_id"): vol.Any(None, _TEXT),
         vol.Optional("latitude"): vol.Any(None, cv.latitude),
         vol.Optional("longitude"): vol.Any(None, cv.longitude),
+    }
+)
+POINT_PLUG_SCHEMA = vol.Schema(
+    {
+        **_BASE,
+        vol.Required("evse"): vol.All(cv.string, vol.Length(max=48)),
+        vol.Required("plug"): vol.In(points.PLUG_CHOICES),
+        vol.Optional("seen"): vol.Any(None, vol.All(cv.string, vol.Length(max=40))),
     }
 )
 REFUEL_SCHEMA = vol.Schema(
@@ -707,8 +716,21 @@ def _register_services(hass: HomeAssistant) -> None:
         tracker.changed()
         return {"point": used}
 
+    async def set_point_plug(call: ServiceCall) -> ServiceResponse:
+        """The plug of a charge point, as the user says (0.5.0rc4)."""
+        d = call.data
+        tracker = get_tracker(hass, d.get(ATTR_CONFIG_ENTRY_ID))
+        kept = points.set_plug(tracker.data, d["evse"], d["plug"], d.get("seen"))
+        if kept is None:
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_evse")
+        tracker.changed()
+        return {"point": kept}
+
     hass.services.async_register(
         DOMAIN, SERVICE_SAVE_CHARGE_QR, save_charge_qr, SAVE_QR_SCHEMA, SupportsResponse.OPTIONAL
+    )
+    hass.services.async_register(
+        DOMAIN, SERVICE_SET_POINT_PLUG, set_point_plug, POINT_PLUG_SCHEMA, SupportsResponse.OPTIONAL
     )
     hass.services.async_register(
         DOMAIN,

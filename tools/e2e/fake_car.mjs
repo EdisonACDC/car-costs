@@ -83,7 +83,7 @@ export const NAMED_STATION = { id: "mb9", name: "Erfunden Handel KG", operator: 
 const anonymous = (plug, kw, dc) => ({ evse: null, short: null, plugs: [{ type: plug, kw, dc }], plug, kw, dc, status: null, price: null, extra_fees: false, fit: true, kw_car: Math.min(kw, dc ? 50 : 11), minutes: null, mine: null });
 const shortOf = (evse) => { const parts = String(evse).split("*"); return `${parts[2].match(/[A-Z]+\d+$/)[0]} · ${parts[3]}`; };
 /** The points named by my QR codes and receipts, the one still missing filled in: points.name_points */
-export function namedPoints(codes, receipts) {
+export function namedPoints(codes, receipts, rules = null) {
   const points = [anonymous("CCS", 50, true), anonymous("Type 2", 22, false), anonymous("CCS", 50, true), anonymous("Type 2", 22, false)];
   const ids = [...new Set([...codes.filter((q) => q.point).map((q) => q.evse), ...receipts.map((r) => r.evse_id)].map((e) => e.replace(/\*0+(\d)$/, "*$1")))];
   const how = (e) => (codes.some((q) => q.point && q.evse.replace(/\*0+(\d)$/, "*$1") === e) ? "qr" : "receipt");
@@ -97,6 +97,19 @@ export function namedPoints(codes, receipts) {
   for (const p of points) {
     const paid = p.evse && receipts.find((r) => r.evse_id.replace(/\*0+(\d)$/, "*$1") === p.evse);
     if (paid) p.mine = { price: Math.round((paid.total_cost / paid.kwh) * 1000) / 1000, date: paid.date };
+  }
+  // 0.5.0rc4 (points.sure_plug): an ID given in order does not say the plug; the user's answer does
+  if (rules) {
+    for (const p of points) {
+      if (!p.evse) continue;
+      const said = rules.plugs[plainId(p.evse)];
+      if (said) {
+        const dc = said !== "Type 2", kw = dc ? 50 : 22;
+        Object.assign(p, { plug: said, dc, kw, plugs: [{ type: said, kw, dc }], kw_car: Math.min(kw, dc ? 50 : 11), plug_sure: true, plug_by: "user" });
+        const c = rules.check;
+        if (!dc && c && plainId(c.evse) === plainId(p.evse) && !(rules.seen || []).includes(c.entry)) p.plug_check = { kw: c.kw, date: c.date, entry: c.entry };
+      } else Object.assign(p, { plug_sure: false, plug_guess: p.plug });
+    }
   }
   return points.sort((a, b) => (b.dc - a.dc) || String(a.short || "~").localeCompare(String(b.short || "~")));
 }
@@ -171,7 +184,7 @@ function aroundHome(url, log, station, db) {
       plugs: [{ type: "CCS", kw: 50, dc: true, count: 2 }, { type: "Type 2", kw: 22, dc: false, count: 2 }],
       mine: last ? { price: Math.round((last.total_cost / last.kwh) * 1000) / 1000, date: last.date, card: null } : null,
       last: last ? { evse: last.evse_id, short: shortOf(last.evse_id), date: last.date, price: Math.round((last.total_cost / last.kwh) * 1000) / 1000 } : null });
-    named.points = namedPoints((db.qr || []).filter((q) => q.station === NAMED_STATION.id), receipts);
+    named.points = namedPoints((db.qr || []).filter((q) => q.station === NAMED_STATION.id), receipts, station.plugRules ? { plugs: db.plugs || {}, check: station.plugCheck, seen: db.plugSeen } : null);
     chargers.unshift(named);
   }
   for (const c of chargers) c.qr = (db.qr || []).filter((q) => q.station === c.id);

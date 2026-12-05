@@ -943,6 +943,28 @@
         }
       }
     },
+    "set_point_plug": {
+      "name": "Presa di un punto di ricarica",
+      "description": "La presa di un punto di ricarica (CCS, Type 2, CHAdeMO), come l'hai vista: il numero del punto non la dice.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Serve solo se segui più di un'auto."
+        },
+        "evse": {
+          "name": "ID del punto",
+          "description": "L'EVSE ID del punto, come sull'adesivo (es. DE*ABC*E1234*01)."
+        },
+        "plug": {
+          "name": "Presa",
+          "description": "CCS (DC), Type 2 (AC) o CHAdeMO (DC)."
+        },
+        "seen": {
+          "name": "Ricarica chiesta",
+          "description": "L'ID della ricarica che non tornava con la presa salvata, così non viene chiesta di nuovo."
+        }
+      }
+    },
     "set_charge_point": {
       "name": "Punto di ricarica usato",
       "description": "Il punto di ricarica (codice EVSE) usato a una colonnina, per la ricarica che segue.",

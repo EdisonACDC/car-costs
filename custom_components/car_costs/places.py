@@ -491,7 +491,9 @@ async def map_data(
         charger["cards"] = cards.offers(tracker.data, charger)
         charger["penalty"] = cards.station_of(tracker.data, charger["name"])
         charger["qr"] = charge_qr.for_station(tracker.data, charger)  # "Start and pay"
-        at_points = at_points if at_points is not None else points.paid_points(tracker)
+        at_points = (
+            at_points if at_points is not None else points.paid_points(tracker, car_kw["ac"])
+        )
         seen = points.describe(tracker, charger, car_kw, power, at_points)
         charger.update({k: seen[k] for k in ("points", "fit", "kw_car", "usual", "last")})
         if charger["mine"] is None and seen["last"] and seen["last"]["price"] is not None:

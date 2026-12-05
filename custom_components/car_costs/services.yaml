@@ -424,6 +424,28 @@ set_charge_qr_options:
     radius_m:
       selector:
         number: {min: 20, max: 300, step: 5, mode: box, unit_of_measurement: m}
+set_point_plug:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: car_costs
+    evse:
+      required: true
+      example: "DE*ABC*E1234*01"
+      selector:
+        text:
+    plug:
+      required: true
+      selector:
+        select:
+          options:
+            - "CCS"
+            - "Type 2"
+            - "CHAdeMO"
+    seen:
+      selector:
+        text:
 set_charge_point:
   fields:
     config_entry_id:
