@@ -1,27 +1,27 @@
 {
- "version": "0.5.0b10",
+ "version": "0.5.0rc1",
  "en": [
-  "What do you want to know? The first step of the setup (and of *Configure*) offers three modes: Only the spending, Compare with my old car (as before; existing installations stay here) and Compare with a reference car. The mode can be changed at any time: nothing entered is lost.",
-  "Only the spending: spent in all and this month, the real cost of the km, €/100 km, km and % electric, tank and battery, the next fixed cost from the day it is due and the payment card. Charts: spending per month by kind, €/100 km over time, prices paid per L and kWh. Optional total cost of ownership, per month and per km. No *Saved*, payback or break-even, and their sensors are not created.",
-  "A reference car: *With it you would have spent X € (±Y)*; nothing to pay back unless you enter a purchase price.",
-  "The car first: the app and the panel open on the Car tab, now the first in the bottom bar (the overview without a linked car). Settings → Start page: Car, Overview, Map or Last opened, for each phone.",
+  "Version numbers: Home Assistant compares versions as text, so 0.5.0b10 looked older than 0.5.0b9 and was not offered as an update. This is 0.5.0rc1 (after every beta); the next stable is 0.5.0. From now on at most nine betas per version (b1…b9, then rc1…rc9).",
+  "The saved QR codes are on their points: when a source knows a station's points but not their codes, the codes of your QR codes and receipts name them (and the one still missing, from the others): every point shows its code (CS0002 · 1), QR ✓ and ⚡ Start and pay; *Scan QR* only where no QR is saved. QR codes are found by the point's code (*1 = *01), by the station's code, or nearby (30 m, 50 m with the same operator). On top of the sheet: *3 of 4 points with a QR*, and the price you paid there.",
+  "QR codes saved before get their code (CS0001 · 2 instead of *point 2*).",
+  "After a scan a screen stays: *✓ QR saved – station · CS0002 · 1 · CCS 50 kW*, with *⚡ Start and pay now* and *OK*, then the station's sheet with that point lit up. The same QR again: *This QR was already saved (CS0002 · 1, since 05/12)*.",
   "☕ ko-fi.com/edisonacdc"
  ],
  "it": [
-  "Cosa vuoi sapere? Il primo passo della configurazione (e di *Configura*) offre tre modalità: Solo le spese, Confronto con la vecchia auto (come prima; le installazioni esistenti restano qui) e Confronto con un'auto di riferimento. La modalità si cambia quando vuoi: nessuna voce si perde.",
-  "Solo le spese: speso in tutto e questo mese, costo reale dei km, €/100 km, km e % in elettrico, serbatoio e batteria, la prossima spesa fissa dal giorno di scadenza e la card del pagamento. Grafici: spesa al mese per categoria, €/100 km nel tempo, prezzi pagati per L e kWh. Se vuoi, il costo totale di possesso, al mese e al km. Niente *Risparmiato*, ammortamento o pareggio, e i loro sensori non vengono creati.",
-  "Un'auto di riferimento: *Con quell'auto avresti speso X € (±Y)*; niente da ripagare, a meno che tu non inserisca un prezzo d'acquisto.",
-  "Prima l'auto: l'app e il pannello si aprono sulla scheda Auto, ora la prima nella barra in basso (la Panoramica se non c'è un'auto collegata). Impostazioni → Pagina iniziale: Auto, Panoramica, Mappa o Ultima aperta, per ogni telefono.",
+  "Numeri di versione: Home Assistant confronta le versioni come testo, quindi 0.5.0b10 risultava più vecchia di 0.5.0b9 e non veniva proposta come aggiornamento. Questa è la 0.5.0rc1 (dopo tutte le beta); la prossima stabile sarà la 0.5.0. D'ora in poi al massimo nove beta per versione (b1…b9, poi rc1…rc9).",
+  "I QR salvati sono sui loro punti: se una fonte conosce i punti di una stazione ma non i loro codici, i codici dei tuoi QR e delle tue ricevute li nominano (e quello che manca, dagli altri): ogni punto mostra il suo codice (CS0002 · 1), QR ✓ e ⚡ Avvia e paga; *Scansiona QR* solo dove non c'è un QR. I QR si trovano per codice del punto (*1 = *01), per codice della stazione o per vicinanza (30 m, 50 m con lo stesso gestore). In cima al foglio: *3 di 4 punti con QR* e il prezzo che hai pagato lì.",
+  "I QR salvati prima ricevono il loro codice (CS0001 · 2 invece di *punto 2*).",
+  "Dopo la scansione resta una schermata: *✓ QR salvato – stazione · CS0002 · 1 · CCS 50 kW*, con *⚡ Avvia e paga ora* e *OK*, poi il foglio della stazione con quel punto evidenziato. Lo stesso QR di nuovo: *Questo QR era già salvato (CS0002 · 1, dal 05/12)*.",
   "☕ ko-fi.com/edisonacdc"
  ],
  "de": [
-  "Was möchtest du wissen? Der erste Schritt der Einrichtung (und von *Konfigurieren*) bietet drei Modi: Nur die Kosten, Vergleich mit dem alten Auto (wie bisher; bestehende Installationen bleiben hier) und Vergleich mit einem Vergleichsauto. Der Modus lässt sich jederzeit ändern, ohne Verlust.",
-  "Nur die Kosten: Ausgaben gesamt und diesen Monat, echte km-Kosten, €/100 km, km und % elektrisch, Tank und Batterie, die nächsten Fixkosten und die Bezahlung. Diagramme nach Art, €/100 km und bezahlte Preise. Optional die Gesamtkosten des Besitzes. Kein *Gespart*, keine Amortisation; deren Sensoren werden nicht angelegt.",
-  "Vergleichsauto: *Damit hättest du X € ausgegeben (±Y)*. Zuerst das Auto: App und Panel öffnen sich auf dem Tab Auto; Einstellungen → Startseite pro Handy. ☕ ko-fi.com/edisonacdc"
+  "Versionsnummern: Home Assistant vergleicht Versionen als Text, daher wirkte 0.5.0b10 älter als 0.5.0b9. Dies ist 0.5.0rc1; die nächste stabile ist 0.5.0. Künftig höchstens neun Betas pro Version (b1…b9, dann rc1…rc9).",
+  "Gespeicherte QR-Codes an ihren Ladepunkten: kennt eine Quelle die Punkte, aber nicht ihre Codes, benennen deine QR-Codes und Belege sie; jeder Punkt zeigt seinen Code, QR ✓ und ⚡ Starten und bezahlen; oben *3 von 4 Ladepunkten mit QR-Code* und dein bezahlter Preis. Ältere QR-Codes erhalten ihren Code.",
+  "Nach dem Scannen bleibt ein Bildschirm (*✓ QR-Code gespeichert – Station · CS0002 · 1 · CCS 50 kW*), danach das Blatt der Station mit dem Punkt hervorgehoben; ein schon gespeicherter QR-Code wird gemeldet. ☕ ko-fi.com/edisonacdc"
  ],
  "cs": [
-  "Co chcete vědět? První krok nastavení (i *Konfigurovat*) nabízí tři režimy: Jen výdaje, Srovnání se starým autem (jako dosud; stávající instalace zůstávají zde) a Srovnání se srovnávacím autem. Režim lze kdykoli změnit bez ztráty dat.",
-  "Jen výdaje: utraceno celkem a tento měsíc, skutečná cena km, €/100 km, km a % elektricky, nádrž a baterie, nejbližší pevný náklad a platba. Grafy podle druhu, €/100 km a zaplacené ceny. Volitelně celkové náklady na vlastnictví. Žádné *Ušetřeno* ani návratnost; jejich senzory se nevytvářejí.",
-  "Srovnávací auto: *S ním byste utratili X € (±Y)*. Nejdřív auto: aplikace a panel se otevírají na kartě Auto; Nastavení → Úvodní stránka pro každý telefon. ☕ ko-fi.com/edisonacdc"
+  "Čísla verzí: Home Assistant porovnává verze jako text, takže 0.5.0b10 vypadala starší než 0.5.0b9. Toto je 0.5.0rc1; další stabilní bude 0.5.0. Nadále nejvýš devět bet na verzi (b1…b9, pak rc1…rc9).",
+  "Uložené QR jsou u svých bodů: když zdroj zná body stanice, ale ne jejich kódy, pojmenují je kódy vašich QR a účtenek; každý bod ukazuje svůj kód, QR ✓ a ⚡ Spustit a zaplatit; nahoře *3 z 4 bodů s QR* a vaše zaplacená cena. Starší QR dostanou svůj kód.",
+  "Po naskenování zůstane obrazovka (*✓ QR uložen – stanice · CS0002 · 1 · CCS 50 kW*), pak list stanice se zvýrazněným bodem; už uložený QR se ohlásí. ☕ ko-fi.com/edisonacdc"
  ]
 }

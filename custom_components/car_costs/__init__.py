@@ -352,6 +352,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 async def async_setup_entry(hass: HomeAssistant, entry: CarCostsConfigEntry) -> bool:
     tracker = CarCostTracker(hass, entry)
     await tracker.async_load()
+    if charge_qr.migrate(tracker.data):  # the QR codes saved before 0.5.0rc1: their codes
+        tracker.save()
     entry.runtime_data = tracker
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     from .autocharge import ChargeWatcher  # noqa: PLC0415

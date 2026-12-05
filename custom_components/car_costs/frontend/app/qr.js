@@ -17,6 +17,8 @@ import { t, shortDate } from "./i18n.js?v=__VERSION__";
 import { $, esc, buzz, toast, openSheet, confirmDialog, errorText } from "./ui.js?v=__VERSION__";
 import { myPosition } from "./locate.js?v=__VERSION__";
 import { decoder, loadPicture, readStill, Unreadable } from "./qrread.js?v=__VERSION__";
+import { freshStation, showStation } from "./map.js?v=__VERSION__";
+import { samePoint } from "./points.js?v=__VERSION__";
 
 let ctx; // { state, refresh, relogin }
 export function initQr(c) {
@@ -402,16 +404,42 @@ async function keep(station, text, sheet) {
   }
   if (answer.status !== "saved") return false;
   sheet.close();
-  const q = answer.qr;
-  const on = q.point && (station.points || []).find((p) => sameId(p.evse, q.evse));
-  const where = q.point ? t("qr_saved_point", { point: on ? pointLabel(on, " · ") : q.short || q.point })
-    : q.short ? t("qr_saved_pillar", { pillar: q.short }) : t("qr_saved");
-  toast(`${where} · ${q.domain}`);
+  savedScreen(station, answer.qr, !!answer.already);
+  if (answer.already) return true;
   document.dispatchEvent(new CustomEvent("cc-qr-saved"));
   arrival = null; askedAt = 0;
   await ctx.refresh({ quiet: true });
   lookArrival({ force: true });
   return true;
+}
+
+/** "✓ QR saved – Station · CS0002 · 1 · CCS 50 kW": stays until OK, then the station's sheet with
+ * that point lit up. The same QR again: "This QR was already saved (CS0002 · 1, since 05/12)". */
+function savedScreen(station, q, already) {
+  buzz(already ? [20] : [30, 60, 30]);
+  const name = stationLabel(station);
+  const code = q.short || (q.point ? t("qr_point", { n: q.point }) : "");
+  const plugOf = (p) => [p?.plug && p.plug !== "?" ? p.plug : "", p?.kw ? `${p.kw} kW` : ""].filter(Boolean).join(" ");
+  const where = (p) => [name, code, plugOf(p)].filter(Boolean).join(" · ");
+  const known = (station.points || []).find((p) => samePoint(p.evse, q.evse));
+  const sheet = openSheet(`<div class="qrdone ${already ? "again" : ""}" id="qr-done">
+      <div class="tick" aria-hidden="true">${already ? "ℹ️" : "✓"}</div>
+      <h2>${esc(already ? t("qr_already_title") : t("qr_done_title"))}</h2>
+      <p class="where" id="qr-done-where">${esc(where(known))}</p>
+      ${already ? `<p class="muted" id="qr-done-already">${esc(t("qr_already", { point: code || name, date: fmtDay(q.saved) }))}</p>` : ""}
+      <p class="muted">🔒 ${esc(q.domain)}</p>
+      <div class="btns two">${payLink(q, { station, point: q.point ? q.evse : null, label: t("qr_pay_now") })}<button type="button" class="btn ghost" id="qr-done-ok">${esc(t("qr_done_ok"))}</button></div></div>`);
+  sheet.el.id = "qr-saved";
+  const fresh = freshStation(station);
+  fresh.then((item) => {
+    const point = (item?.points || []).find((p) => samePoint(p.evse, q.evse));
+    const line = $("#qr-done-where", sheet.el);
+    if (point && line) line.textContent = where(point);
+  });
+  $("#qr-done-ok", sheet.el).onclick = async () => {
+    sheet.close();
+    showStation(await fresh, q.evse);
+  };
 }
 
 function checkText(answer) {

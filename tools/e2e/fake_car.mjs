@@ -77,6 +77,30 @@ export function withQr(points, codes) {
   });
 }
 
+/** 0.5.0rc1: a station whose source knows four points (plug, power) but not their codes. Made up. */
+export const NAMED_SITE = "DE*ZZZ*E0004242";
+export const NAMED_STATION = { id: "mb9", name: "Erfunden Handel KG", operator: "Erfunden Handel KG", address: "Beispielallee 3, Neudorf", evse: [] };
+const anonymous = (plug, kw, dc) => ({ evse: null, short: null, plugs: [{ type: plug, kw, dc }], plug, kw, dc, status: null, price: null, extra_fees: false, fit: true, kw_car: Math.min(kw, dc ? 50 : 11), minutes: null, mine: null });
+const shortOf = (evse) => { const parts = String(evse).split("*"); return `${parts[2].match(/[A-Z]+\d+$/)[0]} · ${parts[3]}`; };
+/** The points named by my QR codes and receipts, the one still missing filled in: points.name_points */
+export function namedPoints(codes, receipts) {
+  const points = [anonymous("CCS", 50, true), anonymous("Type 2", 22, false), anonymous("CCS", 50, true), anonymous("Type 2", 22, false)];
+  const ids = [...new Set([...codes.filter((q) => q.point).map((q) => q.evse), ...receipts.map((r) => r.evse_id)].map((e) => e.replace(/\*0+(\d)$/, "*$1")))];
+  const how = (e) => (codes.some((q) => q.point && q.evse.replace(/\*0+(\d)$/, "*$1") === e) ? "qr" : "receipt");
+  const found = ids.map((e) => ({ evse: e, how: how(e) }));
+  const pillars = [...new Set(found.map((f) => f.evse.split("*").slice(0, 3).join("*")))], numbers = [...new Set(found.map((f) => f.evse.split("*")[3]))].sort();
+  if (found.length && pillars.length * numbers.length <= points.length) {
+    for (const p of pillars) for (const n of numbers) if (found.length < points.length && !found.some((f) => f.evse === `${p}*${n}`)) found.push({ evse: `${p}*${n}`, how: "guess" });
+  }
+  found.sort((a, b) => a.evse.localeCompare(b.evse));
+  found.forEach((f, i) => { if (points[i]) Object.assign(points[i], { evse: f.evse, short: shortOf(f.evse), code_from: f.how }); });
+  for (const p of points) {
+    const paid = p.evse && receipts.find((r) => r.evse_id.replace(/\*0+(\d)$/, "*$1") === p.evse);
+    if (paid) p.mine = { price: Math.round((paid.total_cost / paid.kwh) * 1000) / 1000, date: paid.date };
+  }
+  return points.sort((a, b) => (b.dc - a.dc) || String(a.short || "~").localeCompare(String(b.short || "~")));
+}
+
 export const newVehicle = () => ({ car: newCar(), activity: [], version: 0, delay: 700, silent: false });
 
 export const PICTURE = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300"><path d="M60 210 Q70 160 140 150 L215 90 Q240 72 280 72 L430 72 Q470 74 500 105 L545 150 Q600 158 600 195 L600 215 Q598 228 580 228 L80 228 Q60 228 60 210 Z" fill="#5b7f9e"/><path d="M228 98 L172 150 L320 150 L320 90 L262 90 Q242 90 228 98 Z M340 90 L340 150 L500 150 L468 108 Q452 90 424 90 Z" fill="#cfe6f5"/><g fill="#1c242c"><circle cx="175" cy="228" r="45"/><circle cx="475" cy="228" r="45"/></g><g fill="#c9d1d8"><circle cx="175" cy="228" r="20"/><circle cx="475" cy="228" r="20"/></g></svg>`;
@@ -138,6 +162,17 @@ function aroundHome(url, log, station, db) {
     chargers.unshift(charger(POINT_STATION.id, POINT_STATION.name, 0.00015, 0, { ...POINT_STATION, lat: car.lat + 0.00015, lon: car.lon, km: 0.02, price: 0.39, dc_kw: 50, total: 4, free: 3,
       plugs: [{ type: "CCS", kw: 50, dc: true, count: 2 }, { type: "Type 2", kw: 22, dc: false, count: 2 }] }));
     chargers.push(charger("mb8", "Nur CHAdeMO", 0.003, -0.002, { km: 0.4, price: 0.59, ac_kw: null, dc_kw: 50, fit: false, kw_car: null, plugs: [{ type: "CHAdeMO", kw: 50, dc: true, count: 1 }] }));
+  }
+  // 0.5.0rc1: four points without codes; my QR codes and my receipt name them
+  if (station.namedStation) {
+    const receipts = log.filter((e) => e.evse_id && e.evse_id.startsWith(NAMED_SITE));
+    const last = receipts.at(-1);
+    const named = charger(NAMED_STATION.id, NAMED_STATION.name, 0.0001, 0, { ...NAMED_STATION, lat: car.lat + 0.0001, lon: car.lon, km: 0.01, price: 0.75, price_text: null, dc_kw: 50, total: 4, free: null,
+      plugs: [{ type: "CCS", kw: 50, dc: true, count: 2 }, { type: "Type 2", kw: 22, dc: false, count: 2 }],
+      mine: last ? { price: Math.round((last.total_cost / last.kwh) * 1000) / 1000, date: last.date, card: null } : null,
+      last: last ? { evse: last.evse_id, short: shortOf(last.evse_id), date: last.date, price: Math.round((last.total_cost / last.kwh) * 1000) / 1000 } : null });
+    named.points = namedPoints((db.qr || []).filter((q) => q.station === NAMED_STATION.id), receipts);
+    chargers.unshift(named);
   }
   for (const c of chargers) c.qr = (db.qr || []).filter((q) => q.station === c.id);
   for (const c of chargers) if (c.points?.length) c.points = withQr(c.points, c.qr);

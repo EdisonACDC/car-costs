@@ -40,6 +40,7 @@ from .sources.evse import (
     point_id,
     same_point,
     short_code,
+    site_of,
     written,
 )
 from .tracker import CarCostTracker
@@ -53,6 +54,7 @@ __all__ = [
     "point_id",
     "same_point",
     "short_code",
+    "site_of",
     "written",
 ]
 
@@ -63,6 +65,8 @@ TARGET = 80  # "≈ 25 min to 80 %"
 USED_KEY = "point_used"
 USED_FOR = timedelta(hours=12)  # a point chosen is that of the charges in this time
 USED_KM = 0.3
+NEAR_KM = 0.03  # a receipt this near a station without IDs was charged there;
+NAMED_KM = 0.05  # this near, when the receipt names the station's operator
 
 
 # ------------------------------------------------------------------ the car
@@ -186,15 +190,115 @@ def paid_points(tracker: CarCostTracker) -> list[dict[str, Any]]:
                 "created": entry.get("created") or "",
                 "price": round(entry["total_cost"] / kwh, 3) if paid else None,
                 "dc": entry.get("current") == "dc" if entry.get("current") else None,
+                "lat": entry.get("latitude"),
+                "lon": entry.get("longitude"),
+                "name": entry.get("station"),
             }
         )
     return sorted(result, key=lambda p: (p["date"] or "", p["created"]), reverse=True)
 
 
-def _at_station(evse: str, station: dict[str, Any]) -> bool:
+def _ids(station: dict[str, Any]) -> list[str]:
+    """The IDs known there: of its points, the station's own, and those of its saved QR codes."""
     ids = [p["evse"] for p in station.get("points") or [] if p.get("evse")]
     ids += [e for e in station.get("evse") or [] if e]
-    return any(same_point(evse, i) or on_pillar(evse, i) or on_pillar(i, evse) for i in ids)
+    return ids + [q["evse"] for q in station.get("qr_codes") or [] if q.get("evse")]
+
+
+def _at_station(evse: str, station: dict[str, Any]) -> bool:
+    """Whether a point is one of the station's: the same point, pillar or station ("CS0001 · 1"
+    and "CS0002 · 1" of "DE*XYZ*E0009999" are both there)."""
+    ids = _ids(station)
+    site = site_of(evse)
+    return any(
+        same_point(evse, i)
+        or on_pillar(evse, i)
+        or on_pillar(i, evse)
+        or bool(site and site == site_of(i))
+        for i in ids
+    )
+
+
+def _mine_here(paid: dict[str, Any], station: dict[str, Any]) -> bool:
+    """A receipt of this station: by its point's ID; where the station has no ID at all, by the
+    place it was recorded at."""
+    if _at_station(paid["evse"], station):
+        return True
+    if _ids(station) or None in (paid.get("lat"), paid.get("lon"), station.get("lat")):
+        return False
+    away = _km((paid["lat"], paid["lon"]), station["lat"], station["lon"])
+    named = charge_qr.same_operator(paid.get("name"), station)
+    return bool(away <= NEAR_KM or (named and away <= NAMED_KM))
+
+
+def _is_dc(point: dict[str, Any]) -> bool | None:
+    plugs = point.get("plugs") or []
+    if not plugs:
+        return None
+    return any(p.get("dc") or p.get("type") in DC_PLUGS for p in plugs)
+
+
+def _by_number(number: str) -> tuple[bool, int, str]:
+    return (not number.isdigit(), int(number) if number.isdigit() else 0, number)
+
+
+def _number(evse: str) -> tuple[str, tuple[bool, int, str]]:
+    return (pillar_of(evse) or "", _by_number(number_of(evse) or ""))
+
+
+def name_points(
+    known: list[dict[str, Any]], codes: list[dict[str, Any]], mine: list[dict[str, Any]]
+) -> list[dict[str, Any]]:
+    """The points with the codes my QR codes and receipts give, where the source has none.
+
+    A source may know a station's points (plug, power) but not their IDs: "Punto", "Punto". The
+    IDs of the QR codes saved there and of my receipts ("CS0001 · 2", "CS0002 · 1") are given to
+    those points in order (DC to DC where a receipt says so); with as many points as pillars ×
+    numbers, the one still missing is filled in too ("CS0001 · 1"). IDs no point takes become
+    points of their own."""
+    points = [dict(p) for p in known]
+    found: list[dict[str, Any]] = []
+
+    def add(evse: str | None, how: str, dc: bool | None = None) -> None:
+        evse = written(evse)
+        if not evse or not number_of(evse):
+            return
+        if any(same_point(evse, p["evse"]) for p in points if p.get("evse")):
+            return
+        if any(same_point(evse, f["evse"]) for f in found):
+            return
+        found.append({"evse": evse, "how": how, "dc": dc})
+
+    for q in codes:
+        if q.get("point"):
+            add(q.get("evse"), "qr")
+    for receipt in mine:
+        add(receipt["evse"], "receipt", receipt["dc"])
+    found.sort(key=lambda f: _number(f["evse"]))
+    anonymous = [p for p in points if not p.get("evse")]
+    if anonymous and len(anonymous) > len(found) and found:
+        pillars = list(dict.fromkeys(pillar_of(f["evse"]) for f in found))
+        numbers = sorted({number_of(f["evse"]) or "" for f in found}, key=_by_number)
+        named = [p["evse"] for p in points if p.get("evse")] + [f["evse"] for f in found]
+        if len(pillars) * len(numbers) <= len(points):
+            for pillar in pillars:
+                for number in numbers:
+                    evse = f"{pillar}*{number}"
+                    if len(found) < len(anonymous) and not any(same_point(evse, n) for n in named):
+                        found.append({"evse": evse, "how": "guess", "dc": None})
+            found.sort(key=lambda f: _number(f["evse"]))
+    for f in found:
+        fits = [p for p in anonymous if f["dc"] is None or _is_dc(p) in (None, f["dc"])]
+        take = fits[0] if fits else (anonymous[0] if anonymous else None)
+        if take is not None:
+            anonymous.remove(take)
+            take.update({"evse": f["evse"], "short": short_code(f["evse"]), "code_from": f["how"]})
+        elif f["how"] != "guess":
+            plug: list[tuple[str, float | None, bool]] = (
+                [] if f["dc"] is None else [("?", None, bool(f["dc"]))]
+            )
+            points.append({**make(f["evse"], plug), "from_" + f["how"]: True})
+    return points
 
 
 def usual_point(tracker: CarCostTracker, station: dict[str, Any]) -> str | None:
@@ -224,17 +328,10 @@ def describe(
     car = car if car is not None else car_power(tracker)
     power = power if power is not None else battery(tracker)
     paid = paid if paid is not None else paid_points(tracker)
-    known = [dict(p) for p in station.get("points") or []]
-    mine = [p for p in paid if _at_station(p["evse"], station)]
-    for receipt in mine:  # a point only my receipt knows of
-        if known and not any(
-            p.get("evse") and same_point(p["evse"], receipt["evse"]) for p in known
-        ):
-            plug: list[tuple[str, float | None, bool]] = (
-                [] if receipt["dc"] is None else [("?", None, bool(receipt["dc"]))]
-            )
-            known.append({**make(receipt["evse"], plug), "from_receipt": True})
     codes = charge_qr.for_station(tracker.data, station)
+    here = {**station, "qr_codes": codes}
+    mine = [p for p in paid if _mine_here(p, here)]
+    known = name_points(list(station.get("points") or []), codes, mine)
     points = []
     for point in known:
         item = for_car(point, car, power)

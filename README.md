@@ -220,7 +220,15 @@ Fake QR stickers are a known scam: only https links are kept, the domain is alwa
 
 A station usually has several charge points, each with its own code (EVSE ID, for example `DE*ABC*E1234CS0002*01`) printed on its sticker and in its QR: a CCS cable (DC) and a Type 2 socket (AC). Tapping a station on the map, the bubble and the sheet show its points in two groups, **⚡ DC fast** and **🔌 AC**: the short code as on the sticker (`CS0002 · 01`), plug, power and how much of it your car takes (*11 kW for you*), state (free, busy, unknown), price (public, what you paid on that point, your cards), the QR state and its button: **⚡ Start and pay** or **📷 Scan QR**. Suitable and free points first, DC on top when the car takes it, with the estimate *≈ 25 min to reach 80 %* (current level, usable capacity, effective power). The car's AC and DC power is set in *My car* (11 kW AC and 50 kW DC unless changed; 0 = no DC). A plug-in hybrid does not necessarily charge on AC only: the filter is *Suitable for my car* (Type 2 and CCS).
 
-A QR with the point's code goes to that point by itself (*QR saved for CS0002 · 01 · CCS*); a QR for the whole station, without the point's number, stays on the station and serves all its points: while you charge the app asks *which point?*. The point used is saved with the charge (also from the receipt's PDF) and the station shows *Last time: CS0002 · 01 on 14/11, 0.52 €/kWh*. The arrival notice offers the point you usually use and the other free ones. The same code in different sources (MobiData BW/AFIR, Ladesäulenregister, receipts) is the same point.
+A QR with the point's code goes to that point by itself; a QR for the whole station, without the point's number, stays on the station and serves all its points: while you charge the app asks *which point?*. The point used is saved with the charge (also from the receipt's PDF) and the station shows *Last time: CS0002 · 01 on 14/11, 0.52 €/kWh*. The arrival notice offers the point you usually use and the other free ones. The same code in different sources (MobiData BW/AFIR, Ladesäulenregister, receipts) is the same point.
+
+After a scan a screen stays until you tap OK: **✓ QR saved – station · CS0002 · 01 · CCS 50 kW**, with
+**⚡ Start and pay now**; then the station's sheet opens with that point lit up and its **QR ✓**. Scanning a QR
+already saved says so (*This QR was already saved (CS0002 · 01, since 05/12)*). On top of the sheet, *3 of 4 points
+with a QR*. Where the source knows a station's points but not their codes, the codes of your QR codes and receipts
+name them (and the one still missing, from the others), so every point shows its code and its QR; the QR codes
+of a station are found by the point's code (`*1` = `*01`), by the station's code, or nearby (within 30 m, or 50 m with
+the same operator).
 
 ### Recognised charges and receipts
 

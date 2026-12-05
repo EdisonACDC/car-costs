@@ -5,6 +5,7 @@
 // the car takes 11 kW AC and 50 kW DC. IDs and links are made up too.
 import { chromium } from "playwright";
 import { overviewFirst } from "./start_page.mjs";
+import { savedHas } from "./saved_screen.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -101,7 +102,7 @@ export async function pointChecks({ browser, fake, ok, OUT }) {
     await page.locator(".sheet.in .prow", { hasText: "CS0001 · 01" }).locator("[data-scan-point]").click();
     await page.waitForSelector(".sheet.in #qr-video");
     await page.evaluate((t) => { window.__qrText = t; }, OTHER_POINT);
-    ok(await toastHas(page, "QR salvato su CS0001 · 01 · CCS"), "\"QR salvato su CS0001 · 01 · CCS\"");
+    ok(await savedHas(page, "CS0001 · 01 · CCS 50 kW"), "\"✓ QR salvato – … · CS0001 · 01 · CCS 50 kW\"");
     ok((lastSave()?.evse || []).includes(`${POINT_PILLAR}1*01`), "the points' IDs go along, so the QR finds its point");
     await quiet(page);
 
@@ -147,7 +148,7 @@ export async function pointChecks({ browser, fake, ok, OUT }) {
     await page.click("#arrival-scan");
     await page.waitForSelector(".sheet.in #qr-video");
     await page.evaluate((t) => { window.__qrText = t; }, PILLAR_LINK);
-    ok(await toastHas(page, "QR salvato sulla colonnina CS0002"), "\"QR salvato sulla colonnina CS0002\"");
+    ok(await savedHas(page, "· CS0002"), "\"✓ QR salvato – … · CS0002\" (the pillar)");
     ok(lastSave()?.url === PILLAR_LINK, "saved on the pillar");
     await page.waitForSelector("#arrival-which", { timeout: 15000 });
     const asked = flat(await page.locator("#arrival").innerText());

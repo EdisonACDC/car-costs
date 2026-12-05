@@ -494,6 +494,10 @@ async def map_data(
         at_points = at_points if at_points is not None else points.paid_points(tracker)
         seen = points.describe(tracker, charger, car_kw, power, at_points)
         charger.update({k: seen[k] for k in ("points", "fit", "kw_car", "usual", "last")})
+        if charger["mine"] is None and seen["last"] and seen["last"]["price"] is not None:
+            # what I paid at one of its points, where the place of the receipt did not say it
+            last = seen["last"]
+            charger["mine"] = {"price": last["price"], "date": last["date"], "card": None}
         _best_way(charger)
     return {
         "center": {**spot, "kind": kind},

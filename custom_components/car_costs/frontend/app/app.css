@@ -633,3 +633,16 @@ p.photokept { text-align: center; margin: 12px 4px 8px; }
 .pickbtns .btn{flex:1 1 auto;min-width:0}
 .pickbtns.big{flex-direction:column;margin:12px 0}
 .pickbtns.big .btn{font-weight:700;font-size:17px;font-variant-numeric:tabular-nums}
+/* 0.5 rc 1: the QR on each point, the count, the point just scanned, the screen after a scan */
+.qrbadge{display:inline-block;margin-left:4px;padding:1px 7px;border-radius:999px;font-size:12px;font-weight:650;border:1px solid var(--stroke);color:var(--t2);white-space:nowrap}
+.qrbadge.ok{color:var(--pos);border-color:color-mix(in srgb,var(--pos) 55%,var(--stroke));background:color-mix(in srgb,var(--pos) 12%,transparent)}
+.points .pqrcount{margin:0;font-size:14px;font-weight:650;color:var(--pos)}
+.prow.hl{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 35%,transparent);animation:hlpulse 1.2s ease-out 2}
+@keyframes hlpulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--acc) 60%,transparent)}100%{box-shadow:0 0 0 10px transparent}}
+.qrdone{text-align:center;padding:6px 4px 2px}
+.qrdone .tick{width:72px;height:72px;margin:4px auto 10px;border-radius:50%;display:grid;place-items:center;font-size:38px;font-weight:800;color:#fff;background:linear-gradient(135deg,var(--pos),var(--acc))}
+.qrdone.again .tick{background:var(--glass2);color:var(--t1);border:1px solid var(--stroke);font-size:32px}
+.qrdone h2{margin:0 0 6px}
+.qrdone .where{font-size:17px;font-weight:650;margin:0 0 6px}
+.qrdone .btns{margin-top:14px}
+@media (prefers-reduced-motion:reduce){.prow.hl{animation:none}}

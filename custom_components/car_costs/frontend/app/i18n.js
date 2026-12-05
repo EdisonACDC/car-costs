@@ -2586,3 +2586,45 @@ Object.assign(DICT.cs, {
   s_start_note: "Platí pro tento telefon. Bez propojeného auta se otevře Přehled.",
   s_start_saved: "Úvodní stránka uložena",
 });
+
+// 0.5 rc 1: the QR codes on the points of a station, and the screen after a scan
+Object.assign(DICT.it, {
+  pt_qr_count: "{n} di {m} punti con QR",
+  pt_from_qr: "codice dal tuo QR",
+  pt_code_guess: "codice dedotto dagli altri punti",
+  qr_done_title: "QR salvato",
+  qr_already_title: "QR già salvato",
+  qr_already: "Questo QR era già salvato ({point}, dal {date})",
+  qr_pay_now: "Avvia e paga ora",
+  qr_done_ok: "OK",
+});
+Object.assign(DICT.de, {
+  pt_qr_count: "{n} von {m} Ladepunkten mit QR-Code",
+  pt_from_qr: "Code aus deinem QR-Code",
+  pt_code_guess: "Code aus den anderen Ladepunkten abgeleitet",
+  qr_done_title: "QR-Code gespeichert",
+  qr_already_title: "QR-Code schon gespeichert",
+  qr_already: "Dieser QR-Code war schon gespeichert ({point}, seit {date})",
+  qr_pay_now: "Jetzt starten und bezahlen",
+  qr_done_ok: "OK",
+});
+Object.assign(DICT.en, {
+  pt_qr_count: "{n} of {m} points with a QR",
+  pt_from_qr: "code from your QR",
+  pt_code_guess: "code worked out from the other points",
+  qr_done_title: "QR saved",
+  qr_already_title: "QR already saved",
+  qr_already: "This QR was already saved ({point}, since {date})",
+  qr_pay_now: "Start and pay now",
+  qr_done_ok: "OK",
+});
+Object.assign(DICT.cs, {
+  pt_qr_count: "{n} z {m} bodů s QR",
+  pt_from_qr: "kód z vašeho QR",
+  pt_code_guess: "kód odvozený z ostatních bodů",
+  qr_done_title: "QR uložen",
+  qr_already_title: "QR už je uložen",
+  qr_already: "Tento QR už byl uložen ({point}, od {date})",
+  qr_pay_now: "Spustit a zaplatit hned",
+  qr_done_ok: "OK",
+});

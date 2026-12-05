@@ -12,6 +12,7 @@ import { qrChecks } from "./qr_checks.mjs";
 import { pointChecks, pointPopupCheck } from "./point_checks.mjs";
 import { qrPhotoChecks } from "./qr_photo_checks.mjs";
 import { compareChecks } from "./compare_checks.mjs";
+import { rc1Checks } from "./rc1_checks.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.join(here, "shots");
@@ -2126,6 +2127,7 @@ await qrChecks({ browser, fake, ok, OUT });
 await pointChecks({ browser, fake, ok, OUT });
 await qrPhotoChecks({ browser, fake, ok, OUT });
 await compareChecks({ browser, fake, ok, OUT });
+await rc1Checks({ browser, fake, ok, OUT });
 await pointPopupCheck({ browser, fake, ok, OUT });
 
 await browser.close();

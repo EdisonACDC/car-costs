@@ -8,6 +8,7 @@
 // il link". No BarcodeDetector (like an iPhone), so the bundled jsQR reads them.
 import { chromium } from "playwright";
 import { overviewFirst } from "./start_page.mjs";
+import { savedHas } from "./saved_screen.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -135,7 +136,7 @@ export async function qrPhotoChecks({ browser, fake, ok, OUT }) {
   // 1. the small sticker (8 %), blurred, on its side: read and saved
   let at = await photo("IMG_0001.JPG", photos.small, "image/jpeg");
   ok((await hint()).includes("Cerco il QR") || saves().length > 0, "while it looks: \"Cerco il QR…\"");
-  ok(await toastHas(page, "QR salvato"), "the QR at 8 % of a 12 MP photo, blurred and turned, is read and saved");
+  ok(await savedHas(page, "QR salvato"), "the QR at 8 % of a 12 MP photo, blurred and turned, is read and saved");
   const ms8 = Date.now() - at;
   ok(saves().at(-1)?.data.url === LINK, "the link read is the sticker's");
   let r = reports().at(-1);
@@ -146,7 +147,7 @@ export async function qrPhotoChecks({ browser, fake, ok, OUT }) {
   // 2. the bigger sticker (15 %)
   await scanner();
   at = await photo("IMG_0002.JPG", photos.medium, "image/jpeg");
-  ok(await toastHas(page, "QR salvato"), "the QR at 15 % of the photo is read and saved");
+  ok(await savedHas(page, "QR salvato"), "the QR at 15 % of the photo is read and saved");
   r = reports().at(-1);
   ok(r?.result === "read", `reported: read in ${r?.tries} tries, ${r?.ms} ms`);
 
@@ -178,7 +179,7 @@ export async function qrPhotoChecks({ browser, fake, ok, OUT }) {
   ok(saves().length === n && await page.locator(".sheet.in #qr-paste-form").count() === 1, "nothing saved, the field stays");
   await page.fill(".sheet.in #qr-link", LINK);
   await page.click(".sheet.in #qr-paste-form button[type=submit]");
-  ok(await toastHas(page, "QR salvato"), "a pasted https link is saved like a scanned one");
+  ok(await savedHas(page, "QR salvato"), "a pasted https link is saved like a scanned one");
   ok(saves().at(-1)?.data.url === LINK && saves().at(-1)?.data.confirm === false, "with the same checks (Home Assistant decides)");
 
   // 5. the camera: a small sticker far away is found after 5 s, trying bigger and in parts
@@ -189,9 +190,9 @@ export async function qrPhotoChecks({ browser, fake, ok, OUT }) {
   await page.evaluate((t) => { window.__camSize = [1920, 1080]; window.__qrPx = 100; window.__qrText = t; }, LINK);
   const cam = Date.now();
   await page.click("#arrival-scan");
-  const quick = await toastHas(page, "QR salvato", 4000);
+  const quick = await savedHas(page, "QR salvato", 4000);
   ok(!quick, "the far sticker is too small for the quick look at 800 px");
-  ok(await toastHas(page, "QR salvato", 12000), `after 5 s the camera looks bigger and in parts: read (${Math.round((Date.now() - cam) / 100) / 10} s)`);
+  ok(await savedHas(page, "QR salvato", 12000), `after 5 s the camera looks bigger and in parts: read (${Math.round((Date.now() - cam) / 100) / 10} s)`);
   r = reports().at(-1);
   ok(r?.result === "read" && r.source === "camera", `reported: read by the camera, ${r?.tries} tries`);
 
