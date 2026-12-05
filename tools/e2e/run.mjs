@@ -7,6 +7,7 @@ import os from "node:os";
 import { execSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 import { startFake, LINK_CODE, DEVICE_TOKEN, FRONTEND_DIR } from "./fake_ha.mjs";
+import { qrChecks } from "./qr_checks.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.join(here, "shots");
@@ -2115,6 +2116,9 @@ for (const scheme of ["light", "dark"]) {
   ok(bad.length === 0, `recognised charges ${scheme}: no console errors${bad.length ? " " + bad.join(" | ") : ""}`);
   await context.close();
 }
+
+// ------------------------------------------------------------- 0.5.0b7: QR of charging stations
+await qrChecks({ browser, fake, ok, OUT });
 
 await browser.close();
 await fake.close();

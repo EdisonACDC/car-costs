@@ -44,7 +44,7 @@ class CarCostsPanel extends HTMLElement {
     if (spoke) { this._lang = language; this._name(); }
     if (first) {
       this._followNotice();
-      const open = !this._receipt ? "" : this._receipt === "add" ? "&add=charge" : `&receipt=${this._receipt}`;
+      const open = !this._receipt ? "" : this._receipt === "add" ? "&add=charge" : this._receipt === "scan" ? "&scan=1" : `&receipt=${this._receipt}`;
       this._frame.src = `${APP}?embed=1&v=${VERSION}&${this._params()}${open}`;
       this._receipt = null;
     }
@@ -62,11 +62,11 @@ class CarCostsPanel extends HTMLElement {
   set panel(_) {}
   set route(_) { this._followNotice(); }
 
-  /** /costi-auto?receipt=<id>: the "charge finished" notice was tapped. */
+  /** /costi-auto?receipt=<id>: the "charge finished" notice was tapped; ?scan=1: "scan the QR". */
   _followNotice() {
     const asked = new URLSearchParams(window.location.search);
-    const id = asked.get("add") === "charge" ? "add" : asked.get("receipt");
-    if (!id || (id !== "add" && !/^[0-9a-f]{6,32}$/.test(id))) return;
+    const id = asked.get("add") === "charge" ? "add" : asked.get("scan") === "1" ? "scan" : asked.get("receipt");
+    if (!id || (id !== "add" && id !== "scan" && !/^[0-9a-f]{6,32}$/.test(id))) return;
     try { history.replaceState(history.state, "", window.location.pathname); } catch { /* not allowed */ }
     if (this._frame.contentWindow?.__carCostsOpen) this._frame.contentWindow.__carCostsOpen(id);
     else this._receipt = id;

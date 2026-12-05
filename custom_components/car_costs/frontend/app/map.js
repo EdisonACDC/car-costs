@@ -13,6 +13,7 @@ import { $, $$, esc, buzz, openSheet, toast, errorText, parseNum } from "./ui.js
 import { myPosition } from "./locate.js?v=__VERSION__";
 import { searchBox, focusSearch, filterCount, isSaved, toggleSaved, takeMeUrl } from "./search.js?v=__VERSION__";
 import { drawer, phone } from "./drawer.js?v=__VERSION__";
+import { stationQr, openScanner } from "./qr.js?v=__VERSION__";
 
 let ctx; // { state, relogin, record, go }
 export function initMap(c) { ctx = c; }
@@ -753,7 +754,8 @@ function choose(kind, id, from) {
   const info = kind === "mine" ? paid(item) : [...(kind === "fuel" ? [item.prices[grade()] != null ? `${euro(item.prices[grade()], item.currency)}/${fuelUnit(grade())}` : ""]
     : [...priceLines(item), item.mine ? paid(item.mine) : ""]), subline(kind, item), origin(item), priceTime(kind, item)].filter(Boolean).join("\n");
   const there = item.lat != null ? asPlace(kind, item) : null;
-  node.innerHTML = `<b>${esc(titleOf(kind, item))}</b><p>${esc(info)}</p>${there ? `<a class="btn" data-go target="_blank" rel="noopener" href="${takeMeUrl(there)}">🧭 ${esc(t("map_take_me"))}</a>` : ""}
+  const qr = kind === "chargers" ? stationQr(item).pay : "";
+  node.innerHTML = `<b>${esc(titleOf(kind, item))}</b><p>${esc(info)}</p>${qr}${there ? `<a class="btn" data-go target="_blank" rel="noopener" href="${takeMeUrl(there)}">🧭 ${esc(t("map_take_me"))}</a>` : ""}
     <div class="popbtns">${there && kind !== "mine" ? `<button type="button" class="popline" data-keep>${esc(saveLabel(there))}</button>` : ""}<button type="button" class="popline" data-open>${esc(t("map_details"))}</button></div>`;
   $("[data-open]", node).onclick = () => details(kind, item);
   const keeping = $("[data-keep]", node);
@@ -801,8 +803,9 @@ function pointSheet(title, rows, spot, entry, extra = null) {
       <a class="btn ghost" id="nav-apple" target="_blank" rel="noopener" href="https://maps.apple.com/?daddr=${spot.lat},${spot.lon}">Apple Maps</a>
       <a class="btn ghost" id="nav-google" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${spot.lat},${spot.lon}">Google Maps</a></div>` : "";
   const write = ctx.state.perm !== "view";
-  const sheet = openSheet(`<h2>${esc(title)}</h2><div class="kv">${rows.filter(Boolean).map(([k, v]) => `<div><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join("")}</div>
+  const sheet = openSheet(`<h2>${esc(title)}</h2>${extra?.qr?.pay || ""}<div class="kv">${rows.filter(Boolean).map(([k, v]) => `<div><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join("")}</div>
     ${extra?.note ? `<p class="note">${esc(extra.note)}</p>` : ""}${go}
+    ${extra?.qr?.scan || ""}
     ${extra?.star ? `<div class="btns"><button class="btn ghost" id="keepplace">${esc(saveLabel(extra.star))}</button></div>` : ""}
     ${write ? `<div class="btns"><button class="btn" id="record">＋ ${esc(t("map_record"))}</button></div>` : ""}
     ${extra?.confirm ? `<div class="btns two"><button class="btn" id="place-yes">✓ ${esc(t("place_yes"))}</button><button class="btn ghost" id="place-no">✕ ${esc(t("place_no"))}</button></div>` : ""}
@@ -811,6 +814,8 @@ function pointSheet(title, rows, spot, entry, extra = null) {
     ${extra?.where ? `<div class="btns"><button class="btn ghost" id="namestation">✏️ ${esc(t("where_title"))}</button></div>` : ""}`);
   const keeping = $("#keepplace", sheet.el);
   if (keeping) keeping.onclick = () => { buzz(8); toggleSaved(extra.star); keeping.textContent = saveLabel(extra.star); starred(); };
+  const scan = $("#qr-scan-station", sheet.el);
+  if (scan) scan.onclick = () => { sheet.close(); openScanner(extra.station); };
   const named = $("#namestation", sheet.el);
   if (named) named.onclick = () => { sheet.close(); ctx.askWhere(extra.where); };
   const fee = $("#stationfee", sheet.el);
@@ -876,7 +881,10 @@ function details(kind, item) {
     kind: fuel ? "refuel" : "charge", station: stationName(item), price: price ?? null, lat: item.lat, lon: item.lon,
     note: fuel ? t(`grade_${grade()}`) : "",
     ...(fuel ? {} : { operator: item.operator || item.name, ac: !!item.ac_kw, dc: !!item.dc_kw }),
-  }, { ...(unnamed || fee), star: item.lat != null ? asPlace(kind, item) : null });
+  }, {
+    ...(unnamed || fee), star: item.lat != null ? asPlace(kind, item) : null,
+    ...(fuel ? {} : { qr: stationQr(item), station: { id: item.id, name: item.name, operator: item.operator, address: item.address, lat: item.lat, lon: item.lon, evse: item.evse || [] } }),
+  });
 }
 
 function openMine(m) {

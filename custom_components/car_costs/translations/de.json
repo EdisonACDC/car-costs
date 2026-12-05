@@ -813,6 +813,88 @@
           "description": "Zusammenführen (die eingetragenen Zahlen bleiben) oder beide behalten."
         }
       }
+    },
+    "save_charge_qr": {
+      "name": "QR-Code einer Ladesäule speichern",
+      "description": "Speichert den Link der Bezahlseite des Betreibers, nur in diesem Home Assistant. Nur https; fragt vorher, wenn etwas seltsam aussieht.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Nur nötig, wenn mehrere Autos erfasst werden."
+        },
+        "url": {
+          "name": "Link (https)",
+          "description": "Was der QR-Code an der Säule enthält."
+        },
+        "station_id": {
+          "name": "ID der Station",
+          "description": "Die Station, wie die Karte sie kennt."
+        },
+        "station_name": {
+          "name": "Name der Station",
+          "description": "Name der Station"
+        },
+        "operator": {
+          "name": "Betreiber",
+          "description": "Betreiber"
+        },
+        "address": {
+          "name": "Adresse",
+          "description": "Adresse"
+        },
+        "latitude": {
+          "name": "Breitengrad",
+          "description": "Wo es war (optional, für die Karte)."
+        },
+        "longitude": {
+          "name": "Längengrad",
+          "description": "Wo es war (optional, für die Karte)."
+        },
+        "evse": {
+          "name": "Ladepunkt-IDs",
+          "description": "EVSE-IDs der Station, falls bekannt."
+        },
+        "confirm": {
+          "name": "Trotzdem speichern",
+          "description": "Auch mit Warnung oder anderer Domain als der gespeicherten speichern."
+        }
+      }
+    },
+    "remove_charge_qr": {
+      "name": "Gespeicherten QR-Code entfernen",
+      "description": "Vergisst den Link des QR-Codes einer Ladesäule.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Nur nötig, wenn mehrere Autos erfasst werden."
+        },
+        "qr_id": {
+          "name": "QR-ID",
+          "description": "QR-ID"
+        }
+      }
+    },
+    "set_charge_qr_options": {
+      "name": "QR-Codes an Ladesäulen",
+      "description": "Wann das Scannen vorgeschlagen und wann der Ankunftshinweis gesendet wird.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Nur nötig, wenn mehrere Autos erfasst werden."
+        },
+        "propose_scan": {
+          "name": "Bei Ankunft QR-Scan vorschlagen",
+          "description": "Bei Ankunft QR-Scan vorschlagen"
+        },
+        "notify_arrival": {
+          "name": "Ankunftshinweis mit Starten und bezahlen",
+          "description": "Ankunftshinweis mit Starten und bezahlen"
+        },
+        "radius_m": {
+          "name": "Umkreis (m)",
+          "description": "Wie nah Auto oder Handy sein müssen."
+        }
+      }
     }
   },
   "exceptions": {

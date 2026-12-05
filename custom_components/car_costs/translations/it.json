@@ -813,6 +813,88 @@
           "description": "Unirle (restano i numeri inseriti) o tenerle entrambe."
         }
       }
+    },
+    "save_charge_qr": {
+      "name": "Salva il QR di una colonnina",
+      "description": "Tiene il link della pagina di pagamento dell'operatore, solo in questo Home Assistant. Solo https; chiede prima se qualcosa non torna.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Serve solo se segui più di un'auto."
+        },
+        "url": {
+          "name": "Link (https)",
+          "description": "Il contenuto del QR sulla colonnina."
+        },
+        "station_id": {
+          "name": "Id della colonnina",
+          "description": "La colonnina come la conosce la mappa."
+        },
+        "station_name": {
+          "name": "Nome della colonnina",
+          "description": "Nome della colonnina"
+        },
+        "operator": {
+          "name": "Operatore",
+          "description": "Operatore"
+        },
+        "address": {
+          "name": "Indirizzo",
+          "description": "Indirizzo"
+        },
+        "latitude": {
+          "name": "Latitudine",
+          "description": "Dove è avvenuto (facoltativo, per la mappa)."
+        },
+        "longitude": {
+          "name": "Longitudine",
+          "description": "Dove è avvenuto (facoltativo, per la mappa)."
+        },
+        "evse": {
+          "name": "ID dei punti di ricarica",
+          "description": "EVSE ID della colonnina, se noti."
+        },
+        "confirm": {
+          "name": "Salva comunque",
+          "description": "Salva anche con un avviso o un dominio diverso da quello salvato."
+        }
+      }
+    },
+    "remove_charge_qr": {
+      "name": "Rimuovi un QR salvato",
+      "description": "Dimentica il link del QR di una colonnina.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Serve solo se segui più di un'auto."
+        },
+        "qr_id": {
+          "name": "Id del QR",
+          "description": "Id del QR"
+        }
+      }
+    },
+    "set_charge_qr_options": {
+      "name": "QR delle colonnine",
+      "description": "Quando proporre la scansione del QR e quando mandare la notifica d'arrivo.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Serve solo se segui più di un'auto."
+        },
+        "propose_scan": {
+          "name": "Proponi la scansione del QR all'arrivo",
+          "description": "Proponi la scansione del QR all'arrivo"
+        },
+        "notify_arrival": {
+          "name": "Notifica d'arrivo con Avvia e paga",
+          "description": "Notifica d'arrivo con Avvia e paga"
+        },
+        "radius_m": {
+          "name": "Raggio (m)",
+          "description": "Quanto vicini devono essere l'auto o il telefono."
+        }
+      }
     }
   },
   "exceptions": {

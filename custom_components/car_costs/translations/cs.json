@@ -813,6 +813,88 @@
           "description": "Sloučit (zůstanou zadaná čísla), nebo ponechat oba."
         }
       }
+    },
+    "save_charge_qr": {
+      "name": "Uložit QR kód nabíječky",
+      "description": "Uchová odkaz na platební stránku provozovatele, jen v tomto Home Assistantu. Jen https; když něco nesedí, nejdřív se zeptá.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Potřeba jen při sledování více aut."
+        },
+        "url": {
+          "name": "Odkaz (https)",
+          "description": "Obsah QR kódu na nabíječce."
+        },
+        "station_id": {
+          "name": "ID stanice",
+          "description": "Stanice tak, jak ji zná mapa."
+        },
+        "station_name": {
+          "name": "Název stanice",
+          "description": "Název stanice"
+        },
+        "operator": {
+          "name": "Provozovatel",
+          "description": "Provozovatel"
+        },
+        "address": {
+          "name": "Adresa",
+          "description": "Adresa"
+        },
+        "latitude": {
+          "name": "Zeměpisná šířka",
+          "description": "Kde to bylo (volitelné, pro mapu)."
+        },
+        "longitude": {
+          "name": "Zeměpisná délka",
+          "description": "Kde to bylo (volitelné, pro mapu)."
+        },
+        "evse": {
+          "name": "ID nabíjecích bodů",
+          "description": "EVSE ID stanice, pokud jsou známá."
+        },
+        "confirm": {
+          "name": "Přesto uložit",
+          "description": "Uložit i s varováním nebo s jinou doménou, než je uložená."
+        }
+      }
+    },
+    "remove_charge_qr": {
+      "name": "Odebrat uložený QR",
+      "description": "Zapomene odkaz QR kódu jedné nabíječky.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Potřeba jen při sledování více aut."
+        },
+        "qr_id": {
+          "name": "ID QR",
+          "description": "ID QR"
+        }
+      }
+    },
+    "set_charge_qr_options": {
+      "name": "QR kódy nabíječek",
+      "description": "Kdy navrhnout naskenování QR a kdy poslat upozornění při příjezdu.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Potřeba jen při sledování více aut."
+        },
+        "propose_scan": {
+          "name": "Navrhnout skenování QR při příjezdu",
+          "description": "Navrhnout skenování QR při příjezdu"
+        },
+        "notify_arrival": {
+          "name": "Upozornění při příjezdu se Spustit a zaplatit",
+          "description": "Upozornění při příjezdu se Spustit a zaplatit"
+        },
+        "radius_m": {
+          "name": "Okruh (m)",
+          "description": "Jak blízko musí být auto nebo telefon."
+        }
+      }
     }
   },
   "exceptions": {

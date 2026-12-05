@@ -19,7 +19,7 @@ from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.http import HomeAssistantView
 
-from . import places, search, vehicle
+from . import charge_qr, places, search, vehicle
 from .lang import text
 from .receipt import MIME_BY_SUFFIX, async_save_image, image_path
 from .tracker import CarCostTracker
@@ -104,6 +104,33 @@ class MapView(HomeAssistantView):
         except ServiceValidationError:
             return self.json_message(text(hass, "car_not_found"), 404)
         return self.json(await places.map_data(tracker, *map_query(request)))
+
+
+def phone_spot(request: web.Request) -> tuple[float, float] | None:
+    """The phone's own position, sent only when its user allowed it (lat, lon)."""
+    try:
+        lat, lon = float(request.query["lat"]), float(request.query["lon"])
+    except (KeyError, ValueError):
+        return None
+    if not (-90 <= lat <= 90 and -180 <= lon <= 180):
+        return None
+    return lat, lon
+
+
+class ArrivalView(HomeAssistantView):
+    """GET the charging station the car is parked at, or the phone is at, with its QR codes."""
+
+    url = "/api/car_costs/arrival"
+    name = "api:car_costs:arrival"
+    requires_auth = True
+
+    async def get(self, request: web.Request) -> web.Response:
+        hass: HomeAssistant = request.app["hass"]
+        try:
+            tracker = _tracker(hass, request.query.get("config_entry_id"))
+        except ServiceValidationError:
+            return self.json_message(text(hass, "car_not_found"), 404)
+        return self.json({"arrival": await charge_qr.arrival(tracker, phone_spot(request))})
 
 
 class PlacesView(HomeAssistantView):
@@ -296,6 +323,7 @@ def register(hass: HomeAssistant) -> None:
         VehicleImageView,
         VehiclePhotoView,
         MapView,
+        ArrivalView,
         PlacesView,
         TileView,
     ):

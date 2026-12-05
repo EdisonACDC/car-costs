@@ -574,3 +574,34 @@ p.photokept { text-align: center; margin: 12px 4px 8px; }
   body:has(.v-map) nav.tabs{bottom:calc(env(safe-area-inset-bottom) + 8px);padding:6px 10px}
   body:has(.v-map) nav.tabs .fab{margin-top:0;width:50px;height:50px;min-width:50px;box-shadow:0 4px 12px rgba(0,0,0,.3)}
 }
+
+/* QR codes of charging stations (qr.js) */
+#arrival{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 8px);z-index:35;width:min(430px,calc(100% - 24px));display:flex;align-items:flex-start;gap:6px;padding:6px;border-radius:22px;border:1px solid var(--gold);box-shadow:0 10px 30px rgba(0,0,0,.35);animation:arrive .35s cubic-bezier(.2,.8,.2,1)}
+#arrival[hidden]{display:none}
+@keyframes arrive{from{opacity:0;transform:translate(-50%,-16px)}}
+#arrival .arrival-go{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;padding:10px 12px;text-align:left;color:var(--t1);min-height:44px}
+#arrival .arrival-go b{font-size:16px;line-height:1.3}
+#arrival .arrival-go span{font-size:15px;color:var(--pos);font-weight:650}
+#arrival .arrival-x{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:16px;color:var(--t2)}
+#arrival .paybtns{margin-top:8px}
+.paybtns{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+.btn.pay{background:linear-gradient(135deg,#f5b400,#ff7a00);color:#1b1200;font-size:18px;font-weight:750;text-decoration:none;min-height:54px}
+.btn.pay.small{font-size:16px;min-height:44px;padding:11px}
+.paydomain{font-size:13px;color:var(--t2);text-align:center;word-break:break-all}
+.pop .paybtns{margin:8px 0}
+.paycar{margin:10px 0 4px}
+.scanbox{position:relative;margin:12px 0;border-radius:20px;overflow:hidden;background:#000;aspect-ratio:3/4;max-height:52vh;width:100%}
+.scanbox video{width:100%;height:100%;object-fit:cover;display:block}
+.scanframe{position:absolute;inset:18%;border:3px solid rgba(255,255,255,.9);border-radius:18px;box-shadow:0 0 0 999px rgba(0,0,0,.28);pointer-events:none}
+#qr-hint.warn{border-color:var(--gold);color:var(--t1)}
+#qr-torch.on{background:rgba(255,200,0,.35)}
+#qr-photo{cursor:pointer}
+.group h3.sub{padding-top:18px}
+.qrrow{padding:10px 16px;border-top:1px solid var(--stroke)}
+.qrrow .m{display:flex;flex-direction:column;gap:2px}
+.qrrow .t{font-weight:600}
+.qrrow .d{font-size:14px;color:var(--t2);word-break:break-all}
+.qrrow .btns{margin-top:8px}
+.btn.small{padding:10px;font-size:15px;border-radius:14px;min-height:44px}
+.dialog p{white-space:pre-line}
+#arrival.glass{background:var(--sheet);-webkit-backdrop-filter:blur(24px) saturate(1.4);backdrop-filter:blur(24px) saturate(1.4)}

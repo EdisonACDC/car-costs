@@ -194,6 +194,11 @@ In alto nella mappa, **Cerca un luogo o un indirizzo** propone i posti mentre sc
 (vedi sotto: fuori dalla Germania per la maggior parte delle colonnine serve la chiave gratuita di Open Charge Map), distanze dalla destinazione, stessi ordinamenti e filtri. 🚙 *Auto* · 🏠 *Casa* · 📍 *Destinazione* passano dall'uno all'altro.
 **Portami qui** apre Apple o Google Maps con la navigazione; **Salva come preferita** tiene una colonnina. Le ultime 5 destinazioni e le preferite restano solo in quel telefono o browser, e si possono cancellare.
 
+### Il QR della colonnina e ⚡ Avvia e paga
+
+Molte colonnine si pagano senza tessera, dal QR sulla colonnina (Apple Pay, PayPal, carta sulla pagina dell'operatore). Quando l'auto è parcheggiata entro 50 m da una colonnina della mappa, o il telefono è lì, e non c'è un QR salvato, la app propone di scansionarlo: un tocco apre la fotocamera dentro la app e il QR letto viene salvato su quella colonnina (uno per punto di ricarica). Da lì **⚡ Avvia e paga** — sulla mappa, nella card *Auto* e nella notifica d'arrivo — apre quel link nel browser del telefono. Car Costs non paga e non vede i dati della carta; la ricevuta si unisce alla ricarica come sempre.
+I QR falsi sulle colonnine sono una truffa nota: si salvano solo link https, il dominio è sempre mostrato, un dominio sconosciuto o un link senza l'ID della colonnina si salva solo dopo un avviso, e un QR con un altro dominio non sostituisce mai quello salvato senza chiedere. I link restano nel tuo Home Assistant; *Impostazioni → QR delle colonnine* li elenca (Rimuovi, Scansiona di nuovo) e ha le opzioni e il raggio. La fotocamera vuole https (Nabu Casa o indirizzo esterno); altrimenti scegli una foto del QR.
+
 ### Ricariche rilevate e scontrini
 
 Con l'auto collegata, una ricarica fuori casa compare da sola, **da confermare**. I kWh sono stimati dalla batteria: (fine − inizio) × capacità utile ÷ efficienza di carica (90% se non impostata). Un prezzo è usato solo se è noto (quanto hai pagato lì, o quello pubblicato dalla colonnina); altrimenti la voce è senza costo e non conta finché non lo inserisci. Salvando lo scontrino lo stesso giorno viene proposto di aggiornare quella voce, così resta una sola. Lo scontrino può essere una foto o un **PDF**; il PDF viene letto dal tuo AI Task e non conservato.

@@ -60,6 +60,8 @@ async def _start(hass: HomeAssistant, monkeypatch: pytest.MonkeyPatch):
     _car(hass, "ready_for_charging", home=True)
     entry = await _setup(hass, BASE)
     hub_of(hass).notify = ["mobile_app_muster"]
+    # the notice on arrival at a station has its own tests (test_charge_qr.py)
+    entry.runtime_data.data["charge_qr_options"] = {"propose_scan": False, "notify_arrival": False}
     return entry
 
 

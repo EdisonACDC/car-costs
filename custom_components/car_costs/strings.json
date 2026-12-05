@@ -813,6 +813,88 @@
           "description": "Merge them (the numbers entered stay), or keep both."
         }
       }
+    },
+    "save_charge_qr": {
+      "name": "Save a charging station's QR",
+      "description": "Keeps the link of the operator's payment page, in this Home Assistant only. Only https; asks first when something looks odd.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Car",
+          "description": "Needed only if you track more than one car."
+        },
+        "url": {
+          "name": "Link (https)",
+          "description": "What the QR on the station contains."
+        },
+        "station_id": {
+          "name": "Station id",
+          "description": "The station as the map knows it."
+        },
+        "station_name": {
+          "name": "Station name",
+          "description": "Station name"
+        },
+        "operator": {
+          "name": "Operator",
+          "description": "Operator"
+        },
+        "address": {
+          "name": "Address",
+          "description": "Address"
+        },
+        "latitude": {
+          "name": "Latitude",
+          "description": "Where it happened (optional, for the map)."
+        },
+        "longitude": {
+          "name": "Longitude",
+          "description": "Where it happened (optional, for the map)."
+        },
+        "evse": {
+          "name": "Charge point IDs",
+          "description": "EVSE IDs of the station, if known."
+        },
+        "confirm": {
+          "name": "Save anyway",
+          "description": "Save even with a warning or another domain than the one saved."
+        }
+      }
+    },
+    "remove_charge_qr": {
+      "name": "Remove a saved QR",
+      "description": "Forgets the link of one charging station's QR.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Car",
+          "description": "Needed only if you track more than one car."
+        },
+        "qr_id": {
+          "name": "QR id",
+          "description": "QR id"
+        }
+      }
+    },
+    "set_charge_qr_options": {
+      "name": "QR codes at charging stations",
+      "description": "When to propose scanning the QR and when to send the arrival notice.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Car",
+          "description": "Needed only if you track more than one car."
+        },
+        "propose_scan": {
+          "name": "Propose scanning the QR on arrival",
+          "description": "Propose scanning the QR on arrival"
+        },
+        "notify_arrival": {
+          "name": "Arrival notice with Start and pay",
+          "description": "Arrival notice with Start and pay"
+        },
+        "radius_m": {
+          "name": "Radius (m)",
+          "description": "How near the car or the phone must be."
+        }
+      }
     }
   },
   "exceptions": {

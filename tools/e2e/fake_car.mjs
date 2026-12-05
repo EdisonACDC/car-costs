@@ -45,6 +45,9 @@ export function command(state, body, who) {
   return { status: 200, body: { status: "ok" } };
 }
 
+/** 0.5.0b7: the charging station of the QR tests (made up). */
+export const QR_STATION = { id: "mb0", name: "Muster Markt", operator: "Muster Markt GmbH", address: "Beispielweg 7, Neudorf", lat: 51.6212, lon: 10.662, evse: ["DE*XYZ*E0001234"] };
+
 export const newVehicle = () => ({ car: newCar(), activity: [], version: 0, delay: 700, silent: false });
 
 export const PICTURE = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300"><path d="M60 210 Q70 160 140 150 L215 90 Q240 72 280 72 L430 72 Q470 74 500 105 L545 150 Q600 158 600 195 L600 215 Q598 228 580 228 L80 228 Q60 228 60 210 Z" fill="#5b7f9e"/><path d="M228 98 L172 150 L320 150 L320 90 L262 90 Q242 90 228 98 Z M340 90 L340 150 L500 150 L468 108 Q452 90 424 90 Z" fill="#cfe6f5"/><g fill="#1c242c"><circle cx="175" cy="228" r="45"/><circle cx="475" cy="228" r="45"/></g><g fill="#c9d1d8"><circle cx="175" cy="228" r="20"/><circle cx="475" cy="228" r="20"/></g></svg>`;
@@ -99,6 +102,9 @@ function aroundHome(url, log, station, db) {
     charger("mb4", "Autohaus Beispiel", -0.028, -0.024, { km: 3.6, free: null, total: 1 }),
     charger("mb5", "Fern Ladestation", 0.06, 0.07, { km: 8.4, price: 0.69 }),
   ].filter((c) => c.km <= radius);
+  // 0.5.0b7: a station right by the car, with charge point IDs, and the QR codes saved for it
+  if (station.qrStation) chargers.unshift(charger(QR_STATION.id, QR_STATION.name, 0.0002, 0, { ...QR_STATION, lat: car.lat + 0.0002, lon: car.lon, km: 0.02, price: 0.55 }));
+  for (const c of chargers) c.qr = (db.qr || []).filter((q) => q.station === c.id);
   const pump = (id, name, dlat, dlon, km, e10, open = true) => ({ id, name, address: "Waldstraße 3, Neudorf", lat: car.lat + dlat, lon: car.lon + dlon, km, open, prices: { e10, e5: e10 == null ? null : e10 + 0.06, diesel: e10 == null ? null : e10 - 0.09 }, source: "tankerkoenig", provider: "tankerkoenig", country: "DE", currency: "EUR", price_at: new Date().toISOString() });
   const fuel = [pump("tk1", "ARAL", 0.009, -0.007, 1.1, 1.769), pump("tk2", "Shell", -0.006, 0.018, 1.5, 1.699), pump("tk3", "Esso", 0.018, 0.024, 2.7, 1.649, false)].filter((f) => f.km <= radius);
   const paidList = mine ? [{ id: paid.id, name: "EnBW Neudorf", lat: car.lat + 0.004, lon: car.lon + 0.006, km: 0.6, matched: false, kind: "charge", guess: false, ...mine }] : [];
