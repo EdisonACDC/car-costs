@@ -656,3 +656,15 @@ p.photokept { text-align: center; margin: 12px 4px 8px; }
 .pact .btn.pmore{width:48px;flex:none;font-size:20px;line-height:1;padding:0}
 .pmenu{grid-column:1/-1;display:flex;gap:8px}
 .pmenu .btn{flex:1}
+
+/* 0.5 rc 3: the measured km, electric and petrol */
+.kmsplit, .kmmonth { margin-top: 14px; padding: 16px 18px; border-radius: 22px; }
+.kmsplit p, .kmmonth p { font-size: 13px; line-height: 1.4; color: var(--t2); }
+.kmsplit .splitbar { display: flex; height: 12px; border-radius: 8px; overflow: hidden; background: var(--line, rgba(255,255,255,.08)); margin: 10px 0 8px; }
+.kmsplit .splitbar i { display: block; height: 100%; }
+.kmsplit .splitbar .ev { background: linear-gradient(90deg, #5ef0a0, #7ee8fa); }
+.kmsplit .splitbar .pe { background: #ffb36b; }
+.kmsplit .legend { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; font-size: 14px; font-variant-numeric: tabular-nums; }
+.kmsplit p, .kmmonth p { margin: 6px 0 0; }
+.kmmonth b { display: block; font-size: 1.05rem; margin-top: 4px; }
+.waitbadge.check { background: rgba(255, 179, 107, .18); color: #ffb36b; }

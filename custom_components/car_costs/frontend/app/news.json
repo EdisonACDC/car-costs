@@ -1,29 +1,33 @@
 {
- "version": "0.5.0rc2",
+ "version": "0.5.0rc3",
  "en": [
-  "📄 Upload PDF receipt: the + sheet has two big buttons, *📷 Photo of the receipt* and *📄 Upload PDF receipt* (PDF files only), with how to do it on an iPhone: *open the email → tap the PDF → Share → Save to Files, then pick the file here*. The PDF is read (session time, charge point, kWh, €/kWh, total, receipt number) and never kept: no preview, only a summary of what was read. Card numbers, expiry dates and payment data in the PDF are never saved or shown.",
-  "One entry per charge: a receipt completes the charge recognised from the car, or a charge already entered at the same time (*Update the charge of 16:42?*). A receipt whose number (or time and amounts) is already there: *This receipt is already registered*, with *Open the entry*.",
-  "📄 Attach PDF on an entry (also in *Change photo*): the entry is updated with what the PDF says.",
-  "Android: *Share → Car Costs* from Gmail, Yahoo Mail or Files sends the PDF straight to the app (installed on the home screen). On iPhone, the file choice.",
-  "QR on the map: every point with QR ✓ has a small ⋯ menu with *📷 Scan again* and *Remove QR*, not only in Settings. If *Start and pay* does not work (you are back in the app within seconds, or the operator's page answers 404): *Has the QR changed? 📷 Scan again*. A new QR in place of the old one: *QR updated – CS0002 · 1*.",
+  "Measured km (plug-in hybrids): between two readings of the car (MySkoda and the like) in which the km went up, only the battery going down gives electric km, only the tank petrol km, both are divided by the energy (kWh against litres). Small drops of the tank (64 ↔ 65 %) add up until they are more than 1 %. Every step is kept by day, so what was measured never changes again. The share of electric km is now *measured*.",
+  "Overview: a ⚡/⛽ bar with the percentages, *measured since 02/12*, the real kWh/100 km and L/100 km, and *before the car's readings: ~X km petrol / ~Y km electric (estimate)*, made once and kept. The card This month: *This month electric only 🎉* when no petrol was used. The real cost and the comparison use the measured split.",
+  "The estimate before the first reading no longer moves: the litres before were recomputed every day with the board computer's average of that day (4.65 L one day, 10.2 L another). The consumption is now taken once and kept.",
+  "Climate and stops: the battery that goes down while the km stay the same (climate from the app, the car standing) is not counted in the km: *Climate and stops while parked: 3.2 kWh · 1.57 € this week*, and its own chart.",
+  "Charts: electric and petrol km by day, week or month, the real consumption, the kWh of climate and stops.",
+  "Charges below 1 kWh are marked *to check* (a wrong reading or just a top-up).",
+  "The measured km are rebuilt once from Home Assistant's history, so they start from the first reading kept there.",
   "☕ ko-fi.com/edisonacdc"
  ],
  "it": [
-  "📄 Carica ricevuta PDF: il foglio + ha due pulsanti grandi, *📷 Foto dello scontrino* e *📄 Carica ricevuta PDF* (solo file PDF), con come fare su iPhone: *apri l'email → tocca il PDF → Condividi → Salva su File, poi qui scegli il file*. Il PDF viene letto (orario della sessione, punto di ricarica, kWh, €/kWh, totale, numero della ricevuta) e mai conservato: niente anteprima, solo una ricevuta riassuntiva con i dati letti. Numero della carta, scadenza e dati di pagamento presenti nel PDF non vengono mai salvati né mostrati.",
-  "Una voce per ricarica: la ricevuta completa la ricarica rilevata dall'auto, o una ricarica già inserita alla stessa ora (*Aggiorno la ricarica delle 16:42?*). Una ricevuta con un numero (o orario e importi) già presente: *Questa ricevuta è già registrata*, con *Apri la voce*.",
-  "📄 Allega PDF in una voce (anche in *Cambia foto*): la voce si aggiorna con i dati del PDF.",
-  "Android: *Condividi → Costi Auto* da Gmail, Yahoo Mail o File manda il PDF direttamente all'app (installata nella schermata Home). Su iPhone, la scelta del file.",
-  "QR sulla mappa: ogni punto con QR ✓ ha un piccolo menu ⋯ con *📷 Scansiona di nuovo* e *Rimuovi QR*, non solo in Impostazioni. Se *Avvia e paga* non funziona (torni nell'app entro pochi secondi, o la pagina dell'operatore risponde 404): *Il QR è cambiato? 📷 Scansiona di nuovo*. Un QR nuovo al posto del vecchio: *QR aggiornato – CS0002 · 1*.",
+  "Km misurati (ibride plug-in): tra due letture dell'auto (MySkoda e simili) in cui i km sono saliti, se è scesa solo la batteria i km sono elettrici, se è sceso solo il serbatoio sono a benzina, se sono scesi entrambi si dividono in proporzione all'energia (kWh contro litri). I piccoli cali del serbatoio (64 ↔ 65 %) si sommano finché superano l'1 %. Ogni passo viene salvato per giorno, così quanto misurato non cambia più. La quota elettrica ora è *misurata*.",
+  "Panoramica: barra ⚡/⛽ con le percentuali, *misurato dal 02/12*, i kWh/100 km e L/100 km reali e *prima delle letture dell'auto: ~X km benzina / ~Y km elettrici (stima)*, calcolata una volta sola e conservata. Card Questo mese: *Questo mese solo in elettrico 🎉* quando non è stata usata benzina. Costo reale e confronto con l'auto di riferimento usano la divisione misurata.",
+  "La stima prima della prima lettura non cambia più: i litri di prima venivano ricalcolati ogni giorno con la media del computer di bordo di quel giorno (4,65 L un giorno, 10,2 L un altro). Ora il consumo viene preso una volta e conservato.",
+  "Clima e soste: la batteria che scende mentre i km restano fermi (clima dall'app, auto in sosta) non finisce nei km: *Clima e soste da fermo: 3,2 kWh · 1,57 € questa settimana*, con un grafico suo.",
+  "Grafici: km elettrici e a benzina per giorno, settimana o mese, consumo reale, kWh di clima e soste.",
+  "Ricariche sotto 1 kWh segnate *da controllare* (una lettura sbagliata o solo un rabbocco).",
+  "I km misurati vengono ricostruiti una volta dallo storico di Home Assistant, così partono dalla prima lettura conservata lì.",
   "☕ ko-fi.com/edisonacdc"
  ],
  "de": [
-  "📄 PDF-Beleg hochladen: das +-Blatt hat zwei große Schaltflächen, *📷 Foto vom Beleg* und *📄 PDF-Beleg hochladen*, mit der Anleitung fürs iPhone (*E-Mail öffnen → PDF antippen → Teilen → In Dateien sichern, dann hier die Datei wählen*). Die PDF wird gelesen (Uhrzeit, Ladepunkt, kWh, €/kWh, Gesamt, Belegnummer) und nie aufbewahrt; Kartendaten werden nie gespeichert oder gezeigt.",
-  "Ein Eintrag pro Ladung: der Beleg ergänzt die vom Auto erkannte oder eine schon eingetragene Ladung zur selben Zeit (*Die Ladung um 16:42 aktualisieren?*); ein bekannter Beleg: *Dieser Beleg ist schon erfasst*. 📄 PDF anhängen in einem Eintrag. Android: *Teilen → Autokosten* aus der Mail-App.",
-  "QR-Codes auf der Karte: jeder Punkt mit QR ✓ hat ein Menü ⋯ (*📷 Neu scannen*, *QR-Code entfernen*); geht *Starten und bezahlen* nicht (sofort zurück oder 404): *Hat sich der QR-Code geändert?*; ein neuer QR-Code: *QR-Code aktualisiert – CS0002 · 1*. ☕ ko-fi.com/edisonacdc"
+  "Gemessene km (Plug-in-Hybride): zwischen zwei Messwerten des Autos mit mehr km gilt: nur Akku gesunken → elektrische km, nur Tank → Benzin-km, beides → nach Energie geteilt. Kleine Tankschwankungen (64 ↔ 65 %) zählen erst ab mehr als 1 %. Jeder Schritt wird pro Tag gespeichert und ändert sich nicht mehr.",
+  "Übersicht: ⚡/⛽-Balken mit Prozent, *gemessen seit 02/12*, echter Verbrauch und *vor den Daten des Autos: ~X km Benzin / ~Y km elektrisch (Schätzung)*, einmal berechnet und behalten; Karte Diesen Monat (*nur elektrisch 🎉*). Die Schätzung davor ändert sich nicht mehr mit dem Bordcomputer-Durchschnitt des Tages.",
+  "Klima und Standzeit: Akku, der im Stand sinkt, zählt nicht zu den km (*Klima und Standzeit: 3,2 kWh · 1,57 € diese Woche*). Diagramme pro Tag, Woche, Monat. Ladungen unter 1 kWh: *prüfen*. ☕ ko-fi.com/edisonacdc"
  ],
  "cs": [
-  "📄 Nahrát účtenku PDF: list + má dvě velká tlačítka, *📷 Fotka účtenky* a *📄 Nahrát účtenku PDF*, s návodem pro iPhone (*otevřete e-mail → klepněte na PDF → Sdílet → Uložit do Souborů, pak zde vyberte soubor*). PDF se přečte (čas, nabíjecí bod, kWh, €/kWh, celkem, číslo účtenky) a nikdy se neuchovává; údaje o kartě se nikdy neukládají ani nezobrazují.",
-  "Jeden záznam na nabíjení: účtenka doplní nabíjení rozpoznané autem nebo už zadané ve stejný čas (*Aktualizovat nabíjení v 16:42?*); známá účtenka: *Tato účtenka už je zaznamenaná*. 📄 Přiložit PDF u záznamu. Android: *Sdílet → Náklady na auto* z pošty.",
-  "QR na mapě: každý bod s QR ✓ má menu ⋯ (*📷 Naskenovat znovu*, *Odebrat QR*); když *Spustit a zaplatit* nefunguje (hned zpět nebo 404): *Změnil se QR?*; nový QR: *QR aktualizován – CS0002 · 1*. ☕ ko-fi.com/edisonacdc"
+  "Změřené km (plug-in hybridy): mezi dvěma údaji z auta s více km: klesla jen baterie → km na elektřinu, jen nádrž → km na benzín, obojí → podle energie. Malé výkyvy nádrže (64 ↔ 65 %) se počítají až nad 1 %. Každý krok se ukládá po dnech a už se nemění.",
+  "Přehled: pruh ⚡/⛽ s procenty, *měřeno od 02/12*, skutečná spotřeba a *před údaji z auta: ~X km na benzín / ~Y km na elektřinu (odhad)*, spočítaný jednou; karta Tento měsíc (*jen na elektřinu 🎉*). Odhad předtím se už nemění s průměrem palubního počítače.",
+  "Klimatizace a stání: baterie, která klesá v klidu, se nepočítá do km. Grafy po dnech, týdnech, měsících. Nabíjení pod 1 kWh: *zkontrolovat*. ☕ ko-fi.com/edisonacdc"
  ]
 }

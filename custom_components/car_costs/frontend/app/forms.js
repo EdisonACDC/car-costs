@@ -548,6 +548,7 @@ export function openDetail(m, { edit: editNow = false } = {}) {
   const sheet = openSheet(`<h2>${esc(title)}</h2>
     <div class="detail-amount">${e.unpriced ? "—" : eur(e.total_cost, 2)}</div>
     ${e.unpriced ? `<div class="note warn" id="d_unpriced">${esc(t("unpriced_hint"))}</div>` : ""}
+    ${e.check === "small" ? `<div class="note warn" id="d_small">${esc(t("small_hint"))}</div>` : ""}
     <div id="receipt"></div>
     ${e.receipt_read === "pdf" ? `<div class="note pdfread" id="d_pdfread">📄 ${esc(t("pdf_read_note"))}</div>` : ""}
     <div class="kv">${rows.map(([k, val]) => `<div><span>${k}</span><span>${val}</span></div>`).join("")}</div>
