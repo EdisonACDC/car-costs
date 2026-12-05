@@ -2,9 +2,10 @@
   "config": {
     "step": {
       "user": {
-        "title": "Vaše nové auto",
-        "description": "Údaje o koupi. Investice ke splacení je kupní cena + vedlejší náklady − co dostanete za staré auto.",
+        "title": "Vaše auto",
+        "description": "Co chcete vědět? Jen kolik stojí vaše auto, nebo i srovnání se starým autem (úspora, návratnost, bod zvratu) či se srovnávacím autem (\"diesel se spotřebou 6 L/100 km\"). Lze kdykoli změnit v nastavení: nic se neztratí. Se starým autem je investice k návratu cena + další náklady − výnos ze starého auta.",
         "data": {
+          "compare": "Co chcete vědět?",
           "name": "Název nového auta",
           "vehicle_type": "Typ nového auta",
           "currency": "Měna (jen jednotky a popisky: uložené částky se nepřepočítávají)",
@@ -56,18 +57,35 @@
           "old_car_sale_price": "Prodejní cena starého auta"
         }
       },
+      "reference_car": {
+        "title": "Srovnávací auto",
+        "description": "Auto pro srovnání, například \"Průměrný diesel\" se 6 L/100 km. Za každý ujetý km Car Costs spočítá, kolik by stálo jeho palivo. Nic se nesplácí, pokud nezadáte kupní cenu k návratu.",
+        "data": {
+          "ref_name": "Název (např. Průměrný diesel)",
+          "ref_fuel": "Palivo",
+          "ref_consumption": "Spotřeba",
+          "ref_fuel_price": "Cena paliva",
+          "ref_fuel_price_entity": "Senzor ceny paliva (např. Tankerkönig, volitelné)",
+          "ref_purchase_price": "Kupní cena k návratu (volitelné)"
+        }
+      },
       "fixed": {
         "title": "Roční pevné náklady",
-        "description": "Daň, pojištění a údržba za rok pro obě auta. Nechte 0, pokud je nechcete srovnávat.",
+        "description": "Daň, pojištění a servis za rok, s datem splatnosti (pro další výdaj), a ty srovnávacího auta, pokud je. Nechte 0, pokud je nechcete počítat.",
         "data": {
-          "new_tax": "Nové auto: daň / rok",
-          "new_insurance": "Nové auto: pojištění / rok",
-          "new_maintenance": "Nové auto: údržba / rok",
-          "ref_tax": "Staré auto: daň / rok",
-          "ref_insurance": "Staré auto: pojištění / rok",
-          "ref_maintenance": "Staré auto: údržba / rok",
-          "ref_repairs": "Očekávané opravy starého auta za rok (volitelné)",
-          "new_depreciation": "Ztráta hodnoty nového auta za rok (volitelné)"
+          "new_tax": "Moje auto: daň / rok",
+          "new_tax_due": "Daň: příští splatnost (volitelné)",
+          "new_insurance": "Moje auto: pojištění / rok",
+          "new_insurance_due": "Pojištění: příští splatnost (volitelné)",
+          "new_maintenance": "Moje auto: údržba / rok",
+          "new_maintenance_due": "Servis: příští termín (volitelné)",
+          "ref_tax": "Srovnávací auto: daň / rok",
+          "ref_insurance": "Srovnávací auto: pojištění / rok",
+          "ref_maintenance": "Srovnávací auto: údržba / rok",
+          "ref_repairs": "Očekávané opravy srovnávacího auta za rok (volitelné)",
+          "new_depreciation": "Ztráta hodnoty mého auta za rok (volitelné)",
+          "show_tco": "Zobrazit celkové náklady vlastnictví (energie + fixní náklady + koupě)",
+          "own_years": "Počet let pro rozložení koupě (bez splátek)"
         }
       },
       "vehicle": {
@@ -130,9 +148,10 @@
   "options": {
     "step": {
       "init": {
-        "title": "Vaše nové auto",
-        "description": "Údaje o koupi. Investice ke splacení je kupní cena + vedlejší náklady − co dostanete za staré auto.",
+        "title": "Vaše auto",
+        "description": "Co chcete vědět? Jen kolik stojí vaše auto, nebo i srovnání se starým autem (úspora, návratnost, bod zvratu) či se srovnávacím autem (\"diesel se spotřebou 6 L/100 km\"). Lze kdykoli změnit v nastavení: nic se neztratí. Se starým autem je investice k návratu cena + další náklady − výnos ze starého auta.",
         "data": {
+          "compare": "Co chcete vědět?",
           "name": "Název nového auta",
           "vehicle_type": "Typ nového auta",
           "currency": "Měna (jen jednotky a popisky: uložené částky se nepřepočítávají)",
@@ -184,18 +203,35 @@
           "old_car_sale_price": "Prodejní cena starého auta"
         }
       },
+      "reference_car": {
+        "title": "Srovnávací auto",
+        "description": "Auto pro srovnání, například \"Průměrný diesel\" se 6 L/100 km. Za každý ujetý km Car Costs spočítá, kolik by stálo jeho palivo. Nic se nesplácí, pokud nezadáte kupní cenu k návratu.",
+        "data": {
+          "ref_name": "Název (např. Průměrný diesel)",
+          "ref_fuel": "Palivo",
+          "ref_consumption": "Spotřeba",
+          "ref_fuel_price": "Cena paliva",
+          "ref_fuel_price_entity": "Senzor ceny paliva (např. Tankerkönig, volitelné)",
+          "ref_purchase_price": "Kupní cena k návratu (volitelné)"
+        }
+      },
       "fixed": {
         "title": "Roční pevné náklady",
-        "description": "Daň, pojištění a údržba za rok pro obě auta. Nechte 0, pokud je nechcete srovnávat.",
+        "description": "Daň, pojištění a servis za rok, s datem splatnosti (pro další výdaj), a ty srovnávacího auta, pokud je. Nechte 0, pokud je nechcete počítat.",
         "data": {
-          "new_tax": "Nové auto: daň / rok",
-          "new_insurance": "Nové auto: pojištění / rok",
-          "new_maintenance": "Nové auto: údržba / rok",
-          "ref_tax": "Staré auto: daň / rok",
-          "ref_insurance": "Staré auto: pojištění / rok",
-          "ref_maintenance": "Staré auto: údržba / rok",
-          "ref_repairs": "Očekávané opravy starého auta za rok (volitelné)",
-          "new_depreciation": "Ztráta hodnoty nového auta za rok (volitelné)"
+          "new_tax": "Moje auto: daň / rok",
+          "new_tax_due": "Daň: příští splatnost (volitelné)",
+          "new_insurance": "Moje auto: pojištění / rok",
+          "new_insurance_due": "Pojištění: příští splatnost (volitelné)",
+          "new_maintenance": "Moje auto: údržba / rok",
+          "new_maintenance_due": "Servis: příští termín (volitelné)",
+          "ref_tax": "Srovnávací auto: daň / rok",
+          "ref_insurance": "Srovnávací auto: pojištění / rok",
+          "ref_maintenance": "Srovnávací auto: údržba / rok",
+          "ref_repairs": "Očekávané opravy srovnávacího auta za rok (volitelné)",
+          "new_depreciation": "Ztráta hodnoty mého auta za rok (volitelné)",
+          "show_tco": "Zobrazit celkové náklady vlastnictví (energie + fixní náklady + koupě)",
+          "own_years": "Počet let pro rozložení koupě (bez splátek)"
         }
       },
       "vehicle": {
@@ -275,6 +311,13 @@
       "options": {
         "home": "Doma",
         "public": "Veřejné / účtenka"
+      }
+    },
+    "compare": {
+      "options": {
+        "none": "Jen náklady mého auta (bez srovnání)",
+        "old_car": "Srovnání s mým starým autem (úspora, návratnost, bod zvratu)",
+        "reference": "Srovnání se srovnávacím autem (kolik bych s ním utratil)"
       }
     }
   },

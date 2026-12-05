@@ -4,6 +4,7 @@
 // The camera is a fake one: a canvas stream showing a QR made with the app's own qrcode.js, and no
 // BarcodeDetector (like an iPhone), so the bundled jsQR reads it. Stations, IDs and links are made up.
 import { chromium } from "playwright";
+import { overviewFirst } from "./start_page.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -205,7 +206,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   let failures = 0;
   const ok = (cond, msg) => { if (cond) console.log(`  ok   ${msg}`); else { failures++; console.log(`  FAIL ${msg}`); } };
   const fake = await startFake();
-  const browser = await chromium.launch();
+  const browser = overviewFirst(await chromium.launch());
   try { await qrChecks({ browser, fake, ok, OUT }); } catch (e) { failures++; console.log(`  FAIL ${e.stack || e}`); }
   await browser.close();
   await fake.close();

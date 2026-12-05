@@ -31,7 +31,7 @@ from homeassistant.helpers.typing import ConfigType
 from homeassistant.util import dt as dt_util
 from homeassistant.util.location import distance
 
-from . import cards, charge_qr, geocode, payment, points, sources, vehicle
+from . import cards, charge_qr, geocode, ownership, payment, points, sources, vehicle
 from .const import (
     ATTR_AUTO_ADD,
     ATTR_CARD,
@@ -785,6 +785,7 @@ def overview(tracker: CarCostTracker, limit: int = 50) -> dict[str, Any]:
     """Everything the card and the web app show."""
     s = tracker.summary()
     summary = {k: (v.isoformat() if hasattr(v, "isoformat") else v) for k, v in vars(s).items()}
+    plan = payment.plan(tracker)
     entries = [
         {
             **e,
@@ -810,6 +811,7 @@ def overview(tracker: CarCostTracker, limit: int = 50) -> dict[str, Any]:
         "sources": sources.status(tracker),
         "app": app_link(tracker.hass),
         "start_date": tracker.start_date.isoformat(),
+        "compare": tracker.compare,  # none | old_car | reference
         "ref_name": tracker.opt("ref_name"),
         "ref_fuel": tracker.opt("ref_fuel"),
         "ref_consumption": tracker.opt("ref_consumption"),
@@ -831,7 +833,8 @@ def overview(tracker: CarCostTracker, limit: int = 50) -> dict[str, Any]:
         ],
         "last_station": last_station,
         "summary": summary,
-        "payment": payment.plan(tracker),
+        "payment": plan,
+        **ownership.of(tracker, s, plan),  # next_fixed, tco
         "cards": cards.held(tracker.data),  # also those switched off, marked "off"
         "station_penalties": tracker.data.get("station_penalties", {}),
         "usual_card": (cards.usual(tracker.data) or {}).get("id"),

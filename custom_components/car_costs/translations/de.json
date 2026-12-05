@@ -2,9 +2,10 @@
   "config": {
     "step": {
       "user": {
-        "title": "Dein neues Auto",
-        "description": "Kaufdaten. Die Investition ist Kaufpreis + Nebenkosten − Verkaufserlös des alten Autos.",
+        "title": "Dein Auto",
+        "description": "Was möchtest du wissen? Nur, was dein Auto kostet, oder auch den Vergleich mit deinem alten Auto (Ersparnis, Amortisation, Break-even) oder mit einem Vergleichsauto (\"ein Diesel mit 6 L/100 km\"). Jederzeit in den Optionen änderbar: nichts geht verloren. Mit dem alten Auto ist die zu deckende Investition Preis + Zusatzkosten − Erlös des alten Autos.",
         "data": {
+          "compare": "Was möchtest du wissen?",
           "name": "Name des neuen Autos",
           "vehicle_type": "Art des neuen Autos",
           "currency": "Währung (nur Einheiten und Beschriftungen: gespeicherte Beträge werden nicht umgerechnet)",
@@ -56,18 +57,35 @@
           "old_car_sale_price": "Verkaufspreis des alten Autos"
         }
       },
+      "reference_car": {
+        "title": "Vergleichsauto",
+        "description": "Ein Auto zum Vergleich, zum Beispiel \"Diesel Durchschnitt\" mit 6 L/100 km. Für jeden gefahrenen km rechnet Car Costs aus, was sein Kraftstoff gekostet hätte. Nichts zu amortisieren, außer du gibst einen Kaufpreis an.",
+        "data": {
+          "ref_name": "Name (z. B. Diesel Durchschnitt)",
+          "ref_fuel": "Kraftstoff",
+          "ref_consumption": "Verbrauch",
+          "ref_fuel_price": "Kraftstoffpreis",
+          "ref_fuel_price_entity": "Sensor Kraftstoffpreis (z. B. Tankerkönig, optional)",
+          "ref_purchase_price": "Zu deckender Kaufpreis (optional)"
+        }
+      },
       "fixed": {
         "title": "Jährliche Fixkosten",
-        "description": "Kfz-Steuer, Versicherung und Wartung pro Jahr für beide Autos. 0 lassen, wenn nicht verglichen werden soll.",
+        "description": "Kfz-Steuer, Versicherung und Wartung pro Jahr, mit Fälligkeit (für die nächste Ausgabe), und die des Vergleichsautos, falls vorhanden. 0 lassen, um sie auszulassen.",
         "data": {
-          "new_tax": "Neues Auto: Kfz-Steuer / Jahr",
-          "new_insurance": "Neues Auto: Versicherung / Jahr",
-          "new_maintenance": "Neues Auto: Wartung / Jahr",
-          "ref_tax": "Altes Auto: Kfz-Steuer / Jahr",
-          "ref_insurance": "Altes Auto: Versicherung / Jahr",
-          "ref_maintenance": "Altes Auto: Wartung / Jahr",
-          "ref_repairs": "Erwartete Reparaturen des alten Autos pro Jahr (optional)",
-          "new_depreciation": "Wertverlust des neuen Autos pro Jahr (optional)"
+          "new_tax": "Mein Auto: Kfz-Steuer / Jahr",
+          "new_tax_due": "Kfz-Steuer: nächste Fälligkeit (optional)",
+          "new_insurance": "Mein Auto: Versicherung / Jahr",
+          "new_insurance_due": "Versicherung: nächste Fälligkeit (optional)",
+          "new_maintenance": "Mein Auto: Wartung / Jahr",
+          "new_maintenance_due": "Inspektion: nächste Fälligkeit (optional)",
+          "ref_tax": "Vergleichsauto: Kfz-Steuer / Jahr",
+          "ref_insurance": "Vergleichsauto: Versicherung / Jahr",
+          "ref_maintenance": "Vergleichsauto: Wartung / Jahr",
+          "ref_repairs": "Erwartete Reparaturen des Vergleichsautos pro Jahr (optional)",
+          "new_depreciation": "Wertverlust meines Autos pro Jahr (optional)",
+          "show_tco": "Gesamtkosten des Autos zeigen (Energie + Fixkosten + Kauf)",
+          "own_years": "Jahre, auf die der Kauf verteilt wird (ohne Raten)"
         }
       },
       "vehicle": {
@@ -130,9 +148,10 @@
   "options": {
     "step": {
       "init": {
-        "title": "Dein neues Auto",
-        "description": "Kaufdaten. Die Investition ist Kaufpreis + Nebenkosten − Verkaufserlös des alten Autos.",
+        "title": "Dein Auto",
+        "description": "Was möchtest du wissen? Nur, was dein Auto kostet, oder auch den Vergleich mit deinem alten Auto (Ersparnis, Amortisation, Break-even) oder mit einem Vergleichsauto (\"ein Diesel mit 6 L/100 km\"). Jederzeit in den Optionen änderbar: nichts geht verloren. Mit dem alten Auto ist die zu deckende Investition Preis + Zusatzkosten − Erlös des alten Autos.",
         "data": {
+          "compare": "Was möchtest du wissen?",
           "name": "Name des neuen Autos",
           "vehicle_type": "Art des neuen Autos",
           "currency": "Währung (nur Einheiten und Beschriftungen: gespeicherte Beträge werden nicht umgerechnet)",
@@ -184,18 +203,35 @@
           "old_car_sale_price": "Verkaufspreis des alten Autos"
         }
       },
+      "reference_car": {
+        "title": "Vergleichsauto",
+        "description": "Ein Auto zum Vergleich, zum Beispiel \"Diesel Durchschnitt\" mit 6 L/100 km. Für jeden gefahrenen km rechnet Car Costs aus, was sein Kraftstoff gekostet hätte. Nichts zu amortisieren, außer du gibst einen Kaufpreis an.",
+        "data": {
+          "ref_name": "Name (z. B. Diesel Durchschnitt)",
+          "ref_fuel": "Kraftstoff",
+          "ref_consumption": "Verbrauch",
+          "ref_fuel_price": "Kraftstoffpreis",
+          "ref_fuel_price_entity": "Sensor Kraftstoffpreis (z. B. Tankerkönig, optional)",
+          "ref_purchase_price": "Zu deckender Kaufpreis (optional)"
+        }
+      },
       "fixed": {
         "title": "Jährliche Fixkosten",
-        "description": "Kfz-Steuer, Versicherung und Wartung pro Jahr für beide Autos. 0 lassen, wenn nicht verglichen werden soll.",
+        "description": "Kfz-Steuer, Versicherung und Wartung pro Jahr, mit Fälligkeit (für die nächste Ausgabe), und die des Vergleichsautos, falls vorhanden. 0 lassen, um sie auszulassen.",
         "data": {
-          "new_tax": "Neues Auto: Kfz-Steuer / Jahr",
-          "new_insurance": "Neues Auto: Versicherung / Jahr",
-          "new_maintenance": "Neues Auto: Wartung / Jahr",
-          "ref_tax": "Altes Auto: Kfz-Steuer / Jahr",
-          "ref_insurance": "Altes Auto: Versicherung / Jahr",
-          "ref_maintenance": "Altes Auto: Wartung / Jahr",
-          "ref_repairs": "Erwartete Reparaturen des alten Autos pro Jahr (optional)",
-          "new_depreciation": "Wertverlust des neuen Autos pro Jahr (optional)"
+          "new_tax": "Mein Auto: Kfz-Steuer / Jahr",
+          "new_tax_due": "Kfz-Steuer: nächste Fälligkeit (optional)",
+          "new_insurance": "Mein Auto: Versicherung / Jahr",
+          "new_insurance_due": "Versicherung: nächste Fälligkeit (optional)",
+          "new_maintenance": "Mein Auto: Wartung / Jahr",
+          "new_maintenance_due": "Inspektion: nächste Fälligkeit (optional)",
+          "ref_tax": "Vergleichsauto: Kfz-Steuer / Jahr",
+          "ref_insurance": "Vergleichsauto: Versicherung / Jahr",
+          "ref_maintenance": "Vergleichsauto: Wartung / Jahr",
+          "ref_repairs": "Erwartete Reparaturen des Vergleichsautos pro Jahr (optional)",
+          "new_depreciation": "Wertverlust meines Autos pro Jahr (optional)",
+          "show_tco": "Gesamtkosten des Autos zeigen (Energie + Fixkosten + Kauf)",
+          "own_years": "Jahre, auf die der Kauf verteilt wird (ohne Raten)"
         }
       },
       "vehicle": {
@@ -275,6 +311,13 @@
       "options": {
         "home": "Zu Hause",
         "public": "Öffentlich / Beleg"
+      }
+    },
+    "compare": {
+      "options": {
+        "none": "Nur die Kosten meines Autos (kein Vergleich)",
+        "old_car": "Vergleich mit meinem alten Auto (Ersparnis, Amortisation, Break-even)",
+        "reference": "Vergleich mit einem Vergleichsauto (was ich damit ausgegeben hätte)"
       }
     }
   },

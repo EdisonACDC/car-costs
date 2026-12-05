@@ -31,6 +31,8 @@ header.top .sub{color:var(--t2);font-size:14px;margin-top:2px}
 .offline-badge{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:var(--glass2);font-size:11px;letter-spacing:.06em;text-transform:uppercase;vertical-align:middle;color:var(--gold)}
 
 .hero{padding:20px;display:grid;grid-template-columns:132px 1fr;gap:18px;align-items:center}
+.hero.spend{grid-template-columns:1fr}.hero.spend .pill{margin-top:10px}
+#tco .lbl{margin-bottom:6px}#tco .tot{display:flex;justify-content:space-between;border-top:1px solid var(--stroke);padding-top:8px;margin-top:4px}#tco-per{margin:8px 0 0}
 .ring{position:relative;width:132px;height:132px}.ring svg{transform:rotate(-90deg)}
 .ring circle.fg{transition:stroke-dashoffset 1.1s cubic-bezier(.2,.8,.2,1)}
 .ring .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}

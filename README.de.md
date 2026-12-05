@@ -89,19 +89,45 @@
 
 Die Einrichtung hat wenige kurze Schritte; alles lässt sich später unter **Einstellungen → Geräte & Dienste → Car Costs → Konfigurieren** ändern.
 
-1. **Auto**: Name, Art (Benzin/Diesel, Plug-in-Hybrid, Elektro), Währung, Kaufpreis, Zusatzkosten (Wallbox,
+1. **Auto**: zuerst *Was möchtest du wissen?* (siehe unten), dann Name, Art (Benzin/Diesel, Plug-in-Hybrid, Elektro), Währung, Kaufpreis, Zusatzkosten (Wallbox,
    Zulassung …), Lieferdatum, Kilometerstand bei Lieferung, Kilometer-Sensor (optional) und ob **„Autokosten" im Seitenmenü angezeigt** wird.
 2. **Strom und Bons**: Strompreis zu Hause (oder ein Preis-Sensor), der kWh-Sensor der Steckdose oder
    Wallbox, der Ladesäulenpreis pro kWh (optional), der Stromverbrauch (kWh/100 km, optional), die Sensoren
    für elektrische km und Benzin-km (optional) und die **AI-Task**-Entität, die Bons liest.
-3. **Vergleichsauto**: das alte Auto, sein Kraftstoff, Verbrauch, Kraftstoffpreis (oder ein Sensor) und Verkaufspreis.
+3. **Vergleichsauto** (nicht bei *Nur die Kosten*): das alte Auto, sein Kraftstoff, Verbrauch, Kraftstoffpreis (oder
+   ein Sensor) und Verkaufspreis; oder ein Vergleichsauto mit Name, Kraftstoff, Verbrauch und Preis (fest, Sensor oder
+   Tankerkönig).
 4. **Bezahlung** (optional): Anzahlung, Raten und Schlussrate, und was das alte Auto deckt.
-5. **Jahreskosten**: Steuer, Versicherung und Wartung beider Autos; optional die erwarteten Reparaturen des
-   alten Autos und der Wertverlust des neuen.
+5. **Jahreskosten**: Steuer, Versicherung und Wartung (optional mit Fälligkeitstag); die des anderen Autos nur beim
+   Vergleich; optional die erwarteten Reparaturen des alten Autos, der Wertverlust des neuen und die
+   **Gesamtkosten des Besitzes**.
 6. **Mein Auto** (optional): das Gerät des Autos, die nutzbare Batteriekapazität und die zwei optionalen
    Schlüssel für die Karte. Mit einem Gerät zeigt ein siebter Schritt die gefundenen Entitäten zum Prüfen.
 
 Bei mehreren Autos fügst du die Integration einmal pro Auto hinzu; Panel und App bieten eine Auto-Auswahl.
+
+### Was möchtest du wissen? Drei Modi
+
+<p align="center">
+  <img src="docs/images/modes.png" width="820" alt="Die Übersicht in den drei Modi: nur die Kosten, Vergleich mit dem alten Auto, Vergleich mit einem Vergleichsauto (erfundene Daten)">
+</p>
+
+- **Nur die Kosten** (links): was das Auto kostet, ohne ein anderes Auto. Ausgegeben (gesamt und diesen Monat),
+  echte Kosten der gefahrenen km, €/100 km (Benzin, elektrisch, gemischt), gefahrene km und % elektrisch, Tank und
+  Batterie, die **nächsten Fixkosten** (Steuer, Versicherung oder Wartung, ab dem Fälligkeitstag) und die Karte der
+  Bezahlung. Die Diagramme zeigen die Ausgaben pro Monat nach Art, €/100 km im Zeitverlauf und die bezahlten Preise
+  pro L und kWh. Optional die **Gesamtkosten des Besitzes**: Energie + Fixkosten + Kauf (die bezahlten Raten oder der
+  Preis verteilt auf die Jahre, die du das Auto behalten willst), pro Monat und pro km. Kein *Gespart*, keine
+  Amortisation, kein Break-even: die Sensoren für Vergleich und Amortisation werden nicht angelegt.
+- **Vergleich mit meinem alten Auto** (Mitte): wie bisher. Installationen von vor 0.5.0b10 bleiben in diesem Modus.
+- **Vergleich mit einem Vergleichsauto** (rechts): ein Auto, das du nicht hattest, z. B. ein durchschnittlicher Diesel.
+  Die Übersicht sagt *Damit hättest du X € ausgegeben (±Y)*. Nichts zu amortisieren, außer du gibst einen Kaufpreis an.
+
+Der Modus lässt sich jederzeit unter **Konfigurieren** ändern: nichts geht verloren, ausgeblendete Felder bleiben gespeichert.
+
+**Startseite.** App und Panel öffnen sich auf dem Tab **Auto** (der erste in der unteren Leiste), ohne verbundenes
+Auto auf der Übersicht. Unter **Einstellungen → Startseite** wählt jedes Handy Auto, Übersicht, Karte oder *Zuletzt
+geöffnet*. Benachrichtigungen und direkte Links öffnen weiterhin ihre eigene Seite.
 
 ## Fahrzeugart, elektrische km, Währung
 

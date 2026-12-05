@@ -7,6 +7,7 @@
 // browser cannot open (HEIC bytes) and one without a QR: each says its own thing and offers "Incolla
 // il link". No BarcodeDetector (like an iPhone), so the bundled jsQR reads them.
 import { chromium } from "playwright";
+import { overviewFirst } from "./start_page.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -218,7 +219,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   let failures = 0;
   const ok = (cond, msg) => { if (cond) console.log(`  ok   ${msg}`); else { failures++; console.log(`  FAIL ${msg}`); } };
   const fake = await startFake();
-  const browser = await chromium.launch();
+  const browser = overviewFirst(await chromium.launch());
   try { await qrPhotoChecks({ browser, fake, ok, OUT }); } catch (e) { failures++; console.log(`  FAIL ${e.stack || e}`); }
   await browser.close();
   await fake.close();

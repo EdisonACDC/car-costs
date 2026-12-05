@@ -86,20 +86,45 @@
 
 The setup has a few short steps; everything can be changed later from **Settings → Devices & services → Car Costs → Configure**.
 
-1. **Car**: name, type (petrol/diesel, plug-in hybrid, electric), currency, purchase price, extra costs
+1. **Car**: first *What do you want to know?* (see below), then name, type (petrol/diesel, plug-in hybrid, electric), currency, purchase price, extra costs
    (wallbox, registration…), delivery date, odometer at delivery, odometer sensor (optional) and whether to
    **show Car Costs in the side menu**.
 2. **Electricity and receipts**: price at home (or a price sensor), the kWh sensor of the plug or wallbox,
    the public charging price per kWh (optional), the electric consumption (kWh/100 km, optional), the
    electric km and petrol km sensors (optional) and the **AI Task** entity that reads receipts.
-3. **Car to compare with**: the old car, its fuel, consumption, fuel price (or a sensor) and sale price.
+3. **Car to compare with** (not in *Only the spending*): the old car, its fuel, consumption, fuel price (or a sensor)
+   and sale price; or a reference car with its name, fuel, consumption and price (fixed, a sensor or Tankerkönig).
 4. **Payment** (optional): down payment, instalments and balloon payment, and what the old car covers.
-5. **Yearly costs**: tax, insurance and maintenance of both cars; optionally the expected repairs of the old
-   car and the value loss of the new one.
+5. **Yearly costs**: tax, insurance and maintenance (with the day each is due, optional); those of the other car
+   only when comparing; optionally the expected repairs of the old car, the value loss of the new one and the
+   **total cost of ownership**.
 6. **My car** (optional): the car's device, the usable battery capacity and the two optional map keys. With a
    device, a seventh step shows the entities found, to check or correct.
 
 With several cars, add the integration once per car; the panel and the app offer a car selector.
+
+### What do you want to know? Three modes
+
+<p align="center">
+  <img src="docs/images/modes.png" width="820" alt="The overview in the three modes: only the spending, against the old car, against a reference car (invented data)">
+</p>
+
+- **Only the spending** (left): what the car costs, without another car. Spent (in all and this month), the real
+  cost of the km driven, €/100 km (petrol, electric, mixed), km driven and % electric, what is in the tank and the
+  battery, the **next fixed cost** (tax, insurance or service, from the day it is due) and the payment card. The
+  charts show spending per month by kind, €/100 km over time and the prices paid per L and kWh. Optionally the
+  **total cost of ownership**: energy + fixed costs + the purchase (the instalments paid, or the price spread over
+  the years you mean to keep the car), per month and per km. No *Saved*, no payback, no break-even: the sensors
+  for the comparison and the payback are not created.
+- **Compare with my old car** (middle): as before. Installations from before 0.5.0b10 stay in this mode.
+- **Compare with a reference car** (right): a car you did not own, for example an average diesel. The overview
+  says *With it you would have spent X € (±Y)*. Nothing to pay back, unless you enter a purchase price for it.
+
+The mode can be changed at any time under **Configure**: nothing entered is lost, the hidden fields stay saved.
+
+**Start page.** The app and the panel open on the **Car** tab (the first in the bottom bar), or on the overview
+without a linked car. Under **Settings → Start page** each phone can choose Car, Overview, Map or *Last opened*.
+Notifications and direct links still open their own page.
 
 ## Car type, electric km, currency
 

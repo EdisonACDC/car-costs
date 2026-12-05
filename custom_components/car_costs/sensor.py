@@ -18,7 +18,7 @@ from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from . import CarCostsConfigEntry
-from .const import DOMAIN, TYPE_COMBUSTION, VERSION
+from .const import COMPARE_NONE, COMPARE_REF, CONF_REF_PURCHASE, DOMAIN, TYPE_COMBUSTION, VERSION
 from .tracker import CarCostTracker, Summary
 
 # Stands for the car's currency (EUR unless chosen otherwise) in the units below.
@@ -192,13 +192,37 @@ SENSORS: tuple[CarCostSensorDescription, ...] = (
 )
 
 
+# Of a comparison with another car: not made when the car is not compared (0.5.0b10). Made before,
+# they stay in Home Assistant as unavailable, and come back with the comparison.
+COMPARING = {
+    "reference_cost",
+    "reference_cost_per_100km",
+    "energy_savings",
+    "fixed_cost_savings",
+    "total_savings",
+    "savings_per_month",
+}
+RECOVERING = {"investment", "amortization", "break_even_date"}  # a purchase to pay back
+
+
+def wanted(tracker: CarCostTracker) -> list[CarCostSensorDescription]:
+    """The sensors of this car's mode: spending always, comparing and paying back only with them."""
+    mode = tracker.compare
+    left_out: set[str] = set()
+    if mode == COMPARE_NONE:
+        left_out = COMPARING | RECOVERING
+    elif mode == COMPARE_REF and not float(tracker.opt(CONF_REF_PURCHASE) or 0) > 0:
+        left_out = RECOVERING
+    return [d for d in SENSORS if d.key not in left_out]
+
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: CarCostsConfigEntry,
     async_add_entities: AddConfigEntryEntitiesCallback,
 ) -> None:
     tracker = entry.runtime_data
-    async_add_entities(CarCostSensor(tracker, d) for d in SENSORS)
+    async_add_entities(CarCostSensor(tracker, d) for d in wanted(tracker))
 
 
 class CarCostSensor(SensorEntity):
@@ -222,7 +246,7 @@ class CarCostSensor(SensorEntity):
             identifiers={(DOMAIN, entry.entry_id)},
             name=entry.title,
             manufacturer="Car Costs",
-            model=f"vs {tracker.opt('ref_name')}",
+            model=f"vs {tracker.opt('ref_name')}" if tracker.compare != COMPARE_NONE else None,
             sw_version=VERSION,
             entry_type=DeviceEntryType.SERVICE,
         )
