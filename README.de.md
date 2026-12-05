@@ -131,6 +131,12 @@ geöffnet*. Benachrichtigungen und direkte Links öffnen weiterhin ihre eigene S
 
 ## Fahrzeugart, elektrische km, Währung
 
+- **Gemessene km (0.5.0rc3).** Bei einem Plug-in-Hybrid mit Akku- und Tankstand des Autos (MySkoda u. ä.) und
+  einem km-Sensor wird jede Zunahme der km danach geteilt, was gesunken ist: nur Akku → elektrische km, nur
+  Tank → Benzin-km, beides → nach Energie. Kleine Tankschwankungen zählen erst ab mehr als 1 %. Gemessenes
+  bleibt pro Tag gespeichert; die km vor dem ersten Messwert sind eine einmalige Schätzung. Akku, der im
+  Stand sinkt, geht in *Klima und Standzeit*. Ladungen unter 1 kWh: *prüfen*.
+
 - **Elektrischer Anteil.** Mit den optionalen Sensoren *elektrische km* und/oder *Benzin-km* (zum Beispiel aus
   MySkoda) zählen echte Kilometer. Der erste gelesene Wert ist der Ausgangspunkt (nötig ist der
   Kilometer-Sensor oder km aus den Tankungen), und die Sensoren zählen ab 50 km. Ohne sie ist es eine Schätzung

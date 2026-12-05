@@ -3,7 +3,7 @@
 import * as auth from "./auth.js?v=__VERSION__";
 import { LoginRequired, Unreachable, ApiError } from "./auth.js?v=__VERSION__";
 import {
-  t, days, num, eur, signedEur, pct, dateLabel, relativeDay, monthLabel, parseDay,
+  t, days, num, eur, signedEur, pct, dateLabel, relativeDay, monthLabel, parseDay, isoDay,
   lang, LANGS, LANG_NAMES, setLanguage, languagePreference, setHaLanguage, knowsHaLanguage, setCurrency,
 } from "./i18n.js?v=__VERSION__";
 import { barsChart, stackChart, lineChart, donut } from "./charts.js?v=__VERSION__";
@@ -306,7 +306,8 @@ function rowHtml(m, { actions = false } = {}) {
   const per = m.unpriced ? t("no_cost") : `${eur(m.cost / qty, 3)}/${refuel ? "L" : "kWh"}`;
   const unit = qty ? `${num(qty, 1)} ${refuel ? "L" : "kWh"} · ${per}` : "";
   const sub = [relativeDay(m.date), unit, m.meter ? t("from_meter") : ""].filter(Boolean).join(" · ");
-  const wait = m.entry?.confirm ? `<span class="waitbadge">${esc(t("to_confirm"))}</span>` : "";
+  const wait = m.entry?.confirm ? `<span class="waitbadge">${esc(t("to_confirm"))}</span>`
+    : m.entry?.check === "small" ? `<span class="waitbadge check">${esc(t("to_check"))}</span>` : "";
   const icon = refuel ? "⛽" : m.home ? "🏠" : "🔌";
   const lead = m.hasImage ? `<div class="thumb" data-img="${esc(m.id)}">🧾</div>` : `<div class="badge">${icon}</div>`;
   const body = `${lead}<div class="m"><div class="t">${esc(title)}</div><div class="d">${wait}${esc(sub)}</div></div><div class="p">${m.unpriced ? "—" : eur(m.cost, 2)}</div>`;
@@ -421,6 +422,32 @@ function tcoHtml(ov) {
     ${per ? `<p class="muted" id="tco-per">${esc(per)}</p>` : ""}</section>`;
 }
 
+/** The km MEASURED from the car's readings (0.5 rc 3): electric and petrol, since when, the
+ * estimate for the km before (made once), this month, and what went to the climate standing. */
+function kmSplitHtml(s) {
+  if (!s.ev_share_measured || !s.km_measured_since || state.ov.vehicle_type !== "phev") return "";
+  const ev = s.ev_km ?? 0, petrol = s.petrol_km ?? 0, all = ev + petrol;
+  if (all < 1) return "";
+  const pe = Math.round((ev / all) * 100);
+  const line = (id, text) => `<p class="muted" id="${id}">${esc(text)}</p>`;
+  const before = s.before_km >= 1 && s.before_ev_km != null
+    ? line("km-before", t("km_before", { petrol: num(s.before_petrol_km, 0), ev: num(s.before_ev_km, 0) })) : "";
+  const per100 = [
+    s.ev_kwh_100_measured != null ? t("electric_real", { c: num(s.ev_kwh_100_measured, 1) }) : "",
+    s.petrol_l_100_measured != null ? t("petrol_real", { c: num(s.petrol_l_100_measured, 1) }) : "",
+  ].filter(Boolean).join(" · ");
+  const idle = s.idle_week_kwh >= 0.1 ? line("km-idle", t("km_idle_week", { kwh: num(s.idle_week_kwh, 1), x: eur(s.idle_week_cost, 2) })) : "";
+  const mev = s.month_ev_km ?? 0, mpe = s.month_petrol_km ?? 0;
+  const month = mev + mpe >= 1 ? `<section class="kmmonth glass" id="km-month"><div class="lbl">${esc(t("km_month"))}</div>
+      ${mpe < 0.5 ? `<b id="km-month-ev">${esc(t("km_month_ev"))}</b><p class="muted">⚡ ${esc(num(mev, 0))} km</p>`
+        : `<b>⚡ ${esc(num(mev, 0))} km · ⛽ ${esc(num(mpe, 0))} km</b><p class="muted">${esc(t("ev_share_real", { pct: num((mev / (mev + mpe)) * 100, 0) }))}</p>`}</section>` : "";
+  return `<section class="kmsplit glass" id="km-split"><div class="lbl">${esc(t("km_split", { km: num(all, 0) }))}</div>
+      <div class="splitbar" role="img" aria-label="${esc(`⚡ ${pe} % · ⛽ ${100 - pe} %`)}"><i class="ev" style="width:${pe}%"></i><i class="pe" style="width:${100 - pe}%"></i></div>
+      <div class="legend"><span id="km-ev">⚡ ${esc(num(ev, 0))} km · ${pe} %</span><span id="km-petrol">⛽ ${esc(num(petrol, 0))} km · ${100 - pe} %</span></div>
+      ${line("km-since", t("km_since", { date: `${s.km_measured_since.slice(8, 10)}/${s.km_measured_since.slice(5, 7)}` }))}${before}
+      ${per100 ? line("km-per100", per100) : ""}${idle}</section>${month}`;
+}
+
 /** Only what the car costs, no other car (beta 10): spent, real cost of the km, €/100 km, km. */
 function spendHtml() {
   const { ov, hist } = state, s = ov.summary;
@@ -437,6 +464,7 @@ function spendHtml() {
       <div class="lbl">${esc(t("spent"))}</div><div class="big">${eur(s.energy_cost)}</div>
       <div class="muted" id="spent-month">${esc(t("spent_month", { x: eur(month ? month.energy_cost : 0, 2) }))}</div>
       <div class="pill" id="km-line">🛣️ ${esc([t("km_done", { km: num(s.km_driven, 0) }), share].filter(Boolean).join(" · "))}</div></div></section>
+    ${kmSplitHtml(s)}
     ${realHtml(s)}
     <div class="grid">
       <div class="tile glass"><div class="ic">⛽</div><div class="v">${eur(s.fuel_cost)}</div><div class="s">${esc(t("tile_fuel"))} · ${esc(t("tile_fuel_sub", { l: num(s.fuel_liters, 0), c: num(s.avg_fuel_consumption, 1) }))}</div></div>
@@ -505,6 +533,7 @@ function overviewHtml() {
       <div class="vsrow"><div>🚙 ${esc(shortName(ov.title))}</div><div class="bar"><i data-w="${w(s.real_cost)}" style="background:linear-gradient(90deg,var(--pos),var(--acc))"></i></div><div class="n">${eur(s.real_cost)}</div></div>
       <div class="vsrow"><div>🚗 ${esc(shortName(ov.ref_name))}</div><div class="bar"><i data-w="${w(s.reference_cost)}" style="background:linear-gradient(90deg,#ffb36b,var(--neg))"></i></div><div class="n">${eur(s.reference_cost)}</div></div>
       <div class="muted">${esc(per100)}${esc(ev)}</div>${real ? `<div class="muted">${esc(real)}</div>` : ""}</section>
+    ${kmSplitHtml(s)}
     ${realHtml(s)}
     ${paymentHtml(ov)}
     <div class="grid">
@@ -580,6 +609,50 @@ function rangeData() {
   return { months, daily: state.hist.daily.filter((p) => p.date >= from) };
 }
 
+/** The measured km (0.5 rc 3) by day, week or month: the groups of km_days. */
+function kmGroups() {
+  const rows = state.hist.km_days || [];
+  const by = state.kmBy || "day";
+  const keyOf = (d) => {
+    if (by === "month") return d.slice(0, 7);
+    if (by === "week") { const x = parseDay(d); x.setDate(x.getDate() - ((x.getDay() + 6) % 7)); return isoDay(x); }
+    return d;
+  };
+  const groups = new Map();
+  for (const r of rows) {
+    const k = keyOf(r.date);
+    const g = groups.get(k) || { key: k, ev_km: 0, petrol_km: 0, kwh: 0, l: 0, idle_kwh: 0, climate_kwh: 0 };
+    for (const f of ["ev_km", "petrol_km", "kwh", "l", "idle_kwh", "climate_kwh"]) g[f] += r[f] || 0;
+    groups.set(k, g);
+  }
+  const out = [...groups.values()].sort((a, b) => a.key.localeCompare(b.key)).map((g) => ({ ...g, stops_kwh: Math.max(0, g.idle_kwh - g.climate_kwh) }));
+  return out.slice(by === "month" ? -12 : by === "week" ? -12 : -14);
+}
+
+function kmChartsHtml(card, none, dot) {
+  if (state.ov.vehicle_type !== "phev" || !(state.hist.km_days || []).length) return "";
+  const by = state.kmBy || "day";
+  const groups = kmGroups();
+  const name = (g) => (by === "month" ? monthLabel(g.key) : by === "week" ? t("km_week_of", { date: dateLabel(g.key) }) : dateLabel(g.key));
+  const tick = (g) => (by === "month" ? monthLabel(g.key, false) : g.key.slice(8, 10) + "/" + g.key.slice(5, 7));
+  const opts = (unit, digits) => ({ name, tick, fmt: (v) => `${num(v, digits)} ${unit}` });
+  const chip = (id, label) => `<button class="chip ${by === id ? "on" : ""}" data-kmby="${id}">${esc(label)}</button>`;
+  const kmParts = [{ key: "ev_km", label: t("km_ev"), fill: "#5ef0a0" }, { key: "petrol_km", label: t("km_petrol"), fill: "#ffb36b" }];
+  const idleParts = [{ key: "climate_kwh", label: t("km_climate"), fill: "#7ee8fa" }, { key: "stops_kwh", label: t("km_stops"), fill: "#b39dff" }];
+  const at = (g) => parseDay(by === "month" ? `${g.key}-15` : g.key);
+  const rate = (value, km) => groups.filter((g) => g[km] >= 10).map((g) => ({ t: at(g), y: (g[value] / g[km]) * 100 }));
+  const ev100 = rate("kwh", "ev_km"), pe100 = rate("l", "petrol_km");
+  const twice = (p) => (p.length === 1 ? [p[0], { ...p[0], t: new Date(+p[0].t + 86400000) }] : p);
+  const lines = [ev100.length && { points: twice(ev100), color: "#5ef0a0" }, pe100.length && { points: twice(pe100), color: "#ffb36b" }].filter(Boolean);
+  const legend = (parts) => `<div class="legend">${parts.map((p) => `<span>${dot(p.fill)}${esc(p.label)}</span>`).join("")}</div>`;
+  const idle = groups.some((g) => g.idle_kwh > 0);
+  return `<div class="chips" id="km-by">${chip("day", t("km_by_day"))}${chip("week", t("km_by_week"))}${chip("month", t("km_by_month"))}</div>
+    ${card(t("ch_km"), groups.length ? stackChart(groups, kmParts, opts("km", 0)) : none, legend(kmParts))}
+    ${lines.length ? card(t("ch_km_per100"), lineChart(lines, { yFmt: (v) => num(v, 1) }),
+      `<div class="legend">${ev100.length ? `<span>${dot("#5ef0a0")}kWh/100 km</span>` : ""}${pe100.length ? `<span>${dot("#ffb36b")}L/100 km</span>` : ""}</div>`) : ""}
+    ${idle ? card(t("ch_idle"), stackChart(groups, idleParts, opts("kWh", 1)), legend(idleParts)) : ""}`;
+}
+
 function chartsHtml() {
   const { ov, hist } = state;
   const { months, daily } = rangeData();
@@ -625,6 +698,7 @@ function chartsHtml() {
     ${card(t("ch_cat"), months.length ? stackChart(months, categories()) : none,
       `<div class="legend">${categories().map((c) => `<span>${dot(c.fill)}${esc(c.label)}</span>`).join("")}</div>`)}
     ${card(t("ch_per100"), per.length > 1 ? mine : none)}
+    ${kmChartsHtml(card, none, dot)}
     ${card(t("ch_prices"), priceChart || none, priceChart ? `<div class="legend">${prices.map((p) => `<span>${dot(p.color)}${esc(p.label)}</span>`).join("")}</div>` : "")}
     ${splitCard}
     ${cardStats(ov, months, hist.cards || [])}
@@ -637,6 +711,7 @@ function chartsHtml() {
     ${card(t("ch_cum"), (inv > 0 ? `<div class="progress-line">${esc(t("ch_progress", { x: eur(saved), y: eur(inv), p: num((saved / inv) * 100, 0) }))}</div>` : "") + (cum || none))}
     ${card(t("ch_per100"), per.length > 1 ? per100 : none,
       `<div class="legend"><span>${dot("var(--neg)")}${esc(ov.ref_name)}</span><span>${dot("var(--pos)")}${esc(ov.title)}</span></div>`)}
+    ${kmChartsHtml(card, none, dot)}
     ${splitCard}
     ${cardStats(ov, months, hist.cards || [])}
     ${paymentHtml(ov)}`;
@@ -763,6 +838,8 @@ document.addEventListener("click", (e) => {
   if (filter) { state.filter = filter.dataset.filter; buzz(4); return render(); }
   const range = el.closest("[data-range]");
   if (range) { state.range = Number(range.dataset.range); buzz(4); return render(); }
+  const kmBy = el.closest("[data-kmby]");
+  if (kmBy) { state.kmBy = kmBy.dataset.kmby; buzz(4); return render(); }
   const tip = el.closest("[data-tip]");
   if (tip) { const r = tip.closest(".chart")?.querySelector("[data-readout]"); if (r) r.textContent = tip.dataset.tip; return; }
   if (tapCards(el)) return;

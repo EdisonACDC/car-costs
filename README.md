@@ -128,6 +128,13 @@ Notifications and direct links still open their own page.
 
 ## Car type, electric km, currency
 
+- **Measured km (0.5.0rc3).** For a plug-in hybrid with the car's battery and tank level (MySkoda and the like)
+  and a km sensor, each change of the km is split by what went down: only the battery → electric km, only the
+  tank → petrol km, both → by the energy. Small drops of the tank add up until they are more than 1 %. What is
+  measured is kept by day and never changes; the km before the first reading are an estimate made once. The
+  battery that goes down while standing goes to *Climate and stops*, not to the km. Charges below 1 kWh are
+  marked *to check*.
+
 - **Electric share.** With the optional *electric km* and/or *petrol km* sensors (for example from MySkoda) the
   share uses real kilometres. The first value Car Costs reads is the starting point (it needs the odometer
   sensor or km from refuels), and the sensors are used once they have covered 50 km. Without them it is an

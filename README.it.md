@@ -135,6 +135,13 @@ Auto, Panoramica, Mappa o *Ultima aperta*. Notifiche e link diretti aprono sempr
 
 ## Tipo di auto, km elettrici, valuta
 
+- **Km misurati (0.5.0rc3).** Per un'ibrida plug-in con batteria e livello del serbatoio dell'auto (MySkoda e
+  simili) e un sensore dei km, ogni aumento dei km viene diviso in base a cosa è sceso: solo la batteria → km
+  elettrici, solo il serbatoio → km a benzina, entrambi → in proporzione all'energia. I piccoli cali del
+  serbatoio si sommano finché superano l'1 %. Quanto misurato resta salvato per giorno e non cambia più; i km
+  prima della prima lettura sono una stima calcolata una volta sola. La batteria che scende da fermi va in
+  *Clima e soste*, non nei km. Le ricariche sotto 1 kWh sono segnate *da controllare*.
+
 - **Quota elettrica.** Con i sensori facoltativi *km elettrici* e/o *km a benzina* (per esempio da MySkoda) la
   quota usa i km reali. Il primo valore letto è il punto di partenza (serve il sensore dei km o i km dai
   rifornimenti) e i sensori contano dopo 50 km. Senza, è una stima dal consumo elettrico indicato; un'auto

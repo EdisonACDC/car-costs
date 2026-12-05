@@ -31,7 +31,7 @@ from homeassistant.helpers.typing import ConfigType
 from homeassistant.util import dt as dt_util
 from homeassistant.util.location import distance
 
-from . import cards, charge_qr, geocode, ownership, payment, points, sources, vehicle
+from . import cards, charge_qr, geocode, kmmeter, ownership, payment, points, sources, vehicle
 from .const import (
     ATTR_AUTO_ADD,
     ATTR_CARD,
@@ -797,6 +797,10 @@ def ws_entries(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str,
     connection.send_result(msg["id"], overview(tracker, msg["limit"]))
 
 
+def _small_charge(e: dict[str, Any]) -> bool:
+    return e.get("kind") == KIND_CHARGE and 0 <= float(e.get("kwh") or 0) < kmmeter.CHECK_KWH
+
+
 def overview(tracker: CarCostTracker, limit: int = 50) -> dict[str, Any]:
     """Everything the card and the web app show."""
     s = tracker.summary()
@@ -806,6 +810,8 @@ def overview(tracker: CarCostTracker, limit: int = 50) -> dict[str, Any]:
         {
             **e,
             "has_image": bool(e.get("image")),
+            # 0.5.0rc3: less than 1 kWh is a wrong reading or a top-up: to be checked
+            **({"check": "small"} if _small_charge(e) else {}),
             # also of a card that is not used any more
             **({"card_name": c["name"]} if (c := cards.by_id(tracker.data, e.get("card"))) else {}),
             **({"compare": v} if (v := cards.compare(tracker.data, e)) else {}),

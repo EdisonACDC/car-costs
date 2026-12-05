@@ -1,0 +1,234 @@
+"""Electric and petrol km MEASURED from the car's own readings (0.5.0rc3).
+
+Between two readings of the car (MySkoda and the like) in which the km went up:
+
+* only the battery went down: electric km; only the tank went down: petrol km; both: the km are
+  divided by the energy, the kWh against the litres, each by its consumption per 100 km;
+* the tank says whole per cents: its small drops are kept until they are more than 1 %, and a
+  tank that goes back up by less than a fill (64 → 65 → 64) has not been filled;
+* km in which nothing went down (a short trip, or a charge in between) wait for the next drop
+  and are divided as that one;
+* the battery that goes down while the km stay the same went to the climate or to standing:
+  "Climate and stops", never to the km (with the climate on: the climate).
+
+Each step is kept by day (km, kWh, L), so what was measured never changes afterwards. The km
+before the first reading are an estimate, made once and kept: how much the charges before
+could drive electrically, the rest on petrol.
+
+Readings come in one by one (each sensor its own event); a step is only taken once they have
+settled (``SETTLE`` seconds without news), also when rebuilt from the recorder's history.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+from typing import Any
+
+KEY = "km_meter"
+SETTLE = 90  # seconds without news: one reading of the car
+FUEL_STEP = 1.0  # % of tank: a drop counts once it is more than this
+RISE = 3.0  # % that has seen a fill or a charge (as consumption.RISE)
+CHECK_KWH = 1.0  # a charge below this is "to be checked": a wrong reading or a top-up
+PETROL_PER_100 = 6.5  # L/100 km of a plug-in hybrid on petrol, when nothing better is known
+MAX_DAYS = 800
+
+
+@dataclass
+class Reading:
+    at: datetime
+    odometer: float | None
+    battery: float | None  # %
+    fuel: float | None  # %
+    climate: bool = False  # the climate was on (now, or since the last reading)
+
+
+@dataclass
+class Sizes:
+    battery_kwh: float  # usable capacity
+    tank_l: float
+    ev_per_100: float | None  # kWh/100 km
+    petrol_per_100: float | None  # L/100 km
+
+
+def _day(meter: dict[str, Any], day: str) -> dict[str, float]:
+    days: dict[str, dict[str, float]] = meter.setdefault("days", {})
+    if day not in days:
+        days[day] = {
+            "ev_km": 0.0,
+            "petrol_km": 0.0,
+            "kwh": 0.0,
+            "l": 0.0,
+            "idle_kwh": 0.0,
+            "climate_kwh": 0.0,
+        }
+        for old in sorted(days)[:-MAX_DAYS]:
+            days.pop(old)
+    return days[day]
+
+
+def start(meter: dict[str, Any], r: Reading) -> bool:
+    """The first complete reading: the starting point. False: not complete yet."""
+    if r.odometer is None or r.battery is None:
+        return False
+    meter.clear()
+    meter.update(
+        {
+            "since": r.at.isoformat(),
+            "since_day": r.at.date().isoformat(),
+            "since_odometer": r.odometer,
+            "last": _last(r, r.fuel),
+            "pending": [],
+            "days": {},
+        }
+    )
+    return True
+
+
+def _last(r: Reading, mark: float | None) -> dict[str, Any]:
+    return {"at": r.at.isoformat(), "odometer": r.odometer, "battery": r.battery, "fuel": mark}
+
+
+def _share(kwh: float, liters: float, sizes: Sizes) -> float:
+    """Of the km of a step: the electric part, by the energy each kind used."""
+    if liters <= 0:
+        return 1.0
+    if kwh <= 0:
+        return 0.0
+    electric = kwh / (sizes.ev_per_100 or 20.0)
+    petrol = liters / (sizes.petrol_per_100 or PETROL_PER_100)
+    return electric / (electric + petrol)
+
+
+def step(meter: dict[str, Any], r: Reading, sizes: Sizes) -> None:
+    """One settled reading of the car."""
+    if "last" not in meter:
+        start(meter, r)
+        return
+    last = meter["last"]
+    if r.odometer is None or r.battery is None or last.get("odometer") is None:
+        return
+    moved = r.odometer - float(last["odometer"])
+    if moved < 0 or moved > 2000:  # a wrong reading: nothing to learn from it
+        return
+    day = r.at.date().isoformat()
+    went = float(last["battery"]) - r.battery if last.get("battery") is not None else 0.0
+    kwh = max(0.0, went) / 100 * sizes.battery_kwh
+    mark = last.get("fuel")
+    liters = 0.0
+    if r.fuel is not None:
+        if mark is None or r.fuel - float(mark) >= RISE:
+            mark = r.fuel  # the first reading of the tank, or a fill
+        elif float(mark) - r.fuel > FUEL_STEP:
+            liters = (float(mark) - r.fuel) / 100 * sizes.tank_l
+            mark = r.fuel
+        # a smaller drop is kept for later; a smaller rise is the sensor's rounding
+    if moved > 0:
+        waiting: list[list[Any]] = meter.setdefault("pending", [])
+        if kwh <= 0 and liters <= 0:
+            if waiting and waiting[-1][0] == day:
+                waiting[-1][1] += moved
+            else:
+                waiting.append([day, moved])
+        else:
+            share = _share(kwh, liters, sizes)
+            for when, km in [*waiting, [day, moved]]:
+                into = _day(meter, when)
+                into["ev_km"] += km * share
+                into["petrol_km"] += km * (1 - share)
+            meter["pending"] = []
+            today = _day(meter, day)
+            today["kwh"] += kwh
+            today["l"] += liters
+    elif kwh > 0:
+        today = _day(meter, day)
+        today["idle_kwh"] += kwh
+        if r.climate or last.get("climate"):
+            today["climate_kwh"] += kwh
+    meter["last"] = _last(r, mark)
+    meter["last"]["climate"] = r.climate  # what the battery loses next went to the climate
+
+
+def saw_climate(meter: dict[str, Any]) -> None:
+    """The climate went on: what the battery loses until the next reading went to it."""
+    if "last" in meter:
+        meter["last"]["climate"] = True
+
+
+def totals(meter: dict[str, Any]) -> dict[str, Any] | None:
+    """What was measured, in all and this month; None before the first reading."""
+    if "since" not in meter:
+        return None
+    days: dict[str, dict[str, float]] = meter.get("days", {})
+    ev = sum(d["ev_km"] for d in days.values())
+    petrol = sum(d["petrol_km"] for d in days.values())
+    waiting = sum(float(km) for _d, km in meter.get("pending", []))
+    share = ev / (ev + petrol) if ev + petrol > 0 else 1.0
+    return {
+        "since": meter["since"],
+        "since_day": meter["since_day"],
+        "since_odometer": meter["since_odometer"],
+        "ev_km": ev + waiting * share,  # the km still waiting go as the others
+        "petrol_km": petrol + waiting * (1 - share),
+        "kwh": sum(d["kwh"] for d in days.values()),
+        "l": sum(d["l"] for d in days.values()),
+        "idle_kwh": sum(d["idle_kwh"] for d in days.values()),
+        "climate_kwh": sum(d["climate_kwh"] for d in days.values()),
+    }
+
+
+def in_days(meter: dict[str, Any], first: str, last: str) -> dict[str, float]:
+    """The days from `first` to `last` (ISO dates), added up."""
+    out = {
+        "ev_km": 0.0,
+        "petrol_km": 0.0,
+        "kwh": 0.0,
+        "l": 0.0,
+        "idle_kwh": 0.0,
+        "climate_kwh": 0.0,
+    }
+    for day, values in meter.get("days", {}).items():
+        if first <= day <= last:
+            for key in out:
+                out[key] += values.get(key, 0.0)
+    return out
+
+
+def by_day(meter: dict[str, Any]) -> list[dict[str, Any]]:
+    """For the charts: one point a day, rounded."""
+    return [
+        {"date": day, **{k: round(v, 2) for k, v in values.items()}}
+        for day, values in sorted(meter.get("days", {}).items())
+    ]
+
+
+def replay(samples: list[tuple[datetime, str, Any]], sizes: Sizes) -> dict[str, Any]:
+    """The meter rebuilt from the recorder: samples (when, "odometer"|"battery"|"fuel"|"climate",
+    value), any order. Readings that came within ``SETTLE`` seconds are one reading."""
+    meter: dict[str, Any] = {}
+    now: dict[str, Any] = {"odometer": None, "battery": None, "fuel": None}
+    climate = False
+    group_at: datetime | None = None
+
+    def flush(at: datetime) -> None:
+        nonlocal climate
+        r = Reading(at, now["odometer"], now["battery"], now["fuel"], climate)
+        if "last" not in meter:
+            start(meter, r)
+        else:
+            step(meter, r, sizes)
+        climate = False
+
+    for when, kind, value in sorted(samples, key=lambda s: s[0]):
+        if group_at is not None and when - group_at > timedelta(seconds=SETTLE):
+            flush(group_at)
+            group_at = None
+        if kind == "climate":
+            climate = climate or bool(value)
+        else:
+            now[kind] = value
+        if group_at is None:
+            group_at = when
+    if group_at is not None:
+        flush(group_at)
+    return meter

@@ -1,5 +1,43 @@
 # Changelog
 
+## 0.5.0rc3
+
+Release candidate: electric and petrol km **measured** from the car's readings, the estimate before them made once, *Climate and stops*.
+
+### English
+
+- **Measured km (plug-in hybrids):** between two readings of the car (MySkoda and the like) in which the km went up, only the battery going down gives electric km, only the tank petrol km, both are divided by the energy (kWh against litres). Small drops of the tank (64 ↔ 65 %) add up until they are more than 1 %. Every step is kept by day, so what was measured never changes again. The share of electric km is now *measured*.
+- **Overview:** a ⚡/⛽ bar with the percentages, *measured since 02/12*, the real kWh/100 km and L/100 km, and *before the car's readings: ~X km petrol / ~Y km electric (estimate)*, made **once** and kept. The card **This month**: *This month electric only 🎉* when no petrol was used. The real cost and the comparison use the measured split.
+- **The estimate before the first reading no longer moves:** the litres before were recomputed every day with the board computer's average of that day (4.65 L one day, 10.2 L another). The consumption is now taken once and kept.
+- **Climate and stops:** the battery that goes down while the km stay the same (climate from the app, the car standing) is not counted in the km: *Climate and stops while parked: 3.2 kWh · 1.57 € this week*, and its own chart.
+- **Charts:** electric and petrol km by day, week or month, the real consumption, the kWh of climate and stops.
+- **Charges below 1 kWh** are marked *to check* (a wrong reading or just a top-up).
+- The measured km are rebuilt once from Home Assistant's history, so they start from the first reading kept there.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Italiano
+
+- **Km misurati (ibride plug-in):** tra due letture dell'auto (MySkoda e simili) in cui i km sono saliti, se è scesa solo la batteria i km sono elettrici, se è sceso solo il serbatoio sono a benzina, se sono scesi entrambi si dividono in proporzione all'energia (kWh contro litri). I piccoli cali del serbatoio (64 ↔ 65 %) si sommano finché superano l'1 %. Ogni passo viene salvato per giorno, così quanto misurato non cambia più. La quota elettrica ora è *misurata*.
+- **Panoramica:** barra ⚡/⛽ con le percentuali, *misurato dal 02/12*, i kWh/100 km e L/100 km reali e *prima delle letture dell'auto: ~X km benzina / ~Y km elettrici (stima)*, calcolata **una volta sola** e conservata. Card **Questo mese**: *Questo mese solo in elettrico 🎉* quando non è stata usata benzina. Costo reale e confronto con l'auto di riferimento usano la divisione misurata.
+- **La stima prima della prima lettura non cambia più:** i litri di prima venivano ricalcolati ogni giorno con la media del computer di bordo di quel giorno (4,65 L un giorno, 10,2 L un altro). Ora il consumo viene preso una volta e conservato.
+- **Clima e soste:** la batteria che scende mentre i km restano fermi (clima dall'app, auto in sosta) non finisce nei km: *Clima e soste da fermo: 3,2 kWh · 1,57 € questa settimana*, con un grafico suo.
+- **Grafici:** km elettrici e a benzina per giorno, settimana o mese, consumo reale, kWh di clima e soste.
+- **Ricariche sotto 1 kWh** segnate *da controllare* (una lettura sbagliata o solo un rabbocco).
+- I km misurati vengono ricostruiti una volta dallo storico di Home Assistant, così partono dalla prima lettura conservata lì.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Deutsch
+
+- **Gemessene km (Plug-in-Hybride):** zwischen zwei Messwerten des Autos mit mehr km gilt: nur Akku gesunken → elektrische km, nur Tank → Benzin-km, beides → nach Energie geteilt. Kleine Tankschwankungen (64 ↔ 65 %) zählen erst ab mehr als 1 %. Jeder Schritt wird pro Tag gespeichert und ändert sich nicht mehr.
+- **Übersicht:** ⚡/⛽-Balken mit Prozent, *gemessen seit 02/12*, echter Verbrauch und *vor den Daten des Autos: ~X km Benzin / ~Y km elektrisch (Schätzung)*, einmal berechnet und behalten; Karte **Diesen Monat** (*nur elektrisch 🎉*). Die Schätzung davor ändert sich nicht mehr mit dem Bordcomputer-Durchschnitt des Tages.
+- **Klima und Standzeit:** Akku, der im Stand sinkt, zählt nicht zu den km (*Klima und Standzeit: 3,2 kWh · 1,57 € diese Woche*). Diagramme pro Tag, Woche, Monat. Ladungen unter 1 kWh: *prüfen*. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Čeština
+
+- **Změřené km (plug-in hybridy):** mezi dvěma údaji z auta s více km: klesla jen baterie → km na elektřinu, jen nádrž → km na benzín, obojí → podle energie. Malé výkyvy nádrže (64 ↔ 65 %) se počítají až nad 1 %. Každý krok se ukládá po dnech a už se nemění.
+- **Přehled:** pruh ⚡/⛽ s procenty, *měřeno od 02/12*, skutečná spotřeba a *před údaji z auta: ~X km na benzín / ~Y km na elektřinu (odhad)*, spočítaný jednou; karta **Tento měsíc** (*jen na elektřinu 🎉*). Odhad předtím se už nemění s průměrem palubního počítače.
+- **Klimatizace a stání:** baterie, která klesá v klidu, se nepočítá do km. Grafy po dnech, týdnech, měsících. Nabíjení pod 1 kWh: *zkontrolovat*. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
 ## 0.5.0rc2
 
 Release candidate: PDF receipts uploaded by hand or shared from the mail app, and the QR of a point managed on the map.
