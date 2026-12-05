@@ -231,7 +231,15 @@ I QR falsi sulle colonnine sono una truffa nota: si salvano solo link https, il 
 
 Una colonnina ha di solito più punti, ognuno con il suo codice (EVSE ID, ad esempio `DE*ABC*E1234CS0002*01`) stampato sull'adesivo e nel QR: un cavo CCS (DC) e una presa Type 2 (AC). Toccando la colonnina sulla mappa, il fumetto e il foglio mostrano i punti in due gruppi, **⚡ DC veloce** e **🔌 AC**: codice corto come sull'adesivo (`CS0002 · 01`), presa, potenza e quanto ne prende la tua auto (*per te 11 kW*), stato (libero, occupato, non noto), prezzo (pubblico, quanto hai pagato tu su quel punto, le tue tessere), stato del QR e il suo pulsante: **⚡ Avvia e paga** o **📷 Scansiona QR**. Prima i punti compatibili e liberi, DC in alto se l'auto lo supporta, con la stima *≈ 25 min per arrivare all'80 %* (livello attuale, capacità utile, potenza effettiva). La potenza AC e DC dell'auto si imposta in *La mia auto* (11 kW AC e 50 kW DC se non cambiata; 0 = niente DC). Un'ibrida plug-in non carica per forza solo in AC: il filtro è *Compatibili con la mia auto* (Type 2 e CCS).
 
-Un QR con il codice del punto viene assegnato da solo a quel punto (*QR salvato su CS0002 · 01 · CCS*); un QR di tutta la colonnina, senza numero del punto, resta sulla colonnina e serve tutti i suoi punti: mentre carichi la app chiede *quale punto?*. Il punto usato viene salvato con la ricarica (anche dal PDF della ricevuta) e la colonnina mostra *Ultima volta: CS0002 · 01 il 14/11, 0,52 €/kWh*. La notifica d'arrivo propone il punto che usi di solito e gli altri liberi. Lo stesso codice nelle diverse fonti (MobiData BW/AFIR, Ladesäulenregister, ricevute) è lo stesso punto.
+Un QR con il codice del punto viene assegnato da solo a quel punto; un QR di tutta la colonnina, senza numero del punto, resta sulla colonnina e serve tutti i suoi punti: mentre carichi la app chiede *quale punto?*. Il punto usato viene salvato con la ricarica (anche dal PDF della ricevuta) e la colonnina mostra *Ultima volta: CS0002 · 01 il 14/11, 0,52 €/kWh*. La notifica d'arrivo propone il punto che usi di solito e gli altri liberi. Lo stesso codice nelle diverse fonti (MobiData BW/AFIR, Ladesäulenregister, ricevute) è lo stesso punto.
+
+Dopo la scansione resta aperta una schermata fino a OK: **✓ QR salvato – stazione · CS0002 · 01 · CCS 50 kW**, con
+**⚡ Avvia e paga ora**; poi si apre il foglio della stazione con quel punto evidenziato e il suo **QR ✓**. Se il QR
+era già salvato lo dice (*Questo QR era già salvato (CS0002 · 01, dal 05/12)*). In cima al foglio, *3 di 4 punti con
+QR*. Se la fonte conosce i punti di una stazione ma non i loro codici, i codici dei tuoi QR e delle tue ricevute li
+nominano (e quello che manca, dagli altri), così ogni punto mostra il suo codice e il suo QR; i QR di una stazione si
+trovano per codice del punto (`*1` = `*01`), per codice della stazione o per vicinanza (entro 30 m, o 50 m con lo
+stesso gestore).
 
 ### Ricariche rilevate e scontrini
 

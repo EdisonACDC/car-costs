@@ -5,6 +5,7 @@
 // BarcodeDetector (like an iPhone), so the bundled jsQR reads it. Stations, IDs and links are made up.
 import { chromium } from "playwright";
 import { overviewFirst } from "./start_page.mjs";
+import { savedHas } from "./saved_screen.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -88,10 +89,11 @@ export async function qrChecks({ browser, fake, ok, OUT }) {
     ok(await page.locator(".sheet.in #qr-photo input[type=file]").count() === 1, "\"Scegli foto del QR\" is there too");
     await shot(page, S("1-camera"));   // the camera, before the sticker is in front of it
     await page.evaluate((t) => { window.__qrText = t; }, LINK);
-    const savedToast = await toastHas(page, "QR salvato su");
-    ok(savedToast, "the QR is read and saved: \"QR salvato su …\"");
-    const toastText = await page.locator("#toast").innerText();
-    ok(toastText.includes("laden.m8mit.de") && toastText.includes("· 01"), `the toast shows the domain and the charge point (${toastText})`);
+    await page.waitForSelector("#qr-saved.in", { timeout: 15000 }).catch(() => {});
+    const screenText = (await page.locator("#qr-saved").innerText().catch(() => "")).replace(/\s+/g, " ");
+    const savedToast = await savedHas(page, "QR salvato");
+    ok(savedToast, "the QR is read and saved: \"✓ QR salvato\" stays until closed");
+    ok(screenText.includes("laden.m8mit.de") && screenText.includes("· 01"), `the screen shows the domain and the charge point (${screenText})`);
     const sent = lastSave();
     ok(saves() === before + 1 && sent?.url === LINK && sent.station_id === "mb0" && sent.confirm === false && sent.evse?.[0] === "DE*XYZ*E0001234", "saved on that station, without asking (known domain, its ID)");
     ok(await page.locator(".sheet.in").count() === 0, "no form: the camera closes by itself");
@@ -155,7 +157,7 @@ export async function qrChecks({ browser, fake, ok, OUT }) {
     ok(lastSave().confirm === false && fake.calls.filter((c) => c.service === "save_charge_qr").length === count + 1, "the first try only asks Home Assistant, nothing replaced");
     await shot(page, S("8-other-domain"));
     await page.click('.dialog.in [data-r="1"]');
-    ok(await toastHas(page, "QR salvato"), "\"Sostituisci\": saved");
+    ok(await savedHas(page, "QR salvato"), "\"Sostituisci\": saved");
     ok(lastSave().confirm === true && lastSave().url === OTHER, "saved again with the confirmation");
     await page.waitForFunction(() => document.querySelector("#qrbox")?.innerText.includes("laden.allego.example"), null, { timeout: 10000 });
     ok(true, "Settings shows the new domain");
@@ -193,7 +195,7 @@ export async function qrChecks({ browser, fake, ok, OUT }) {
     ok(true, "?scan=1 (the notice) opens the camera in the app");
     const app = page.frames().find((f) => f.url().includes("/app/index.html"));
     await app.evaluate((t) => { window.__qrText = t; }, LINK);
-    const saved = await app.waitForFunction(() => document.querySelector("#toast.in")?.textContent.includes("QR salvato"), null, { timeout: 15000 }).then(() => true, () => false);
+    const saved = await app.waitForFunction(() => document.querySelector("#qr-saved.in")?.textContent.includes("QR salvato"), null, { timeout: 15000 }).then(() => true, () => false);
     ok(saved && lastSave()?.url === LINK, "read and saved from the panel too");
     await context.close();
   }

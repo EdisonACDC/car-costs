@@ -14,7 +14,7 @@ import { myPosition } from "./locate.js?v=__VERSION__";
 import { searchBox, focusSearch, filterCount, isSaved, toggleSaved, takeMeUrl } from "./search.js?v=__VERSION__";
 import { drawer, phone } from "./drawer.js?v=__VERSION__";
 import { stationQr, openScanner, scanTarget } from "./qr.js?v=__VERSION__";
-import { pointsHtml, wirePoints } from "./points.js?v=__VERSION__";
+import { pointsHtml, wirePoints, samePoint } from "./points.js?v=__VERSION__";
 
 let ctx; // { state, relogin, record, go }
 export function initMap(c) { ctx = c; }
@@ -803,6 +803,7 @@ function tap(e) {
 const stationName = (item) => [item.name, item.address].filter(Boolean).join(" · ").slice(0, 80);
 
 function pointSheet(title, rows, spot, entry, extra = null) {
+  const lit = () => sheet.el.querySelector(".prow.hl")?.scrollIntoView({ block: "center" });
   buzz(5);
   const go = spot?.lat != null ? `<div class="lbl navlbl">${esc(t("map_take_me"))}</div><div class="btns two">
       <a class="btn ghost" id="nav-apple" target="_blank" rel="noopener" href="https://maps.apple.com/?daddr=${spot.lat},${spot.lon}">Apple Maps</a>
@@ -822,6 +823,7 @@ function pointSheet(title, rows, spot, entry, extra = null) {
   const scan = $("#qr-scan-station", sheet.el);
   if (scan) scan.onclick = () => { sheet.close(); openScanner(extra.station); };
   if (extra?.points) wirePoints(sheet.el, extra.item, () => sheet.close());
+  if (extra?.highlight) setTimeout(lit, 420);
   const named = $("#namestation", sheet.el);
   if (named) named.onclick = () => { sheet.close(); ctx.askWhere(extra.where); };
   const fee = $("#stationfee", sheet.el);
@@ -853,7 +855,7 @@ function stationFee(item) {
   };
 }
 
-function details(kind, item) {
+function details(kind, item, { highlight = null } = {}) {
   if (kind === "mine") return openMine(item);
   const fuel = kind === "fuel";
   const rows = [
@@ -890,8 +892,29 @@ function details(kind, item) {
     ...(fuel ? {} : { operator: item.operator || item.name, ac: !!item.ac_kw, dc: !!item.dc_kw }),
   }, {
     ...(unnamed || fee), star: item.lat != null ? asPlace(kind, item) : null,
-    ...(fuel ? {} : { qr: stationQr(item), station: scanTarget(item), item, points: pointsHtml(item, { write: ctx.state.perm === "edit" }) }),
+    ...(fuel ? {} : { qr: stationQr(item), station: scanTarget(item), item, highlight, points: pointsHtml(item, { write: ctx.state.perm === "edit", highlight }) }),
   });
+}
+
+/** A station as Home Assistant sees it now (its points, their QR codes), found by its ID or, a
+ * station another source names otherwise, by its place. null: not around the car any more. */
+export async function freshStation(station) {
+  try {
+    const body = await auth.apiJson(`/api/car_costs/map?config_entry_id=${encodeURIComponent(ctx.state.entry)}&radius=${view.radius}&center=${centre()}`);
+    const list = body.chargers || [];
+    const near = (c) => station.lat != null && c.lat != null && Math.hypot(c.lat - station.lat, (c.lon - station.lon) * Math.cos(station.lat * Math.PI / 180)) * 111195 < 50;
+    return list.find((c) => String(c.id) === String(station.id)) || list.find(near) || null;
+  } catch (e) {
+    if (e instanceof LoginRequired) ctx.relogin();
+    return null;
+  }
+}
+
+/** After a QR was saved: the station's sheet, with that point lit up and its "QR ✓". */
+export function showStation(item, evse = null) {
+  if (!item) return;
+  const lit = (item.points || []).find((p) => samePoint(p.evse, evse));
+  details("chargers", item, { highlight: lit ? lit.evse : null });
 }
 
 function openMine(m) {

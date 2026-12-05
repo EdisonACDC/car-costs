@@ -227,7 +227,15 @@ Gefälschte QR-Aufkleber sind eine bekannte Masche: nur https-Links, die Domain 
 
 Eine Säule hat meist mehrere Ladepunkte, jeder mit seinem Code (EVSE-ID, zum Beispiel `DE*ABC*E1234CS0002*01`) auf dem Aufkleber und im QR-Code: ein CCS-Kabel (DC) und eine Type-2-Dose (AC). Tippt man eine Säule auf der Karte an, zeigen Blase und Blatt die Punkte in zwei Gruppen, **⚡ DC schnell** und **🔌 AC**: kurzer Code wie auf dem Aufkleber (`CS0002 · 01`), Stecker, Leistung und wie viel davon dein Auto nimmt (*für dich 11 kW*), Zustand (frei, belegt, unbekannt), Preis (öffentlich, was du an diesem Punkt bezahlt hast, deine Karten), Zustand des QR-Codes und sein Knopf: **⚡ Starten und bezahlen** oder **📷 QR scannen**. Passende und freie Punkte zuerst, DC oben, wenn das Auto es kann, mit der Schätzung *≈ 25 Min. bis 80 %* (aktueller Stand, nutzbare Kapazität, tatsächliche Leistung). Die AC- und DC-Leistung des Autos stellst du unter *Mein Auto* ein (11 kW AC und 50 kW DC, wenn nicht geändert; 0 = kein DC). Ein Plug-in-Hybrid lädt nicht unbedingt nur AC: der Filter heißt *Passend für mein Auto* (Type 2 und CCS).
 
-Ein QR-Code mit dem Code des Punktes kommt von selbst zu diesem Punkt (*QR-Code gespeichert für CS0002 · 01 · CCS*); ein QR-Code für die ganze Säule, ohne Nummer des Punktes, bleibt bei der Säule und gilt für alle ihre Punkte: während du lädst, fragt die App *welcher Punkt?*. Der benutzte Punkt wird mit der Ladung gespeichert (auch aus der PDF des Belegs), und die Säule zeigt *Zuletzt: CS0002 · 01 am 14.11., 0,52 €/kWh*. Der Ankunftshinweis schlägt den Punkt vor, den du meist nimmst, und die anderen freien. Derselbe Code in verschiedenen Quellen (MobiData BW/AFIR, Ladesäulenregister, Belege) ist derselbe Punkt.
+Ein QR-Code mit dem Code des Punktes kommt von selbst zu diesem Punkt; ein QR-Code für die ganze Säule, ohne Nummer des Punktes, bleibt bei der Säule und gilt für alle ihre Punkte: während du lädst, fragt die App *welcher Punkt?*. Der benutzte Punkt wird mit der Ladung gespeichert (auch aus der PDF des Belegs), und die Säule zeigt *Zuletzt: CS0002 · 01 am 14.11., 0,52 €/kWh*. Der Ankunftshinweis schlägt den Punkt vor, den du meist nimmst, und die anderen freien. Derselbe Code in verschiedenen Quellen (MobiData BW/AFIR, Ladesäulenregister, Belege) ist derselbe Punkt.
+
+Nach dem Scannen bleibt ein Bildschirm offen, bis du OK tippst: **✓ QR-Code gespeichert – Station · CS0002 · 01 · CCS
+50 kW**, mit **⚡ Jetzt starten und bezahlen**; danach öffnet sich das Blatt der Station mit diesem Punkt hervorgehoben
+und seinem **QR ✓**. Ein schon gespeicherter QR-Code wird als solcher gemeldet (*Dieser QR-Code war schon gespeichert
+(CS0002 · 01, seit 05/12)*). Oben im Blatt: *3 von 4 Ladepunkten mit QR-Code*. Kennt die Quelle die Punkte einer
+Station, aber nicht ihre Codes, benennen die Codes deiner QR-Codes und Belege sie (und den fehlenden aus den
+anderen); QR-Codes werden über den Code des Punktes (`*1` = `*01`), den Code der Station oder die Nähe gefunden
+(30 m, mit demselben Betreiber 50 m).
 
 ### Erkannte Ladungen und Belege
 

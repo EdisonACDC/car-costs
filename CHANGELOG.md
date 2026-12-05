@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.5.0rc1
+
+Release candidate: the saved QR codes on their charge points, a screen after each scan, and version numbers Home Assistant orders right.
+
+### English
+
+- **Version numbers:** Home Assistant compares versions as text, so `0.5.0b10` looked older than `0.5.0b9` and was not offered as an update. This is `0.5.0rc1` (after every beta); the next stable is `0.5.0`. From now on at most nine betas per version (b1…b9, then rc1…rc9).
+- **The saved QR codes are on their points:** when a source knows a station's points but not their codes, the codes of your QR codes and receipts name them (and the one still missing, from the others): every point shows its code (`CS0002 · 1`), **QR ✓** and **⚡ Start and pay**; *Scan QR* only where no QR is saved. QR codes are found by the point's code (`*1` = `*01`), by the station's code, or nearby (30 m, 50 m with the same operator). On top of the sheet: *3 of 4 points with a QR*, and the price you paid there.
+- **QR codes saved before** get their code (`CS0001 · 2` instead of *point 2*).
+- **After a scan** a screen stays: *✓ QR saved – station · CS0002 · 1 · CCS 50 kW*, with *⚡ Start and pay now* and *OK*, then the station's sheet with that point lit up. The same QR again: *This QR was already saved (CS0002 · 1, since 05/12)*.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Italiano
+
+- **Numeri di versione:** Home Assistant confronta le versioni come testo, quindi `0.5.0b10` risultava più vecchia di `0.5.0b9` e non veniva proposta come aggiornamento. Questa è la `0.5.0rc1` (dopo tutte le beta); la prossima stabile sarà la `0.5.0`. D'ora in poi al massimo nove beta per versione (b1…b9, poi rc1…rc9).
+- **I QR salvati sono sui loro punti:** se una fonte conosce i punti di una stazione ma non i loro codici, i codici dei tuoi QR e delle tue ricevute li nominano (e quello che manca, dagli altri): ogni punto mostra il suo codice (`CS0002 · 1`), **QR ✓** e **⚡ Avvia e paga**; *Scansiona QR* solo dove non c'è un QR. I QR si trovano per codice del punto (`*1` = `*01`), per codice della stazione o per vicinanza (30 m, 50 m con lo stesso gestore). In cima al foglio: *3 di 4 punti con QR* e il prezzo che hai pagato lì.
+- **I QR salvati prima** ricevono il loro codice (`CS0001 · 2` invece di *punto 2*).
+- **Dopo la scansione** resta una schermata: *✓ QR salvato – stazione · CS0002 · 1 · CCS 50 kW*, con *⚡ Avvia e paga ora* e *OK*, poi il foglio della stazione con quel punto evidenziato. Lo stesso QR di nuovo: *Questo QR era già salvato (CS0002 · 1, dal 05/12)*.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Deutsch
+
+- **Versionsnummern:** Home Assistant vergleicht Versionen als Text, daher wirkte `0.5.0b10` älter als `0.5.0b9`. Dies ist `0.5.0rc1`; die nächste stabile ist `0.5.0`. Künftig höchstens neun Betas pro Version (b1…b9, dann rc1…rc9).
+- **Gespeicherte QR-Codes an ihren Ladepunkten:** kennt eine Quelle die Punkte, aber nicht ihre Codes, benennen deine QR-Codes und Belege sie; jeder Punkt zeigt seinen Code, **QR ✓** und **⚡ Starten und bezahlen**; oben *3 von 4 Ladepunkten mit QR-Code* und dein bezahlter Preis. Ältere QR-Codes erhalten ihren Code.
+- **Nach dem Scannen** bleibt ein Bildschirm (*✓ QR-Code gespeichert – Station · CS0002 · 1 · CCS 50 kW*), danach das Blatt der Station mit dem Punkt hervorgehoben; ein schon gespeicherter QR-Code wird gemeldet. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Čeština
+
+- **Čísla verzí:** Home Assistant porovnává verze jako text, takže `0.5.0b10` vypadala starší než `0.5.0b9`. Toto je `0.5.0rc1`; další stabilní bude `0.5.0`. Nadále nejvýš devět bet na verzi (b1…b9, pak rc1…rc9).
+- **Uložené QR jsou u svých bodů:** když zdroj zná body stanice, ale ne jejich kódy, pojmenují je kódy vašich QR a účtenek; každý bod ukazuje svůj kód, **QR ✓** a **⚡ Spustit a zaplatit**; nahoře *3 z 4 bodů s QR* a vaše zaplacená cena. Starší QR dostanou svůj kód.
+- **Po naskenování** zůstane obrazovka (*✓ QR uložen – stanice · CS0002 · 1 · CCS 50 kW*), pak list stanice se zvýrazněným bodem; už uložený QR se ohlásí. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
 ## 0.5.0b10
 
 Beta: only my car, without a car to compare with; the car is the first page.

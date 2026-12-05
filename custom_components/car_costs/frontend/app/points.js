@@ -10,6 +10,13 @@ import { esc } from "./ui.js?v=__VERSION__";
 import { payLink, openScanner, scanTarget } from "./qr.js?v=__VERSION__";
 
 const STATE = { free: "🟢", busy: "🔴", down: "⚫" };
+/** An ID as points are compared: no spaces, "*1" and "*01" the same (as points.py). */
+const plain = (id) => {
+  const parts = String(id || "").toUpperCase().replace(/[\s-]/g, "").split("*").filter(Boolean);
+  if (parts.length >= 4 && /^\d+$/.test(parts.at(-1))) parts[parts.length - 1] = String(Number(parts.at(-1)));
+  return parts.join("*");
+};
+export const samePoint = (a, b) => !!a && !!b && plain(a) === plain(b);
 const euro = (p, currency = "EUR") => `${num(p, 2)} ${!currency || currency === "EUR" ? "€" : currency}`;
 
 /** "Last time: CS0002 · 01 on 03/12, 0.49 €/kWh" */
@@ -31,32 +38,36 @@ function prices(item, p, compact) {
   return list.filter(Boolean);
 }
 
-function row(item, p, { compact, write }) {
+function row(item, p, { compact, write, highlight }) {
   const kw = p.kw ? `${num(p.kw, 0)} kW` : "";
   const mine = p.fit && p.kw_car != null && p.kw_car !== p.kw ? t("pt_for_you", { kw: num(p.kw_car, 0) }) : "";
   const plug = p.plug && p.plug !== "?" ? p.plug : t("pt_plug_unknown");
   const power = [plug, kw && mine ? `${kw} (${mine})` : kw || mine].filter(Boolean).join(" · ");
   const state = p.status ? `${STATE[p.status]} ${t(`pt_${p.status}`)}` : `⚪ ${t("pt_unknown")}`;
-  const qr = p.qr ? "QR ✓" : "QR –";
-  const facts = [state, ...prices(item, p, compact), qr].join(" · ");
+  const facts = [state, ...prices(item, p, compact)].join(" · ");
+  const qr = p.qr ? `<span class="qrbadge ok">QR ✓</span>` : `<span class="qrbadge">QR –</span>`;
   const action = p.qr ? payLink(p.qr, { station: item, point: p.evse, small: true })
     : write && !item.own ? `<button type="button" class="btn ghost small" data-scan-point="${esc(p.evse || "")}">📷 ${esc(t("pt_scan"))}</button>` : "";
-  const notes = [p.minutes ? t("pt_minutes", { min: p.minutes }) : "", p.fit === false ? t("pt_unfit") : "", p.from_receipt ? t("pt_from_receipt") : ""].filter(Boolean);
-  return `<div class="prow ${p.fit === false ? "unfit" : ""} ${p.status || "unknown"}" data-point="${esc(p.evse || "")}">
+  const from = p.from_receipt || p.code_from === "receipt" ? t("pt_from_receipt") : p.from_qr || p.code_from === "qr" ? t("pt_from_qr") : p.code_from === "guess" ? t("pt_code_guess") : "";
+  const notes = [p.minutes ? t("pt_minutes", { min: p.minutes }) : "", p.fit === false ? t("pt_unfit") : "", compact ? "" : from].filter(Boolean);
+  const lit = samePoint(highlight, p.evse) ? " hl" : "";
+  return `<div class="prow ${p.fit === false ? "unfit" : ""} ${p.status || "unknown"}${p.qr ? " hasqr" : ""}${lit}" data-point="${esc(p.evse || "")}">
     <div class="pcode">${esc(p.short || t("pt_point"))}</div>
-    <div class="pinfo"><div class="t">${esc(power)}</div><div class="d">${esc(facts)}</div>${notes.map((n) => `<div class="d eta">${esc(n)}</div>`).join("")}</div>
+    <div class="pinfo"><div class="t">${esc(power)}</div><div class="d">${esc(facts)} ${qr}</div>${notes.map((n) => `<div class="d eta">${esc(n)}</div>`).join("")}</div>
     ${action ? `<div class="pact">${action}</div>` : ""}</div>`;
 }
 
 /** The points in their two groups; "" for a station whose points are not known. */
-export function pointsHtml(item, { compact = false, write = false } = {}) {
+export function pointsHtml(item, { compact = false, write = false, highlight = null } = {}) {
   const list = item.points || [];
   if (!list.length) return "";
   const dc = list.filter((p) => p.dc), ac = list.filter((p) => !p.dc);
   const groups = list[0].dc ? [["dc", dc], ["ac", ac]] : [["ac", ac], ["dc", dc]];
   const last = lastLine(item);
-  return `<div class="points ${compact ? "compact" : ""}">${last ? `<p class="plast">🕘 ${esc(last)}</p>` : ""}${groups.filter(([, g]) => g.length).map(([k, g]) => `<div class="pgroup" data-group="${k}">
-    <div class="lbl">${k === "dc" ? `⚡ ${esc(t("pt_dc"))}` : `🔌 ${esc(t("pt_ac"))}`}</div>${g.map((p) => row(item, p, { compact, write })).join("")}</div>`).join("")}</div>`;
+  const withQr = list.filter((p) => p.qr).length;
+  const count = withQr ? `<p class="pqrcount" id="pt-qr-count">✓ ${esc(t("pt_qr_count", { n: withQr, m: list.length }))}</p>` : "";
+  return `<div class="points ${compact ? "compact" : ""}">${count}${last ? `<p class="plast">🕘 ${esc(last)}</p>` : ""}${groups.filter(([, g]) => g.length).map(([k, g]) => `<div class="pgroup" data-group="${k}">
+    <div class="lbl">${k === "dc" ? `⚡ ${esc(t("pt_dc"))}` : `🔌 ${esc(t("pt_ac"))}`}</div>${g.map((p) => row(item, p, { compact, write, highlight })).join("")}</div>`).join("")}</div>`;
 }
 
 /** The buttons of the points: "📷 Scan QR" opens the camera for that station. */

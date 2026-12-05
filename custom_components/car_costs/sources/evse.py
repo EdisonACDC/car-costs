@@ -52,6 +52,17 @@ def pillar_of(value: Any) -> str | None:
     return "*".join(parts) if len(parts) == 3 else None
 
 
+def site_of(value: Any) -> str | None:
+    """The station's part of an ID ("DEXYZE0009999"): what its pillars ("CS0001", "CS0002") share.
+    None: not such an ID, or one without a pillar of its own."""
+    parts = _parts(value)
+    if len(parts) < 3:
+        return None
+    found = re.search(r"[A-Z]+\d+$", parts[2])
+    station = parts[2][: found.start()] if found and found.start() > 1 else parts[2]
+    return "".join(parts[:2]) + station
+
+
 def number_of(value: Any) -> str | None:
     """The point's number on its pillar ("01"), as written."""
     parts = _parts(value)

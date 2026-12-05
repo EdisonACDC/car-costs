@@ -48,8 +48,10 @@ MIN_RADIUS = 20
 MAX_RADIUS = 300
 MAX_SAVED = 200
 MAX_URL = 2000
-# A saved QR without the station's ID still belongs to a station this near (km).
+# A saved QR without the station's ID still belongs to a station this near (km); with the same
+# operator, a little farther: two sources rarely put a station on the same spot.
 SAME_PLACE_KM = 0.03
+SAME_OPERATOR_KM = 0.05
 # What the car sends when it parks belongs together within this time (seconds).
 SETTLE_S = 20.0
 
@@ -251,9 +253,37 @@ def read_note(d: dict[str, Any]) -> tuple[int, str]:
     return level, "Lettura del QR: " + ", ".join(facts)
 
 
+def _complete(item: dict[str, Any]) -> bool:
+    """What a QR saved by an older version lacks: the code on the sticker ("CS0002 · 1") and the
+    point's number, from its ID. True: something was added."""
+    evse = item.get("evse")
+    if not evse:
+        return False
+    added = False
+    if not item.get("short") and points.short_code(evse):
+        item["short"] = points.short_code(evse)
+        added = True
+    if not item.get("point") and points.number_of(evse):
+        item["point"] = points.number_of(evse)
+        added = True
+    return added
+
+
+def migrate(data: dict[str, Any]) -> bool:
+    """The QR codes saved before 0.5.0rc1, completed. True: to be saved."""
+    return any([_complete(q) for q in data.get(KEY) or []])
+
+
 def saved(data: dict[str, Any]) -> list[dict[str, Any]]:
     found: list[dict[str, Any]] = data.get(KEY) or []
+    for q in found:
+        _complete(q)
     return found
+
+
+def _operator(value: Any) -> str:
+    words = re.findall(r"[a-z0-9äöüß]+", str(value or "").lower())
+    return words[0] if words else ""
 
 
 def _belongs(item: dict[str, Any], station: dict[str, Any]) -> bool:
@@ -262,10 +292,23 @@ def _belongs(item: dict[str, Any], station: dict[str, Any]) -> bool:
     key = evse_key(item.get("evse"))
     if key and any(same_evse(key, k) for k in _station_keys(station)):
         return True
+    site = points.site_of(item.get("evse"))
+    if site and any(site == points.site_of(e) for e in station.get("evse") or []):
+        return True
     lat, lon = station.get("lat"), station.get("lon")
     if lat is None or lon is None or item.get("lat") is None or item.get("lon") is None:
         return False
-    return bool(_km((item["lat"], item["lon"]), lat, lon) <= SAME_PLACE_KM)
+    away = _km((item["lat"], item["lon"]), lat, lon)
+    if away <= SAME_PLACE_KM:
+        return True
+    named = same_operator(item.get("operator"), station) or same_operator(item.get("name"), station)
+    return bool(away <= SAME_OPERATOR_KM and named)
+
+
+def same_operator(name: Any, station: dict[str, Any]) -> bool:
+    """Whether a name ("Erfunden Handel KG") is the station's operator's or its own name's."""
+    theirs = {_operator(station.get("operator")), _operator(station.get("name"))} - {""}
+    return bool(_operator(name) and _operator(name) in theirs)
 
 
 def for_station(data: dict[str, Any], station: dict[str, Any]) -> list[dict[str, Any]]:
@@ -329,6 +372,9 @@ def save(
     point = looked["point"]
     same = next((q for q in for_station(data, station) if _same_slot(q, looked)), None)
     other_domain = same is not None and same["domain"] != looked["domain"]
+    if same is not None and same["url"] == looked["url"]:
+        # the same QR once more: nothing changes, and it is said so ("saved since 05/12")
+        return {"status": "saved", "qr": same, "check": looked, "already": True}
     if not confirm and (looked["warn"] or other_domain):
         return {
             "status": "check",
@@ -353,7 +399,7 @@ def save(
     }
     kept = [q for q in saved(data) if q is not same]
     data[KEY] = [*kept, item][-MAX_SAVED:]
-    return {"status": "saved", "qr": item, "check": looked}
+    return {"status": "saved", "qr": item, "check": looked, "already": False}
 
 
 def remove(data: dict[str, Any], qr_id: str) -> bool:
