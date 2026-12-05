@@ -12,7 +12,7 @@ import pytest
 import voluptuous as vol
 from homeassistant.core import HomeAssistant
 
-from custom_components.car_costs import charge_qr, points
+from custom_components.car_costs import charge_qr, phone_api, points
 from custom_components.car_costs.const import DOMAIN
 
 from .test_car_costs import BASE, _setup
@@ -133,6 +133,11 @@ def test_the_kw_of_a_charge() -> None:
     assert points.was_dc({"kwh": 12, "duration_min": 60}, 11) is True
     assert points.was_dc({"kwh": 11.4, "duration_min": 60}, 11) is None
     assert points.was_dc({"current": "dc"}, 11) is True
+
+
+def test_a_linked_phone_may_say_the_plug() -> None:
+    """The app on a linked phone calls the services through phone_api: allowed to who edits."""
+    assert phone_api.SERVICES["set_point_plug"] == phone_api.EDIT
 
 
 async def test_the_service_keeps_the_answer(hass: HomeAssistant) -> None:
