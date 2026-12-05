@@ -925,6 +925,56 @@
           "description": "Kde stanice stojí."
         }
       }
+    },
+    "report_qr_read": {
+      "name": "Nahlásit čtení QR",
+      "description": "Jak aplikace hledala QR nabíječky (fotka nebo fotoaparát), zapsáno do protokolu Home Assistantu. Obrázek se nikdy neposílá.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Potřeba jen, pokud sledujete více aut."
+        },
+        "result": {
+          "name": "Výsledek",
+          "description": "read, no_qr, unreadable nebo no_decoder."
+        },
+        "source": {
+          "name": "Zdroj",
+          "description": "photo nebo camera."
+        },
+        "type": {
+          "name": "Typ obrázku",
+          "description": "Například image/jpeg nebo image/heic."
+        },
+        "size_kb": {
+          "name": "Velikost (kB)",
+          "description": "Velikost obrázku."
+        },
+        "width": {
+          "name": "Šířka (px)",
+          "description": "Šířka obrázku."
+        },
+        "height": {
+          "name": "Výška (px)",
+          "description": "Výška obrázku."
+        },
+        "tries": {
+          "name": "Pokusy",
+          "description": "Kolika způsoby se obrázek zkoušel."
+        },
+        "ms": {
+          "name": "Čas (ms)",
+          "description": "Jak dlouho to trvalo."
+        },
+        "time_up": {
+          "name": "Čas vypršel",
+          "description": "Byl dosažen časový limit."
+        },
+        "error": {
+          "name": "Chyba",
+          "description": "Proč se obrázek nepodařilo otevřít."
+        }
+      }
     }
   },
   "exceptions": {

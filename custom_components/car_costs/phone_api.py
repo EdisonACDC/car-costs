@@ -71,6 +71,7 @@ SERVICES = {
     "remove_charge_qr": EDIT,
     "set_charge_qr_options": EDIT,
     "set_charge_point": EDIT,
+    "report_qr_read": EDIT,
 }
 
 

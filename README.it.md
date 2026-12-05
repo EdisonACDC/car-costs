@@ -197,7 +197,7 @@ In alto nella mappa, **Cerca un luogo o un indirizzo** propone i posti mentre sc
 ### Il QR della colonnina e ⚡ Avvia e paga
 
 Molte colonnine si pagano senza tessera, dal QR sulla colonnina (Apple Pay, PayPal, carta sulla pagina dell'operatore). Quando l'auto è parcheggiata entro 50 m da una colonnina della mappa, o il telefono è lì, e non c'è un QR salvato, la app propone di scansionarlo: un tocco apre la fotocamera dentro la app e il QR letto viene salvato su quella colonnina (uno per punto di ricarica). Da lì **⚡ Avvia e paga** — sulla mappa, nella card *Auto* e nella notifica d'arrivo — apre quel link nel browser del telefono. Car Costs non paga e non vede i dati della carta; la ricevuta si unisce alla ricarica come sempre.
-I QR falsi sulle colonnine sono una truffa nota: si salvano solo link https, il dominio è sempre mostrato, un dominio sconosciuto o un link senza l'ID della colonnina si salva solo dopo un avviso, e un QR con un altro dominio non sostituisce mai quello salvato senza chiedere. I link restano nel tuo Home Assistant; *Impostazioni → QR delle colonnine* li elenca (Rimuovi, Scansiona di nuovo) e ha le opzioni e il raggio. La fotocamera vuole https (Nabu Casa o indirizzo esterno); altrimenti scegli una foto del QR.
+I QR falsi sulle colonnine sono una truffa nota: si salvano solo link https, il dominio è sempre mostrato, un dominio sconosciuto o un link senza l'ID della colonnina si salva solo dopo un avviso, e un QR con un altro dominio non sostituisce mai quello salvato senza chiedere. I link restano nel tuo Home Assistant; *Impostazioni → QR delle colonnine* li elenca (Rimuovi, Scansiona di nuovo) e ha le opzioni e il raggio. La fotocamera vuole https (Nabu Casa o indirizzo esterno); altrimenti scegli una foto del QR. Una foto della galleria viene esaminata a più dimensioni e a pezzi (anche un adesivo piccolo in una foto da 12 MP); se non si trova il QR, *Incolla il link* accetta il link come testo, con gli stessi controlli. Com'è andata (letto, nessun QR, immagine non leggibile) viene scritto nel registro di Home Assistant, mai la foto.
 
 ### Punti di ricarica AC e DC
 
@@ -393,6 +393,7 @@ compilando un modulo. Venendo dalla 0.4.0b1 o precedenti, chiudi e riapri l'app 
 | `car_costs.update_entry` | `entry_id` + i campi da cambiare |
 | `car_costs.delete_entry` | `entry_id` (cancella anche la foto) |
 | `car_costs.set_charge_point` | il punto di ricarica usato (`evse`, il codice EVSE), per la ricarica che segue |
+| `car_costs.report_qr_read` | come la app ha cercato un QR (`result`: read, no_qr, unreadable, no_decoder; dimensione, tentativi, tempo), nel registro |
 
 `add_charge` e `update_entry` accettano anche `card`, `card_network` (own/roaming), `current` (ac/dc), `duration_min`, `penalty_per_min`, `grace_min`.
 

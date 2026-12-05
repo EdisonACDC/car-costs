@@ -23,18 +23,20 @@ export function fakeCamera() {
   navigator.mediaDevices.getUserMedia = async () => {
     window.__cameraOpened++;
     const { default: qrcode } = await import("/car_costs_static/app/vendor/qrcode.js");
+    // window.__camSize / __qrPx: a bigger camera with a small, far sticker (0.5.0b9)
+    const [W, H] = window.__camSize || [480, 640], side = window.__qrPx || 300;
     const c = document.createElement("canvas");
-    c.width = 480; c.height = 640;
+    c.width = W; c.height = H;
     const g = c.getContext("2d");
     let tick = 0;
     const draw = () => {
-      g.fillStyle = "#56656b"; g.fillRect(0, 0, 480, 640);           // the station around the sticker
+      g.fillStyle = "#56656b"; g.fillRect(0, 0, W, H);           // the station around the sticker
       g.fillStyle = tick++ % 2 ? "#57666c" : "#56656b"; g.fillRect(0, 0, 4, 4);   // new frames keep coming
       const text = window.__qrText || "";
       if (!text) return;
       const q = qrcode(0, "M"); q.addData(text); q.make();
-      const n = q.getModuleCount(), cell = Math.floor(300 / n), left = 240 - (n * cell) / 2, top = 320 - (n * cell) / 2;
-      g.fillStyle = "#fff"; g.fillRect(left - 24, top - 24, n * cell + 48, n * cell + 48);
+      const n = q.getModuleCount(), cell = Math.max(1, Math.floor(side / n)), left = Math.round(W / 2 - (n * cell) / 2), top = Math.round(H / 2 - (n * cell) / 2);
+      g.fillStyle = "#fff"; g.fillRect(left - 4 * cell, top - 4 * cell, (n + 8) * cell, (n + 8) * cell);
       g.fillStyle = "#000";
       for (let r = 0; r < n; r++) for (let k = 0; k < n; k++) if (q.isDark(r, k)) g.fillRect(left + k * cell, top + r * cell, cell, cell);
     };

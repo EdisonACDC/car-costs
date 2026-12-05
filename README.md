@@ -189,7 +189,7 @@ Above the map, **Search a place or an address** suggests places while you type. 
 ### The station's QR and ⚡ Start and pay
 
 Many stations are paid without a card, through the QR on the station (Apple Pay, PayPal, a card on the operator's page). When the car is parked within 50 m of a station on the map, or the phone is there, and no QR is saved for it, the app proposes to scan it: one tap opens the camera inside the app, and the QR read is saved on that station (one for each charge point). From then on **⚡ Start and pay** — on the map, in the *Car* card and in the arrival notice — opens that link in the phone's browser. Car Costs never pays and never sees card data; the receipt is merged with the charge as usual.
-Fake QR stickers are a known scam: only https links are kept, the domain is always shown, an unknown domain or a link without the station's ID is saved only after a warning, and a QR with another domain never replaces a saved one without asking. The links stay in your Home Assistant; *Settings → QR codes of charging stations* lists them (Remove, Scan again) and has the options and the radius. The camera needs https (Nabu Casa or an external address); otherwise choose a photo of the QR.
+Fake QR stickers are a known scam: only https links are kept, the domain is always shown, an unknown domain or a link without the station's ID is saved only after a warning, and a QR with another domain never replaces a saved one without asking. The links stay in your Home Assistant; *Settings → QR codes of charging stations* lists them (Remove, Scan again) and has the options and the radius. The camera needs https (Nabu Casa or an external address); otherwise choose a photo of the QR. A photo from the gallery is looked through at several sizes and in parts (a small sticker in a 12 MP photo too); if no QR is found, *Paste the link* takes the link as text, with the same checks. What happened (read, no QR, picture not readable) is written to Home Assistant's log, never the picture.
 
 ### AC and DC charge points
 
@@ -381,6 +381,7 @@ From 0.4.0b1 or older, close and reopen the app once.
 | `car_costs.update_entry` | `entry_id` + the fields to change |
 | `car_costs.delete_entry` | `entry_id` (also deletes the photo) |
 | `car_costs.set_charge_point` | the charge point used (`evse`, its EVSE code), for the charge that follows |
+| `car_costs.report_qr_read` | how the app looked for a QR (`result`: read, no_qr, unreadable, no_decoder; size, tries, time), into the log |
 
 `add_charge` and `update_entry` also take `card`, `card_network` (own/roaming), `current` (ac/dc), `duration_min`, `penalty_per_min`, `grace_min`.
 

@@ -195,7 +195,7 @@ Bei mehreren Autos fügst du die Integration einmal pro Auto hinzu; Panel und Ap
 ### Der QR-Code der Ladesäule und ⚡ Starten und bezahlen
 
 Viele Säulen zahlt man ohne Karte über den QR-Code an der Säule (Apple Pay, PayPal, Karte auf der Seite des Betreibers). Steht das Auto bis 50 m von einer Säule der Karte, oder ist das Handy dort, und ist kein QR-Code gespeichert, schlägt die App das Scannen vor: ein Tipp öffnet die Kamera in der App, der gelesene QR-Code wird bei dieser Säule gespeichert (je Ladepunkt einer). Danach öffnet **⚡ Starten und bezahlen** — auf der Karte, in der Karte *Auto* und im Ankunftshinweis — den Link im Browser des Handys. Car Costs bezahlt nie und sieht keine Kartendaten.
-Gefälschte QR-Aufkleber sind eine bekannte Masche: nur https-Links, die Domain wird immer gezeigt, eine unbekannte Domain oder ein Link ohne die ID der Säule wird nur nach einer Warnung gespeichert, und ein QR-Code mit anderer Domain ersetzt den gespeicherten nie ohne Rückfrage. Die Links bleiben in deinem Home Assistant; *Einstellungen → QR-Codes der Ladesäulen* zeigt sie (Entfernen, Neu scannen) mit Optionen und Umkreis. Die Kamera braucht https (Nabu Casa oder externe Adresse); sonst ein Foto des QR-Codes wählen.
+Gefälschte QR-Aufkleber sind eine bekannte Masche: nur https-Links, die Domain wird immer gezeigt, eine unbekannte Domain oder ein Link ohne die ID der Säule wird nur nach einer Warnung gespeichert, und ein QR-Code mit anderer Domain ersetzt den gespeicherten nie ohne Rückfrage. Die Links bleiben in deinem Home Assistant; *Einstellungen → QR-Codes der Ladesäulen* zeigt sie (Entfernen, Neu scannen) mit Optionen und Umkreis. Die Kamera braucht https (Nabu Casa oder externe Adresse); sonst ein Foto des QR-Codes wählen. Ein Foto aus der Galerie wird in mehreren Größen und in Teilen durchsucht (auch ein kleiner Aufkleber in einem 12-MP-Foto); findet sich kein QR-Code, nimmt *Link einfügen* den Link als Text, mit denselben Prüfungen. Was passiert ist (gelesen, kein QR, Bild nicht lesbar), steht im Protokoll von Home Assistant, nie das Bild.
 
 ### AC- und DC-Ladepunkte
 
@@ -397,6 +397,7 @@ Neustart, lädt dann die neue Version und zeigt einmal die Neuerungen. Bei offen
 | `car_costs.update_entry` | `entry_id` + die zu ändernden Felder |
 | `car_costs.delete_entry` | `entry_id` (löscht auch das Foto) |
 | `car_costs.set_charge_point` | der benutzte Ladepunkt (`evse`, sein EVSE-Code), für die folgende Ladung |
+| `car_costs.report_qr_read` | wie die App einen QR-Code gesucht hat (`result`: read, no_qr, unreadable, no_decoder; Größe, Versuche, Zeit), ins Protokoll |
 
 `add_charge` und `update_entry` nehmen auch `card`, `card_network` (own/roaming), `current` (ac/dc), `duration_min`, `penalty_per_min`, `grace_min`.
 

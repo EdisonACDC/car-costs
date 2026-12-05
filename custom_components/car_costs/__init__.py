@@ -85,6 +85,7 @@ from .const import (
     SERVICE_DELETE_CARD,
     SERVICE_DELETE_ENTRY,
     SERVICE_REMOVE_CHARGE_QR,
+    SERVICE_REPORT_QR_READ,
     SERVICE_SAVE_CHARGE_QR,
     SERVICE_SCAN_RECEIPT,
     SERVICE_SET_CARD,
@@ -198,6 +199,22 @@ SAVE_QR_SCHEMA = vol.Schema(
             cv.ensure_list, [vol.All(cv.string, vol.Length(max=48))], vol.Length(max=40)
         ),
         vol.Optional("confirm", default=False): cv.boolean,
+    }
+)
+_COUNT = vol.All(vol.Coerce(int), vol.Range(min=0, max=10_000_000))
+QR_READ_SCHEMA = vol.Schema(
+    {
+        **_BASE,
+        vol.Required("result"): vol.In(charge_qr.READ_RESULTS),
+        vol.Optional("source", default="photo"): vol.In(("photo", "camera")),
+        vol.Optional("type"): vol.All(cv.string, vol.Length(max=40)),
+        vol.Optional("size_kb"): _COUNT,
+        vol.Optional("width"): _COUNT,
+        vol.Optional("height"): _COUNT,
+        vol.Optional("tries"): _COUNT,
+        vol.Optional("ms"): _COUNT,
+        vol.Optional("time_up"): cv.boolean,
+        vol.Optional("error"): vol.All(cv.string, vol.Length(max=200)),
     }
 )
 REMOVE_QR_SCHEMA = vol.Schema({**_BASE, vol.Required("qr_id"): _TEXT})
@@ -656,6 +673,12 @@ def _register_services(hass: HomeAssistant) -> None:
         tracker.changed()
         return {"options": chosen}
 
+    async def report_qr_read(call: ServiceCall) -> None:
+        """How the app looked for a QR, in the log: "no QR" is not "a picture it could not open"."""
+        get_tracker(hass, call.data.get(ATTR_CONFIG_ENTRY_ID))
+        level, line = charge_qr.read_note(dict(call.data))
+        _LOGGER.log(level, line)
+
     async def set_charge_point(call: ServiceCall) -> ServiceResponse:
         """The charge point used ("CS0002 · 01"): for the charge that follows."""
         d = call.data
@@ -681,6 +704,7 @@ def _register_services(hass: HomeAssistant) -> None:
     hass.services.async_register(
         DOMAIN, SERVICE_REMOVE_CHARGE_QR, remove_charge_qr, REMOVE_QR_SCHEMA
     )
+    hass.services.async_register(DOMAIN, SERVICE_REPORT_QR_READ, report_qr_read, QR_READ_SCHEMA)
     hass.services.async_register(
         DOMAIN,
         SERVICE_SET_CHARGE_QR_OPTIONS,

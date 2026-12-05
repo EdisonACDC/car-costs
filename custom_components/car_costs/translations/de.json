@@ -925,6 +925,56 @@
           "description": "Wo die Station steht."
         }
       }
+    },
+    "report_qr_read": {
+      "name": "QR-Lesung melden",
+      "description": "Wie die App den QR-Code einer Ladesäule gesucht hat (Foto oder Kamera), ins Home-Assistant-Protokoll geschrieben. Das Bild wird nie gesendet.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Nur nötig, wenn du mehr als ein Auto verfolgst."
+        },
+        "result": {
+          "name": "Ergebnis",
+          "description": "read, no_qr, unreadable oder no_decoder."
+        },
+        "source": {
+          "name": "Quelle",
+          "description": "photo oder camera."
+        },
+        "type": {
+          "name": "Bildtyp",
+          "description": "Zum Beispiel image/jpeg oder image/heic."
+        },
+        "size_kb": {
+          "name": "Größe (kB)",
+          "description": "Größe des Bildes."
+        },
+        "width": {
+          "name": "Breite (px)",
+          "description": "Breite des Bildes."
+        },
+        "height": {
+          "name": "Höhe (px)",
+          "description": "Höhe des Bildes."
+        },
+        "tries": {
+          "name": "Versuche",
+          "description": "Auf wie viele Arten das Bild versucht wurde."
+        },
+        "ms": {
+          "name": "Zeit (ms)",
+          "description": "Wie lange es gedauert hat."
+        },
+        "time_up": {
+          "name": "Zeit abgelaufen",
+          "description": "Das Zeitlimit wurde erreicht."
+        },
+        "error": {
+          "name": "Fehler",
+          "description": "Warum sich das Bild nicht öffnen ließ."
+        }
+      }
     }
   },
   "exceptions": {
