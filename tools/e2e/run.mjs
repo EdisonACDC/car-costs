@@ -983,8 +983,8 @@ for (const scheme of ["light", "dark"]) {
   ok(byPrice === "mb3,mb2,mb1,mb5,mb4" && await order() === "mb1,mb2,mb3,mb4,mb5", `order by price (${byPrice}) or distance`);
   await filters(page, '[data-order="price"]', '[data-only="free"]');
   ok(await order() === "mb2,mb1,mb5", "only free ones");
-  await filters(page, '[data-only="ac"]');
-  ok(await order() === "mb2,mb5", "only AC");
+  await filters(page, '[data-only="free"]', '[data-only="fit"]');   // free off, suitable on
+  ok(await order() === "mb3,mb2,mb1,mb5", "suitable for my car: CCS and Type 2, not the CHAdeMO one");
   await filters(page, '[data-only="all"]', '[data-show="fuel"]'); await wait(200);
   ok(await page.locator("#fuel-credit").count() === 0 && !(await page.locator("#map-updated").innerText()).includes("Tankerkönig"), "without petrol stations no Tankerkönig");
   await filters(page, '[data-show="fuel"]');

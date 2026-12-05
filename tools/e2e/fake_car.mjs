@@ -128,7 +128,7 @@ function aroundHome(url, log, station, db) {
     charger("mb1", "EnBW Neudorf", 0.004, 0.006, { km: 0.6, price: 0.59, dc_kw: 150, ac_kw: null, total: 4, free: 3, plugs: [{ type: "CCS", kw: 150, dc: true, count: 4 }], mine }),
     charger("mb2", "Stadtwerk Mittelland", -0.012, 0.011, { km: 1.6, price: 0.49 }),
     charger("mb3", "Ladepark Waldhofen", 0.021, -0.019, { km: 2.7, free: 0, price: 0.45, extra_fees: true }),
-    charger("mb4", "Autohaus Beispiel", -0.028, -0.024, { km: 3.6, free: null, total: 1 }),
+    charger("mb4", "Autohaus Beispiel", -0.028, -0.024, { km: 3.6, free: null, total: 1, ac_kw: null, dc_kw: 50, fit: false, kw_car: null, plugs: [{ type: "CHAdeMO", kw: 50, dc: true, count: 1 }] }),
     charger("mb5", "Fern Ladestation", 0.06, 0.07, { km: 8.4, price: 0.69 }),
   ].filter((c) => c.km <= radius);
   // 0.5.0b7: a station right by the car, with charge point IDs, and the QR codes saved for it
