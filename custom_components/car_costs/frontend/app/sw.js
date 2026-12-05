@@ -29,8 +29,22 @@ self.addEventListener("activate", (e) => {
   })());
 });
 
+// A receipt shared from the mail app (Android: Share → Car Costs, see the manifest's share_target):
+// kept here only until the page has read it, then the page deletes it.
+async function shared(request) {
+  try {
+    const file = (await request.formData()).get("receipt");
+    if (file && typeof file !== "string") {
+      const cache = await caches.open("car-costs-share");
+      await cache.put("shared-receipt", new Response(file, { headers: { "Content-Type": file.type || "application/octet-stream", "X-Name": encodeURIComponent(file.name || "receipt") } }));
+    }
+  } catch { /* nothing usable was shared: the page says so */ }
+  return Response.redirect("index.html?share=1", 303);
+}
+
 self.addEventListener("fetch", (e) => {
   const url = new URL(e.request.url);
+  if (e.request.method === "POST" && url.pathname === "/car_costs_static/app/share-receipt") return e.respondWith(shared(e.request));
   // Only the app's own files; /api and /auth always go to Home Assistant.
   if (e.request.method !== "GET" || !url.pathname.startsWith("/car_costs_static/app/")) return;
   const kept = () => caches.match(e.request, { ignoreSearch: true });

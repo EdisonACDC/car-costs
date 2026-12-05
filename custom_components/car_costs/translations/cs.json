@@ -1041,6 +1041,9 @@
     },
     "no_evse": {
       "message": "To není ID nabíjecího bodu."
+    },
+    "receipt_known": {
+      "message": "Tato účtenka už je zaznamenaná."
     }
   }
 }

@@ -488,6 +488,22 @@ class ArrivalView(_PhoneView):
         return _json({"arrival": await charge_qr.arrival(tracker, phone_spot(request))})
 
 
+class QrCheckView(_PhoneView):
+    """GET whether the operator's page of a saved QR still answers (?qr=<id>)."""
+
+    url = f"{BASE}/qr_check"
+    name = "api:car_costs:app:qr_check"
+
+    async def get(self, request: web.Request) -> web.Response:
+        hass: HomeAssistant = request.app["hass"]
+        try:
+            _hub, device = self._device(request)
+            tracker = self._tracker(hass, device, request.query.get("config_entry_id"))
+        except PhoneError as err:
+            return _fail(err)
+        return _json(await charge_qr.probe(hass, tracker.data, request.query.get("qr", "")))
+
+
 class PlacesView(_PhoneView):
     """POST {q}: places that fit what is being typed."""
 
@@ -609,5 +625,6 @@ def register_views(hass: HomeAssistant) -> None:
         ArrivalView,
         PlacesView,
         TileView,
+        QrCheckView,
     ):
         hass.http.register_view(view())

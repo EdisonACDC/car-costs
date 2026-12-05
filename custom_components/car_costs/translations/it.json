@@ -1041,6 +1041,9 @@
     },
     "no_evse": {
       "message": "Questo non è il codice di un punto di ricarica."
+    },
+    "receipt_known": {
+      "message": "Questa ricevuta è già registrata."
     }
   }
 }

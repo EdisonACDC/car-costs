@@ -646,3 +646,13 @@ p.photokept { text-align: center; margin: 12px 4px 8px; }
 .qrdone .where{font-size:17px;font-weight:650;margin:0 0 6px}
 .qrdone .btns{margin-top:14px}
 @media (prefers-reduced-motion:reduce){.prow.hl{animation:none}}
+/* 0.5 rc 2: PDF receipts */
+.choice.pdf{background:linear-gradient(135deg,rgba(126,170,250,.30),rgba(200,160,250,.24))}
+.pdfhelp{margin:-2px 6px 12px;font-size:13px;line-height:1.45}
+.scanning .scanbox.pdf{display:grid;place-items:center;font-size:72px}
+.note.pdfread{margin:8px 0}
+/* 0.5 rc 2: the "⋯" of a point with its QR */
+.pact:has(.pmore){display:flex;gap:8px;align-items:stretch}
+.pact .btn.pmore{width:48px;flex:none;font-size:20px;line-height:1;padding:0}
+.pmenu{grid-column:1/-1;display:flex;gap:8px}
+.pmenu .btn{flex:1}

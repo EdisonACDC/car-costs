@@ -106,6 +106,23 @@ class MapView(HomeAssistantView):
         return self.json(await places.map_data(tracker, *map_query(request)))
 
 
+class QrCheckView(HomeAssistantView):
+    """GET whether the operator's page of a saved QR still answers (?qr=<id>), after "Start and
+    pay": a 404 means the QR on the pillar may have changed."""
+
+    url = "/api/car_costs/qr_check"
+    name = "api:car_costs:qr_check"
+    requires_auth = True
+
+    async def get(self, request: web.Request) -> web.Response:
+        hass: HomeAssistant = request.app["hass"]
+        try:
+            tracker = _tracker(hass, request.query.get("config_entry_id"))
+        except ServiceValidationError:
+            return self.json_message(text(hass, "car_not_found"), 404)
+        return self.json(await charge_qr.probe(hass, tracker.data, request.query.get("qr", "")))
+
+
 def phone_spot(request: web.Request) -> tuple[float, float] | None:
     """The phone's own position, sent only when its user allowed it (lat, lon)."""
     try:
@@ -326,6 +343,7 @@ def register(hass: HomeAssistant) -> None:
         ArrivalView,
         PlacesView,
         TileView,
+        QrCheckView,
     ):
         hass.http.register_view(view())
     async_register_command(hass, ws_vehicle_subscribe)

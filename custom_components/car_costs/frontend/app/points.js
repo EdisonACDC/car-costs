@@ -7,7 +7,7 @@
 
 import { t, num, symbol, shortDate } from "./i18n.js?v=__VERSION__";
 import { esc } from "./ui.js?v=__VERSION__";
-import { payLink, openScanner, scanTarget } from "./qr.js?v=__VERSION__";
+import { payLink, openScanner, scanTarget, qrMenu } from "./qr.js?v=__VERSION__";
 
 const STATE = { free: "🟢", busy: "🔴", down: "⚫" };
 /** An ID as points are compared: no spaces, "*1" and "*01" the same (as points.py). */
@@ -46,7 +46,8 @@ function row(item, p, { compact, write, highlight }) {
   const state = p.status ? `${STATE[p.status]} ${t(`pt_${p.status}`)}` : `⚪ ${t("pt_unknown")}`;
   const facts = [state, ...prices(item, p, compact)].join(" · ");
   const qr = p.qr ? `<span class="qrbadge ok">QR ✓</span>` : `<span class="qrbadge">QR –</span>`;
-  const action = p.qr ? payLink(p.qr, { station: item, point: p.evse, small: true })
+  const more = p.qr && write && !compact ? `<button type="button" class="btn ghost small pmore" data-qr-more="${esc(p.qr.id)}" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(t("qr_more"))}">⋯</button>` : "";
+  const action = p.qr ? payLink(p.qr, { station: item, point: p.evse, small: true }) + more
     : write && !item.own ? `<button type="button" class="btn ghost small" data-scan-point="${esc(p.evse || "")}">📷 ${esc(t("pt_scan"))}</button>` : "";
   const from = p.from_receipt || p.code_from === "receipt" ? t("pt_from_receipt") : p.from_qr || p.code_from === "qr" ? t("pt_from_qr") : p.code_from === "guess" ? t("pt_code_guess") : "";
   const notes = [p.minutes ? t("pt_minutes", { min: p.minutes }) : "", p.fit === false ? t("pt_unfit") : "", compact ? "" : from].filter(Boolean);
@@ -70,9 +71,25 @@ export function pointsHtml(item, { compact = false, write = false, highlight = n
     <div class="lbl">${k === "dc" ? `⚡ ${esc(t("pt_dc"))}` : `🔌 ${esc(t("pt_ac"))}`}</div>${g.map((p) => row(item, p, { compact, write, highlight })).join("")}</div>`).join("")}</div>`;
 }
 
-/** The buttons of the points: "📷 Scan QR" opens the camera for that station. */
+/** The buttons of the points: "📷 Scan QR" opens the camera for that station; "⋯" of a point with
+ * its QR: "📷 Scan again" and "Remove QR" (0.5 rc 2), as in the settings. */
 export function wirePoints(node, item, close = () => {}) {
   node.querySelectorAll("[data-scan-point]").forEach((b) => {
     b.onclick = () => { close(); openScanner(scanTarget(item)); };
+  });
+  node.querySelectorAll("[data-qr-more]").forEach((b) => {
+    b.onclick = (ev) => {
+      ev.stopPropagation();
+      const row = b.closest(".prow");
+      const open = row.querySelector(".pmenu");
+      node.querySelectorAll(".pmenu").forEach((m) => m.remove());
+      node.querySelectorAll("[data-qr-more]").forEach((x) => x.setAttribute("aria-expanded", "false"));
+      if (open) return;
+      b.setAttribute("aria-expanded", "true");
+      row.insertAdjacentHTML("beforeend", `<div class="pmenu" role="menu"><button type="button" role="menuitem" class="btn ghost small" data-qr-again-at>📷 ${esc(t("qr_scan_again"))}</button>
+        <button type="button" role="menuitem" class="btn danger small" data-qr-remove-at>${esc(t("qr_remove_qr"))}</button></div>`);
+      row.querySelector("[data-qr-again-at]").onclick = () => qrMenu(item, b.dataset.qrMore, "again", close);
+      row.querySelector("[data-qr-remove-at]").onclick = () => qrMenu(item, b.dataset.qrMore, "remove", close);
+    };
   });
 }

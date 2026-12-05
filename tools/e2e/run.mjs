@@ -13,6 +13,7 @@ import { pointChecks, pointPopupCheck } from "./point_checks.mjs";
 import { qrPhotoChecks } from "./qr_photo_checks.mjs";
 import { compareChecks } from "./compare_checks.mjs";
 import { rc1Checks } from "./rc1_checks.mjs";
+import { rc2Checks, rc2QrChecks } from "./rc2_checks.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.join(here, "shots");
@@ -2111,8 +2112,8 @@ for (const scheme of ["light", "dark"]) {
   await page.click("#fab");
   const pdf = path.join(OUT, "_receipt.pdf");
   fs.writeFileSync(pdf, "%PDF-1.4 invented");
-  ok((await page.getAttribute("#scanfile", "accept")).includes("application/pdf"), "a PDF can be chosen");
-  await page.setInputFiles("#scanfile", pdf);
+  ok((await page.getAttribute("#scanpdf", "accept")) === "application/pdf", "a PDF is chosen with its own button (0.5 rc 2)");
+  await page.setInputFiles("#scanpdf", pdf);
   await page.locator("#f_qty").waitFor({ timeout: 10000 }); await wait(500);
   await page.click("#save"); await closed(page); await wait(500);
   const saved = fake.calls.findLast((c) => c.service === "add_charge").data;
@@ -2128,6 +2129,8 @@ await pointChecks({ browser, fake, ok, OUT });
 await qrPhotoChecks({ browser, fake, ok, OUT });
 await compareChecks({ browser, fake, ok, OUT });
 await rc1Checks({ browser, fake, ok, OUT });
+await rc2Checks({ browser, fake, ok, OUT });
+await rc2QrChecks({ browser, fake, ok, OUT });
 await pointPopupCheck({ browser, fake, ok, OUT });
 
 await browser.close();

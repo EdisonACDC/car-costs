@@ -1041,6 +1041,9 @@
     },
     "no_evse": {
       "message": "Das ist keine ID eines Ladepunkts."
+    },
+    "receipt_known": {
+      "message": "Dieser Beleg ist schon erfasst."
     }
   }
 }

@@ -157,7 +157,7 @@ export async function qrChecks({ browser, fake, ok, OUT }) {
     ok(lastSave().confirm === false && fake.calls.filter((c) => c.service === "save_charge_qr").length === count + 1, "the first try only asks Home Assistant, nothing replaced");
     await shot(page, S("8-other-domain"));
     await page.click('.dialog.in [data-r="1"]');
-    ok(await savedHas(page, "QR salvato"), "\"Sostituisci\": saved");
+    ok(await savedHas(page, "QR aggiornato –"), "\"Sostituisci\": saved, «QR aggiornato – …» (0.5 rc 2)");
     ok(lastSave().confirm === true && lastSave().url === OTHER, "saved again with the confirmation");
     await page.waitForFunction(() => document.querySelector("#qrbox")?.innerText.includes("laden.allego.example"), null, { timeout: 10000 });
     ok(true, "Settings shows the new domain");

@@ -9,7 +9,7 @@ import {
 import { barsChart, stackChart, lineChart, donut } from "./charts.js?v=__VERSION__";
 import { $, $$, esc, buzz, toast, loadThumbs, confirmDialog, errorText } from "./ui.js?v=__VERSION__";
 import { phoneBox, mountPhones, maybeWelcome } from "./phones.js?v=__VERSION__";
-import { initForms, openAdd, openDetail, openAt, askWhere, entryAction, settleDouble } from "./forms.js?v=__VERSION__";
+import { initForms, openAdd, openDetail, openAt, askWhere, entryAction, settleDouble, openShared } from "./forms.js?v=__VERSION__";
 import { initCar, carHtml, mountCar, leaveCar } from "./car.js?v=__VERSION__";
 import { APP_VERSION, startUpdates, checkVersion, isStarting, showNews } from "./update.js?v=__VERSION__";
 import { initCards, cardsBox, tapCards, cardStats } from "./cards.js?v=__VERSION__";
@@ -30,7 +30,7 @@ const TABS = ["car", "overview", "log", "map", "charts", "settings"];
  * (receipt, entry to confirm, QR) opens on the spending as before; without a car, the spending too. */
 function startTab() {
   const q = new URLSearchParams(location.search);
-  if (q.get("receipt") || q.get("add") || q.get("scan")) return "overview";
+  if (q.get("receipt") || q.get("add") || q.get("scan") || q.get("share")) return "overview";
   const chosen = keep(START_KEY) || "car";
   const tab = chosen === "last" ? keep(LAST_TAB_KEY) || "car" : chosen;
   return TABS.includes(tab) ? tab : "car";
@@ -44,6 +44,7 @@ const state = {
   receipt: new URLSearchParams(location.search).get("receipt") || "",   // opened from the "charge finished" notice
   add: new URLSearchParams(location.search).get("add") === "charge",    // from "I saw a charge: enter the receipt"
   scan: new URLSearchParams(location.search).get("scan") === "1",       // from "Are you at the station? Scan the QR"
+  share: new URLSearchParams(location.search).get("share") === "1",     // a receipt shared from the mail app (0.5 rc 2)
   arrival: null,                                                        // the charging station the car is at (qr.js)
 };
 const root = $("#app");
@@ -271,6 +272,7 @@ initQr({ state, relogin, refresh });
 /** The "charge finished" notice: show that entry, ready for its receipt. */
 function showReceipt() {
   if (state.add && state.ov) { state.add = false; if (state.perm !== "view") openAdd(); }
+  if (state.share && state.ov) { state.share = false; if (state.perm !== "view") openShared(); }
   if (!state.receipt || !state.ov) return;
   const m = movements().find((x) => x.id === state.receipt);
   state.receipt = "";
