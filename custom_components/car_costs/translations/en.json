@@ -2,9 +2,10 @@
   "config": {
     "step": {
       "user": {
-        "title": "Your new car",
-        "description": "Purchase data. The investment to pay back is purchase price + extra costs − what you get for the old car.",
+        "title": "Your car",
+        "description": "What do you want to know? Only what your car costs, or also how it compares with your old car (savings, payback, break-even) or with a reference car (\"a diesel at 6 L/100 km\"). You can change it any time in the options: nothing entered is lost. With the old car, the investment to recover is price + extra costs − what the old car brings in.",
         "data": {
+          "compare": "What do you want to know?",
           "name": "Name of the new car",
           "vehicle_type": "Type of the new car",
           "currency": "Currency (units and labels only: saved amounts are not converted)",
@@ -56,18 +57,35 @@
           "old_car_sale_price": "Sale price of the old car"
         }
       },
+      "reference_car": {
+        "title": "Reference car",
+        "description": "A car to compare with, for example \"Average diesel\" at 6 L/100 km. For every km you drive, Car Costs works out what its fuel would have cost. There is nothing to pay back, unless you enter a purchase price to recover.",
+        "data": {
+          "ref_name": "Name (e.g. Average diesel)",
+          "ref_fuel": "Fuel",
+          "ref_consumption": "Consumption",
+          "ref_fuel_price": "Fuel price",
+          "ref_fuel_price_entity": "Fuel price sensor (e.g. Tankerkönig, optional)",
+          "ref_purchase_price": "Purchase price to recover (optional)"
+        }
+      },
       "fixed": {
         "title": "Yearly fixed costs",
-        "description": "Tax, insurance and maintenance per year, for both cars. Leave 0 if you do not want to compare them.",
+        "description": "Road tax, insurance and service per year, with the day each is due (for the next expense), and those of the car you compare with, if any. Leave 0 to skip them.",
         "data": {
-          "new_tax": "New car: road tax / year",
-          "new_insurance": "New car: insurance / year",
-          "new_maintenance": "New car: maintenance / year",
-          "ref_tax": "Old car: road tax / year",
-          "ref_insurance": "Old car: insurance / year",
-          "ref_maintenance": "Old car: maintenance / year",
-          "ref_repairs": "Expected repairs of the old car per year (optional)",
-          "new_depreciation": "Value loss of the new car per year (optional)"
+          "new_tax": "My car: road tax / year",
+          "new_tax_due": "Road tax: next due date (optional)",
+          "new_insurance": "My car: insurance / year",
+          "new_insurance_due": "Insurance: next due date (optional)",
+          "new_maintenance": "My car: maintenance / year",
+          "new_maintenance_due": "Service: next due date (optional)",
+          "ref_tax": "Car compared with: road tax / year",
+          "ref_insurance": "Car compared with: insurance / year",
+          "ref_maintenance": "Car compared with: maintenance / year",
+          "ref_repairs": "Expected repairs of the car compared with, per year (optional)",
+          "new_depreciation": "Value loss of my car per year (optional)",
+          "show_tco": "Show the total cost of ownership (energy + fixed costs + purchase)",
+          "own_years": "Years to spread the purchase over (without instalments)"
         }
       },
       "vehicle": {
@@ -130,9 +148,10 @@
   "options": {
     "step": {
       "init": {
-        "title": "Your new car",
-        "description": "Purchase data. The investment to pay back is purchase price + extra costs − what you get for the old car.",
+        "title": "Your car",
+        "description": "What do you want to know? Only what your car costs, or also how it compares with your old car (savings, payback, break-even) or with a reference car (\"a diesel at 6 L/100 km\"). You can change it any time in the options: nothing entered is lost. With the old car, the investment to recover is price + extra costs − what the old car brings in.",
         "data": {
+          "compare": "What do you want to know?",
           "name": "Name of the new car",
           "vehicle_type": "Type of the new car",
           "currency": "Currency (units and labels only: saved amounts are not converted)",
@@ -184,18 +203,35 @@
           "old_car_sale_price": "Sale price of the old car"
         }
       },
+      "reference_car": {
+        "title": "Reference car",
+        "description": "A car to compare with, for example \"Average diesel\" at 6 L/100 km. For every km you drive, Car Costs works out what its fuel would have cost. There is nothing to pay back, unless you enter a purchase price to recover.",
+        "data": {
+          "ref_name": "Name (e.g. Average diesel)",
+          "ref_fuel": "Fuel",
+          "ref_consumption": "Consumption",
+          "ref_fuel_price": "Fuel price",
+          "ref_fuel_price_entity": "Fuel price sensor (e.g. Tankerkönig, optional)",
+          "ref_purchase_price": "Purchase price to recover (optional)"
+        }
+      },
       "fixed": {
         "title": "Yearly fixed costs",
-        "description": "Tax, insurance and maintenance per year, for both cars. Leave 0 if you do not want to compare them.",
+        "description": "Road tax, insurance and service per year, with the day each is due (for the next expense), and those of the car you compare with, if any. Leave 0 to skip them.",
         "data": {
-          "new_tax": "New car: road tax / year",
-          "new_insurance": "New car: insurance / year",
-          "new_maintenance": "New car: maintenance / year",
-          "ref_tax": "Old car: road tax / year",
-          "ref_insurance": "Old car: insurance / year",
-          "ref_maintenance": "Old car: maintenance / year",
-          "ref_repairs": "Expected repairs of the old car per year (optional)",
-          "new_depreciation": "Value loss of the new car per year (optional)"
+          "new_tax": "My car: road tax / year",
+          "new_tax_due": "Road tax: next due date (optional)",
+          "new_insurance": "My car: insurance / year",
+          "new_insurance_due": "Insurance: next due date (optional)",
+          "new_maintenance": "My car: maintenance / year",
+          "new_maintenance_due": "Service: next due date (optional)",
+          "ref_tax": "Car compared with: road tax / year",
+          "ref_insurance": "Car compared with: insurance / year",
+          "ref_maintenance": "Car compared with: maintenance / year",
+          "ref_repairs": "Expected repairs of the car compared with, per year (optional)",
+          "new_depreciation": "Value loss of my car per year (optional)",
+          "show_tco": "Show the total cost of ownership (energy + fixed costs + purchase)",
+          "own_years": "Years to spread the purchase over (without instalments)"
         }
       },
       "vehicle": {
@@ -275,6 +311,13 @@
       "options": {
         "home": "Home",
         "public": "Public / receipt"
+      }
+    },
+    "compare": {
+      "options": {
+        "none": "Only what my car costs (no comparison)",
+        "old_car": "Compared with my old car (savings, payback, break-even)",
+        "reference": "Compared with a reference car (what I would have spent with it)"
       }
     }
   },

@@ -2,9 +2,10 @@
   "config": {
     "step": {
       "user": {
-        "title": "La nuova auto",
-        "description": "Dati d'acquisto. L'investimento da recuperare è prezzo + spese extra − quanto ricavi dalla vecchia auto.",
+        "title": "La tua auto",
+        "description": "Cosa vuoi sapere? Solo quanto costa la tua auto, oppure anche il confronto con la tua vecchia auto (risparmio, ammortamento, pareggio) o con un'auto di riferimento (\"una diesel da 6 L/100 km\"). Si può cambiare quando vuoi nelle opzioni: non si perde niente. Con la vecchia auto, l'investimento da recuperare è prezzo + spese extra − quanto ricavi dalla vecchia auto.",
         "data": {
+          "compare": "Cosa vuoi sapere?",
           "name": "Nome della nuova auto",
           "vehicle_type": "Tipo della nuova auto",
           "currency": "Valuta (solo unità ed etichette: gli importi salvati non vengono convertiti)",
@@ -56,18 +57,35 @@
           "old_car_sale_price": "Prezzo di vendita della vecchia auto"
         }
       },
+      "reference_car": {
+        "title": "Auto di riferimento",
+        "description": "Un'auto con cui confrontarti, ad esempio \"Diesel media\" da 6 L/100 km. Per ogni km che fai, Costi Auto calcola quanto avresti speso di carburante con lei. Non c'è niente da ripagare, a meno che tu inserisca un prezzo d'acquisto da recuperare.",
+        "data": {
+          "ref_name": "Nome (es. Diesel media)",
+          "ref_fuel": "Carburante",
+          "ref_consumption": "Consumo",
+          "ref_fuel_price": "Prezzo carburante",
+          "ref_fuel_price_entity": "Sensore prezzo carburante (es. Tankerkönig, facoltativo)",
+          "ref_purchase_price": "Prezzo d'acquisto da recuperare (facoltativo)"
+        }
+      },
       "fixed": {
         "title": "Costi fissi annuali",
-        "description": "Bollo, assicurazione e manutenzione all'anno per entrambe le auto. Lascia 0 se non vuoi confrontarli.",
+        "description": "Bollo, assicurazione e manutenzione all'anno, con la data di scadenza (per la prossima spesa), e quelli dell'auto di confronto, se c'è. Lascia 0 se non vuoi contarli.",
         "data": {
-          "new_tax": "Nuova auto: bollo / anno",
-          "new_insurance": "Nuova auto: assicurazione / anno",
-          "new_maintenance": "Nuova auto: manutenzione / anno",
-          "ref_tax": "Vecchia auto: bollo / anno",
-          "ref_insurance": "Vecchia auto: assicurazione / anno",
-          "ref_maintenance": "Vecchia auto: manutenzione / anno",
-          "ref_repairs": "Riparazioni previste della vecchia auto all'anno (facoltativo)",
-          "new_depreciation": "Perdita di valore della nuova auto all'anno (facoltativo)"
+          "new_tax": "La mia auto: bollo / anno",
+          "new_tax_due": "Bollo: prossima scadenza (facoltativo)",
+          "new_insurance": "La mia auto: assicurazione / anno",
+          "new_insurance_due": "Assicurazione: prossima scadenza (facoltativo)",
+          "new_maintenance": "La mia auto: manutenzione / anno",
+          "new_maintenance_due": "Tagliando: prossima scadenza (facoltativo)",
+          "ref_tax": "Auto di confronto: bollo / anno",
+          "ref_insurance": "Auto di confronto: assicurazione / anno",
+          "ref_maintenance": "Auto di confronto: manutenzione / anno",
+          "ref_repairs": "Riparazioni previste dell'auto di confronto all'anno (facoltativo)",
+          "new_depreciation": "Perdita di valore della mia auto all'anno (facoltativo)",
+          "show_tco": "Mostra il costo totale di possesso (energia + costi fissi + acquisto)",
+          "own_years": "Anni su cui ripartire l'acquisto (senza rate)"
         }
       },
       "vehicle": {
@@ -130,9 +148,10 @@
   "options": {
     "step": {
       "init": {
-        "title": "La nuova auto",
-        "description": "Dati d'acquisto. L'investimento da recuperare è prezzo + spese extra − quanto ricavi dalla vecchia auto.",
+        "title": "La tua auto",
+        "description": "Cosa vuoi sapere? Solo quanto costa la tua auto, oppure anche il confronto con la tua vecchia auto (risparmio, ammortamento, pareggio) o con un'auto di riferimento (\"una diesel da 6 L/100 km\"). Si può cambiare quando vuoi nelle opzioni: non si perde niente. Con la vecchia auto, l'investimento da recuperare è prezzo + spese extra − quanto ricavi dalla vecchia auto.",
         "data": {
+          "compare": "Cosa vuoi sapere?",
           "name": "Nome della nuova auto",
           "vehicle_type": "Tipo della nuova auto",
           "currency": "Valuta (solo unità ed etichette: gli importi salvati non vengono convertiti)",
@@ -184,18 +203,35 @@
           "old_car_sale_price": "Prezzo di vendita della vecchia auto"
         }
       },
+      "reference_car": {
+        "title": "Auto di riferimento",
+        "description": "Un'auto con cui confrontarti, ad esempio \"Diesel media\" da 6 L/100 km. Per ogni km che fai, Costi Auto calcola quanto avresti speso di carburante con lei. Non c'è niente da ripagare, a meno che tu inserisca un prezzo d'acquisto da recuperare.",
+        "data": {
+          "ref_name": "Nome (es. Diesel media)",
+          "ref_fuel": "Carburante",
+          "ref_consumption": "Consumo",
+          "ref_fuel_price": "Prezzo carburante",
+          "ref_fuel_price_entity": "Sensore prezzo carburante (es. Tankerkönig, facoltativo)",
+          "ref_purchase_price": "Prezzo d'acquisto da recuperare (facoltativo)"
+        }
+      },
       "fixed": {
         "title": "Costi fissi annuali",
-        "description": "Bollo, assicurazione e manutenzione all'anno per entrambe le auto. Lascia 0 se non vuoi confrontarli.",
+        "description": "Bollo, assicurazione e manutenzione all'anno, con la data di scadenza (per la prossima spesa), e quelli dell'auto di confronto, se c'è. Lascia 0 se non vuoi contarli.",
         "data": {
-          "new_tax": "Nuova auto: bollo / anno",
-          "new_insurance": "Nuova auto: assicurazione / anno",
-          "new_maintenance": "Nuova auto: manutenzione / anno",
-          "ref_tax": "Vecchia auto: bollo / anno",
-          "ref_insurance": "Vecchia auto: assicurazione / anno",
-          "ref_maintenance": "Vecchia auto: manutenzione / anno",
-          "ref_repairs": "Riparazioni previste della vecchia auto all'anno (facoltativo)",
-          "new_depreciation": "Perdita di valore della nuova auto all'anno (facoltativo)"
+          "new_tax": "La mia auto: bollo / anno",
+          "new_tax_due": "Bollo: prossima scadenza (facoltativo)",
+          "new_insurance": "La mia auto: assicurazione / anno",
+          "new_insurance_due": "Assicurazione: prossima scadenza (facoltativo)",
+          "new_maintenance": "La mia auto: manutenzione / anno",
+          "new_maintenance_due": "Tagliando: prossima scadenza (facoltativo)",
+          "ref_tax": "Auto di confronto: bollo / anno",
+          "ref_insurance": "Auto di confronto: assicurazione / anno",
+          "ref_maintenance": "Auto di confronto: manutenzione / anno",
+          "ref_repairs": "Riparazioni previste dell'auto di confronto all'anno (facoltativo)",
+          "new_depreciation": "Perdita di valore della mia auto all'anno (facoltativo)",
+          "show_tco": "Mostra il costo totale di possesso (energia + costi fissi + acquisto)",
+          "own_years": "Anni su cui ripartire l'acquisto (senza rate)"
         }
       },
       "vehicle": {
@@ -275,6 +311,13 @@
       "options": {
         "home": "Casa",
         "public": "Colonnina / scontrino"
+      }
+    },
+    "compare": {
+      "options": {
+        "none": "Solo le spese della mia auto (nessun confronto)",
+        "old_car": "Confronto con la mia vecchia auto (risparmio, ammortamento, pareggio)",
+        "reference": "Confronto con un'auto di riferimento (quanto avrei speso con lei)"
       }
     }
   },

@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.5.0b10
+
+Beta: only my car, without a car to compare with; the car is the first page.
+
+### English
+
+- **What do you want to know?** The first step of the setup (and of *Configure*) offers three modes: **Only the spending**, **Compare with my old car** (as before; existing installations stay here) and **Compare with a reference car**. The mode can be changed at any time: nothing entered is lost.
+- **Only the spending:** spent in all and this month, the real cost of the km, €/100 km, km and % electric, tank and battery, the **next fixed cost** from the day it is due and the payment card. Charts: spending per month by kind, €/100 km over time, prices paid per L and kWh. Optional **total cost of ownership**, per month and per km. No *Saved*, payback or break-even, and their sensors are not created.
+- **A reference car:** *With it you would have spent X € (±Y)*; nothing to pay back unless you enter a purchase price.
+- **The car first:** the app and the panel open on the **Car** tab, now the first in the bottom bar (the overview without a linked car). **Settings → Start page**: Car, Overview, Map or Last opened, for each phone.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Italiano
+
+- **Cosa vuoi sapere?** Il primo passo della configurazione (e di *Configura*) offre tre modalità: **Solo le spese**, **Confronto con la vecchia auto** (come prima; le installazioni esistenti restano qui) e **Confronto con un'auto di riferimento**. La modalità si cambia quando vuoi: nessuna voce si perde.
+- **Solo le spese:** speso in tutto e questo mese, costo reale dei km, €/100 km, km e % in elettrico, serbatoio e batteria, la **prossima spesa fissa** dal giorno di scadenza e la card del pagamento. Grafici: spesa al mese per categoria, €/100 km nel tempo, prezzi pagati per L e kWh. Se vuoi, il **costo totale di possesso**, al mese e al km. Niente *Risparmiato*, ammortamento o pareggio, e i loro sensori non vengono creati.
+- **Un'auto di riferimento:** *Con quell'auto avresti speso X € (±Y)*; niente da ripagare, a meno che tu non inserisca un prezzo d'acquisto.
+- **Prima l'auto:** l'app e il pannello si aprono sulla scheda **Auto**, ora la prima nella barra in basso (la Panoramica se non c'è un'auto collegata). **Impostazioni → Pagina iniziale**: Auto, Panoramica, Mappa o Ultima aperta, per ogni telefono.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Deutsch
+
+- **Was möchtest du wissen?** Der erste Schritt der Einrichtung (und von *Konfigurieren*) bietet drei Modi: **Nur die Kosten**, **Vergleich mit dem alten Auto** (wie bisher; bestehende Installationen bleiben hier) und **Vergleich mit einem Vergleichsauto**. Der Modus lässt sich jederzeit ändern, ohne Verlust.
+- **Nur die Kosten:** Ausgaben gesamt und diesen Monat, echte km-Kosten, €/100 km, km und % elektrisch, Tank und Batterie, die **nächsten Fixkosten** und die Bezahlung. Diagramme nach Art, €/100 km und bezahlte Preise. Optional die **Gesamtkosten des Besitzes**. Kein *Gespart*, keine Amortisation; deren Sensoren werden nicht angelegt.
+- **Vergleichsauto:** *Damit hättest du X € ausgegeben (±Y)*. **Zuerst das Auto:** App und Panel öffnen sich auf dem Tab **Auto**; **Einstellungen → Startseite** pro Handy. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Čeština
+
+- **Co chcete vědět?** První krok nastavení (i *Konfigurovat*) nabízí tři režimy: **Jen výdaje**, **Srovnání se starým autem** (jako dosud; stávající instalace zůstávají zde) a **Srovnání se srovnávacím autem**. Režim lze kdykoli změnit bez ztráty dat.
+- **Jen výdaje:** utraceno celkem a tento měsíc, skutečná cena km, €/100 km, km a % elektricky, nádrž a baterie, **nejbližší pevný náklad** a platba. Grafy podle druhu, €/100 km a zaplacené ceny. Volitelně **celkové náklady na vlastnictví**. Žádné *Ušetřeno* ani návratnost; jejich senzory se nevytvářejí.
+- **Srovnávací auto:** *S ním byste utratili X € (±Y)*. **Nejdřív auto:** aplikace a panel se otevírají na kartě **Auto**; **Nastavení → Úvodní stránka** pro každý telefon. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
 ## 0.5.0b9
 
 Beta: *Choose a photo of the QR* reads real phone photos.

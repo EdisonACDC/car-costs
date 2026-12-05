@@ -89,21 +89,49 @@
 
 Il setup ha pochi passi brevi; tutto si può cambiare dopo da **Impostazioni → Dispositivi e servizi → Car Costs → Configura**.
 
-1. **Auto**: nome, tipo (benzina/diesel, ibrida plug-in, elettrica), valuta, prezzo d'acquisto, spese extra
+1. **Auto**: prima *Cosa vuoi sapere?* (vedi sotto), poi nome, tipo (benzina/diesel, ibrida plug-in, elettrica), valuta, prezzo d'acquisto, spese extra
    (wallbox, immatricolazione…), data di consegna, km alla consegna, sensore dei km (facoltativo) e se
    **mostrare "Costi Auto" nel menu laterale**.
 2. **Corrente e scontrini**: prezzo di casa (o un sensore del prezzo), il sensore kWh della presa o della
    wallbox, il prezzo colonnina per kWh (facoltativo), il consumo elettrico (kWh/100 km, facoltativo), i
    sensori km elettrici e km a benzina (facoltativi) e l'entità **AI Task** che legge gli scontrini.
-3. **Auto con cui confrontare**: la vecchia auto, il suo carburante, consumo, prezzo del carburante (o un sensore) e prezzo di vendita.
+3. **Auto con cui confrontare** (non in *Solo le spese*): la vecchia auto, il suo carburante, consumo, prezzo del
+   carburante (o un sensore) e prezzo di vendita; oppure un'auto di riferimento con nome, carburante, consumo e prezzo
+   (fisso, un sensore o Tankerkönig).
 4. **Pagamento** (facoltativo): anticipo, rate e maxi rata, e quanto copre l'auto vecchia.
-5. **Costi annuali**: bollo, assicurazione e manutenzione di entrambe; se vuoi, le riparazioni previste della
-   vecchia auto e la perdita di valore della nuova.
+5. **Costi annuali**: bollo, assicurazione e manutenzione (con il giorno di scadenza, facoltativo); quelli
+   dell'altra auto solo se confronti; se vuoi, le riparazioni previste della vecchia auto, la perdita di valore
+   della nuova e il **costo totale di possesso**.
 6. **La mia auto** (facoltativo): il dispositivo dell'auto, la capacità utile della batteria e le due chiavi
    facoltative per la mappa. Con un dispositivo, un settimo passo mostra le entità trovate, da controllare o
    correggere.
 
 Con più auto aggiungi l'integrazione una volta per auto; il pannello e l'app offrono il selettore dell'auto.
+
+### Cosa vuoi sapere? Tre modalità
+
+<p align="center">
+  <img src="docs/images/modes.png" width="820" alt="La panoramica nelle tre modalità: solo le spese, confronto con la vecchia auto, confronto con un'auto di riferimento (dati inventati)">
+</p>
+
+- **Solo le spese** (a sinistra): quanto costa l'auto, senza un'altra auto. Speso (in tutto e questo mese), costo
+  reale dei km fatti, €/100 km (benzina, elettrico, misto), km fatti e % in elettrico, serbatoio e batteria, la
+  **prossima spesa fissa** (bollo, assicurazione o tagliando, dal giorno di scadenza) e la card del pagamento. I
+  grafici mostrano la spesa al mese per categoria, i €/100 km nel tempo e i prezzi pagati per L e kWh. Se vuoi, il
+  **costo totale di possesso**: energia + costi fissi + acquisto (le rate pagate, oppure il prezzo diviso per gli
+  anni in cui pensi di tenere l'auto), al mese e al km. Niente *Risparmiato*, ammortamento o pareggio: i sensori del
+  confronto e dell'ammortamento non vengono creati.
+- **Confronto con la vecchia auto** (al centro): come prima. Le installazioni precedenti alla 0.5.0b10 restano in
+  questa modalità.
+- **Confronto con un'auto di riferimento** (a destra): un'auto che non hai avuto, per esempio un diesel medio. La
+  panoramica dice *Con quell'auto avresti speso X € (±Y)*. Niente da ripagare, a meno che tu non inserisca un
+  prezzo d'acquisto.
+
+La modalità si cambia quando vuoi da **Configura**: nessuna voce si perde, i campi nascosti restano salvati.
+
+**Pagina iniziale.** L'app e il pannello si aprono sulla scheda **Auto** (la prima nella barra in basso), oppure
+sulla Panoramica se non c'è un'auto collegata. In **Impostazioni → Pagina iniziale** ogni telefono può scegliere
+Auto, Panoramica, Mappa o *Ultima aperta*. Notifiche e link diretti aprono sempre la loro pagina.
 
 ## Tipo di auto, km elettrici, valuta
 

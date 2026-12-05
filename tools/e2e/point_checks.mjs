@@ -4,6 +4,7 @@
 // The station is made up: two pillars, each with a CCS cable (DC 50 kW) and a Type 2 socket (AC 22 kW);
 // the car takes 11 kW AC and 50 kW DC. IDs and links are made up too.
 import { chromium } from "playwright";
+import { overviewFirst } from "./start_page.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -201,7 +202,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   let failures = 0;
   const ok = (cond, msg) => { if (cond) console.log(`  ok   ${msg}`); else { failures++; console.log(`  FAIL ${msg}`); } };
   const fake = await startFake();
-  const browser = await chromium.launch();
+  const browser = overviewFirst(await chromium.launch());
   try { await pointChecks({ browser, fake, ok, OUT }); await pointPopupCheck({ browser, fake, ok, OUT }); } catch (e) { failures++; console.log(`  FAIL ${e.stack || e}`); }
   await browser.close();
   await fake.close();

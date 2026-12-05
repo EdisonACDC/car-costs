@@ -23,8 +23,13 @@ from homeassistant.util import dt as dt_util
 from . import cards, consumption, vehicle
 from .const import (
     CARD_FIELDS,
+    COMPARE_MODES,
+    COMPARE_NONE,
+    COMPARE_OLD,
+    COMPARE_REF,
     CONF_AWAY_PRICE,
     CONF_BATTERY_CAPACITY,
+    CONF_COMPARE,
     CONF_CURRENCY,
     CONF_ELECTRICITY_PRICE,
     CONF_ELECTRICITY_PRICE_ENTITY,
@@ -45,6 +50,7 @@ from .const import (
     CONF_REF_FUEL_PRICE_ENTITY,
     CONF_REF_INSURANCE,
     CONF_REF_MAINTENANCE,
+    CONF_REF_PURCHASE,
     CONF_REF_REPAIRS,
     CONF_REF_TAX,
     CONF_START_DATE,
@@ -216,6 +222,12 @@ class CarCostTracker:
     def ref_fuel_price(self) -> float:
         value = self._entity_value(CONF_REF_FUEL_PRICE_ENTITY)
         return value if value is not None else self._num(CONF_REF_FUEL_PRICE)
+
+    @property
+    def compare(self) -> str:
+        """What the car is compared with: none, the old car (as before 0.5.0b10) or a reference."""
+        value = self.opt(CONF_COMPARE)
+        return str(value) if value in COMPARE_MODES else COMPARE_OLD
 
     @property
     def currency(self) -> str:
@@ -1228,7 +1240,10 @@ class CarCostTracker:
         ref_keys = (CONF_REF_TAX, CONF_REF_INSURANCE, CONF_REF_MAINTENANCE, CONF_REF_REPAIRS)
         new_fixed = sum(self._num(k) for k in new_keys)  # empty optional values count as 0
         ref_fixed = sum(self._num(k) for k in ref_keys)
-        fixed_savings = (ref_fixed - new_fixed) * days / 365
+        mode = self.compare
+        # a reference car without fixed costs of its own: only the energy is compared
+        compare_fixed = mode == COMPARE_OLD or (mode == COMPARE_REF and ref_fixed > 0)
+        fixed_savings = (ref_fixed - new_fixed) * days / 365 if compare_fixed else 0.0
         card_fees = cards.fees(self.data, self.start_date, today)
 
         levels = self.levels()
@@ -1266,11 +1281,16 @@ class CarCostTracker:
         # compared with the old car: what the km used, not what is still in the tank
         energy_savings = ref_cost - real_cost
         total_savings = energy_savings + fixed_savings - card_fees
-        investment = (
-            self._num(CONF_PURCHASE_PRICE)
-            + self._num(CONF_EXTRA_INVESTMENT)
-            - self._num(CONF_OLD_CAR_SALE_PRICE)
-        )
+        if mode == COMPARE_OLD:
+            investment = (
+                self._num(CONF_PURCHASE_PRICE)
+                + self._num(CONF_EXTRA_INVESTMENT)
+                - self._num(CONF_OLD_CAR_SALE_PRICE)
+            )
+        else:  # nothing to recover, unless a purchase is given against the reference car
+            investment = self._num(CONF_REF_PURCHASE) if mode == COMPARE_REF else 0.0
+        if mode == COMPARE_NONE:
+            ref_cost = energy_savings = total_savings = 0.0
         amortization = total_savings / investment * 100 if investment > 0 else None
 
         break_even: date | None = None

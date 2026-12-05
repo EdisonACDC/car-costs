@@ -1,6 +1,7 @@
 // Screenshots (390x844, light and dark) and checks of the web app against the fake Home Assistant.
 // Usage: npm install && npx playwright install chromium && node run.mjs
 import { chromium } from "playwright";
+import { overviewFirst } from "./start_page.mjs";
 import fs from "node:fs";
 import path from "node:path";
 import os from "node:os";
@@ -10,6 +11,7 @@ import { startFake, LINK_CODE, DEVICE_TOKEN, FRONTEND_DIR } from "./fake_ha.mjs"
 import { qrChecks } from "./qr_checks.mjs";
 import { pointChecks, pointPopupCheck } from "./point_checks.mjs";
 import { qrPhotoChecks } from "./qr_photo_checks.mjs";
+import { compareChecks } from "./compare_checks.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.join(here, "shots");
@@ -29,7 +31,7 @@ async function openApp(page) {
 }
 
 const fake = await startFake();
-const browser = await chromium.launch();
+const browser = overviewFirst(await chromium.launch());
 
 async function newPage(scheme, locale = "it-IT") {
   const context = await browser.newContext({
@@ -2123,6 +2125,7 @@ for (const scheme of ["light", "dark"]) {
 await qrChecks({ browser, fake, ok, OUT });
 await pointChecks({ browser, fake, ok, OUT });
 await qrPhotoChecks({ browser, fake, ok, OUT });
+await compareChecks({ browser, fake, ok, OUT });
 await pointPopupCheck({ browser, fake, ok, OUT });
 
 await browser.close();

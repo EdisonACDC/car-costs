@@ -6,7 +6,7 @@ import {
   t, days, num, eur, signedEur, pct, dateLabel, relativeDay, monthLabel, parseDay,
   lang, LANGS, LANG_NAMES, setLanguage, languagePreference, setHaLanguage, knowsHaLanguage, setCurrency,
 } from "./i18n.js?v=__VERSION__";
-import { barsChart, lineChart, donut } from "./charts.js?v=__VERSION__";
+import { barsChart, stackChart, lineChart, donut } from "./charts.js?v=__VERSION__";
 import { $, $$, esc, buzz, toast, loadThumbs, confirmDialog, errorText } from "./ui.js?v=__VERSION__";
 import { phoneBox, mountPhones, maybeWelcome } from "./phones.js?v=__VERSION__";
 import { initForms, openAdd, openDetail, openAt, askWhere, entryAction, settleDouble } from "./forms.js?v=__VERSION__";
@@ -21,10 +21,25 @@ const CACHE_KEY = "car_costs_cache";
 const ENTRY_KEY = "car_costs_entry";
 const RING = 2 * Math.PI * 56;
 
+const START_KEY = "car_costs_start";      // first page: car (default) | overview | map | last
+const LAST_TAB_KEY = "car_costs_last_tab";
+const keep = (key, value) => { try { if (value === undefined) return localStorage.getItem(key); localStorage.setItem(key, value); } catch { /* blocked */ } return null; };
+const TABS = ["car", "overview", "log", "map", "charts", "settings"];
+
+/** The page the app opens on (beta 10): the car, unless chosen otherwise on this phone. A notice
+ * (receipt, entry to confirm, QR) opens on the spending as before; without a car, the spending too. */
+function startTab() {
+  const q = new URLSearchParams(location.search);
+  if (q.get("receipt") || q.get("add") || q.get("scan")) return "overview";
+  const chosen = keep(START_KEY) || "car";
+  const tab = chosen === "last" ? keep(LAST_TAB_KEY) || "car" : chosen;
+  return TABS.includes(tab) ? tab : "car";
+}
+
 const state = {
   entry: new URLSearchParams(location.search).get("entry") || localStorage.getItem(ENTRY_KEY) || "",
   cars: [], ov: null, hist: null,
-  tab: "overview", filter: "all", q: "", range: 12,
+  tab: startTab(), filter: "all", q: "", range: 12,
   offline: false, perm: "edit",
   receipt: new URLSearchParams(location.search).get("receipt") || "",   // opened from the "charge finished" notice
   add: new URLSearchParams(location.search).get("add") === "charge",    // from "I saw a charge: enter the receipt"
@@ -356,18 +371,103 @@ function paymentHtml(ov) {
     : t("pay_wrong_old", { covered: money(v.covered), sale: money(v.sale) }))}</div>`).join("");
   return `<section class="payment glass" id="payment"><div class="lbl">${esc(t("pay_title"))}</div>
     <div class="two"><div id="p-own"><span>${esc(t("pay_own"))}</span><b>${esc(money(p.own_out))}</b></div>
-      <div id="p-saved"><span>${esc(t("saved"))}</span><b class="${s.total_savings < 0 ? "neg" : "pos"}">${esc(signedEur(s.total_savings))}</b></div></div>
+      ${mode() === "old_car" ? `<div id="p-saved"><span>${esc(t("saved"))}</span><b class="${s.total_savings < 0 ? "neg" : "pos"}">${esc(signedEur(s.total_savings))}</b></div>` : ""}</div>
     <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(p.progress_pct)}"><i data-w="${p.progress_pct}" style="background:linear-gradient(90deg,var(--pos),var(--acc))"></i></div>
     <p class="muted">${esc(t("pay_progress", { x: money(p.paid_total), y: money(p.total), p: num(p.progress_pct, 0) }))}</p>
     ${p.count > 0 ? line("p-rates", `${t("pay_rates", { n: p.paid_count, m: p.count })} · ${money(p.amount)}${p.next ? ` · ${t("pay_next", { date: dateLabel(p.next) })}` : ""}`) : ""}
     ${line("p-left", left ? t("pay_left", { list: left }) : t("pay_done"))}
-    ${p.down > 0 ? line("p-down", t("pay_down", { all: money(p.down), old: money(p.down_old), own: money(p.down_own) })) : ""}
+    ${p.down > 0 && mode() === "old_car" ? line("p-down", t("pay_down", { all: money(p.down), old: money(p.down_old), own: money(p.down_own) })) : ""}
     ${p.balloon > 0 && p.balloon_old > 0 ? line("p-balloon", t("pay_balloon", { all: money(p.balloon), old: money(p.balloon_old), own: money(p.balloon_own) })) : ""}
     ${p.old_car > 0 ? line("p-old", t("pay_old_car", { ref: ov.ref_name, amount: money(p.old_car) })) : ""}
     ${wrong}</section>`;
 }
 
+/** What the car is compared with (beta 10): none | old_car | reference. */
+const mode = () => state.ov.compare || "old_car";
+
+/** Waiting entries, doubles, "where was it": on top of the overview. */
+function noticesHtml() {
+  const waiting = movements().filter((m) => m.entry?.confirm).slice(0, 3);
+  const banner = waiting.map((m) => `<button class="note warn banner" data-open="${esc(m.id)}"><b>🔌 ${esc(t("confirm_banner", { kwh: num(m.kwh, 1) }))}</b>${esc(relativeDay(m.date))} · ${m.unpriced ? esc(t("no_cost")) : eur(m.cost, 2)}</button>`).join("");
+  return `${doublesHtml()}${banner}${whereBanner()}`;
+}
+
+function topHtml(sub) {
+  const { ov } = state;
+  return `<header class="top"><div><h1>${esc(ov.title)}${state.offline ? `<span class="offline-badge">${esc(t("offline"))}</span>` : ""}</h1>
+      <div class="sub">${esc(sub)}</div></div><div class="avatar glass">🚙</div></header>`;
+}
+
+/** The next road tax, insurance or service: from the days set in the options. */
+function nextFixedTile(ov) {
+  const n = ov.next_fixed;
+  const body = n ? `<div class="v">${eur(n.amount)}</div><div class="s">${esc(t(`fixed_${n.kind}`))} · ${esc(dateLabel(n.date))}</div>`
+    : `<div class="v">–</div><div class="s">${esc(t("next_fixed_none"))}</div>`;
+  return `<div class="tile glass" id="next-fixed"><div class="ic">📅</div>${body}<div class="s">${esc(t("next_fixed"))}</div></div>`;
+}
+
+/** The total cost of owning the car, if asked for in the options. */
+function tcoHtml(ov) {
+  const c = ov.tco;
+  if (!c) return "";
+  const how = c.purchase_how === "plan" ? t("tco_purchase_plan") : c.purchase_how === "depreciation" ? t("tco_purchase_depr") : t("tco_purchase_spread", { n: num(c.years, 0) });
+  const row = (label, value) => `<div><span>${esc(label)}</span><span>${esc(value)}</span></div>`;
+  const per = [c.per_month != null ? t("tco_month", { x: eur(c.per_month, 0) }) : "", c.per_km != null ? t("tco_km", { x: eur(c.per_km, 2) }) : ""].filter(Boolean).join(" · ");
+  return `<section class="real glass" id="tco"><div class="lbl">${esc(t("tco_title"))}</div><div class="kv">
+      ${row(t("tco_energy"), eur(c.energy, 0))}${row(t("tco_fixed"), eur(c.fixed, 0))}${row(how, eur(c.purchase, 0))}
+      <div class="tot"><span>${esc(t("total"))}</span><b>${esc(eur(c.total, 0))}</b></div></div>
+    ${per ? `<p class="muted" id="tco-per">${esc(per)}</p>` : ""}</section>`;
+}
+
+/** Only what the car costs, no other car (beta 10): spent, real cost of the km, €/100 km, km. */
+function spendHtml() {
+  const { ov, hist } = state, s = ov.summary;
+  const now = new Date();
+  const month = hist.months.find((m) => m.month === `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`);
+  const share = s.ev_share_pct != null ? t(s.ev_share_measured ? "ev_share_real" : "ev_share", { pct: num(s.ev_share_pct, 0) }) : "";
+  const per100 = [[s.fuel_cost_per_100km, "per100_fuel"], [s.electricity_cost_per_100km, "per100_el"]]
+    .filter(([v]) => v != null).map(([v, k]) => `${t(k)} ${eur(v, 2)}`).join(" · ");
+  const months = hist.months.slice(-3);
+  const moves = movements().slice(0, 3);
+  return `${topHtml(`${t("since", { date: dateLabel(ov.start_date) })} · ${days(s.days)}`)}
+    ${noticesHtml()}
+    <section class="hero glass spend" id="spend-hero"><div>
+      <div class="lbl">${esc(t("spent"))}</div><div class="big">${eur(s.energy_cost)}</div>
+      <div class="muted" id="spent-month">${esc(t("spent_month", { x: eur(month ? month.energy_cost : 0, 2) }))}</div>
+      <div class="pill" id="km-line">🛣️ ${esc([t("km_done", { km: num(s.km_driven, 0) }), share].filter(Boolean).join(" · "))}</div></div></section>
+    ${realHtml(s)}
+    <div class="grid">
+      <div class="tile glass"><div class="ic">⛽</div><div class="v">${eur(s.fuel_cost)}</div><div class="s">${esc(t("tile_fuel"))} · ${esc(t("tile_fuel_sub", { l: num(s.fuel_liters, 0), c: num(s.avg_fuel_consumption, 1) }))}</div></div>
+      <div class="tile glass"><div class="ic">⚡</div><div class="v">${eur(s.electricity_cost)}</div><div class="s">${esc(t("tile_power"))} · ${esc(t("tile_power_sub", { kwh: num(s.electricity_kwh, 0) }))}<br>${esc(t("of_home", { kwh: num(s.home_kwh, 0) }))}</div></div>
+      <div class="tile glass" id="per100"><div class="ic">📏</div><div class="v">${s.cost_per_100km != null ? eur(s.cost_per_100km, 2) : "–"}</div><div class="s">${esc(t("per100_mix"))}${per100 ? `<br>${esc(per100)}` : ""}</div></div>
+      ${nextFixedTile(ov)}
+    </div>
+    ${paymentHtml(ov)}
+    ${tcoHtml(ov)}
+    ${months.length ? `<section class="chart glass"><div class="lbl">${esc(t("ch_cat"))}</div>${stackChart(months, categories(), { height: 100 })}<div class="readout" data-readout></div></section>` : ""}
+    <div class="sec"><h2>${esc(t("last_moves"))}</h2><button data-goto="log">${esc(t("all"))}</button></div>
+    <section class="list glass">${moves.length ? moves.map((m) => rowHtml(m)).join("") : `<div class="empty">${esc(t("no_moves"))}</div>`}</section>
+    ${includedHtml(ov)}`;
+}
+
+/** The kinds of spending, for the bars of each month. */
+const categories = () => [
+  { key: "fuel_cost", label: t("legend_fuel"), fill: "#ffb36b" },
+  { key: "public_cost", label: t("legend_public"), fill: "#7ee8fa" },
+  { key: "home_cost", label: t("legend_home"), fill: "#5ef0a0" },
+];
+
+/** Compared with a reference car: what it would have cost for the same km, and the difference. */
+function refHeroHtml(s) {
+  const diff = s.reference_cost - s.real_cost;
+  return `<section class="hero glass spend" id="ref-hero"><div>
+      <div class="lbl">${esc(t("ref_would", { ref: state.ov.ref_name }))}</div><div class="big">${eur(s.reference_cost)}</div>
+      <div class="muted" id="ref-diff">${esc(t(diff >= 0 ? "ref_more" : "ref_less", { x: eur(Math.abs(diff)) }))}</div>
+      <div class="muted">${esc(t("ref_you", { x: eur(s.real_cost) }))}</div></div></section>`;
+}
+
 function overviewHtml() {
+  if (mode() === "none") return spendHtml();
   const { ov, hist } = state, s = ov.summary;
   const ringPct = Math.max(0, Math.min(100, s.amortization ?? 0));
   const max = Math.max(1, s.real_cost, s.reference_cost);
@@ -389,7 +489,7 @@ function overviewHtml() {
   return `<header class="top"><div><h1>${esc(ov.title)}${state.offline ? `<span class="offline-badge">${esc(t("offline"))}</span>` : ""}</h1>
       <div class="sub">vs ${esc(ov.ref_name)} · ${esc(t("since", { date: dateLabel(ov.start_date) }))} · ${esc(days(s.days))}</div></div><div class="avatar glass">🚙</div></header>
     ${doublesHtml()}${banner}${whereBanner()}
-    <section class="hero glass">
+    ${mode() === "reference" && !(s.investment > 0) ? refHeroHtml(s) : `<section class="hero glass">
       <div class="ring"><svg width="132" height="132" viewBox="0 0 132 132"><defs><linearGradient id="rg" x1="0" x2="1"><stop offset="0" stop-color="#5ef0a0"/><stop offset="1" stop-color="#7ee8fa"/></linearGradient></defs>
         <circle cx="66" cy="66" r="56" fill="none" class="ring-track" stroke-width="14"/>
         <circle class="fg" cx="66" cy="66" r="56" fill="none" stroke="url(#rg)" stroke-width="14" stroke-linecap="round" stroke-dasharray="${RING.toFixed(1)}" stroke-dashoffset="${RING.toFixed(1)}" data-off="${(RING * (1 - ringPct / 100)).toFixed(1)}"/></svg>
@@ -398,7 +498,7 @@ function overviewHtml() {
         <div class="muted">${esc(t("on_invested", { amount: eur(s.investment) }))}</div>
         ${ov.payment ? `<div class="muted" id="hero-own">${esc(t("pay_own_hero", { amount: eur(ov.payment.own_out) }))}</div>` : ""}
         <div class="pill">🏁 ${esc(breakEvenText(s))}</div></div>
-    </section>
+    </section>`}
     <section class="vs glass"><div class="lbl">${esc(t("same_km", { km: num(s.km_driven, 0) }))}</div>
       <div class="vsrow"><div>🚙 ${esc(shortName(ov.title))}</div><div class="bar"><i data-w="${w(s.real_cost)}" style="background:linear-gradient(90deg,var(--pos),var(--acc))"></i></div><div class="n">${eur(s.real_cost)}</div></div>
       <div class="vsrow"><div>🚗 ${esc(shortName(ov.ref_name))}</div><div class="bar"><i data-w="${w(s.reference_cost)}" style="background:linear-gradient(90deg,#ffb36b,var(--neg))"></i></div><div class="n">${eur(s.reference_cost)}</div></div>
@@ -443,7 +543,10 @@ function whereBanner() {
 let includedOpen = false;   // stays as the person left it, also across refreshes
 function includedHtml(ov) {
   const extra = [ov.has_repairs && t("incl_repairs"), ov.has_depreciation && t("incl_depreciation")].filter(Boolean);
-  const lines = [t("incl_energy"), t("incl_ref", { ref: ov.ref_name }), t("incl_fixed"), t("incl_invest"), t("incl_not"),
+  const m = ov.compare || "old_car";
+  const compared = m === "none" ? [t("incl_none")]
+    : [t("incl_ref", { ref: ov.ref_name }), t("incl_fixed"), m === "old_car" ? t("incl_invest") : ov.summary.investment > 0 ? t("incl_ref_invest") : t("incl_no_invest")];
+  const lines = [t("incl_energy"), ...compared, ov.tco ? t("incl_tco") : "", t("incl_not"),
     extra.length ? t("incl_with", { list: extra.join(", ") }) : "",
     ov.summary.card_fees > 0 ? t("card_fees_line", { x: eur(ov.summary.card_fees, 2) }) : ""].filter(Boolean);
   return `<details class="included glass" id="included" ${includedOpen ? "open" : ""}><summary>${esc(t("incl_title"))}</summary>
@@ -503,6 +606,28 @@ function chartsHtml() {
   const total = split.reduce((a, p) => a + p.value, 0);
   const none = `<div class="empty">${esc(t("ch_no_data"))}</div>`;
   const card = (title, inner, extra = "") => `<section class="chart glass"><div class="lbl">${esc(title)}</div>${inner}${extra}<div class="readout" data-readout></div></section>`;
+  const splitCard = card(t("ch_split"), total > 0 ? `<div class="donut-wrap">${donut(split, eur(total), t("total"))}
+      <div>${split.map((p) => `<div class="legend" style="margin:6px 0"><span>${dot(p.color)}${esc(p.label)} · <b>${eur(p.value)}</b></span></div>`).join("")}</div></div>` : none);
+  if (mode() === "none") {
+    // only my car: spending by kind, €/100 km and the prices paid, month by month
+    const mine = lineChart([{ points: per.map((p) => ({ t: parseDay(p.date), y: (p.real_cost / p.km) * 100 })), color: "var(--pos)" }], { yFmt: (v) => num(v, 1) });
+    const price = (cost, qty) => months.filter((m) => m[qty] > 0).map((m) => ({ t: parseDay(`${m.month}-15`), y: m[cost] / m[qty] }));
+    const prices = [
+      { points: price("fuel_cost", "fuel_liters"), color: "#ffb36b", label: t("legend_fuel_price") },
+      { points: price("public_cost", "public_kwh"), color: "#7ee8fa", label: t("legend_public_price") },
+      { points: price("home_cost", "home_kwh"), color: "#5ef0a0", label: t("legend_home_price") },
+    ].filter((p) => p.points.length);
+    const priceChart = prices.length ? lineChart(prices.map((p) => (p.points.length > 1 ? p : { ...p, points: [p.points[0], { ...p.points[0], t: new Date(+p.points[0].t + 86400000) }] })), { yFmt: (v) => num(v, 2) }) : "";
+    return `<header class="top"><div><h1>${esc(t("nav_charts"))}${state.offline ? `<span class="offline-badge">${esc(t("offline"))}</span>` : ""}</h1></div></header>
+    <div class="chips">${chip(3, t("range_3"))}${chip(12, t("range_12"))}${chip(0, t("range_all"))}</div>
+    ${card(t("ch_cat"), months.length ? stackChart(months, categories()) : none,
+      `<div class="legend">${categories().map((c) => `<span>${dot(c.fill)}${esc(c.label)}</span>`).join("")}</div>`)}
+    ${card(t("ch_per100"), per.length > 1 ? mine : none)}
+    ${card(t("ch_prices"), priceChart || none, priceChart ? `<div class="legend">${prices.map((p) => `<span>${dot(p.color)}${esc(p.label)}</span>`).join("")}</div>` : "")}
+    ${splitCard}
+    ${cardStats(ov, months, hist.cards || [])}
+    ${paymentHtml(ov)}`;
+  }
   return `<header class="top"><div><h1>${esc(t("nav_charts"))}${state.offline ? `<span class="offline-badge">${esc(t("offline"))}</span>` : ""}</h1></div></header>
     <div class="chips">${chip(3, t("range_3"))}${chip(12, t("range_12"))}${chip(0, t("range_all"))}</div>
     ${card(t("ch_spend"), months.length ? barsChart(months, { a: { key: "reference_cost", label: ov.ref_name, fill: "rgba(255,138,128,.55)" }, b: { key: "real_cost", label: ov.title, fill: "url(#new)" } }) : none,
@@ -510,8 +635,7 @@ function chartsHtml() {
     ${card(t("ch_cum"), (inv > 0 ? `<div class="progress-line">${esc(t("ch_progress", { x: eur(saved), y: eur(inv), p: num((saved / inv) * 100, 0) }))}</div>` : "") + (cum || none))}
     ${card(t("ch_per100"), per.length > 1 ? per100 : none,
       `<div class="legend"><span>${dot("var(--neg)")}${esc(ov.ref_name)}</span><span>${dot("var(--pos)")}${esc(ov.title)}</span></div>`)}
-    ${card(t("ch_split"), total > 0 ? `<div class="donut-wrap">${donut(split, eur(total), t("total"))}
-      <div>${split.map((p) => `<div class="legend" style="margin:6px 0"><span>${dot(p.color)}${esc(p.label)} · <b>${eur(p.value)}</b></span></div>`).join("")}</div></div>` : none)}
+    ${splitCard}
     ${cardStats(ov, months, hist.cards || [])}
     ${paymentHtml(ov)}`;
 }
@@ -526,7 +650,8 @@ function settingsHtml() {
       <select id="car">${cars.map((c) => `<option value="${esc(c.config_entry_id)}" ${c.config_entry_id === state.entry ? "selected" : ""}>${esc(c.title)}</option>`).join("")}</select></div></section>` : ""}
     <section class="group glass"><h3>${esc(t("s_prices"))}</h3>
       <div class="row"><span class="k">${esc(t("s_power"))}</span><span class="vv">${num(ov.electricity_price, 3)}</span></div>
-      <div class="row"><span class="k">${esc(t("s_ref_fuel", { fuel }))}</span><span class="vv">${num(ov.ref_fuel_price, 3)}</span></div>
+      ${mode() !== "none" ? `<div class="row"><span class="k">${esc(t("s_ref_fuel", { fuel }))}</span><span class="vv">${num(ov.ref_fuel_price, 3)}</span></div>` : ""}
+      <div class="row" id="s-mode"><span class="k">${esc(t("s_mode"))}</span><span class="vv">${esc(t(`mode_${mode()}`))}</span></div>
       ${auth.EMBEDDED ? `<a class="row" href="${auth.BASE}/config/integrations/integration/car_costs" target="_blank" rel="noopener"><span>${esc(t("s_edit_ha"))}</span><span>↗</span></a>` : ""}
       <div class="footnote">${esc(t("s_prices_note"))}</div></section>
     ${cardsBox()}
@@ -536,6 +661,9 @@ function settingsHtml() {
       <div class="footnote">${esc(t("reset_text"))}</div>
       <div class="row"><span class="k">${esc(t("reset_from"))}</span><input id="reset-from" type="date"></div>
       <div class="row"><button class="btn danger" id="reset-go">${esc(t("reset_btn"))}</button></div></section>` : ""}
+    <section class="group glass"><div class="row"><span class="k">${esc(t("s_start"))}</span>
+      <select id="start-tab">${["car", "overview", "map", "last"].map((v) => `<option value="${v}" ${(keep(START_KEY) || "car") === v ? "selected" : ""}>${esc(t(`start_${v}`))}</option>`).join("")}</select></div>
+      <div class="footnote">${esc(t("s_start_note"))}</div></section>
     <section class="group glass"><div class="row"><span class="k">${esc(t("s_language"))}</span>
       <select id="lang"><option value="auto" ${pref === "auto" ? "selected" : ""}>${esc(t("s_auto_lang"))}</option>
       ${LANGS.map((l) => `<option value="${l}" ${pref === l ? "selected" : ""}>${LANG_NAMES[l]}</option>`).join("")}</select></div></section>
@@ -594,6 +722,7 @@ function go(tab, options = {}) {
   buzz(5);
   if (tab === "log") { state.filter = "all"; state.q = ""; }   // the log always opens on "All"
   state.tab = tab;
+  keep(LAST_TAB_KEY, tab);
   render();
   window.scrollTo(0, 0);
 }
@@ -654,6 +783,7 @@ document.addEventListener("change", (e) => {
   if (e.target.id === "car") {
     state.entry = e.target.value; state.ov = null; localStorage.setItem(ENTRY_KEY, state.entry); skeleton(); refresh();
   } else if (e.target.id === "lang") { setLanguage(e.target.value); render(); }
+  else if (e.target.id === "start-tab") { keep(START_KEY, e.target.value); buzz(4); toast(t("s_start_saved")); }
   else changeQr(e.target);
 });
 

@@ -1,27 +1,27 @@
 {
- "version": "0.5.0b9",
+ "version": "0.5.0b10",
  "en": [
-  "Photos from the gallery: a 12 MP photo with the station's sticker small in it is now read. The photo is opened like Safari shows it (HEIC, turned as the camera held it) and looked through at 800 and 1600 px, in the middle, in a 3×3 grid of parts and at full size, also in grey with more contrast, for at most about 3 s, with *Looking for the QR…*.",
-  "When it does not work, it says why: *Can't find the QR: take the photo closer to the QR or crop it*, or *This picture can't be opened*, and Paste the link: the link of the QR as text, with the same checks against fake stickers.",
-  "The camera: if nothing is found for 5 s, it also looks at the whole frame bigger and in parts (a small or far sticker).",
-  "In Home Assistant's log: read, no QR or picture not readable, with size, tries and time; never the picture or the link. New service car_costs.report_qr_read.",
+  "What do you want to know? The first step of the setup (and of *Configure*) offers three modes: Only the spending, Compare with my old car (as before; existing installations stay here) and Compare with a reference car. The mode can be changed at any time: nothing entered is lost.",
+  "Only the spending: spent in all and this month, the real cost of the km, €/100 km, km and % electric, tank and battery, the next fixed cost from the day it is due and the payment card. Charts: spending per month by kind, €/100 km over time, prices paid per L and kWh. Optional total cost of ownership, per month and per km. No *Saved*, payback or break-even, and their sensors are not created.",
+  "A reference car: *With it you would have spent X € (±Y)*; nothing to pay back unless you enter a purchase price.",
+  "The car first: the app and the panel open on the Car tab, now the first in the bottom bar (the overview without a linked car). Settings → Start page: Car, Overview, Map or Last opened, for each phone.",
   "☕ ko-fi.com/edisonacdc"
  ],
  "it": [
-  "Foto dalla galleria: una foto da 12 MP con l'adesivo della colonnina piccolo ora viene letta. La foto si apre come la mostra Safari (HEIC, girata come la teneva la fotocamera) e viene esaminata a 800 e 1600 px, al centro, in una griglia 3×3 di pezzi e a piena dimensione, anche in grigio con più contrasto, per circa 3 s al massimo, con *Cerco il QR…*.",
-  "Quando non funziona, dice perché: *Non trovo il QR: avvicina la foto al QR o ritagliala*, oppure *Non riesco ad aprire questa immagine*, e Incolla il link: il link del QR come testo, con gli stessi controlli contro gli adesivi falsi.",
-  "Fotocamera: se per 5 s non trova niente, guarda anche l'intera inquadratura più grande e a pezzi (adesivo piccolo o lontano).",
-  "Nel registro di Home Assistant: letto, nessun QR o immagine non leggibile, con dimensione, tentativi e tempo; mai la foto né il link. Nuovo servizio car_costs.report_qr_read.",
+  "Cosa vuoi sapere? Il primo passo della configurazione (e di *Configura*) offre tre modalità: Solo le spese, Confronto con la vecchia auto (come prima; le installazioni esistenti restano qui) e Confronto con un'auto di riferimento. La modalità si cambia quando vuoi: nessuna voce si perde.",
+  "Solo le spese: speso in tutto e questo mese, costo reale dei km, €/100 km, km e % in elettrico, serbatoio e batteria, la prossima spesa fissa dal giorno di scadenza e la card del pagamento. Grafici: spesa al mese per categoria, €/100 km nel tempo, prezzi pagati per L e kWh. Se vuoi, il costo totale di possesso, al mese e al km. Niente *Risparmiato*, ammortamento o pareggio, e i loro sensori non vengono creati.",
+  "Un'auto di riferimento: *Con quell'auto avresti speso X € (±Y)*; niente da ripagare, a meno che tu non inserisca un prezzo d'acquisto.",
+  "Prima l'auto: l'app e il pannello si aprono sulla scheda Auto, ora la prima nella barra in basso (la Panoramica se non c'è un'auto collegata). Impostazioni → Pagina iniziale: Auto, Panoramica, Mappa o Ultima aperta, per ogni telefono.",
   "☕ ko-fi.com/edisonacdc"
  ],
  "de": [
-  "Fotos aus der Galerie: ein 12-MP-Foto mit kleinem Aufkleber der Säule wird jetzt gelesen. Das Foto wird geöffnet, wie Safari es zeigt (HEIC, richtig gedreht), und in 800 und 1600 px, in der Mitte, in einem 3×3-Raster und in voller Größe durchsucht, auch in Grau mit mehr Kontrast, höchstens etwa 3 s, mit *Suche den QR-Code…*.",
-  "Wenn es nicht klappt, sagt es warum: *QR-Code nicht gefunden: nimm das Foto näher auf oder schneide es zu* oder *Dieses Bild lässt sich nicht öffnen*, und Link einfügen mit denselben Prüfungen.",
-  "Kamera: nach 5 s ohne Treffer auch größer und in Teilen. Im Protokoll von Home Assistant: gelesen, kein QR oder Bild nicht lesbar, nie das Bild. Neuer Dienst car_costs.report_qr_read. ☕ ko-fi.com/edisonacdc"
+  "Was möchtest du wissen? Der erste Schritt der Einrichtung (und von *Konfigurieren*) bietet drei Modi: Nur die Kosten, Vergleich mit dem alten Auto (wie bisher; bestehende Installationen bleiben hier) und Vergleich mit einem Vergleichsauto. Der Modus lässt sich jederzeit ändern, ohne Verlust.",
+  "Nur die Kosten: Ausgaben gesamt und diesen Monat, echte km-Kosten, €/100 km, km und % elektrisch, Tank und Batterie, die nächsten Fixkosten und die Bezahlung. Diagramme nach Art, €/100 km und bezahlte Preise. Optional die Gesamtkosten des Besitzes. Kein *Gespart*, keine Amortisation; deren Sensoren werden nicht angelegt.",
+  "Vergleichsauto: *Damit hättest du X € ausgegeben (±Y)*. Zuerst das Auto: App und Panel öffnen sich auf dem Tab Auto; Einstellungen → Startseite pro Handy. ☕ ko-fi.com/edisonacdc"
  ],
  "cs": [
-  "Fotky z galerie: fotka 12 MP s malou nálepkou nabíječky se nyní přečte: otevře se jako v Safari (HEIC, správně otočená) a prohledá se v 800 a 1600 px, uprostřed, v mřížce 3×3 a v plné velikosti, i v šedé s vyšším kontrastem, nejvýš asi 3 s, s *Hledám QR…*.",
-  "Když to nejde, řekne proč: *QR nenalezen: vyfoťte QR zblízka nebo fotku ořízněte* nebo *Tento obrázek nejde otevřít*, a Vložit odkaz se stejnými kontrolami.",
-  "Fotoaparát: po 5 s bez výsledku hledá i ve větším a po částech. V protokolu Home Assistantu: přečteno, žádný QR nebo nečitelný obrázek, nikdy obrázek. Nová služba car_costs.report_qr_read. ☕ ko-fi.com/edisonacdc"
+  "Co chcete vědět? První krok nastavení (i *Konfigurovat*) nabízí tři režimy: Jen výdaje, Srovnání se starým autem (jako dosud; stávající instalace zůstávají zde) a Srovnání se srovnávacím autem. Režim lze kdykoli změnit bez ztráty dat.",
+  "Jen výdaje: utraceno celkem a tento měsíc, skutečná cena km, €/100 km, km a % elektricky, nádrž a baterie, nejbližší pevný náklad a platba. Grafy podle druhu, €/100 km a zaplacené ceny. Volitelně celkové náklady na vlastnictví. Žádné *Ušetřeno* ani návratnost; jejich senzory se nevytvářejí.",
+  "Srovnávací auto: *S ním byste utratili X € (±Y)*. Nejdřív auto: aplikace a panel se otevírají na kartě Auto; Nastavení → Úvodní stránka pro každý telefon. ☕ ko-fi.com/edisonacdc"
  ]
 }

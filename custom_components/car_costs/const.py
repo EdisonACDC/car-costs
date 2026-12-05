@@ -55,6 +55,20 @@ CONF_REF_FUEL_PRICE = "ref_fuel_price"
 CONF_REF_FUEL_PRICE_ENTITY = "ref_fuel_price_entity"
 CONF_OLD_CAR_SALE_PRICE = "old_car_sale_price"
 
+# What is the car compared with (0.5.0b10). Missing: an installation from before, with its old car.
+CONF_COMPARE = "compare"
+COMPARE_NONE = "none"  # only what my car costs
+COMPARE_OLD = "old_car"  # my old car: sold, amortization, break-even
+COMPARE_REF = "reference"  # a reference car ("a diesel at 6 L/100 km"): what it would have cost
+COMPARE_MODES = [COMPARE_NONE, COMPARE_OLD, COMPARE_REF]
+CONF_REF_PURCHASE = "ref_purchase_price"  # reference car: a purchase to recover, if any
+# the next fixed costs: when each one is due (the amounts are the yearly ones below)
+CONF_NEW_TAX_DUE = "new_tax_due"
+CONF_NEW_INSURANCE_DUE = "new_insurance_due"
+CONF_NEW_MAINTENANCE_DUE = "new_maintenance_due"
+CONF_SHOW_TCO = "show_tco"  # the total cost of owning the car, on the overview
+CONF_OWN_YEARS = "own_years"  # the purchase spread over these years, without instalments
+
 # --- charging cards (cards.py) --------------------------------------------
 ATTR_CARD = "card"
 ATTR_CARD_NETWORK = "card_network"
@@ -139,6 +153,8 @@ DEFAULTS = {
     CONF_TANK_CAPACITY: 45.0,
     CONF_CAR_AC_KW: 11.0,
     CONF_CAR_DC_KW: 50.0,
+    CONF_COMPARE: COMPARE_OLD,
+    CONF_OWN_YEARS: 8,
 }
 
 # --- log entries ---------------------------------------------------------
