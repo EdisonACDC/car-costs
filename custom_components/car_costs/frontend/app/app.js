@@ -742,6 +742,9 @@ function settingsHtml() {
     ${cardsBox()}
     ${qrBox()}
     ${phoneBox()}
+    ${auth.EMBEDDED && auth.isAdmin() ? `<section class="group glass" id="rebuild"><h3>${esc(t("adv_title"))}</h3>
+      <div class="footnote">${esc(t("adv_rebuild_text"))}</div>
+      <div class="row"><button class="btn" id="rebuild-go">${esc(t("adv_rebuild_btn"))}</button></div></section>` : ""}
     ${auth.EMBEDDED && auth.isAdmin() ? `<section class="group glass reset" id="reset"><h3>${esc(t("reset_title"))}</h3>
       <div class="footnote">${esc(t("reset_text"))}</div>
       <div class="row"><span class="k">${esc(t("reset_from"))}</span><input id="reset-from" type="date"></div>
@@ -847,6 +850,17 @@ async function resetHome() {
   await refresh({ quiet: true });
 }
 
+/** Measured km, petrol and standby again from the recorder's history (administrators). */
+async function rebuildFromHistory() {
+  const yes = await confirmDialog({ title: t("adv_rebuild_q"), text: t("adv_rebuild_qt"), ok: t("adv_rebuild_btn") });
+  if (!yes) return;
+  try {
+    const done = await auth.callWS({ type: "car_costs/rebuild_meter", config_entry_id: state.entry });
+    toast(done.rebuilt ? t("adv_rebuild_done", { day: dateLabel(done.since) }) : t("adv_rebuild_none"));
+  } catch (e) { return toast(t("save_error", { msg: errorText(e?.message || e?.code || "") })); }
+  await refresh({ quiet: true });
+}
+
 // ------------------------------------------------------------------ events
 document.addEventListener("click", (e) => {
   const el = e.target;
@@ -878,6 +892,7 @@ document.addEventListener("click", (e) => {
   const where = el.closest("[data-askwhere]");
   if (where) return askWhere(where.dataset.askwhere);
   if (el.closest("#reset-go")) return resetHome();
+  if (el.closest("#rebuild-go")) return rebuildFromHistory();
   if (el.closest("#logout")) {
     auth.forget(); state.ov = null; state.hist = null; localStorage.removeItem(CACHE_KEY); showRequest();
   }

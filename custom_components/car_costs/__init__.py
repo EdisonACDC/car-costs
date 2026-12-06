@@ -13,7 +13,11 @@ from aiohttp import BodyPartReader, web
 from homeassistant.components import frontend, websocket_api
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.components.websocket_api.connection import ActiveConnection
-from homeassistant.components.websocket_api.decorators import require_admin, websocket_command
+from homeassistant.components.websocket_api.decorators import (
+    async_response,
+    require_admin,
+    websocket_command,
+)
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EVENT_CORE_CONFIG_UPDATE, Platform
 from homeassistant.core import (
@@ -340,6 +344,7 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     car_api.register(hass)
     autocharge.listen_for_answers(hass)
     websocket_api.async_register_command(hass, ws_reset_home)
+    websocket_api.async_register_command(hass, ws_rebuild_meter)
     for command in COMMANDS:
         websocket_api.async_register_command(hass, command)
     websocket_api.async_register_command(hass, ws_entries)
@@ -785,6 +790,24 @@ def _register_services(hass: HomeAssistant) -> None:
 
 
 # ------------------------------------------------------------------ websocket
+@websocket_command(
+    {vol.Required("type"): "car_costs/rebuild_meter", vol.Required("config_entry_id"): str}
+)
+@require_admin
+@async_response
+async def ws_rebuild_meter(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Measured km, petrol and standby again from the recorder's history (administrators)."""
+    try:
+        tracker = get_tracker(hass, msg["config_entry_id"])
+    except ServiceValidationError:
+        connection.send_error(msg["id"], "not_found", text(hass, "car_not_found"))
+        return
+    done = await tracker.async_rebuild_from_history(connection.user.name or "?")
+    connection.send_result(msg["id"], done)
+
+
 @websocket_command(
     {
         vol.Required("type"): "car_costs/reset_home",

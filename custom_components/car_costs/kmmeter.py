@@ -35,6 +35,7 @@ RISE = 3.0  # % that has seen a fill or a charge (as consumption.RISE)
 CHECK_KWH = 1.0  # a charge below this is "to be checked": a wrong reading or a top-up
 PETROL_PER_100 = 6.5  # L/100 km of a plug-in hybrid on petrol, when nothing better is known
 MAX_DAYS = 800
+VERSION = 2  # the rules above (0.5.0rc7): a store of another version is rebuilt from the recorder
 
 
 @dataclass
@@ -64,6 +65,7 @@ def _day(meter: dict[str, Any], day: str) -> dict[str, float]:
             "l": 0.0,
             "idle_kwh": 0.0,
             "climate_kwh": 0.0,
+            "standby_kwh": 0.0,  # the standby of the day, against STANDBY_KW_DAY
         }
         for old in sorted(days)[:-MAX_DAYS]:
             days.pop(old)
@@ -80,6 +82,7 @@ def start(meter: dict[str, Any], r: Reading) -> bool:
             "since": r.at.isoformat(),
             "since_day": r.at.date().isoformat(),
             "since_odometer": r.odometer,
+            "version": VERSION,
             "last": _last(r, r.fuel),
             "pending": [],
             "days": {},
@@ -146,9 +149,16 @@ def _standing(meter: dict[str, Any], r: Reading, last: dict[str, Any], kwh: floa
 
 
 def _settle(meter: dict[str, Any], wait: dict[str, Any]) -> None:
-    """Standing for good: no km within HOLD_HOURS, so the battery went to climate and standby."""
+    """Standing for good: no km within HOLD_HOURS, so the battery went to climate and standby.
+
+    The standby counts against the day as a whole (STANDBY_KW_DAY, however many readings the
+    day has): what is over that cap was driving, so it goes to the day's kWh of driving."""
     today = _day(meter, wait["day"])
-    today["idle_kwh"] += wait["clim"] + wait["rest"]
+    done = float(today.get("standby_kwh", 0.0))
+    standby = min(wait["rest"], max(0.0, STANDBY_KW_DAY - done))
+    today["standby_kwh"] = done + standby
+    today["kwh"] += wait["rest"] - standby
+    today["idle_kwh"] += wait["clim"] + standby
     today["climate_kwh"] += wait["clim"]
 
 
