@@ -6,6 +6,7 @@
  * the list beside it, and the two follow each other; on a phone the list is a sheet over the map
  * (drawer.js) and a tap opens the place's sheet. */
 
+import { mapsApp, mapsUrl, NAMES } from "./open.js?v=__VERSION__";
 import * as auth from "./auth.js?v=__VERSION__";
 import { LoginRequired, ApiError } from "./auth.js?v=__VERSION__";
 import { t, num, symbol, shortDate, clockLabel, relativeDay, isoDay } from "./i18n.js?v=__VERSION__";
@@ -805,9 +806,12 @@ const stationName = (item) => [item.name, item.address].filter(Boolean).join(" Â
 function pointSheet(title, rows, spot, entry, extra = null) {
   const lit = () => sheet.el.querySelector(".prow.hl")?.scrollIntoView({ block: "center" });
   buzz(5);
-  const go = spot?.lat != null ? `<div class="lbl navlbl">${esc(t("map_take_me"))}</div><div class="btns two">
+  const app = mapsApp();   // 0.5 rc 4: the maps app chosen on this phone, else both
+  const go = spot?.lat == null ? "" : app !== "default" ? `<div class="lbl navlbl">${esc(t("map_take_me"))}</div><div class="btns">
+      <a class="btn ghost" id="nav-chosen" data-app="${app}" target="_blank" rel="noopener" href="${esc(mapsUrl(spot.lat, spot.lon, { app }))}">${esc(t("open_in_maps", { app: NAMES[app] }))}</a></div>`
+    : `<div class="lbl navlbl">${esc(t("map_take_me"))}</div><div class="btns two">
       <a class="btn ghost" id="nav-apple" target="_blank" rel="noopener" href="https://maps.apple.com/?daddr=${spot.lat},${spot.lon}">Apple Maps</a>
-      <a class="btn ghost" id="nav-google" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${spot.lat},${spot.lon}">Google Maps</a></div>` : "";
+      <a class="btn ghost" id="nav-google" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=${spot.lat},${spot.lon}">Google Maps</a></div>`;
   const write = ctx.state.perm !== "view";
   const sheet = openSheet(`<h2>${esc(title)}</h2>${extra?.qr?.pay || ""}${extra?.points || ""}<div class="kv">${rows.filter(Boolean).map(([k, v]) => `<div><span>${esc(k)}</span><span>${esc(v)}</span></div>`).join("")}</div>
     ${extra?.note ? `<p class="note">${esc(extra.note)}</p>` : ""}${go}

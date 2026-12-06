@@ -668,3 +668,11 @@ p.photokept { text-align: center; margin: 12px 4px 8px; }
 .kmsplit p, .kmmonth p { margin: 6px 0 0; }
 .kmmonth b { display: block; font-size: 1.05rem; margin-top: 4px; }
 .waitbadge.check { background: rgba(255, 179, 107, .18); color: #ffb36b; }
+
+/* 0.5 rc 4: the plug of a point, asked */
+.plugask { margin: 12px 0 4px; display: grid; gap: 8px; }
+.plugask .pickbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.plugask .btn.on { outline: 2px solid var(--acc); background: rgba(126, 232, 250, .16); }
+.pcheck { grid-column: 1 / -1; margin-top: 8px; padding: 8px 10px; border-radius: 12px; background: rgba(255, 179, 107, .14); font-size: 13px; display: grid; gap: 6px; }
+.pcheck .pickbtns { display: flex; gap: 8px; flex-wrap: wrap; }
+.pmenu-t { display: block; font-size: 12px; margin-bottom: 4px; }

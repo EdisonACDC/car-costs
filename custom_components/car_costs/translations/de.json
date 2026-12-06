@@ -943,6 +943,28 @@
         }
       }
     },
+    "set_point_plug": {
+      "name": "Stecker eines Ladepunkts",
+      "description": "Der Stecker eines Ladepunkts (CCS, Typ 2, CHAdeMO), wie du ihn gesehen hast: die Nummer des Punkts sagt ihn nicht.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Nur nötig, wenn du mehr als ein Auto erfasst."
+        },
+        "evse": {
+          "name": "Ladepunkt-ID",
+          "description": "Die EVSE-ID des Punkts, wie auf dem Aufkleber (z. B. DE*ABC*E1234*01)."
+        },
+        "plug": {
+          "name": "Stecker",
+          "description": "CCS (DC), Typ 2 (AC) oder CHAdeMO (DC)."
+        },
+        "seen": {
+          "name": "Gefragte Ladung",
+          "description": "Die ID der Ladung, die nicht zum gespeicherten Stecker passte, damit nicht erneut gefragt wird."
+        }
+      }
+    },
     "set_charge_point": {
       "name": "Genutzter Ladepunkt",
       "description": "Der an einer Ladesäule genutzte Ladepunkt (EVSE-ID), für den folgenden Ladevorgang.",

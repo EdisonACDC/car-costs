@@ -943,6 +943,28 @@
         }
       }
     },
+    "set_point_plug": {
+      "name": "Konektor nabíjecího bodu",
+      "description": "Konektor nabíjecího bodu (CCS, Type 2, CHAdeMO), jak jste ho viděli: číslo bodu ho neříká.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Potřeba jen při sledování více aut."
+        },
+        "evse": {
+          "name": "ID bodu",
+          "description": "EVSE ID bodu, jako na nálepce (např. DE*ABC*E1234*01)."
+        },
+        "plug": {
+          "name": "Konektor",
+          "description": "CCS (DC), Type 2 (AC) nebo CHAdeMO (DC)."
+        },
+        "seen": {
+          "name": "Dotazované nabíjení",
+          "description": "ID nabíjení, které nesedělo s uloženým konektorem, aby se už neptalo znovu."
+        }
+      }
+    },
     "set_charge_point": {
       "name": "Použitý nabíjecí bod",
       "description": "Nabíjecí bod (EVSE ID) použitý na stanici, pro následující nabíjení.",

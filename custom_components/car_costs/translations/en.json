@@ -943,6 +943,28 @@
         }
       }
     },
+    "set_point_plug": {
+      "name": "Plug of a charge point",
+      "description": "The plug a charge point has (CCS, Type 2, CHAdeMO), as you saw it: the numbers of the points do not say it.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Car",
+          "description": "Needed only if you track more than one car."
+        },
+        "evse": {
+          "name": "Charge point ID",
+          "description": "The point's EVSE ID, as on its sticker (e.g. DE*ABC*E1234*01)."
+        },
+        "plug": {
+          "name": "Plug",
+          "description": "CCS (DC), Type 2 (AC) or CHAdeMO (DC)."
+        },
+        "seen": {
+          "name": "Charge asked about",
+          "description": "The ID of the charge that did not fit the plug saved, so it is not asked again."
+        }
+      }
+    },
     "set_charge_point": {
       "name": "Charge point used",
       "description": "The charge point (EVSE ID) used at a station, for the charge that follows.",

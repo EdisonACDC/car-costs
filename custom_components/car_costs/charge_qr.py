@@ -642,8 +642,9 @@ async def notify_arrival(
 
 
 def _point_label(point: dict[str, Any]) -> str:
-    """ "CS0002 · 01 CCS" """
-    return " ".join(str(x) for x in (point.get("short"), point.get("plug")) if x and x != "?")
+    """ "CS0002 · 01 CCS"; the plug only when it is certain (0.5.0rc4)"""
+    plug = point.get("plug") if point.get("plug_sure") is not False else None
+    return " ".join(str(x) for x in (point.get("short"), plug) if x and x != "?")
 
 
 class ArrivalWatcher:

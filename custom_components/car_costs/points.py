@@ -9,12 +9,18 @@ used; the same ID is the same point.
 For the car: a point suits it if it has a plug the car takes (Type 2 for AC, CCS for DC) and the
 power it gets there is the lower of the point's and the car's own (for example 11 kW AC and
 50 kW DC). A plug-in hybrid does not only charge with AC.
+
+The plug of a point is only taken from what is certain (0.5.0rc4): a source with the point's ID,
+the user's answer, or a charge there that can only have been DC (more kW than the car takes with
+AC). Operators number their points as they like: a QR's "*1" does not say CCS. A point whose ID
+was only given in order to a source's point without ID is "to be confirmed" (plug_sure False),
+unless all those points have the same kind of plug.
 """
 
 from __future__ import annotations
 
 from collections import Counter
-from datetime import timedelta
+from datetime import datetime, timedelta
 from typing import Any
 
 from homeassistant.util import dt as dt_util
@@ -67,6 +73,11 @@ USED_FOR = timedelta(hours=12)  # a point chosen is that of the charges in this 
 USED_KM = 0.3
 NEAR_KM = 0.03  # a receipt this near a station without IDs was charged there;
 NAMED_KM = 0.05  # this near, when the receipt names the station's operator
+PLUGS_KEY = "point_plugs"  # 0.5.0rc4: the plug of each point, as the user said
+PLUG_CHOICES = ("CCS", "Type 2", "CHAdeMO")
+DC_KINDS = frozenset({"CCS", "CHAdeMO"})
+MAX_PLUGS = 500
+AC_MARGIN = 0.5  # kW above the car's AC most: that charge was DC
 
 
 # ------------------------------------------------------------------ the car
@@ -173,9 +184,44 @@ def station_fit(station: dict[str, Any], car: dict[str, float]) -> tuple[bool | 
 
 
 # ------------------------------------------------------------------ my charges
-def paid_points(tracker: CarCostTracker) -> list[dict[str, Any]]:
-    """My charges whose point is known (from the receipt, or chosen), the newest first."""
+def charge_kw(entry: dict[str, Any]) -> float | None:
+    """The average kW of a charge: its kWh over its time (the minutes, the receipt's start and
+    end, or the car's); None when its time is not known."""
+    kwh = entry.get("kwh") or 0
+    minutes = places._float(entry.get("duration_min"))
+    if not minutes and entry.get("time_start") and entry.get("time_end"):
+        try:
+            start = datetime.strptime(str(entry["time_start"])[:5], "%H:%M")
+            end = datetime.strptime(str(entry["time_end"])[:5], "%H:%M")
+            minutes = ((end - start).total_seconds() / 60) % (24 * 60)
+        except ValueError:
+            minutes = None
+    if not minutes and entry.get("started_at") and entry.get("ended_at"):
+        begun = dt_util.parse_datetime(str(entry["started_at"]))
+        ended = dt_util.parse_datetime(str(entry["ended_at"]))
+        if begun and ended:
+            minutes = (ended - begun).total_seconds() / 60
+    if not kwh or not minutes or minutes < 5:
+        return None
+    return round(float(kwh) / (minutes / 60), 1)
+
+
+def was_dc(entry: dict[str, Any], ac_most: float) -> bool | None:
+    """True: the charge was DC for certain (said so, or faster than the car charges with AC);
+    None: not known. AC is never certain: the cards say AC when nothing was said."""
+    if entry.get("current") == "dc":
+        return True
+    kw = charge_kw(entry)
+    if kw is not None and ac_most > 0 and kw > ac_most + AC_MARGIN:
+        return True
+    return None
+
+
+def paid_points(tracker: CarCostTracker, ac_most: float | None = None) -> list[dict[str, Any]]:
+    """My charges whose point is known (from the receipt, or chosen), the newest first.
+    `ac_most`: the kW the car takes with AC, above which a charge was DC."""
     result = []
+    ac_most = ac_most or float(str(DEFAULTS[CONF_CAR_AC_KW]))
     for entry in tracker.data.get("log", []):
         evse = written(entry.get("evse_id"))
         if entry.get("kind") != KIND_CHARGE or not evse:
@@ -189,7 +235,9 @@ def paid_points(tracker: CarCostTracker) -> list[dict[str, Any]]:
                 "date": entry.get("date"),
                 "created": entry.get("created") or "",
                 "price": round(entry["total_cost"] / kwh, 3) if paid else None,
-                "dc": entry.get("current") == "dc" if entry.get("current") else None,
+                "dc": was_dc(entry, ac_most),
+                "kw": charge_kw(entry),
+                "entry": entry.get("id"),
                 "lat": entry.get("latitude"),
                 "lon": entry.get("longitude"),
                 "name": entry.get("station"),
@@ -247,7 +295,10 @@ def _number(evse: str) -> tuple[str, tuple[bool, int, str]]:
 
 
 def name_points(
-    known: list[dict[str, Any]], codes: list[dict[str, Any]], mine: list[dict[str, Any]]
+    known: list[dict[str, Any]],
+    codes: list[dict[str, Any]],
+    mine: list[dict[str, Any]],
+    said: dict[str, str] | None = None,
 ) -> list[dict[str, Any]]:
     """The points with the codes my QR codes and receipts give, where the source has none.
 
@@ -255,7 +306,12 @@ def name_points(
     IDs of the QR codes saved there and of my receipts ("CS0001 · 2", "CS0002 · 1") are given to
     those points in order (DC to DC where a receipt says so); with as many points as pillars ×
     numbers, the one still missing is filled in too ("CS0001 · 1"). IDs no point takes become
-    points of their own."""
+    points of their own.
+
+    The order says which ID a point has, not its plug: where those points have different plugs, a
+    point given its ID so is "to be confirmed" (plug_sure False), unless the user said its plug
+    (`said`: point ID → plug) or a charge there was DC."""
+    said = said or {}
     points = [dict(p) for p in known]
     found: list[dict[str, Any]] = []
 
@@ -269,13 +325,21 @@ def name_points(
             return
         found.append({"evse": evse, "how": how, "dc": dc})
 
+    def told(evse: str | None) -> bool | None:
+        plug = said.get(point_id(evse) or "")
+        return None if plug is None else plug in DC_KINDS
+
+    for receipt in mine:
+        add(receipt["evse"], "receipt", told(receipt["evse"]) if receipt["dc"] is None else True)
     for q in codes:
         if q.get("point"):
-            add(q.get("evse"), "qr")
-    for receipt in mine:
-        add(receipt["evse"], "receipt", receipt["dc"])
+            add(q.get("evse"), "qr", told(q.get("evse")))
+    for f in found:  # the receipts' DC first, then the user's word
+        if f["dc"] is None:
+            f["dc"] = told(f["evse"])
     found.sort(key=lambda f: _number(f["evse"]))
     anonymous = [p for p in points if not p.get("evse")]
+    mixed = len({_is_dc(p) for p in anonymous}) > 1
     if anonymous and len(anonymous) > len(found) and found:
         pillars = list(dict.fromkeys(pillar_of(f["evse"]) for f in found))
         numbers = sorted({number_of(f["evse"]) or "" for f in found}, key=_by_number)
@@ -293,6 +357,8 @@ def name_points(
         if take is not None:
             anonymous.remove(take)
             take.update({"evse": f["evse"], "short": short_code(f["evse"]), "code_from": f["how"]})
+            if mixed and f["dc"] is None:
+                take["plug_sure"] = False
         elif f["how"] != "guess":
             plug: list[tuple[str, float | None, bool]] = (
                 [] if f["dc"] is None else [("?", None, bool(f["dc"]))]
@@ -327,11 +393,15 @@ def describe(
     point I charged at last."""
     car = car if car is not None else car_power(tracker)
     power = power if power is not None else battery(tracker)
-    paid = paid if paid is not None else paid_points(tracker)
+    paid = paid if paid is not None else paid_points(tracker, car["ac"])
     codes = charge_qr.for_station(tracker.data, station)
     here = {**station, "qr_codes": codes}
     mine = [p for p in paid if _mine_here(p, here)]
-    known = name_points(list(station.get("points") or []), codes, mine)
+    said = {k: v["plug"] for k, v in (tracker.data.get(PLUGS_KEY) or {}).items()}
+    known = [
+        sure_plug(p, tracker.data, mine)
+        for p in name_points(list(station.get("points") or []), codes, mine, said)
+    ]
     points = []
     for point in known:
         item = for_car(point, car, power)
@@ -361,6 +431,82 @@ def describe(
         "usual": usual,
         "last": {k: last[k] for k in ("evse", "short", "date", "price")} if last else None,
     }
+
+
+# ------------------------------------------------- the plug of a point (0.5.0rc4)
+def set_plug(
+    data: dict[str, Any], evse: str, plug: str, seen: str | None = None
+) -> dict[str, Any] | None:
+    """The user says which plug a point has ("Change plug type", the question after a scan, or
+    after a charge that did not fit it). `seen`: the charge that was asked about."""
+    key = point_id(written(evse))
+    if not key or plug not in PLUG_CHOICES:
+        return None
+    kept: dict[str, Any] = data.setdefault(PLUGS_KEY, {})
+    old = kept.get(key) or {}
+    seen_list = list(old.get("seen") or [])
+    if seen and seen not in seen_list:
+        seen_list = [*seen_list, seen][-20:]
+    kept[key] = {"plug": plug, "at": dt_util.now().isoformat(), "seen": seen_list}
+    for extra in list(kept)[:-MAX_PLUGS]:
+        kept.pop(extra)
+    return {"evse": key, **kept[key]}
+
+
+def sure_plug(
+    point: dict[str, Any], data: dict[str, Any], mine: list[dict[str, Any]]
+) -> dict[str, Any]:
+    """The point with the plug as far as it is certain: what the user said wins; a charge there
+    that was DC makes a point not known for certain DC; a point marked AC (by a source or by the
+    user) where a charge was DC is asked about (plug_check)."""
+    evse = point.get("evse")
+    if not evse:
+        return point
+    out = dict(point)
+    kept = (data.get(PLUGS_KEY) or {}).get(point_id(evse) or "") or {}
+    here = [p for p in mine if same_point(p["evse"], evse)]
+    dc_charge = next(
+        (p for p in here if p["dc"] and p.get("entry") not in kept.get("seen", [])), None
+    )
+    plugs = list(out.get("plugs") or [])
+    if kept.get("plug") in PLUG_CHOICES:
+        plug = kept["plug"]
+        dc = plug in DC_KINDS
+        same = [p for p in plugs if p.get("type") == plug] or [
+            p for p in plugs if bool(p.get("dc") or p.get("type") in DC_PLUGS) == dc
+        ]
+        out["plugs"] = [{"type": plug, "kw": same[0].get("kw") if same else None, "dc": dc}]
+        out.update(plug_sure=True, plug_by="user")
+        if not dc and dc_charge:
+            out["plug_check"] = _check(dc_charge)
+        return out
+    known_dc = _is_dc(out)
+    if out.get("plug_sure") is False or known_dc is None:
+        if dc_charge:  # a charge there was DC: the plug is CCS
+            dc_plugs = [p for p in plugs if p.get("dc") or p.get("type") in DC_PLUGS]
+            out["plugs"] = dc_plugs or [{"type": "CCS", "kw": None, "dc": True}]
+            out.update(plug_sure=True, plug_by="charge")
+        else:
+            out.update(plug_sure=False, plug_guess=_guess(out))
+        return out
+    out.update(plug_sure=True, plug_by=out.get("plug_by") or "source")
+    if not known_dc and dc_charge:
+        out["plug_check"] = _check(dc_charge)
+    return out
+
+
+def _check(charge: dict[str, Any]) -> dict[str, Any]:
+    return {"kw": charge.get("kw"), "date": charge.get("date"), "entry": charge.get("entry")}
+
+
+def _guess(point: dict[str, Any]) -> str | None:
+    """What is proposed when asking: the plug the point was given in order, if any."""
+    for plug in point.get("plugs") or []:
+        if plug.get("type") in PLUG_CHOICES:
+            return str(plug["type"])
+        if plug.get("dc"):
+            return "CCS"
+    return None
 
 
 def offer(found: dict[str, Any]) -> list[dict[str, Any]]:

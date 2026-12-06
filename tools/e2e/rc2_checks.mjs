@@ -219,9 +219,10 @@ export async function rc2QrChecks({ browser, fake, ok, OUT }) {
     const rowOf = (code) => page.locator(`.sheet.in .prow:has(.pcode:text-is("${code}"))`);
     await openStation();
 
-    // 1. "⋯" only on the points with "QR ✓": "📷 Scansiona di nuovo" and "Rimuovi QR"
-    const mores = await page.$$eval(".sheet.in .prow", (els) => els.map((e) => [e.querySelector(".pcode").textContent.trim(), !!e.querySelector("[data-qr-more]"), e.textContent.includes("QR ✓")]));
-    ok(mores.every(([, more, qr]) => more === qr) && mores.filter(([, more]) => more).length === 2, `"⋯" on each point with "QR ✓", on no other (${JSON.stringify(mores)})`);
+    // 1. "⋯" on the points with "QR ✓": "📷 Scansiona di nuovo" and "Rimuovi QR" (0.5 rc 4: "⋯" on
+    // every point with its code, for "Cambia tipo presa"; the QR's items only where there is one)
+    const mores = await page.$$eval(".sheet.in .prow", (els) => els.map((e) => [e.querySelector(".pcode").textContent.trim(), !!e.querySelector("[data-qr-more]"), e.textContent.includes("QR ✓"), e.querySelector("[data-qr-more]")?.dataset.qrMore || ""]));
+    ok(mores.every(([, more, qr, id]) => (qr ? more && !!id : !id)) && mores.filter(([, , , id]) => id).length === 2, `"⋯" with the QR on each point with "QR ✓", on no other (${JSON.stringify(mores)})`);
     await rowOf("CS0002 · 1").locator("[data-qr-more]").click();
     const menu = flat(await rowOf("CS0002 · 1").locator(".pmenu").innerText().catch(() => ""));
     ok(menu.includes("📷 Scansiona di nuovo") && menu.includes("Rimuovi QR"), `the menu: «📷 Scansiona di nuovo», «Rimuovi QR» (${menu})`);
@@ -251,7 +252,7 @@ export async function rc2QrChecks({ browser, fake, ok, OUT }) {
     const removed = fake.calls.filter((c) => c.service === "remove_charge_qr").at(-1)?.data;
     ok(removed?.qr_id === "qm2", "remove_charge_qr for that QR");
     const left = flat(await page.locator(".sheet.in #pt-qr-count").innerText().catch(() => ""));
-    ok(left.includes("1 di 4 punti con QR") && await page.locator(".sheet.in [data-qr-more]").count() === 1, `the station shows it at once: ${left}, one "⋯" left`);
+    ok(left.includes("1 di 4 punti con QR") && await page.locator('.sheet.in [data-qr-more]:not([data-qr-more=""])').count() === 1, `the station shows it at once: ${left}, one QR "⋯" left`);
     await shot(page, S("3-removed"));
 
     // 4. "Avvia e paga" and the operator's page answers 404: "Il QR è cambiato? 📷 Scansiona di nuovo"

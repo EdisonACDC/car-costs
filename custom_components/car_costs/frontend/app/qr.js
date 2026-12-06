@@ -19,6 +19,7 @@ import { myPosition } from "./locate.js?v=__VERSION__";
 import { decoder, loadPicture, readStill, Unreadable } from "./qrread.js?v=__VERSION__";
 import { freshStation, showStation } from "./map.js?v=__VERSION__";
 import { samePoint } from "./points.js?v=__VERSION__";
+import { openInBrowser, payBrowser, setPayBrowser, mapsApp, setMapsApp, BROWSERS, MAPS, NAMES } from "./open.js?v=__VERSION__";
 
 let ctx; // { state, refresh, relogin }
 export function initQr(c) {
@@ -172,6 +173,8 @@ function paid(e) {
   const link = e.target.closest?.("a[data-pay-ref]");
   const how = link && pays.get(link.dataset.payRef);
   if (!how) return;
+  // 0.5 rc 4: in the browser chosen on this phone; the link stays the one saved from the QR
+  if (openInBrowser(link.getAttribute("href"), { missing: browserMissing })) e.preventDefault();
   buzz(8);
   watchPay(link.dataset.pay, how);
   if (how.point) { usedPoint(how.point, how.station, { quiet: true }); return; }
@@ -473,13 +476,33 @@ function savedScreen(station, q, already, replaced = false) {
       <div class="btns two">${payLink(q, { station, point: q.point ? q.evse : null, label: t("qr_pay_now") })}<button type="button" class="btn ghost" id="qr-done-ok">${esc(t("qr_done_ok"))}</button></div></div>`);
   sheet.el.id = "qr-saved";
   const fresh = freshStation(station);
+  let chosen = null, asked = null;
   fresh.then((item) => {
     const point = (item?.points || []).find((p) => samePoint(p.evse, q.evse));
     const line = $("#qr-done-where", sheet.el);
     if (point && line) line.textContent = where(point);
+    // 0.5 rc 4: the plug is not known for certain: asked once, the likely one chosen already
+    if (!point || point.plug_sure !== false || !q.point || !canEdit() || already) return;
+    asked = point;
+    chosen = ["CCS", "Type 2"].includes(point.plug_guess) ? point.plug_guess : null;
+    const pick = (plug, label) => `<button type="button" class="btn ghost ${chosen === plug ? "on" : ""}" data-plug="${esc(plug)}" aria-pressed="${chosen === plug}">${esc(label)}</button>`;
+    $("#qr-done-where", sheet.el).insertAdjacentHTML("afterend", `<div class="plugask" id="qr-plug"><b>${esc(t("plug_ask"))}</b>
+      <div class="pickbtns">${pick("CCS", `⚡ ${t("plug_ccs")}`)}${pick("Type 2", `🔌 ${t("plug_type2")}`)}</div></div>`);
+    $("#qr-plug", sheet.el).onclick = (ev) => {
+      const b = ev.target.closest("[data-plug]");
+      if (!b) return;
+      chosen = b.dataset.plug;
+      sheet.el.querySelectorAll("#qr-plug [data-plug]").forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", String(x === b)); });
+      buzz(5);
+    };
   });
   $("#qr-done-ok", sheet.el).onclick = async () => {
     sheet.close();
+    if (asked && chosen) {
+      await setPlug(asked.evse, chosen);
+      showStation(await freshStation(station), q.evse);
+      return;
+    }
     showStation(await fresh, q.evse);
   };
 }
@@ -493,6 +516,29 @@ function checkText(answer) {
   return lines.join("\n\n");
 }
 
+/** The browser chosen did not open (0.5 rc 4): said once, the normal link a tap away. */
+async function browserMissing(name, url) {
+  const yes = await confirmDialog({ title: t("open_missing_title", { app: name }), text: t("open_missing", { app: name }), ok: t("open_normal_link"), no: t("close"), danger: false });
+  if (yes) window.open(url, "_blank", "noopener");
+}
+
+/** The plug of a point, as the user says (0.5 rc 4). `seen`: the charge that was asked about. */
+export async function setPlug(evse, plug, seen = null) {
+  try {
+    await auth.apiJson("/api/services/car_costs/set_point_plug?return_response", {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ config_entry_id: ctx.state.entry, evse, plug, ...(seen ? { seen } : {}) }),
+    });
+  } catch (e) {
+    if (e instanceof LoginRequired) { ctx.relogin(); return false; }
+    toast(t("save_error", { msg: errorText(e.message) }));
+    return false;
+  }
+  toast(t("plug_saved", { plug: plugName(plug) }));
+  return true;
+}
+export const plugName = (plug) => (plug === "CCS" ? t("plug_ccs") : plug === "Type 2" ? t("plug_type2") : plug === "CHAdeMO" ? "CHAdeMO (DC)" : plug);
+
 // ------------------------------------------------------------------ settings
 const fmtDay = (iso) => { try { return shortDate(iso.slice(0, 10)); } catch { return iso.slice(0, 10); } };
 
@@ -503,6 +549,8 @@ export function qrBox() {
   const o = ov.charge_qr_options || { propose_scan: true, notify_arrival: true, radius_m: 50 };
   const edit = canEdit();
   const sw = (id, on, label) => `<div class="row"><label class="k" for="${id}">${esc(label)}</label><label class="switch"><input type="checkbox" id="${id}" ${on ? "checked" : ""} ${edit ? "" : "disabled"}></label></div>`;
+  // 0.5 rc 4: kept on this phone, so also for who only looks
+  const choice = (id, label, list, now, name) => `<div class="row"><label class="k" for="${id}">${esc(label)}</label><select id="${id}">${list.map((v) => `<option value="${v}" ${v === now ? "selected" : ""}>${esc(name(v))}</option>`).join("")}</select></div>`;
   const row = (q) => `<div class="qrrow" data-qr="${esc(q.id)}"><div class="m"><span class="t">${esc(q.name || q.operator || t("qr_station"))}${q.short ? ` · ${esc(q.short)}` : q.point ? ` · ${esc(t("qr_point", { n: q.point }))}` : ""}</span>
       <span class="d">🔒 ${esc(q.domain)}${q.warned ? " · ⚠️" : ""} · ${esc(t("qr_saved_on", { date: fmtDay(q.saved) }))}</span></div>
       ${edit ? `<div class="btns two"><button class="btn ghost small" type="button" data-qr-again="${esc(q.id)}">📷 ${esc(t("qr_scan_again"))}</button><button class="btn danger small" type="button" data-qr-remove="${esc(q.id)}">${esc(t("qr_remove"))}</button></div>` : ""}</div>`;
@@ -510,6 +558,9 @@ export function qrBox() {
     ${sw("qr-propose", o.propose_scan, t("qr_opt_propose"))}
     ${sw("qr-notify", o.notify_arrival, t("qr_opt_notify"))}
     <div class="row"><span class="k">${esc(t("qr_opt_radius"))}</span><input id="qr-radius" type="number" inputmode="numeric" min="20" max="300" step="5" value="${esc(o.radius_m)}" ${edit ? "" : "disabled"}></div>
+    ${choice("pay-browser", t("open_pay_with"), BROWSERS, payBrowser(), (b) => (b === "default" ? t("open_default_browser") : NAMES[b]))}
+    ${choice("maps-app", t("open_maps_with"), MAPS, mapsApp(), (m) => (m === "default" ? t("open_default_maps") : NAMES[m]))}
+    <div class="footnote">${esc(t("open_phone_note"))}</div>
     <h3 class="sub">${esc(t("qr_saved_title"))}</h3>
     ${codes.length ? codes.map(row).join("") : `<div class="footnote">${esc(t("qr_none"))}</div>`}
     <div class="footnote">${esc(t("qr_private"))}</div></section>`;
@@ -558,6 +609,8 @@ export function tapQr(el) {
 export function changeQr(el) {
   if (el.id === "qr-propose") { setOptions({ propose_scan: el.checked }); return true; }
   if (el.id === "qr-notify") { setOptions({ notify_arrival: el.checked }); return true; }
+  if (el.id === "pay-browser") { setPayBrowser(el.value); buzz(5); toast(t("open_saved")); return true; }
+  if (el.id === "maps-app") { setMapsApp(el.value); buzz(5); toast(t("open_saved")); return true; }
   if (el.id === "qr-radius") {
     const n = Math.round(Number(el.value));
     if (!(n >= 20 && n <= 300)) { toast(t("qr_radius_range")); el.value = ctx.state.ov?.charge_qr_options?.radius_m ?? 50; return true; }

@@ -5,6 +5,7 @@
  * the car's entity changes, or for 60 seconds. The lock's code is only held in this field: it is
  * sent with the command and forgotten. */
 
+import { mapsUrl as openMaps } from "./open.js?v=__VERSION__";
 import * as auth from "./auth.js?v=__VERSION__";
 import { LoginRequired, ApiError } from "./auth.js?v=__VERSION__";
 import { t, num, relativeDay, isoDay, clockLabel } from "./i18n.js?v=__VERSION__";
@@ -222,12 +223,9 @@ function securityHtml() {
     ${buttons(button("honk_flash", t("car_honk")), button("flash", t("car_flash")))}</section>`;
 }
 
-/** The map app of the device: Apple's on Apple's, else Google's. Only the coordinates go along. */
-const mapsUrl = (l) => {
-  const spot = `${Number(l.lat)},${Number(l.lon)}`;
-  return /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)
-    ? `https://maps.apple.com/?ll=${spot}&q=${spot}` : `https://www.google.com/maps/search/?api=1&query=${spot}`;
-};
+/** The maps app chosen on this phone (0.5 rc 4; else Apple's on Apple's devices, Google's on the
+ * others). Only the coordinates go along. */
+const mapsUrl = (l) => openMaps(l.lat, l.lon, { nav: false });
 
 /** Where the car is, and of when that is: the car usually tells only where it was parked. */
 function positionHtml() {
