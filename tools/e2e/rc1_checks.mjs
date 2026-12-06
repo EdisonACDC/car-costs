@@ -101,7 +101,7 @@ export async function rc1Checks({ browser, fake, ok, OUT }) {
     await wait(500);
 
     // 4. the same QR again: "already saved", with its code and the day
-    await page.click('#tabs [data-tab="settings"]');
+    await page.click('#tabs [data-tab="overview"]'); await page.click('[data-tab="settings"]:visible'); // from Spese: the gear (on the map there is none)
     await page.waitForSelector("#qrbox");
     const box = flat(await page.locator("#qrbox").innerText());
     ok(box.includes("Erfunden Handel KG · CS0001 · 2") && !/punto 2/i.test(box), "settings: the QR saved before has its code too (\"CS0001 · 2\", not \"punto 2\")");

@@ -90,11 +90,6 @@ button.row:active{background:var(--glass2)}
 .search{width:100%;margin:10px 0 0;padding:12px 16px;border-radius:16px;border:1px solid var(--stroke);background:var(--field);font-size:16px;outline:none}
 .search::placeholder{color:var(--t3)}
 
-nav.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 14px);width:min(398px,calc(100% - 32px));display:flex;justify-content:space-around;align-items:center;padding:8px 10px;border-radius:30px;z-index:20}
-nav.tabs button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--t2);min-width:58px;padding:2px 0}
-nav.tabs button.on{color:var(--t1)}nav.tabs button span{font-size:22px;line-height:1.1}
-nav.tabs .fab{width:58px;height:58px;border-radius:50%;margin-top:-30px;display:grid;place-items:center;font-size:30px;color:var(--fabtext);background:linear-gradient(135deg,var(--pos),var(--acc));box-shadow:0 10px 24px rgba(0,0,0,.3),0 0 0 6px rgba(255,255,255,.12);padding:0;min-width:58px;transition:transform .2s}
-nav.tabs .fab:active{transform:scale(.92)}
 
 /* sheets */
 .backdrop{position:fixed;inset:0;background:rgba(0,0,0,.45);opacity:0;transition:opacity .25s;z-index:40;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
@@ -188,7 +183,6 @@ backdrop-filter:blur(34px) saturate(170%);-webkit-backdrop-filter:blur(34px) sat
 .vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
 .choice{position:relative}
 [hidden]{display:none!important}
-nav.tabs i{font-style:normal}
 
 a.btn{text-decoration:none}
 
@@ -200,9 +194,6 @@ a.btn{text-decoration:none}
   .v-overview>*,.v-charts>*,.v-settings>*{break-inside:avoid;margin-top:0;margin-bottom:16px}
   .v-overview>header.top,.v-charts>header.top,.v-settings>header.top,.v-charts>.chips{column-span:all}
   .v-log{max-width:760px}
-  nav.tabs{left:16px;top:50%;bottom:auto;transform:translateY(-50%);width:84px;flex-direction:column;gap:6px;padding:14px 6px;border-radius:30px}
-  nav.tabs .fab{margin-top:0;order:-1;margin-bottom:6px}
-  nav.tabs button{min-width:0;width:100%}
   .sheet{width:min(520px,100%)}
   #ptr{display:none}
 }
@@ -239,16 +230,6 @@ a.btn{text-decoration:none}
 .included ul{margin:10px 0 0;padding-left:18px;font-size:13px;line-height:1.45;opacity:.85}
 .included li{margin:4px 0}
 
-/* seven places in the bar: only the chosen one keeps its name where there is little room */
-nav.tabs button{min-width:0;flex:1}
-nav.tabs .fab{flex:none}
-@media (max-width:859px){
-  nav.tabs{width:min(420px,calc(100% - 20px));padding:8px 6px;gap:2px}
-  nav.tabs button:not(.fab){min-height:40px;justify-content:center}
-  nav.tabs button:not(.fab):not(.on) i{font-size:0}
-  nav.tabs button.on{flex:1.9}
-  nav.tabs .fab{width:52px;height:52px;min-width:52px;font-size:27px}
-}
 
 /* the car */
 .carview .card,.car-head{margin-top:14px;padding:16px 18px}
@@ -343,8 +324,6 @@ nav.tabs .fab{flex:none}
   .carview{columns:2 380px;column-gap:20px}
   .carview>*{break-inside:avoid;margin:0 0 16px!important}
   .car-head{column-span:none}
-  nav.tabs button{flex:none}
-  nav.tabs{max-height:calc(100vh - 20px)}
 }
 
 /* receipt photo in the forms and entries */
@@ -500,7 +479,7 @@ p.photokept { text-align: center; margin: 12px 4px 8px; }
 @media (max-width:899px){
   .v-map>header.top{display:none}
   .app:has(.v-map){max-width:none;padding:calc(env(safe-area-inset-top) + 8px) 10px 0;min-height:0}
-  .view.v-map{display:flex;flex-direction:column;height:calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 86px);height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 86px);min-height:400px}
+  .view.v-map{display:flex;flex-direction:column;height:calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 92px);height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 92px);min-height:400px}
   #mapview{flex:1;min-height:0;display:flex;flex-direction:column}
   #mapsearch{margin-bottom:2px}
   .searchbox{padding:0 3px 0 14px}
@@ -570,11 +549,6 @@ p.photokept { text-align: center; margin: 12px 4px 8px; }
 /* iOS: the controls of the map follow the text size chosen in the phone */
 @supports (-webkit-touch-callout:none){
   @media (max-width:899px){html{font-size:106.25%}}
-}
-/* phone with the bar at the bottom: on the map it is flat, so that it covers nothing */
-@media (max-width:859px){
-  body:has(.v-map) nav.tabs{bottom:calc(env(safe-area-inset-bottom) + 8px);padding:6px 10px}
-  body:has(.v-map) nav.tabs .fab{margin-top:0;width:50px;height:50px;min-width:50px;box-shadow:0 4px 12px rgba(0,0,0,.3)}
 }
 
 /* QR codes of charging stations (qr.js) */
@@ -682,3 +656,41 @@ p.photokept { text-align: center; margin: 12px 4px 8px; }
 .pcompare span{color:var(--t2)}
 .points .plive{margin:0;font-size:13px;color:var(--t2)}
 #pt-there .btns a{text-align:center}
+
+/* 0.5 rc 6: the bar at the bottom. One set of icons (Lucide, icons.js), a word under each, the page
+ * shown on a soft pill; the "+" in the middle, raised. On a computer: the rail on the left. */
+nav.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 12px);width:min(420px,calc(100% - 24px));height:64px;box-sizing:border-box;display:flex;align-items:center;gap:2px;padding:0 6px;border-radius:24px;z-index:20;
+  -webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);border:1px solid var(--stroke);box-shadow:0 8px 28px rgba(0,0,0,.18)}
+nav.tabs button{flex:1 1 0;min-width:44px;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0;color:var(--t2);font:inherit;-webkit-tap-highlight-color:transparent}
+nav.tabs .ic{display:grid;place-items:center;width:52px;height:30px;border-radius:15px;transition:background-color .15s ease,transform .15s ease}
+nav.tabs .ico{transition:stroke-width .15s ease}
+nav.tabs i{font-style:normal;font-size:11.5px;font-weight:600;line-height:1.15;white-space:nowrap;max-width:100%;overflow:hidden}
+nav.tabs button.on{color:var(--t1)}
+nav.tabs button.on .ic{background:color-mix(in srgb,var(--acc) 24%,transparent);transform:translateY(-1px)}
+nav.tabs button.on .ico{stroke-width:2.25}
+nav.tabs button:focus-visible{outline:none}
+nav.tabs button:focus-visible .ic,nav.tabs .fab:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+nav.tabs .fab{flex:none;width:56px;height:56px;min-width:56px;min-height:56px;margin:-26px 4px 0;border-radius:50%;display:grid;place-items:center;color:var(--fabtext);background:linear-gradient(135deg,var(--pos),var(--acc));
+  box-shadow:0 10px 22px rgba(0,0,0,.28),0 0 0 5px color-mix(in srgb,var(--bg1) 55%,transparent);transition:transform .15s ease}
+nav.tabs .fab:active{transform:scale(.93)}
+nav.tabs .rail-only{display:none}
+/* little room (iPhone SE, mini): the word only under the page shown, the others still read out */
+@media (max-width:380px){
+  nav.tabs button:not(.on):not(.fab) i{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+}
+/* the gear in each page's header */
+.gear{width:44px;height:44px;min-width:44px;border-radius:50%;display:grid;place-items:center;color:var(--t1);flex:none;padding:0}
+.gear.on{background:color-mix(in srgb,var(--acc) 24%,transparent)}
+.car-acts{display:flex;gap:8px;align-items:center}
+/* Spese: summary and charts */
+.seg{display:flex;gap:4px;padding:4px;border-radius:16px;margin:0 0 14px}
+.seg button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border-radius:12px;color:var(--t2);font-weight:600;font-size:15px;transition:background-color .15s ease,color .15s ease}
+.seg button.on{background:color-mix(in srgb,var(--acc) 24%,transparent);color:var(--t1)}
+@media (min-width:860px){
+  nav.tabs{left:16px;top:50%;bottom:auto;transform:translateY(-50%);width:88px;height:auto;max-height:calc(100vh - 20px);flex-direction:column;gap:6px;padding:12px 6px;border-radius:28px}
+  nav.tabs button{flex:none;width:100%;min-height:58px}
+  nav.tabs .fab{order:-1;margin:0 0 8px}
+  nav.tabs .rail-only{display:flex}
+  .gear{display:none}
+  .v-overview>.seg,.v-charts>.seg{column-span:all;max-width:420px}
+}

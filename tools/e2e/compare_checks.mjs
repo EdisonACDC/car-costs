@@ -38,14 +38,14 @@ export async function compareChecks({ browser, fake, ok, OUT }) {
   ok(order[0] === "car" && order[1] === "overview", `in the bottom bar Car comes first, then the overview (${order.join(", ")})`);
   await shot(page, "light-20-start-car");
 
-  await page.click('#tabs [data-tab="settings"]');
+  await page.click('#tabs [data-tab="overview"]'); await page.click('[data-tab="settings"]:visible'); // from Spese: the gear (on the map there is none)
   await page.waitForSelector("#start-tab");
   const options = await page.locator("#start-tab option").evaluateAll((o) => o.map((x) => `${x.value}:${x.textContent}`));
   ok(options.join("|") === "car:Auto|overview:Panoramica|map:Mappa|last:Ultima aperta" && await page.inputValue("#start-tab") === "car", `"Pagina iniziale": ${options.join(" | ")}`);
   await page.selectOption("#start-tab", "overview");
   await open(page, fake);
   ok((await view(page)).includes("v-overview"), "chosen Overview: the app opens there");
-  await page.click('#tabs [data-tab="settings"]');
+  await page.click('#tabs [data-tab="overview"]'); await page.click('[data-tab="settings"]:visible'); // from Spese: the gear (on the map there is none)
   await page.selectOption("#start-tab", "last");
   await page.click('#tabs [data-tab="map"]');
   await wait(500);
@@ -102,14 +102,14 @@ export async function compareChecks({ browser, fake, ok, OUT }) {
       await wait(600);
       await shot(page, name);
       // the charts
-      await page.click('#tabs [data-tab="charts"]');
+      await page.click('#tabs [data-tab="overview"]'); await page.click('.seg [data-goto="charts"]');
       await wait(700);
       const charts = await page.locator(".view").innerText();
       if (mode === "none") {
         ok(!/risparmio cumulato|Passat/i.test(charts) && /spesa al mese per categoria/i.test(charts) && /€\/100 km nel tempo/i.test(charts) && /prezzi pagati/i.test(charts), "charts: spending by kind, €/100 km, prices paid; no savings");
         await shot(page, `${name}-charts`);
       } else ok(/costo dei km al mese/i.test(charts) && /€\/100 km nel tempo/i.test(charts), "charts: as before, with the other car");
-      await page.click('#tabs [data-tab="settings"]');
+      await page.click('#tabs [data-tab="overview"]'); await page.click('[data-tab="settings"]:visible'); // from Spese: the gear (on the map there is none)
       await wait(400);
       const mineMode = await page.locator("#s-mode").innerText();
       ok(mineMode.includes({ none: "Solo le spese", reference: "Con un'auto di riferimento", old_car: "Con la vecchia auto" }[mode]), `settings show the mode (${mineMode.replace(/\s+/g, " ")})`);

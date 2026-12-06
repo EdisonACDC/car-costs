@@ -5,6 +5,7 @@
  * the car's entity changes, or for 60 seconds. The lock's code is only held in this field: it is
  * sent with the command and forgotten. */
 
+import { gearButton } from "./icons.js?v=__VERSION__";
 import { mapsUrl as openMaps } from "./open.js?v=__VERSION__";
 import * as auth from "./auth.js?v=__VERSION__";
 import { LoginRequired, ApiError } from "./auth.js?v=__VERSION__";
@@ -126,7 +127,7 @@ function headHtml() {
   return `<section class="car-head glass">
     <div class="car-picture" id="car-picture">${car.has_image && picture.url ? `<img alt="" src="${picture.url}">` : "<span>🚙</span>"}</div>
     <div class="car-title"><div><h1>${esc(car.name)}</h1><div class="muted">${esc([car.device !== car.name ? car.device : "", ago(car.updated)].filter(Boolean).join(" · "))}</div></div>
-      ${has("refresh") ? `<button class="avatar glass ${pending.has("refresh") ? "turning" : ""}" data-cmd="refresh" aria-label="${esc(t("car_refresh"))}" title="${esc(t("car_refresh"))}"><span>↻</span></button>` : ""}</div>
+      <div class="car-acts">${has("refresh") ? `<button class="avatar glass ${pending.has("refresh") ? "turning" : ""}" data-cmd="refresh" aria-label="${esc(t("car_refresh"))}" title="${esc(t("car_refresh"))}"><span>↻</span></button>` : ""}${gearButton(esc(t("nav_settings")))}</div></div>
     ${edit ? `<div class="chips">${edit}</div>` : ""}</section>`;
 }
 

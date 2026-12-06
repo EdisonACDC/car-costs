@@ -165,6 +165,7 @@ class Summary:
     climate_kwh: float | None = None  # ... of which with the climate on
     idle_week_kwh: float | None = None  # ... in the last 7 days
     idle_week_cost: float | None = None
+    climate_week_kwh: float | None = None  # ... of which the climate, standing
     month_ev_km: float | None = None  # this month, measured
     month_petrol_km: float | None = None
 
@@ -1566,7 +1567,6 @@ class CarCostTracker:
             ev_km=_round(ev_km, 1),
             petrol_km=_round(petrol_km, 1),
             petrol_consumption=per100_of(fuel.used, petrol_km),
-            electric_consumption=per100_of(electricity.used, real_ev_km),
             fuel_cost_per_100km=per100_of(fuel.used_cost, petrol_km),
             electricity_cost_per_100km=per100_of(electricity.used_cost, real_ev_km),
             real_cost=round(real_cost, 2),
@@ -1591,7 +1591,11 @@ class CarCostTracker:
             tank_value=_round(fuel.stored_value),
             battery_kwh=_round(electricity.stored, 1),
             battery_value=_round(electricity.stored_value),
-            **meter.get("fields", {}),
+            # one electric consumption in the app: the measured one when there are the readings
+            **{
+                "electric_consumption": per100_of(electricity.used, real_ev_km),
+                **meter.get("fields", {}),
+            },
         )
 
     def _keep_before(self, fuel: consumption.Energy, electricity: consumption.Energy) -> None:
@@ -1636,6 +1640,8 @@ class CarCostTracker:
         def per(value: float, distance: float) -> float | None:
             return _round(value / distance * 100) if distance >= 10 else None
 
+        ev100 = _ev_per100(measured["kwh"], ev)
+
         return {
             "share": share,
             "fields": {
@@ -1645,11 +1651,13 @@ class CarCostTracker:
                 "before_km": before.get("km"),
                 "before_ev_km": before.get("ev_km"),
                 "before_petrol_km": before.get("petrol_km"),
-                "ev_kwh_100_measured": per(measured["kwh"], ev),
+                "ev_kwh_100_measured": ev100,
+                "electric_consumption": ev100,
                 "petrol_l_100_measured": per(measured["l"], petrol),
                 "idle_kwh": round(measured["idle_kwh"], 2),
                 "climate_kwh": round(measured["climate_kwh"], 2),
                 "idle_week_kwh": round(week["idle_kwh"], 2),
+                "climate_week_kwh": round(week["climate_kwh"], 2),
                 "idle_week_cost": round(week["idle_kwh"] * self.electricity_price, 2),
                 "month_ev_km": round(month["ev_km"], 1),
                 "month_petrol_km": round(month["petrol_km"], 1),
@@ -1841,6 +1849,16 @@ def _anchor(
 
 def _plausible(per_100_km: float) -> bool:
     return 0.5 <= per_100_km <= 60
+
+
+def _ev_per100(kwh: float, ev_km: float) -> float | None:
+    """The one electric consumption (0.5 rc 7): the kWh of the driving over the electric km. The
+    climate and the stops are not in it. None ("dati ancora pochi") with fewer than 30 km, or a
+    value out of 12–60 kWh/100 km."""
+    if ev_km < 30:
+        return None
+    value = kwh / ev_km * 100
+    return _round(value) if 12 <= value <= 60 else None
 
 
 def _same_energy(a: float, b: float) -> bool:

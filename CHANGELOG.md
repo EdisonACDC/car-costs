@@ -1,5 +1,53 @@
 # Changelog
 
+## 0.5.0rc7
+
+Release candidate: the new bottom bar (from rc6), the corrected measurement of the electric and petrol km, and Open Charge Map with an invalid key. Checked with the simulator and the tests; the car readings and the charge points are still to verify on the real system.
+
+### English
+
+- **Bottom bar:** Car · Costs · ＋ · Map · Log, with one set of icons and a word under each. *Charts* are the second tab of *Costs*, *Settings* is the gear in the header (on a computer: the side bar). The ＋ opens *Refuel · Charge · Receipt photo · Receipt PDF*.
+- **Electric km, driving or standing:** a battery drop with the km unchanged is held for two hours. If the km arrive in that time (the car reports them late), the drop was driving; otherwise it is standing: *Climate while parked* and *Standby losses* are shown apart, each only from 0.5 kWh, with a limit of 1.5 kWh a day plus 5 kW of climate.
+- **One electric consumption:** kWh of driving divided by the electric km. Below 30 km, or out of 12–60 kWh/100 km, the app says *not enough data yet* instead of a number.
+- **Petrol:** a tank drop counts only from 3 % and once the next reading confirms it. The sensor's 1–2 % of noise is no longer litres.
+- **Open Charge Map:** spaces around the key are ignored; an empty key sends no request. A key that the service refuses is written in the log once, and the source stays off until the restart, with *invalid OCM key* in the settings.
+- **Charge point prices:** when the price cannot be read it says *charger price not read* (not *not published*); the reason goes to the debug log once.
+- **Marketplace update:** after updating, restart Home Assistant.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Italiano
+
+- **Barra in basso:** Auto · Spese · ＋ · Mappa · Registro, con un solo set di icone e una parola sotto ognuna. *Grafici* sono la seconda scheda di *Spese*, *Impostazioni* è l'ingranaggio in alto (su computer: la barra laterale). Il ＋ apre *Rifornimento · Ricarica · Foto scontrino · Ricevuta PDF*.
+- **Km elettrici, guida o fermo:** un calo di batteria con i km invariati resta in sospeso per due ore. Se i km arrivano in quel tempo (l'auto li segnala in ritardo) il calo era guida; altrimenti è fermo: *Clima da fermo* e *Perdite da fermo* sono separati, ognuno solo da 0,5 kWh, con un limite di 1,5 kWh al giorno più 5 kW di clima.
+- **Un solo consumo elettrico:** kWh di guida diviso per i km elettrici. Sotto 30 km, o fuori da 12–60 kWh/100 km, l'app dice *dati ancora pochi* invece di un numero.
+- **Benzina:** un calo del serbatoio conta solo da 3 % e quando la lettura successiva lo conferma. L'1–2 % di rumore del sensore non sono più litri.
+- **Open Charge Map:** gli spazi attorno alla chiave vengono ignorati; con la chiave vuota non parte nessuna richiesta. Una chiave rifiutata dal servizio è scritta nel log una volta sola, e la fonte resta spenta fino al riavvio, con *chiave OCM non valida* nelle impostazioni.
+- **Prezzi dei punti di ricarica:** se il prezzo non si legge scrive *prezzo colonnina non letto* (non *non pubblicato*); il motivo va nel log di debug una volta sola.
+- **Aggiornamento dal Marketplace:** dopo l'aggiornamento serve un riavvio di Home Assistant.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Deutsch
+
+- **Untere Leiste:** Auto · Kosten · ＋ · Karte · Protokoll, mit einem Satz Symbole und einem Wort darunter. *Diagramme* sind der zweite Reiter von *Kosten*, *Einstellungen* ist das Zahnrad oben (am Computer: die Seitenleiste). Das ＋ öffnet *Tanken · Laden · Belegfoto · Beleg-PDF*.
+- **Elektro-km, Fahren oder Stand:** ein Akkuverlust bei gleichen km wird zwei Stunden zurückgehalten. Kommen die km in dieser Zeit (das Auto meldet sie verspätet), war es Fahren; sonst Stand: *Klima im Stand* und *Verluste im Stand* getrennt, jeweils erst ab 0,5 kWh, mit Grenze 1,5 kWh pro Tag plus 5 kW Klima.
+- **Ein Stromverbrauch:** kWh der Fahrt geteilt durch die Elektro-km. Unter 30 km oder außerhalb 12–60 kWh/100 km zeigt die App *noch zu wenige Daten* statt einer Zahl.
+- **Benzin:** ein Tankverlust zählt erst ab 3 % und wenn die nächste Ablesung ihn bestätigt. 1–2 % Sensorrauschen sind keine Liter mehr.
+- **Open Charge Map:** Leerzeichen um den Schlüssel werden ignoriert; ohne Schlüssel wird nichts angefragt. Ein vom Dienst abgelehnter Schlüssel wird einmal im Protokoll vermerkt, die Quelle bleibt bis zum Neustart aus, mit *OCM-Schlüssel ungültig* in den Einstellungen.
+- **Preise der Ladepunkte:** ist der Preis nicht lesbar, steht dort *Ladesäulenpreis nicht gelesen*; der Grund geht einmal ins Debug-Protokoll.
+- **Update aus dem Marketplace:** danach Home Assistant neu starten.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Čeština
+
+- **Spodní lišta:** Auto · Náklady · ＋ · Mapa · Deník, jedna sada ikon a jedno slovo pod každou. *Grafy* jsou druhá záložka *Nákladů*, *Nastavení* je ozubené kolo v záhlaví (na počítači: postranní panel). ＋ otevře *Tankování · Nabíjení · Foto účtenky · PDF účtenky*.
+- **Elektrické km, jízda nebo stání:** úbytek baterie při stejných km se drží dvě hodiny. Přijdou-li km v této době (auto je hlásí pozdě), šlo o jízdu; jinak o stání: *Klima při stání* a *Ztráty při stání* jsou odděleně, každé až od 0,5 kWh, s limitem 1,5 kWh za den plus 5 kW klimatizace.
+- **Jedna spotřeba elektřiny:** kWh jízdy dělené elektrickými km. Pod 30 km nebo mimo 12–60 kWh/100 km aplikace místo čísla píše *zatím málo dat*.
+- **Benzín:** úbytek nádrže se počítá až od 3 % a když ji potvrdí další odečet. 1–2 % šumu čidla už nejsou litry.
+- **Open Charge Map:** mezery kolem klíče se ignorují; bez klíče se nic nedotazuje. Klíč, který služba odmítne, se zapíše do logu jednou a zdroj zůstane vypnutý do restartu, v nastavení s *neplatný klíč OCM*.
+- **Ceny nabíjecích bodů:** když se cena nedá načíst, píše se *cena nabíječky nenačtena*; důvod jde jednou do ladicího logu.
+- **Aktualizace z Marketplace:** po aktualizaci restartujte Home Assistant.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
 ## 0.5.0rc5
 
 Release candidate: plug, power, price and state of a point from its QR's own page, and *Start and pay* at the point the car is plugged in.

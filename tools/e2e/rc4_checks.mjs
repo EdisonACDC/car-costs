@@ -52,7 +52,7 @@ async function open(browser, fake, { ua, scheme = "light" }) {
     await page.waitForSelector(".sheet.in .points");
   };
   const choose = async (id, value) => {
-    await page.click('#tabs [data-tab="settings"]');
+    await page.click('#tabs [data-tab="overview"]'); await page.click('[data-tab="settings"]:visible'); // from Spese: the gear (on the map there is none)
     await page.waitForSelector(`#${id}`);
     await page.selectOption(`#${id}`, value);
     await wait(200);

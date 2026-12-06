@@ -1,5 +1,6 @@
 /* Car Costs web app: Overview, Car, Log, Map, Charts, Settings (+ the "＋" sheet in forms.js). */
 
+import { icon, gearButton } from "./icons.js?v=__VERSION__";
 import * as auth from "./auth.js?v=__VERSION__";
 import { LoginRequired, Unreachable, ApiError } from "./auth.js?v=__VERSION__";
 import {
@@ -398,7 +399,7 @@ function noticesHtml() {
 function topHtml(sub) {
   const { ov } = state;
   return `<header class="top"><div><h1>${esc(ov.title)}${state.offline ? `<span class="offline-badge">${esc(t("offline"))}</span>` : ""}</h1>
-      <div class="sub">${esc(sub)}</div></div><div class="avatar glass">🚙</div></header>`;
+      <div class="sub">${esc(sub)}</div></div></header>`;
 }
 
 /** The next road tax, insurance or service: from the days set in the options. */
@@ -433,10 +434,17 @@ function kmSplitHtml(s) {
   const before = s.before_km >= 1 && s.before_ev_km != null
     ? line("km-before", t("km_before", { petrol: num(s.before_petrol_km, 0), ev: num(s.before_ev_km, 0) })) : "";
   const per100 = [
-    s.ev_kwh_100_measured != null ? t("electric_real", { c: num(s.ev_kwh_100_measured, 1) }) : "",
+    // one electric consumption (0.5 rc 7): the driving kWh over the electric km, or "not enough data"
+    s.ev_kwh_100_measured != null ? t("electric_real", { c: num(s.ev_kwh_100_measured, 1) }) : t("electric_few"),
     s.petrol_l_100_measured != null ? t("petrol_real", { c: num(s.petrol_l_100_measured, 1) }) : "",
   ].filter(Boolean).join(" · ");
-  const idle = s.idle_week_kwh >= 0.1 ? line("km-idle", t("km_idle_week", { kwh: num(s.idle_week_kwh, 1), x: eur(s.idle_week_cost, 2) })) : "";
+  // standing: the climate and the standby (losses) apart, each only from 0.5 kWh
+  const climate = s.climate_week_kwh ?? 0, standby = Math.max(0, (s.idle_week_kwh ?? 0) - climate);
+  const stand = [
+    climate >= 0.5 ? t("km_climate_week", { kwh: num(climate, 1) }) : "",
+    standby >= 0.5 ? t("km_standby_week", { kwh: num(standby, 1) }) : "",
+  ].filter(Boolean).join(" · ");
+  const idle = stand ? line("km-idle", stand) : "";
   const mev = s.month_ev_km ?? 0, mpe = s.month_petrol_km ?? 0;
   const month = mev + mpe >= 1 ? `<section class="kmmonth glass" id="km-month"><div class="lbl">${esc(t("km_month"))}</div>
       ${mpe < 0.5 ? `<b id="km-month-ev">${esc(t("km_month_ev"))}</b><p class="muted">⚡ ${esc(num(mev, 0))} km</p>`
@@ -517,7 +525,7 @@ function overviewHtml() {
   const waiting = movements().filter((m) => m.entry?.confirm).slice(0, 3);
   const banner = waiting.map((m) => `<button class="note warn banner" data-open="${esc(m.id)}"><b>🔌 ${esc(t("confirm_banner", { kwh: num(m.kwh, 1) }))}</b>${esc(relativeDay(m.date))} · ${m.unpriced ? esc(t("no_cost")) : eur(m.cost, 2)}</button>`).join("");
   return `<header class="top"><div><h1>${esc(ov.title)}${state.offline ? `<span class="offline-badge">${esc(t("offline"))}</span>` : ""}</h1>
-      <div class="sub">vs ${esc(ov.ref_name)} · ${esc(t("since", { date: dateLabel(ov.start_date) }))} · ${esc(days(s.days))}</div></div><div class="avatar glass">🚙</div></header>
+      <div class="sub">vs ${esc(ov.ref_name)} · ${esc(t("since", { date: dateLabel(ov.start_date) }))} · ${esc(days(s.days))}</div></div></header>
     ${doublesHtml()}${banner}${whereBanner()}
     ${mode() === "reference" && !(s.investment > 0) ? refHeroHtml(s) : `<section class="hero glass">
       <div class="ring"><svg width="132" height="132" viewBox="0 0 132 132"><defs><linearGradient id="rg" x1="0" x2="1"><stop offset="0" stop-color="#5ef0a0"/><stop offset="1" stop-color="#7ee8fa"/></linearGradient></defs>
@@ -754,8 +762,23 @@ function settingsHtml() {
 const VIEWS = { overview: overviewHtml, car: carHtml, log: logHtml, map: mapHtml, charts: chartsHtml, settings: settingsHtml };
 const LIVE = ["car", "map"];   // these keep their screen and only update what is in it
 
+/** 0.5 rc 6: the bar: Auto · Spese · ＋ · Mappa · Registro (the charts are a part of Spese, the
+ * settings the gear of each page's header); on a computer the rail on the left, with the settings. */
+const BAR = [["car", "car", "nav_car"], ["overview", "pie", "nav_spend", "charts"], null, ["map", "pin", "nav_map"], ["log", "receipt", "nav_log"], ["settings", "gear", "nav_settings_short", null, true]];
+function drawTabs() {
+  const nav = $("#tabs");
+  if (nav.firstElementChild) return;
+  nav.innerHTML = BAR.map((tab) => (tab
+    ? `<button type="button" data-tab="${tab[0]}"${tab[3] ? ` data-also="${tab[3]}"` : ""}${tab[4] ? ' class="rail-only"' : ""}${tab[0] === "car" ? " hidden" : ""}><span class="ic">${icon(tab[1])}</span><i data-l="${tab[2]}"></i></button>`
+    : `<button type="button" id="fab" class="fab" data-l-label="add_title">${icon("plus", 28)}</button>`)).join("");
+}
+/** Spese: the summary and the charts. */
+const spendTabs = () => `<div class="seg glass" role="tablist" aria-label="${esc(t("nav_spend"))}">${[["overview", "pie", "seg_summary"], ["charts", "bars", "nav_charts"]].map(([tab, ic, label]) => `<button type="button" role="tab" data-goto="${tab}" aria-selected="${state.tab === tab}" class="${state.tab === tab ? "on" : ""}">${icon(ic, 18)}<span>${esc(t(label))}</span></button>`).join("")}</div>`;
+
 function labelTabs() {
+  drawTabs();
   $$("[data-l]").forEach((el) => (el.textContent = t(el.dataset.l)));
+  $$("[data-l-label]").forEach((el) => el.setAttribute("aria-label", t(el.dataset.lLabel)));
   const name = t("app_name");
   document.title = name;
   const splash = $("#splash b");
@@ -775,8 +798,16 @@ function render() {
     root.innerHTML = `<div class="view v-${state.tab}" data-screen="${esc(screen)}">${VIEWS[state.tab]()}</div>`;
   }
   if (state.tab !== "car") leaveCar();
+  // 0.5 rc 6: Spese has the summary and the charts; every page's header has the gear
+  const head = root.querySelector(".view > header.top");
+  if (head && (state.tab === "overview" || state.tab === "charts") && !root.querySelector(".seg")) head.insertAdjacentHTML("afterend", spendTabs());
+  if (head && !head.querySelector(".gear")) head.insertAdjacentHTML("beforeend", gearButton(esc(t("nav_settings")), state.tab === "settings"));
   $("#tabs").hidden = false;
-  $$("#tabs [data-tab]").forEach((b) => b.classList.toggle("on", b.dataset.tab === state.tab));
+  $$("#tabs [data-tab]").forEach((b) => {
+    const on = b.dataset.tab === state.tab || b.dataset.also === state.tab;
+    b.classList.toggle("on", on);
+    if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
+  });
   requestAnimationFrame(() => requestAnimationFrame(() => {
     $$(".ring .fg").forEach((c) => (c.style.strokeDashoffset = c.dataset.off));
     $$(".bar i").forEach((i) => (i.style.width = `${i.dataset.w}%`));

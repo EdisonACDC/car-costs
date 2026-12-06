@@ -131,7 +131,7 @@ export async function rc5Checks({ browser, fake, ok, OUT }) {
   fake.station.namedStation = true;
   seed(fake);
   const s = await open(browser, fake);
-  await s.page.click('#tabs [data-tab="settings"]');
+  await s.page.click('[data-tab="settings"]:visible');
   await s.page.waitForSelector("#qr-operator");
   ok(flat(await s.page.locator('label[for="qr-operator"]').innerText()) === "Dati del punto dalla pagina del QR" && await s.page.isChecked("#qr-operator"), "«Dati del punto dalla pagina del QR», on");
   const note = flat(await s.page.locator("#qr-operator").locator("xpath=ancestor::div[contains(@class,'row')]/following-sibling::div[1]").innerText());
