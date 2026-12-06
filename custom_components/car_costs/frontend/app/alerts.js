@@ -1,4 +1,4 @@
-// 0.5.0rc9: Settings → Alerts, the notice of a cheap refuel or charge near the car (off by default).
+// Settings → Alerts, the notice of a cheap refuel or charge near the car (off by default).
 // Administrators in the Home Assistant panel; saved at each change (refuel_alert.py).
 import * as auth from "./auth.js?v=__VERSION__";
 import { t, num } from "./i18n.js?v=__VERSION__";
