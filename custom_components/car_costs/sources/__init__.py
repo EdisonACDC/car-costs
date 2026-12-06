@@ -313,6 +313,10 @@ async def around(
         for provider, answer in pairs:
             if isinstance(answer, Loading):
                 errors.append(f"{prefix}_loading")
+            elif isinstance(answer, SourceError) and provider.id in OSM:
+                # 0.5.1b3: neither GitHub nor Overpass, and nothing kept: said as such, and
+                # asked again in a while
+                errors.append("osm_unavailable" if kind == "charger" else "osm_fuel_unavailable")
             elif isinstance(answer, SourceError):
                 errors.append(f"{prefix}_failed")
             elif provider.id != "home_assistant" or answer.items:

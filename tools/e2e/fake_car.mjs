@@ -243,6 +243,12 @@ function aroundHome(url, log, station, db) {
     chargers.push(charger("owna0f1e2d3c4", e.station || "", 0.0012, -0.0015, { own: true, entry: e.id, operator: null, address: "", source: "own", provider: "own", km: 0.3, total: null, free: null, ac_kw: null, plugs: [], mine: { price, date: e.date, card: false }, cards: offers, best_price: price, direct_wins: offers.length > 0 && price < offers[0].best }));
     chargers.push(charger("mb9", "Ohne Preis", 0.002, 0.003, { km: 0.4, cards: [], best_price: null }));
   }
+  // 0.5.1b3: OpenStreetMap neither from GitHub nor from Overpass, nothing kept
+  if (station.osmDown) return {
+    center: { ...(kind === "car" ? car : home), kind }, car, home, radius, chargers: [], fuel,
+    mine: paidList, updated: { chargers: null, fuel: now }, stale: { chargers: null },
+    sources: ["tankerkoenig"], errors: ["osm_unavailable"], providers: SOURCES, coverage: COVERAGE, country: "DE",
+  };
   if (station.chargersDown) return {
     center: { ...(kind === "car" ? car : home), kind }, car, home, radius, chargers: [], fuel,
     mine: paidList, updated: { chargers: null, fuel: now }, stale: { chargers: null },

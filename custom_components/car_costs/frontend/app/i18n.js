@@ -2950,3 +2950,9 @@ Object.assign(DICT.it, { al_quiet_from: "Dalle", al_quiet_to: "Alle" });
 Object.assign(DICT.de, { al_quiet_from: "Von", al_quiet_to: "Bis" });
 Object.assign(DICT.en, { al_quiet_from: "From", al_quiet_to: "To" });
 Object.assign(DICT.cs, { al_quiet_from: "Od", al_quiet_to: "Do" });
+
+// 0.5.1 b3: OpenStreetMap from GitHub, or not at all for now
+Object.assign(DICT.it, { map_osm_unavailable: "Colonnine OSM non disponibili adesso, riprovo tra poco", map_osm_fuel_unavailable: "Distributori OSM non disponibili adesso, riprovo tra poco" });
+Object.assign(DICT.de, { map_osm_unavailable: "OSM-Ladesäulen gerade nicht verfügbar, ich versuche es gleich wieder", map_osm_fuel_unavailable: "OSM-Tankstellen gerade nicht verfügbar, ich versuche es gleich wieder" });
+Object.assign(DICT.en, { map_osm_unavailable: "OSM charging stations not available right now, trying again shortly", map_osm_fuel_unavailable: "OSM petrol stations not available right now, trying again shortly" });
+Object.assign(DICT.cs, { map_osm_unavailable: "Nabíječky OSM teď nejsou k dispozici, za chvíli to zkusím znovu", map_osm_fuel_unavailable: "Čerpací stanice OSM teď nejsou k dispozici, za chvíli to zkusím znovu" });

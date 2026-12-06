@@ -320,7 +320,7 @@ function section(kind, title) {
 }
 
 /** The chargers could not be asked: nothing is known, which is not "none here". */
-const missing = () => !!data?.errors.includes("chargers_failed");
+const missing = () => !!data?.errors.some((e) => e === "chargers_failed" || e === "osm_unavailable" || e === "osm_fuel_unavailable");
 const loading = () => !!data?.errors.some((e) => e.endsWith("_loading"));
 
 /** Why a list is empty: it says so instead of just being empty. */
@@ -329,6 +329,9 @@ function emptyText(kind) {
   const has = (e) => data.errors.includes(e);
   if (has(`${kind}_loading`)) return "map_loading_source";
   if (has(`${kind}_failed`)) return "map_again";
+  // 0.5.1 b3: OpenStreetMap neither from GitHub nor from Overpass: the note says it, the list
+  // says it is asked again in a minute
+  if (has(kind === "chargers" ? "osm_unavailable" : "osm_fuel_unavailable")) return "map_again";
   if (kind === "fuel" && (has("no_fuel_country") || has("no_fuel_source"))) return "map_no_fuel_here";
   if (kind === "chargers" && has("chargers_need_key")) return "map_no_chargers_here";
   return "map_none";

@@ -1,5 +1,10 @@
-"""OpenStreetMap through Overpass: where the charging and petrol stations are, everywhere, with
-no key and no account.
+"""OpenStreetMap: where the charging and petrol stations are, everywhere, with no key and no
+account.
+
+0.5.1b3: first from GitHub. Once a week a workflow of this repository asks Overpass for the whole
+of Europe and publishes squares of 2° (tools/osm_export.py, branch "osm-data"); the integration
+downloads only the squares around the map, keeps them a week and checks in the background whether
+a newer one is there. Overpass itself is only the last resort, when GitHub has nothing.
 
 The base layer of the map: positions, plugs and opening hours, never prices. Overpass is a free
 public service, so it is asked politely: one query for the whole circle (both kinds at once),
@@ -11,6 +16,9 @@ the data) the other one is tried once; then what is kept stands in, however old.
 from __future__ import annotations
 
 import asyncio
+import gzip
+import hashlib
+import json
 import logging
 import math
 import re
@@ -50,6 +58,17 @@ STORE_KEY = f"{DOMAIN}.osm"
 CREDIT = "© OpenStreetMap contributors, ODbL"
 SOURCE = "openstreetmap"
 _STATE = f"{DOMAIN}_osm"
+
+# 0.5.1b3: the squares published by .github/workflows/osm-data.yml
+DATA_URL = "https://raw.githubusercontent.com/EdisonACDC/car-costs/osm-data/"
+TILE = 2  # degrees: one file
+TILE_KEEP = 7 * 24 * 3600  # a square is checked against the index after a week
+INDEX_EVERY = 6 * 3600  # the index is read again at most this often
+INDEX_AFTER_FAILURE = 15 * 60  # seconds before GitHub is asked again after it failed
+DOWNLOAD_TIMEOUT = 60
+MAX_TILES = 8
+TILES_STORE_KEY = f"{DOMAIN}.osm_tiles"
+FORMAT = 1
 
 # the sockets of OpenStreetMap, as the rest of the app names them: (name, DC)
 SOCKETS = {
@@ -255,6 +274,173 @@ class Busy(SourceError):
     """This instance is overloaded or answered with something that is not the data."""
 
 
+# ------------------------------------------------- the squares of 2° published on GitHub
+def tile_name(lat: float, lon: float) -> str:
+    """As tools/osm_export.py: "n44_e008" covers 44–46° N, 8–10° E."""
+    south = math.floor(lat / TILE + 1e-9) * TILE
+    west = math.floor(lon / TILE + 1e-9) * TILE
+    return (
+        f"{'n' if south >= 0 else 's'}{abs(south):02d}_{'e' if west >= 0 else 'w'}{abs(west):03d}"
+    )
+
+
+def tiles_around(lat: float, lon: float, radius: float) -> list[str]:
+    """The squares of 2° the circle touches."""
+    radius = min(radius, MAX_RADIUS)
+    dlat = radius / 110.57
+    dlon = radius / (111.32 * max(0.1, math.cos(math.radians(lat))))
+    found = [tile_name(a, b) for a in (lat - dlat, lat + dlat) for b in (lon - dlon, lon + dlon)]
+    return list(dict.fromkeys(found))
+
+
+def elements_of(data: Any) -> list[dict[str, Any]]:
+    """The GeoJSON of a square as the elements of an Overpass answer, for parse()."""
+    if not isinstance(data, dict) or not isinstance(data.get("features"), list):
+        raise SourceError("not a square of OpenStreetMap data")
+    elements = []
+    for feature in data["features"]:
+        try:
+            kind, number_ = str(feature["id"]).split("/")
+            lon, lat = feature["geometry"]["coordinates"][:2]
+        except (KeyError, TypeError, ValueError):
+            continue
+        tags = feature.get("properties") or {}
+        elements.append({"type": kind, "id": number_, "lat": lat, "lon": lon, "tags": tags})
+    return elements
+
+
+class _Tiles:
+    """The squares downloaded from GitHub, kept in Home Assistant's storage for every phone."""
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        self.hass = hass
+        self.store: Store[dict[str, Any]] = Store(hass, STORE_VERSION, TILES_STORE_KEY)
+        self.tiles: dict[str, dict[str, Any]] = {}
+        self.index: dict[str, Any] | None = None
+        self.index_at = 0.0
+        self.failed_at = 0.0
+        self.loaded = False
+        self.refreshing: asyncio.Task[None] | None = None
+
+    async def load(self) -> None:
+        if self.loaded:
+            return
+        saved = await self.store.async_load() or {}
+        self.tiles = dict(saved.get("tiles") or {})
+        self.loaded = True
+
+    def save(self) -> None:
+        if len(self.tiles) > MAX_TILES:
+            oldest = sorted(self.tiles, key=lambda k: self.tiles[k].get("used", 0))
+            for key in oldest[: len(self.tiles) - MAX_TILES]:
+                del self.tiles[key]
+        self.store.async_delay_save(lambda: {"tiles": self.tiles}, SAVE_DELAY)
+
+    async def _get(self, path: str) -> bytes:
+        session = async_get_clientsession(self.hass)
+        try:
+            async with session.get(
+                DATA_URL + path,
+                headers={"User-Agent": USER_AGENT},
+                timeout=aiohttp.ClientTimeout(total=DOWNLOAD_TIMEOUT),
+            ) as response:
+                if response.status != 200:
+                    raise SourceError(f"HTTP {response.status}")
+                return await response.read()
+        except SourceError:
+            raise
+        except Exception as err:  # noqa: BLE001 - whatever it is, GitHub did not give it
+            raise SourceError(type(err).__name__ or "no answer") from None
+
+    async def read_index(self, now: float) -> dict[str, Any] | None:
+        """The index, read again after INDEX_EVERY; None when GitHub does not give it."""
+        if self.index is not None and now - self.index_at < INDEX_EVERY:
+            return self.index
+        if now - self.failed_at < INDEX_AFTER_FAILURE:
+            return self.index
+        try:
+            data = json.loads(await self._get("index.json"))
+            if not isinstance(data, dict) or not isinstance(data.get("tiles"), dict):
+                raise SourceError("not the index")
+            if data.get("format") != FORMAT:
+                raise SourceError(f"format {data.get('format')}")
+        except (SourceError, ValueError) as err:
+            self.failed_at = now
+            _LOGGER.info("OpenStreetMap data from GitHub not available: %s", err)
+            return self.index
+        self.index, self.index_at, self.failed_at = data, now, 0.0
+        return data
+
+    async def _download(self, name: str, line: dict[str, Any], now: float) -> dict[str, Any]:
+        entry: dict[str, Any] = {"at": now, "used": now, "sha256": line.get("sha256")}
+        entry["updated"] = line.get("updated")
+        if not line.get("sha256"):  # nothing there
+            return entry | {"chargers": [], "fuel": []}
+        raw = await self._get(f"tiles/{name}.geojson.gz")
+        if hashlib.sha256(raw).hexdigest() != line["sha256"]:
+            raise SourceError(f"{name}: not the file of the index")
+        try:
+            data = json.loads(gzip.decompress(raw))
+        except (OSError, ValueError, EOFError):
+            raise SourceError(f"{name}: not readable") from None
+        chargers, fuel = parse(elements_of(data))
+        return entry | {"chargers": chargers, "fuel": fuel}
+
+    async def need(self, names: list[str]) -> dict[str, dict[str, Any]] | None:
+        """The squares, downloaded when missing; None when one of them can not be had (GitHub
+        down, or the square failed in the export): then Overpass is asked."""
+        await self.load()
+        now = time.time()
+        missing = [n for n in names if n not in self.tiles]
+        if missing:
+            index = await self.read_index(now)
+            if index is None:
+                return None
+            try:
+                for name in missing:
+                    line = index["tiles"].get(name)
+                    if not isinstance(line, dict):
+                        return None
+                    self.tiles[name] = await self._download(name, line, now)
+            except SourceError as err:
+                _LOGGER.info("OpenStreetMap square from GitHub not available: %s", err)
+                self.failed_at = now
+                return None
+            finally:
+                self.save()
+        for name in names:
+            self.tiles[name]["used"] = now
+        old = any(now - self.tiles[n]["at"] >= TILE_KEEP for n in names)
+        if (old or now - self.index_at >= INDEX_EVERY) and self.refreshing is None:
+            self.refreshing = self.hass.async_create_background_task(
+                self._refresh(list(names)), f"{DOMAIN} OpenStreetMap squares", eager_start=False
+            )
+        return {n: self.tiles[n] for n in names}
+
+    async def _refresh(self, names: list[str]) -> None:
+        """In the background: a newer square, if the index has one."""
+        try:
+            now = time.time()
+            index = await self.read_index(now)
+            if index is None or self.index_at != now:
+                return  # not read again now: nothing new to compare
+            for name in names:
+                line = index["tiles"].get(name)
+                held = self.tiles.get(name)
+                if held is None or not isinstance(line, dict):
+                    continue
+                if line.get("sha256") != held.get("sha256"):
+                    try:
+                        self.tiles[name] = await self._download(name, line, now)
+                    except SourceError as err:
+                        _LOGGER.info("OpenStreetMap square %s not updated: %s", name, err)
+                else:
+                    held["at"] = now  # the same: good for another week
+            self.save()
+        finally:
+            self.refreshing = None
+
+
 class _Osm:
     """What Overpass said, by square, kept in Home Assistant's storage."""
 
@@ -267,6 +453,7 @@ class _Osm:
         self.asked: deque[float] = deque()  # when Overpass was asked, the last hour
         self.failed_at = 0.0
         self.preferred = 0  # the instance that answered last
+        self.tiles = _Tiles(hass)
 
     async def load(self) -> None:
         if self.loaded:
@@ -363,6 +550,15 @@ class _Osm:
         """(chargers, petrol stations, when the oldest square was asked, old because asking
         failed)."""
         async with self.lock:
+            tiles = await self.tiles.need(tiles_around(lat, lon, radius))
+            if tiles is not None:  # 0.5.1b3: from GitHub, Overpass not asked
+                squares = list(tiles.values())
+                return (
+                    [i for t in squares for i in t["chargers"]],
+                    [i for t in squares for i in t["fuel"]],
+                    min(t["at"] for t in squares),
+                    False,
+                )
             await self.load()
             wanted = cells_around(lat, lon, radius)
             now = time.time()
