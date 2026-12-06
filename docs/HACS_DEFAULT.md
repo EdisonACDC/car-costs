@@ -1,7 +1,7 @@
 # Car Costs in the official HACS list
 
 Checklist and text for the pull request that adds `EdisonACDC/car-costs` to
-[hacs/default](https://github.com/hacs/default), prepared on 2026-12-03 for release 0.4.0.
+[hacs/default](https://github.com/hacs/default), prepared on 2026-12-03 for release 0.4.0 and updated on 2026-12-06 for release 0.5.0.
 **Nothing has been sent**: the pull request is opened by hand, after checking.
 
 ## Before opening it
@@ -12,11 +12,13 @@ Checklist and text for the pull request that adds `EdisonACDC/car-costs` to
 - [x] Icons and logos in `custom_components/car_costs/brand/`.
 - [x] README with installation and configuration; MIT licence.
 - [x] HACS action (category `integration`, no `ignore`) and hassfest pass on `main`.
-- [x] Full release (not a pre-release) made after those checks: v0.4.0, with `car_costs.zip`.
-- [ ] 0.4.0 installed from HACS on the real Home Assistant and working.
+- [x] Full release (not a pre-release) made after those checks: v0.5.0, with `car_costs.zip` (version 0.5.0 inside).
+- [x] 0.5.0rc9 checked on the real Home Assistant (2026.12.0) before the release.
+- [ ] 0.5.0 installed from HACS on the real Home Assistant and working (offered to the 0.4.0 and the rc installations).
 - [ ] Brand icon visible in Home Assistant (Settings → Devices & services).
 - [ ] Not already listed or waiting: search `car-costs` in the list and in the open pull requests.
 - [ ] If a newer stable release exists, use its links below and check its Actions run is green.
+- [x] Betas from now on: b1…b9, then rc1…rc9, never b10/rc10 (the order of the versions).
 
 The HACS action leaves one warning (not an error): the manifest has no `categories`.
 
@@ -57,9 +59,9 @@ Use the template GitHub proposes; if it differs from this one, follow GitHub's.
 
 ## Links
 
-Link to current release: <https://github.com/EdisonACDC/car-costs/releases/tag/v0.4.0>
-Link to successful HACS action (without the `ignore` key): <https://github.com/EdisonACDC/car-costs/actions/runs/47105685057>
-Link to successful hassfest action (if integration): <https://github.com/EdisonACDC/car-costs/actions/runs/47105685057>
+Link to current release: <https://github.com/EdisonACDC/car-costs/releases/tag/v0.5.0>
+Link to successful HACS action (without the `ignore` key): <https://github.com/EdisonACDC/car-costs/actions/runs/47657453605>
+Link to successful hassfest action (if integration): <https://github.com/EdisonACDC/car-costs/actions/runs/47657453605>
 
 <!-- tid:73253df5-5376-4e68-8c16-b234da6a2de3 -->
 ```
