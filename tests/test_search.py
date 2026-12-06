@@ -84,7 +84,7 @@ async def test_suggestions_and_only_what_was_typed_is_sent(
     assert found[0]["detail"] == "00001, Regione Prova, Italia"
     assert found[1]["detail"] == "Borgo Esempio, Italia"
     ((_method, url, _data, headers),) = _asked(aioclient_mock)
-    assert dict(url.query) == {"q": "borgo esem", "limit": "6", "lang": "de"}  # no position
+    assert dict(url.query) == {"q": "borgo esem", "limit": "10", "lang": "de"}  # no position
     assert "github.com/EdisonACDC/car-costs" in headers["User-Agent"]
     await _search(client, "Borgo ESEM")  # kept: not asked again
     assert len(_asked(aioclient_mock)) == 1
@@ -176,3 +176,87 @@ async def test_a_phone_searches_with_its_own_key(
     phone = await _pair(hass, hass_ws_client, client, [entry.entry_id], "view")
     response = await client.post(f"{APP}/places", json={"q": "borgo"}, headers=_auth(phone))
     assert response.status == 200 and len((await response.json())["places"]) == 2
+
+
+# ------------------------------------------- 0.5.1 b2: the town before its province
+def _feature(name: str, lon: float, lat: float, kind: str, **more) -> dict:
+    about = {"name": name, "type": kind, "country": "Italia", "countrycode": "IT", **more}
+    return {"geometry": {"type": "Point", "coordinates": [lon, lat]}, "properties": about}
+
+
+# the province's centre is far from the town, near another one: the map went there
+PROVINCE = _feature("Vercelli", 8.30, 45.55, "county", state="Piemonte")
+TOWN = _feature(
+    "Vercelli", 8.4187, 45.3206, "city", osm_key="place", osm_value="city", city="Vercelli"
+)
+STREET = _feature("Corso Vercelli", 7.68, 45.08, "street", city="Torino")
+
+
+async def test_the_town_comes_before_the_province(
+    hass: HomeAssistant, hass_client, aioclient_mock
+) -> None:
+    await _setup(hass)
+    aioclient_mock.get(PHOTON, json={"features": [PROVINCE, STREET, TOWN]})
+    found = (await _search(await hass_client(), "Vercelli"))["places"]
+    assert [(p["name"], p["kind"]) for p in found] == [
+        ("Vercelli", "city"),
+        ("Corso Vercelli", "street"),
+    ]  # the province of the same name is the town: not shown twice
+    assert (found[0]["lat"], found[0]["lon"]) == (45.3206, 8.4187)
+    assert len(_asked(aioclient_mock)) == 1
+
+
+async def test_a_province_alone_gives_its_chief_town(
+    hass: HomeAssistant, hass_client, aioclient_mock
+) -> None:
+    await _setup(hass)
+    aioclient_mock.get(PHOTON, json={"features": [PROVINCE]})
+    found = (await _search(await hass_client(), "Provincia di Vercelli"))["places"]
+    assert found == [
+        {
+            "kind": "province",
+            "name": "Vercelli",
+            "detail": "Piemonte, Italia",
+            "lat": 45.55,
+            "lon": 8.3,
+            "country": "IT",
+        }
+    ]
+    asked = _asked(aioclient_mock)
+    assert dict(asked[1][1].query) == {
+        "q": "Vercelli",
+        "limit": "10",
+        "lang": "en",
+        "layer": "city",
+    }
+
+
+async def test_a_province_then_the_town_from_the_second_request(
+    hass: HomeAssistant, hass_client, monkeypatch
+) -> None:
+    await _setup(hass)
+    asked = []
+
+    async def get_json(hass, url, params):
+        asked.append(params)
+        return {"features": [TOWN] if params.get("layer") == "city" else [PROVINCE, STREET]}
+
+    monkeypatch.setattr(search, "get_json", get_json)
+    found = (await _search(await hass_client(), "Vercelli"))["places"]
+    assert [(p["name"], p["kind"]) for p in found] == [
+        ("Vercelli", "city"),
+        ("Corso Vercelli", "street"),
+    ]
+    assert [p.get("layer") for p in asked] == [None, "city"]
+
+
+def test_the_kinds() -> None:
+    village = _feature("Lenta", 8.38, 45.51, "other", osm_key="place", osm_value="village")
+    region = _feature("Piemonte", 7.9, 45.06, "state")
+    shop = _feature("Bar Esempio", 8.42, 45.32, "house", city="Vercelli")
+    found = search.places_of({"features": [region, shop, village]})
+    assert [(p["name"], p["kind"]) for p in found] == [
+        ("Lenta", "village"),
+        ("Bar Esempio", "address"),
+        ("Piemonte", "region"),
+    ]

@@ -168,6 +168,8 @@ class Summary:
     climate_week_kwh: float | None = None  # ... of which the climate, standing
     month_ev_km: float | None = None  # this month, measured
     month_petrol_km: float | None = None
+    km_periods: dict[str, Any] | None = None  # 0.5.1b2: week, month, all, measured
+    trips: list[dict[str, Any]] | None = None  # 0.5.1b2: the last trips, newest first
 
 
 def empty_data() -> dict[str, Any]:
@@ -687,6 +689,12 @@ class CarCostTracker:
             return number if number is not None and low <= number <= high else None
 
         climate = self.hass.states.get(found.get("climate", ""))
+        roles = vehicle.roles_of(self)
+        moving = None
+        if roles.get("motion"):
+            from . import parking  # noqa: PLC0415 - parking imports this module
+
+            moving = parking._moving(self.hass, roles)
         return kmmeter.Reading(
             at=at or dt_util.now(),
             odometer=value("odometer", 0, 10_000_000) or self.current_odometer(),
@@ -695,6 +703,7 @@ class CarCostTracker:
             climate=bool(
                 climate and climate.state not in ("off", STATE_UNAVAILABLE, STATE_UNKNOWN)
             ),
+            moving=moving,
         )
 
     def _meter_heard(self, entity_id: str) -> None:
@@ -764,7 +773,7 @@ class CarCostTracker:
         force, the button) is rebuilt even when it came from the history before. True: rebuilt."""
         meter = self.data.get(kmmeter.KEY, {})
         current = meter.get("version") == kmmeter.VERSION and not force
-        if not self._meter_on() or (current and meter.get("from_history")):
+        if not self._meter_on() or (current and meter.get("from_history") and "trips" in meter):
             return False
         found = self._meter_entities()
         start = datetime.combine(self.start_date, time.min, tzinfo=dt_util.get_default_time_zone())
@@ -793,6 +802,9 @@ class CarCostTracker:
             return False
         if current and "since" in meter and meter["since"] <= rebuilt["since"]:
             meter["from_history"] = True
+            if "trips" not in meter:  # 0.5.1b2: the trips of what the recorder still has
+                meter["trips"] = rebuilt.get("trips", [])
+                return True
             return False
         rebuilt["from_history"] = True
         self.data[kmmeter.KEY] = rebuilt
@@ -1542,7 +1554,13 @@ class CarCostTracker:
         kind = self.vehicle_type
         share: float | None = None
         measured = False
-        meter = self._meter_split(km, today) if kind != TYPE_COMBUSTION else {}
+        rates = {
+            "kwh": electricity.used_cost / electricity.used
+            if electricity.used > 0
+            else self.electricity_price,
+            "l": fuel.used_cost / fuel.used if fuel.used > 0 else None,
+        }
+        meter = self._meter_split(km, today, rates) if kind != TYPE_COMBUSTION else {}
         if kind != TYPE_COMBUSTION:
             share = self.measured_ev_share()
             if share is None and meter.get("share") is not None:
@@ -1641,7 +1659,9 @@ class CarCostTracker:
                 continue
             self._save()
 
-    def _meter_split(self, km: float, today: date) -> dict[str, Any]:
+    def _meter_split(
+        self, km: float, today: date, rates: dict[str, float | None] | None = None
+    ) -> dict[str, Any]:
         """The km measured from the car's readings, with those before as estimated once.
         {"share": electric part of all the km, "fields": for the Summary}; {} without readings."""
         meter = self.data.get(kmmeter.KEY, {})
@@ -1679,6 +1699,52 @@ class CarCostTracker:
             return _round(value / distance * 100) if distance >= 10 else None
 
         ev100 = _ev_per100(measured["kwh"], ev)
+        rates = rates or {"kwh": self.electricity_price, "l": None}
+
+        def cost(kwh: float, liters: float) -> float | None:
+            """What the energy of these km cost, at the prices paid on average."""
+            if liters > 0 and rates["l"] is None:
+                return None
+            return round(kwh * float(rates["kwh"] or 0) + liters * float(rates["l"] or 0), 2)
+
+        def period(values: dict[str, float], first: date) -> dict[str, Any]:
+            """MEASURED km of a period (0.5.1b2), and apart the estimate of the km before the
+            first reading that fall in it."""
+            ev_km, pe_km = values["ev_km"], values["petrol_km"]
+            out: dict[str, Any] = {
+                "from": first.isoformat(),
+                "ev_km": round(ev_km, 1),
+                "petrol_km": round(pe_km, 1),
+                "ev_pct": round(ev_km / (ev_km + pe_km) * 100) if ev_km + pe_km >= 1 else None,
+                "kwh": round(values["kwh"], 2),
+                "l": round(values["l"], 2),
+                "cost": cost(values["kwh"], values["l"]),
+                "est_ev_km": 0.0,
+                "est_petrol_km": 0.0,
+            }
+            if before.get("ev_km") is not None:
+                start_day = min(self.start_date, since_day)
+                span = (since_day - start_day).days + 1
+                inside = (since_day - max(start_day, first)).days + 1
+                part_in = min(1.0, max(0, inside) / span) if since_day >= first else 0.0
+                out["est_ev_km"] = round(float(before["ev_km"]) * part_in, 1)
+                out["est_petrol_km"] = round(float(before["petrol_km"] or 0.0) * part_in, 1)
+            return out
+
+        monday = today - timedelta(days=today.weekday())
+        all_days = kmmeter.in_days(meter, "0000-00-00", today.isoformat())
+        all_days["ev_km"], all_days["petrol_km"] = all_ev, all_petrol
+        periods = {
+            "week": period(kmmeter.in_days(meter, monday.isoformat(), today.isoformat()), monday),
+            "month": period(
+                kmmeter.in_days(meter, month_start.isoformat(), today.isoformat()), month_start
+            ),
+            "all": period(all_days, min(self.start_date, since_day)),
+        }
+        trips = [
+            {**t, "cost": cost(t["kwh"], t["l"]) if t["kind"] != "unknown" else None}
+            for t in kmmeter.trips(meter)
+        ]
 
         return {
             "share": share,
@@ -1699,6 +1765,8 @@ class CarCostTracker:
                 "idle_week_cost": round(week["idle_kwh"] * self.electricity_price, 2),
                 "month_ev_km": round(month["ev_km"], 1),
                 "month_petrol_km": round(month["petrol_km"], 1),
+                "km_periods": periods,
+                "trips": trips,
             },
         }
 

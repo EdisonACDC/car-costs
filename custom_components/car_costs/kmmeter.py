@@ -35,6 +35,8 @@ RISE = 3.0  # % that has seen a fill or a charge (as consumption.RISE)
 CHECK_KWH = 1.0  # a charge below this is "to be checked": a wrong reading or a top-up
 PETROL_PER_100 = 6.5  # L/100 km of a plug-in hybrid on petrol, when nothing better is known
 MAX_DAYS = 800
+MAX_TRIPS = 60  # the last trips kept (0.5.1b2)
+MIXED = 0.05  # a trip with less than this of one kind is all the other
 VERSION = 2  # the rules above (0.5.0rc7): a store of another version is rebuilt from the recorder
 
 
@@ -45,6 +47,7 @@ class Reading:
     battery: float | None  # %
     fuel: float | None  # %
     climate: bool = False  # the climate was on (now, or since the last reading)
+    moving: bool | None = None  # the car says it is driving (None: it does not say)
 
 
 @dataclass
@@ -192,12 +195,14 @@ def step(meter: dict[str, Any], r: Reading, sizes: Sizes) -> None:
         kwh += float(meter.pop("carry_kwh", 0.0))  # the standby over its cap: it was driving
         waiting: list[list[Any]] = meter.setdefault("pending", [])
         if kwh <= 0 and liters <= 0:
+            _trip(meter, last, r, moved, 0.0, 0.0, None)
             if waiting and waiting[-1][0] == day:
                 waiting[-1][1] += moved
             else:
                 waiting.append([day, moved])
         else:
             share = _share(kwh, liters, sizes)
+            _trip(meter, last, r, moved, kwh, liters, share)
             for when, km in [*waiting, [day, moved]]:
                 into = _day(meter, when)
                 into["ev_km"] += km * share
@@ -210,6 +215,72 @@ def step(meter: dict[str, Any], r: Reading, sizes: Sizes) -> None:
         _standing(meter, r, last, kwh)
     meter["last"] = _last(r, mark)
     meter["last"]["climate"] = r.climate  # what the battery loses next went to the climate
+    meter["last"]["moving"] = r.moving
+
+
+def _trip(
+    meter: dict[str, Any],
+    last: dict[str, Any],
+    r: Reading,
+    km: float,
+    kwh: float,
+    liters: float,
+    share: float | None,
+) -> None:
+    """The km between two readings, as a trip (0.5.1b2). A reading taken while the car said it
+    was driving does not end a trip: the next km are the same trip. Km in which nothing went down
+    (share None) wait, like the days, for the next drop, which is shared out by their km."""
+    trips: list[dict[str, Any]] = meter.setdefault("trips", [])
+    end = r.at.isoformat()
+    if trips and last.get("moving") and trips[-1]["end"] == last["at"]:
+        trip = trips[-1]
+        trip["end"] = end
+        trip["km"] += km
+    else:
+        trip = {"start": last["at"], "end": end, "km": km, "wait": 0.0}
+        trip.update({"ev_km": 0.0, "petrol_km": 0.0, "kwh": 0.0, "l": 0.0})
+        trips.append(trip)
+    trip["wait"] += km
+    if share is None:
+        return
+    waiting = [t for t in trips if t.get("wait")]
+    total = sum(t["wait"] for t in waiting) or 1.0
+    for t in waiting:  # the drop is shared out by the km that were waiting for it
+        part = t["wait"] / total
+        t["ev_km"] += t["wait"] * share
+        t["petrol_km"] += t["wait"] * (1 - share)
+        t["kwh"] += kwh * part
+        t["l"] += liters * part
+        t["wait"] = 0.0
+    del trips[:-MAX_TRIPS]
+
+
+def trip_kind(trip: dict[str, Any]) -> str:
+    """ "ev", "petrol", "mixed", or "unknown" while its km wait for a drop."""
+    done = trip["ev_km"] + trip["petrol_km"]
+    if trip.get("wait") or done <= 0:
+        return "unknown"
+    part = trip["ev_km"] / done
+    return "ev" if part >= 1 - MIXED else "petrol" if part <= MIXED else "mixed"
+
+
+def trips(meter: dict[str, Any], limit: int = 20) -> list[dict[str, Any]]:
+    """The last trips, newest first, rounded."""
+    out = []
+    for t in reversed(meter.get("trips", [])[-limit:]):
+        out.append(
+            {
+                "start": t["start"],
+                "end": t["end"],
+                "km": round(t["km"], 1),
+                "ev_km": round(t["ev_km"], 1),
+                "petrol_km": round(t["petrol_km"], 1),
+                "kwh": round(t["kwh"], 2),
+                "l": round(t["l"], 2),
+                "kind": trip_kind(t),
+            }
+        )
+    return out
 
 
 def saw_climate(meter: dict[str, Any]) -> None:

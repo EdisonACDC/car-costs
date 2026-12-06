@@ -1,5 +1,53 @@
 # Changelog
 
+## 0.5.1b2
+
+Beta: a clearer km card in *Costs*, and three fixes from a real system (OpenStreetMap down at one instance, the search for a town, the alert's kind). Checked with demo data and recorded or made-up answers; to verify on real systems.
+
+### English
+
+- **Km card, measured apart from estimated:** on top and big, only what the car's readings measured, *Since 02/12 (measured): ⚡ 64 km · ⛽ 0 km → 100 % electric*, with a bar of those km only. Below, small: *Before the readings (estimate): ⛽ 145 km*. The total of all the km (*209 km · 31 % electric*) is on its own line, no longer the share shown in *Costs*.
+- **This week · This month · Since always:** each with electric km, petrol km, % electric, kWh and litres used and their cost (at the average price you paid); the estimate before the readings apart.
+- **Trips:** date, km, electric / petrol / *mixed*, kWh or L and cost, from the km and the car moving. A trip still waiting for the battery's data says so. The stacked chart by day (green electric, orange petrol) is in *Costs → Charts*.
+- **Same km:** how many km were measured and how many estimated before the readings.
+- **OpenStreetMap when an instance is down:** any failure (502, 503, 504, 429, 500, a timeout, an answer that is not data) now goes to the next instance, starting from the one that answered last, with a short wait; the log says which instance answered and what the other said. An answer cut short is kept for an hour.
+- **Search:** *Vercelli* is the town first, not the middle of its province; a province or region gives its chief town of the same name when there is one; each suggestion says what it is (*city*, *province*, *street*…).
+- **Settings → Alerts:** the kind as pills (*Battery · Petrol · Battery + petrol*), only the kinds that suit the car (an electric car has nothing to choose, a combustion car petrol or diesel), the sliders only for the kind chosen. The lists of Settings open as a sheet from below with a ✓ on the chosen entry. Sliders no longer jump when the page is scrolled over them.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Italiano
+
+- **Scheda km, misurati separati dagli stimati:** in cima e in grande solo quanto misurato dalle letture dell'auto, *Dal 02/12 (misurato): ⚡ 64 km · ⛽ 0 km → 100 % elettrico*, con la barra solo di quei km. Sotto, in piccolo: *Prima delle letture (stima): ⛽ 145 km*. Il totale di tutti i km (*209 km · 31 % elettrico*) è in una riga a parte e non è più la percentuale mostrata in *Spese*.
+- **Questa settimana · Questo mese · Da sempre:** ognuna con km elettrici, km a benzina, % elettrico, kWh e litri usati e il loro costo (al prezzo medio pagato); la stima prima delle letture a parte.
+- **Viaggi:** data, km, elettrico / benzina / *misto*, kWh o L e costo, dai km e dall'auto in movimento. Un viaggio in attesa dei dati della batteria lo dice. Il grafico a barre impilate per giorno (verde elettrico, arancione benzina) è in *Spese → Grafici*.
+- **Stessi km:** quanti km sono misurati e quanti stimati prima delle letture.
+- **OpenStreetMap con un'istanza ferma:** qualsiasi errore (502, 503, 504, 429, 500, un timeout, una risposta che non sono dati) passa all'istanza successiva, partendo da quella che ha risposto l'ultima volta, con una breve attesa; il log dice quale istanza ha risposto e cosa ha detto l'altra. Una risposta interrotta si conserva per un'ora.
+- **Ricerca:** *Vercelli* è prima di tutto la città, non il centro della provincia; una provincia o una regione porta al capoluogo con lo stesso nome se esiste; ogni suggerimento dice cos'è (*città*, *provincia*, *via*…).
+- **Impostazioni → Avvisi:** il tipo a pillole (*Batteria · Benzina · Batteria + benzina*), solo i tipi adatti all'auto (un'auto elettrica non ha scelta, una termica benzina o diesel), i cursori solo per il tipo scelto. Le tendine di Impostazioni si aprono come foglio dal basso con ✓ sulla voce scelta. I cursori non saltano più quando si scorre la pagina sopra di loro.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Deutsch
+
+- **Km-Karte, gemessen getrennt von geschätzt:** oben und groß nur, was die Daten des Autos gemessen haben, *Seit 02.12. (gemessen): ⚡ 64 km · ⛽ 0 km → 100 % elektrisch*, mit einem Balken nur dieser km. Darunter klein: *Vor den Daten (Schätzung): ⛽ 145 km*. Die Summe aller km (*209 km · 31 % elektrisch*) steht in einer eigenen Zeile und ist nicht mehr der Anteil in *Kosten*.
+- **Diese Woche · Diesen Monat · Seit Beginn:** jeweils Elektro-km, Benzin-km, % elektrisch, verbrauchte kWh und Liter und ihre Kosten (zum gezahlten Durchschnittspreis); die Schätzung vor den Daten getrennt.
+- **Fahrten:** Datum, km, elektrisch / Benzin / *gemischt*, kWh oder L und Kosten, aus den km und dem fahrenden Auto. Eine Fahrt, die noch auf die Akkudaten wartet, sagt das. Das gestapelte Diagramm pro Tag (grün elektrisch, orange Benzin) ist unter *Kosten → Diagramme*.
+- **Gleiche km:** wie viele km gemessen und wie viele vor den Daten geschätzt sind.
+- **OpenStreetMap, wenn eine Instanz ausfällt:** jeder Fehler (502, 503, 504, 429, 500, Zeitüberschreitung, eine Antwort ohne Daten) geht jetzt an die nächste Instanz, beginnend mit der, die zuletzt geantwortet hat, mit kurzer Wartezeit; das Log nennt die Instanz, die geantwortet hat, und was die andere sagte. Eine abgebrochene Antwort wird eine Stunde behalten.
+- **Suche:** *Vercelli* ist zuerst die Stadt, nicht die Mitte ihrer Provinz; eine Provinz oder Region führt zur gleichnamigen Hauptstadt, wenn es eine gibt; jeder Vorschlag sagt, was er ist (*Stadt*, *Provinz*, *Straße*…).
+- **Einstellungen → Hinweise:** die Art als Pillen (*Akku · Benzin · Akku + Benzin*), nur die Arten, die zum Auto passen (ein Elektroauto hat keine Wahl, ein Verbrenner Benzin oder Diesel), die Regler nur für die gewählte Art. Die Listen der Einstellungen öffnen sich als Blatt von unten mit ✓ am gewählten Eintrag. Regler springen nicht mehr, wenn man die Seite über sie scrollt.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Čeština
+
+- **Karta km, změřené odděleně od odhadnutých:** nahoře a velce jen to, co změřily údaje z auta, *Od 02.12. (změřeno): ⚡ 64 km · ⛽ 0 km → 100 % na elektřinu*, s pruhem jen těchto km. Pod tím malým písmem: *Před údaji z auta (odhad): ⛽ 145 km*. Součet všech km (*209 km · 31 % na elektřinu*) je na vlastním řádku a už to není podíl zobrazený v *Náklady*.
+- **Tento týden · Tento měsíc · Od začátku:** každý s km na elektřinu, km na benzín, % na elektřinu, spotřebovanými kWh a litry a jejich cenou (za průměrnou zaplacenou cenu); odhad před údaji zvlášť.
+- **Jízdy:** datum, km, na elektřinu / na benzín / *smíšená*, kWh nebo L a cena, z km a jedoucího auta. Jízda, která ještě čeká na údaje baterie, to řekne. Skládaný graf po dnech (zeleně elektřina, oranžově benzín) je v *Náklady → Grafy*.
+- **Stejné km:** kolik km je změřeno a kolik odhadnuto před údaji.
+- **OpenStreetMap, když instance nefunguje:** každá chyba (502, 503, 504, 429, 500, vypršení času, odpověď bez dat) teď přejde na další instanci, počínaje tou, která odpověděla naposledy, s krátkým čekáním; log uvádí, která instance odpověděla a co řekla druhá. Přerušená odpověď se uchová hodinu.
+- **Hledání:** *Vercelli* je nejprve město, ne střed jeho provincie; provincie nebo kraj vede na stejnojmenné hlavní město, pokud existuje; každý návrh říká, co je (*město*, *provincie*, *ulice*…).
+- **Nastavení → Upozornění:** druh jako tlačítka (*Baterie · Benzín · Baterie + benzín*), jen druhy vhodné pro auto (elektromobil nemá co volit, spalovací auto benzín nebo naftu), posuvníky jen pro zvolený druh. Seznamy v Nastavení se otevírají jako list zdola s ✓ u zvolené položky. Posuvníky už neposkočí, když se přes ně posouvá stránka.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
 ## 0.5.1b1
 
 Beta: charging and petrol stations everywhere in Europe without registering anywhere. Prompted by a user in Vercelli (Italy), whose map showed the petrol stations but no charging station. Checked with recorded OpenStreetMap answers and the simulator; to verify on real systems.
