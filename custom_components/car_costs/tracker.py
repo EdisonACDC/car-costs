@@ -656,8 +656,9 @@ class CarCostTracker:
     def _meter_on(self) -> bool:
         return self.vehicle_type != TYPE_COMBUSTION and "battery" in self._meter_entities()
 
-    def _meter_sizes(self) -> kmmeter.Sizes:
-        measured = self.data.get(kmmeter.KEY, {})
+    def _meter_sizes(self, measured: dict[str, Any] | None = None) -> kmmeter.Sizes:
+        if measured is None:
+            measured = self.data.get(kmmeter.KEY, {})
         petrol = None
         if (t := kmmeter.totals(measured)) and t["petrol_km"] >= MIN_SPLIT_KM and t["l"] > 0:
             petrol = t["l"] / t["petrol_km"] * 100  # what this car takes on petrol, once known
@@ -748,11 +749,13 @@ class CarCostTracker:
             "kwh": round(kwh, 2),
         }
 
-    async def async_rebuild_meter(self) -> bool:
+    async def async_rebuild_meter(self, force: bool = False) -> bool:
         """The measured km from what the recorder kept: from the first reading it has, not only
-        from the installation of this version. True: rebuilt."""
+        from the installation of this version. A store of another version of the rules (or
+        force, the button) is rebuilt even when it came from the history before. True: rebuilt."""
         meter = self.data.get(kmmeter.KEY, {})
-        if not self._meter_on() or meter.get("from_history"):
+        current = meter.get("version") == kmmeter.VERSION and not force
+        if not self._meter_on() or (current and meter.get("from_history")):
             return False
         found = self._meter_entities()
         start = datetime.combine(self.start_date, time.min, tzinfo=dt_util.get_default_time_zone())
@@ -775,16 +778,30 @@ class CarCostTracker:
             ]
         if not any(k == "battery" for _t, k, _v in samples):
             return False
-        rebuilt = kmmeter.replay(samples, self._meter_sizes())
+        # the old store's own litres do not count: the sizes are those of a car not yet known
+        rebuilt = kmmeter.replay(samples, self._meter_sizes(measured={}))
         if "since" not in rebuilt:
             return False
-        if "since" in meter and meter["since"] <= rebuilt["since"]:
+        if current and "since" in meter and meter["since"] <= rebuilt["since"]:
             meter["from_history"] = True
             return False
         rebuilt["from_history"] = True
         self.data[kmmeter.KEY] = rebuilt
         self._freeze_before(rebuilt)
         return True
+
+    async def async_rebuild_from_history(self, who: str) -> dict[str, Any]:
+        """The button "Recalculate from history" (administrators): the measured km, petrol and
+        standby again from everything the recorder kept. "rebuilt" False: no usable history."""
+        if not self._meter_on() or "recorder" not in self.hass.config.components:
+            return {"rebuilt": False, "since": None}
+        changed = await self.async_rebuild_meter(force=True)
+        since = self.data.get(kmmeter.KEY, {}).get("since_day") if changed else None
+        if changed:
+            self._save()
+            self._notify()
+        self.record_activity(who, "rebuild_meter", "ok" if changed else "none", str(since or "-"))
+        return {"rebuilt": changed, "since": since}
 
     def measured_ev_share(self) -> float | None:
         """Electric share of the km (0–1) from the sensors, once they have seen enough km."""

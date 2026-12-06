@@ -511,9 +511,14 @@ async def _one(
             age = _age(old.get("at"), now)
             if age is not None and age < TARIFF_EVERY and not force:
                 continue
+            # the platform's own shape: any other body is answered 503 (tests/fixtures/m8mit)
             body = {
-                "connectorID": c["n"],
-                "chargingPointID": {"operatorID": op, "chargingPointID": item["pillar"]},
+                "connectorID": {
+                    "connectorID": c["n"],
+                    "chargingPointID": {"operatorID": op, "chargingPointID": item["pillar"]},
+                },
+                "paymentType": "CreditCard",
+                "identification": "None",
             }
             answer = await _json(session, "POST", f"{base}/loadtariff/", body)
             price = price_of(answer)

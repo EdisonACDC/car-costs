@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.5.0rc8
+
+Release candidate: the price of the charging point is read from the platform's own answer, and the measured km, petrol and standby losses are counted again from the whole history Home Assistant recorded, with the rules of rc7. The tests use the platform's recorded answers (AC 0.35 €/kWh, DC 0.49 €/kWh).
+
+### English
+
+- **Charge point price:** the platform answered *Service temporarily unavailable* to our request, so the price was never read and the sheet said *charger price not read*. The request now has the platform's own shape.
+- **Measured km again:** the numbers of rc5 were kept although the rules changed. The first start of this version rebuilds them from the recorder's history (from the first reading it has, and says *measured from* that day). *Advanced → Recalculate from history* does it on demand.
+- **Standby losses per day:** at most 1.5 kWh a day of standby, plus the climate at 5 kW while parked; what is over the day's cap was driving.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Italiano
+
+- **Prezzo della colonnina:** la piattaforma rispondeva *Service temporarily unavailable* alla nostra richiesta, quindi il prezzo non veniva letto e la scheda diceva *prezzo colonnina non letto*. Ora la richiesta ha la forma della piattaforma.
+- **Km misurati di nuovo:** i numeri della rc5 erano rimasti anche se le regole erano cambiate. Al primo avvio di questa versione vengono ricalcolati dallo storico registrato da Home Assistant (dalla prima lettura che ha, e la scheda dice *misurato dal* quel giorno). *Avanzate → Ricalcola dallo storico* lo fa quando vuoi.
+- **Perdite da fermo al giorno:** al massimo 1,5 kWh al giorno di standby, più il clima a 5 kW da fermo; quello che supera il tetto del giorno era guida.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Deutsch
+
+- **Ladesäulenpreis:** Die Plattform antwortete auf unsere Anfrage mit *Service temporarily unavailable*, der Preis wurde also nie gelesen und dort stand *Ladesäulenpreis nicht gelesen*. Die Anfrage hat jetzt die Form der Plattform.
+- **Gemessene km neu:** Die Werte von rc5 blieben erhalten, obwohl sich die Regeln geändert hatten. Beim ersten Start dieser Version werden sie aus dem Verlauf neu berechnet, den Home Assistant aufgezeichnet hat (ab der ersten Ablesung, mit *gemessen ab* dem Tag). *Erweitert → Aus dem Verlauf neu berechnen* macht es auf Wunsch.
+- **Verluste im Stand pro Tag:** höchstens 1,5 kWh am Tag Standby, dazu Klima mit 5 kW im Stand; was über die Tagesgrenze geht, war Fahrt.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Čeština
+
+- **Cena nabíječky:** platforma na náš dotaz odpovídala *Service temporarily unavailable*, cena se tedy nikdy nenačetla a v kartě stálo *cena nabíječky nenačtena*. Dotaz má nyní tvar platformy.
+- **Měřené km znovu:** hodnoty z rc5 zůstaly, i když se pravidla změnila. Při prvním spuštění této verze se přepočítají z historie, kterou zaznamenal Home Assistant (od první odečtené hodnoty, a karta říká *měřeno od* ten den). *Pokročilé → Přepočítat z historie* to udělá na přání.
+- **Ztráty při stání za den:** nejvýše 1,5 kWh za den stání, plus klimatizace 5 kW při stání; co přesáhne denní limit, bylo jízdou.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
 ## 0.5.0rc7
 
 Release candidate: the new bottom bar (from rc6), the corrected measurement of the electric and petrol km, and Open Charge Map with an invalid key. Checked with the simulator and the tests; the car readings and the charge points are still to verify on the real system.

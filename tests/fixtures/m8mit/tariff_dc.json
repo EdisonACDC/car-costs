@@ -1,5 +1,44 @@
-{
-  "Item1": {"name": "Ad-hoc DC", "priceInfo": "0,49 €/kWh", "allowAC": false, "allowDC": true},
-  "Item2": {"price": 0.49, "priceInfo": "0,49 €/kWh"},
-  "Item3": [{"priceInfo": "0,49 €/kWh", "description": "Energie"}]
-}
+[
+ "Tariff",
+ {
+  "tariffID": {"operatorID": "laden", "tariffID": "00000000-0000-4000-8000-0000000000d1"},
+  "name": "Beispiel DC",
+  "description": "Beispielallee 3, 00000 Musterstadt",
+  "validFrom": "2026-01-01T00:00:00.0000000+00:00",
+  "startOptions": ["Web", "SMS", "Prepaid"],
+  "generated": false,
+  "active": true,
+  "allowAC": false,
+  "allowDC": true,
+  "isHidden": false,
+  "isInclVAT": true,
+  "vATPercent": "19.0",
+  "minAmount": "0.0",
+  "priceInfo": "49 ct/kWh",
+  "longPriceInfo": "49 ct/kWh",
+  "showPriceInCent": true,
+  "inboundAdhocRoaming": false,
+  "isHomeCharge": false,
+  "isLightTariff": false,
+  "withPriceEntries": false,
+  "withPriceSheets": false,
+  "withVolumeZones": false,
+  "includedElectricityTaxPerKWH": "0.0",
+  "tariffType": ["PricePerKWH", "0.49", "Euro"],
+  "customerGroupIDs": [],
+  "chargingPointGroupIDs": ["TEST-000001"]
+ },
+ null,
+ [
+  {
+   "priceReferenceID": ["TariffID", {"operatorID": "laden", "tariffID": "00000000-0000-4000-8000-0000000000d1"}],
+   "priceUnitOfMeasure": "Euro",
+   "description": "Beispielallee 3, 00000 Musterstadt",
+   "priceInfo": "49 ct/kWh",
+   "startTime": "2026-01-01T00:00:00.0000000+00:00",
+   "tariffType": ["PricePerKWH", "0.49", "Euro"],
+   "display": true,
+   "isDynamic": false
+  }
+ ]
+]
