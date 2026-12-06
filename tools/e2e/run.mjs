@@ -1079,7 +1079,8 @@ for (const scheme of ["light", "dark"]) {
 
   await page.click('#tabs [data-tab="overview"]');
   const origins = await page.locator("#realcost").innerText();
-  ok(origins.includes("stima computer di bordo (8,8 L/100 km)") && origins.includes("corrente non contata"), "the estimate says which average, and that no electricity is added");
+  // 0.5.0rc9: the tank's line splits estimated before / measured after ("4,5 L stimati (computer di bordo) prima del … · 0 L misurati dopo")
+  ok(/[\d,]+ L stimati \(computer di bordo\) prima del \d\d\/\d\d/.test(origins) && origins.includes("L misurati dopo") && origins.includes("corrente non contata"), "the estimate says which average, and that no electricity is added");
   await page.click('#tabs [data-tab="overview"]'); await page.click('[data-tab="settings"]:visible'); // from Spese: the gear (on the map there is none)
   const coffee = page.locator("#coffee");
   ok((await coffee.innerText()).includes("Offrimi un caffè") && await coffee.getAttribute("href") === "https://ko-fi.com/edisonacdc", "buy me a coffee, in the settings");
