@@ -25,7 +25,7 @@ from typing import Any
 
 from homeassistant.util import dt as dt_util
 
-from . import charge_qr, places, vehicle
+from . import charge_qr, operator_data, places, vehicle
 from .const import (
     CONF_BATTERY_CAPACITY,
     CONF_CAR_AC_KW,
@@ -299,6 +299,7 @@ def name_points(
     codes: list[dict[str, Any]],
     mine: list[dict[str, Any]],
     said: dict[str, str] | None = None,
+    told_by_operator: list[tuple[str, bool]] | None = None,
 ) -> list[dict[str, Any]]:
     """The points with the codes my QR codes and receipts give, where the source has none.
 
@@ -329,6 +330,8 @@ def name_points(
         plug = said.get(point_id(evse) or "")
         return None if plug is None else plug in DC_KINDS
 
+    for evse, dc in told_by_operator or []:  # 0.5.0rc5: the QR's own page named them
+        add(evse, "operator", dc)
     for receipt in mine:
         add(receipt["evse"], "receipt", told(receipt["evse"]) if receipt["dc"] is None else True)
     for q in codes:
@@ -398,13 +401,14 @@ def describe(
     here = {**station, "qr_codes": codes}
     mine = [p for p in paid if _mine_here(p, here)]
     said = {k: v["plug"] for k, v in (tracker.data.get(PLUGS_KEY) or {}).items()}
+    by_operator = operator_data.station_points(tracker.data, codes)
     known = [
         sure_plug(p, tracker.data, mine)
-        for p in name_points(list(station.get("points") or []), codes, mine, said)
+        for p in name_points(list(station.get("points") or []), codes, mine, said, by_operator)
     ]
     points = []
     for point in known:
-        item = for_car(point, car, power)
+        item = live(for_car(point, car, power), tracker.data)
         if point.get("evse"):
             last = next((p for p in mine if same_point(p["evse"], point["evse"])), None)
             item["mine"] = {"price": last["price"], "date": last["date"]} if last else None
@@ -426,6 +430,7 @@ def describe(
     return {
         **station,
         "points": ordered(points, car),
+        "compare": compare(points, car),
         "fit": fit,
         "kw_car": kw_car,
         "usual": usual,
@@ -469,6 +474,17 @@ def sure_plug(
         (p for p in here if p["dc"] and p.get("entry") not in kept.get("seen", [])), None
     )
     plugs = list(out.get("plugs") or [])
+    # 0.5.0rc5: the QR's own page says the plug; the user's word counts only if said after that
+    op = operator_data.point(data, evse)
+    if op and op.get("plug") and not _later(kept.get("at"), op.get("first")):
+        dc = bool(op["dc"]) if op.get("dc") is not None else op["plug"] in DC_KINDS
+        same = [p for p in plugs if p.get("type") == op["plug"]]
+        kw = op.get("kw") or (same[0].get("kw") if same else None)
+        out["plugs"] = [{"type": op["plug"], "kw": round(kw) if kw else None, "dc": dc}]
+        out.update(plug_sure=True, plug_by="operator")
+        if not dc and dc_charge:
+            out["plug_check"] = _check(dc_charge)
+        return out
     if kept.get("plug") in PLUG_CHOICES:
         plug = kept["plug"]
         dc = plug in DC_KINDS
@@ -493,6 +509,49 @@ def sure_plug(
     if not known_dc and dc_charge:
         out["plug_check"] = _check(dc_charge)
     return out
+
+
+def _later(said_at: Any, first: Any) -> bool:
+    """Whether the user said the plug after the operator's page first said it."""
+    said = dt_util.parse_datetime(str(said_at or ""))
+    seen = dt_util.parse_datetime(str(first or ""))
+    return bool(said and seen and said > seen)
+
+
+def live(item: dict[str, Any], data: dict[str, Any]) -> dict[str, Any]:
+    """The point with what the QR's own page said last: its state since when, its price."""
+    op = operator_data.point(data, item.get("evse")) if item.get("evse") else None
+    if not op:
+        return item
+    out = dict(item)
+    if op.get("state"):
+        out["status"] = operator_data.AS_POINT[op["state"]]
+    out["live"] = {"state": op.get("state"), "since": op.get("since"), "checked": op.get("checked")}
+    if op.get("price") is not None:
+        out["price"] = op["price"]
+        out["price_by"] = "operator"
+    return out
+
+
+def compare(points: list[dict[str, Any]], car: dict[str, float]) -> dict[str, Any] | None:
+    """AC against DC at this station, for this car: the lowest price of each among the points
+    that suit it, the kW it gets and the time to 80 %; how much less the cheaper one costs."""
+    best: dict[str, dict[str, Any]] = {}
+    for p in points:
+        if not p.get("fit") or p.get("price") is None:
+            continue
+        kind = "dc" if p["dc"] else "ac"
+        if kind not in best or p["price"] < best[kind]["price"]:
+            best[kind] = {
+                "price": p["price"],
+                "kw_car": p.get("kw_car"),
+                "minutes": p.get("minutes"),
+            }
+    if len(best) < 2:
+        return None
+    cheap, dear = sorted(best, key=lambda k: best[k]["price"])
+    save = round((best[dear]["price"] - best[cheap]["price"]) / best[dear]["price"] * 100)
+    return {**best, "cheaper": cheap if save > 0 else None, "save": save, "car_ac": car["ac"]}
 
 
 def _check(charge: dict[str, Any]) -> dict[str, Any]:

@@ -424,6 +424,9 @@ set_charge_qr_options:
     radius_m:
       selector:
         number: {min: 20, max: 300, step: 5, mode: box, unit_of_measurement: m}
+    operator_data:
+      selector:
+        boolean:
 set_point_plug:
   fields:
     config_entry_id:

@@ -5,12 +5,12 @@
  * whether it is free, its price (public, what I paid there last, my cards) and its QR: "⚡ Start
  * and pay" when it is saved, "📷 Scan QR" when not. Home Assistant puts them in order (points.py). */
 
-import { t, num, symbol, shortDate } from "./i18n.js?v=__VERSION__";
+import { t, num, symbol, shortDate, clockLabel, isoDay } from "./i18n.js?v=__VERSION__";
 import { esc } from "./ui.js?v=__VERSION__";
 import { payLink, openScanner, scanTarget, qrMenu, setPlug, plugName } from "./qr.js?v=__VERSION__";
 import { freshStation, showStation } from "./map.js?v=__VERSION__";
 
-const STATE = { free: "🟢", busy: "🔴", down: "⚫" };
+const STATE = { free: "🟢", charging: "🔵", busy: "🔴", down: "⚫" };
 /** An ID as points are compared: no spaces, "*1" and "*01" the same (as points.py). */
 const plain = (id) => {
   const parts = String(id || "").toUpperCase().replace(/[\s-]/g, "").split("*").filter(Boolean);
@@ -44,7 +44,10 @@ function row(item, p, { compact, write, highlight }) {
   const mine = p.fit && p.kw_car != null && p.kw_car !== p.kw ? t("pt_for_you", { kw: num(p.kw_car, 0) }) : "";
   const plug = p.plug_sure === false ? t("pt_plug_confirm") : p.plug && p.plug !== "?" ? p.plug : t("pt_plug_unknown");
   const power = [plug, kw && mine ? `${kw} (${mine})` : kw || mine].filter(Boolean).join(" · ");
-  const state = p.status ? `${STATE[p.status]} ${t(`pt_${p.status}`)}` : `⚪ ${t("pt_unknown")}`;
+  // 0.5 rc 5: the state the QR's own page said, since when
+  const now = p.live?.state || p.status;
+  const since = p.live?.since ? (isoDay(new Date(p.live.since)) === isoDay(new Date()) ? t("pt_since_time", { time: clockLabel(p.live.since) }) : t("pt_since_day", { date: shortDate(isoDay(new Date(p.live.since))) })) : "";
+  const state = now ? [`${STATE[now]} ${t(`pt_${now}`)}`, since].filter(Boolean).join(" ") : `⚪ ${t("pt_unknown")}`;
   const facts = [state, ...prices(item, p, compact)].join(" · ");
   const qr = p.qr ? `<span class="qrbadge ok">QR ✓</span>` : `<span class="qrbadge">QR –</span>`;
   const more = p.evse && write && !compact ? `<button type="button" class="btn ghost small pmore" data-qr-more="${esc(p.qr?.id || "")}" data-more-point="${esc(p.evse)}" aria-haspopup="menu" aria-expanded="false" aria-label="${esc(t("qr_more"))}">⋯</button>` : "";
@@ -63,6 +66,21 @@ function row(item, p, { compact, write, highlight }) {
     ${action ? `<div class="pact">${action}</div>` : ""}${check}</div>`;
 }
 
+const duration = (m) => (m >= 60 ? `${Math.floor(m / 60)} h${m % 60 ? ` ${m % 60} min` : ""}` : `${m} min`);
+
+/** 0.5 rc 5: "AC 0,35 €/kWh · DC 0,49 €/kWh – in AC risparmi 29 % (per la tua auto max 11 kW)",
+ * and the time to 80 % with each. */
+function compareHtml(item) {
+  const c = item.compare;
+  if (!c?.ac || !c?.dc) return "";
+  const price = (x) => `${num(x.price, 2)} ${symbol()}/kWh`;
+  const head = c.cheaper
+    ? t("pt_compare", { ac: price(c.ac), dc: price(c.dc), current: c.cheaper.toUpperCase(), pct: c.save, kw: num(c.car_ac, 0) })
+    : t("pt_compare_same", { ac: price(c.ac), dc: price(c.dc) });
+  const times = c.ac.minutes && c.dc.minutes ? t("pt_compare_times", { ac: duration(c.ac.minutes), dc: duration(c.dc.minutes) }) : "";
+  return `<div class="pcompare" id="pt-compare"><b>${esc(head)}</b>${times ? `<span>${esc(times)}</span>` : ""}</div>`;
+}
+
 /** The points in their two groups; "" for a station whose points are not known. */
 export function pointsHtml(item, { compact = false, write = false, highlight = null } = {}) {
   const list = item.points || [];
@@ -74,7 +92,9 @@ export function pointsHtml(item, { compact = false, write = false, highlight = n
   const last = lastLine(item);
   const withQr = list.filter((p) => p.qr).length;
   const count = withQr ? `<p class="pqrcount" id="pt-qr-count">✓ ${esc(t("pt_qr_count", { n: withQr, m: list.length }))}</p>` : "";
-  return `<div class="points ${compact ? "compact" : ""}">${count}${last ? `<p class="plast">🕘 ${esc(last)}</p>` : ""}${groups.filter(([, g]) => g.length).map(([k, g]) => `<div class="pgroup" data-group="${k}">
+  const checked = list.map((p) => p.live?.checked).filter(Boolean).sort().at(-1);
+  const live = checked && !compact ? `<p class="plive" id="pt-live">🔄 ${esc(t("pt_live_at", { time: clockLabel(checked) }))}</p>` : "";
+  return `<div class="points ${compact ? "compact" : ""}">${count}${compact ? "" : compareHtml(item)}${live}${last ? `<p class="plast">🕘 ${esc(last)}</p>` : ""}${groups.filter(([, g]) => g.length).map(([k, g]) => `<div class="pgroup" data-group="${k}">
     <div class="lbl">${k === "dc" ? `⚡ ${esc(t("pt_dc"))}` : k === "ac" ? `🔌 ${esc(t("pt_ac"))}` : `❔ ${esc(t("pt_unsure"))}`}</div>${g.map((p) => row(item, p, { compact, write, highlight })).join("")}</div>`).join("")}</div>`;
 }
 

@@ -24,6 +24,7 @@ import logging
 import re
 import uuid
 from collections.abc import Callable
+from datetime import datetime
 from typing import Any
 from urllib.parse import unquote, urlsplit
 
@@ -33,7 +34,7 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.event import async_call_later, async_track_state_change_event
 from homeassistant.util import dt as dt_util
 
-from . import parking, places, points, vehicle
+from . import operator_data, parking, places, points, vehicle
 from .const import DOMAIN, PANEL_URL_PATH
 from .lang import text
 from .sources.base import USER_AGENT, evse_key, same_evse
@@ -45,7 +46,12 @@ _LOGGER = logging.getLogger(__name__)
 KEY = "charge_qr"
 OPTIONS_KEY = "charge_qr_options"
 SENT_KEY = "arrival_sent"
-DEFAULTS: dict[str, Any] = {"propose_scan": True, "notify_arrival": True, "radius_m": 50}
+DEFAULTS: dict[str, Any] = {
+    "propose_scan": True,
+    "notify_arrival": True,
+    "radius_m": 50,
+    "operator_data": True,  # 0.5.0rc5: plug, power, price and state from the QR's own page
+}
 MIN_RADIUS = 20
 MAX_RADIUS = 300
 MAX_SAVED = 200
@@ -120,8 +126,11 @@ def set_options(
     propose_scan: bool | None = None,
     notify_arrival: bool | None = None,
     radius_m: float | None = None,
+    operator_data: bool | None = None,
 ) -> dict[str, Any]:
     chosen = options(data)
+    if operator_data is not None:
+        chosen["operator_data"] = bool(operator_data)
     if propose_scan is not None:
         chosen["propose_scan"] = bool(propose_scan)
     if notify_arrival is not None:
@@ -436,6 +445,85 @@ async def probe(hass: HomeAssistant, data: dict[str, Any], qr_id: str) -> dict[s
     return {"known": True, "status": status, "gone": status in GONE}
 
 
+# ------------------------------------------------- the QR's own page (0.5.0rc5)
+def car_plugged(tracker: CarCostTracker) -> tuple[bool | None, datetime | None]:
+    """Whether the car is plugged in, and since when (None: no sensor says it)."""
+    hass, roles = tracker.hass, vehicle.roles_of(tracker)
+    state = vehicle._state(hass, roles.get("plug"))
+    plugged = vehicle._on_off(state)
+    if plugged is not None and state is not None:
+        return plugged, state.last_changed if plugged else None
+    _raw, category = vehicle.charge_state(hass, roles)
+    if category is None:
+        return None, None
+    charging = vehicle._state(hass, roles.get("charge_state"))
+    on = category != "unplugged"
+    return on, charging.last_changed if on and charging is not None else None
+
+
+async def live_points(tracker: CarCostTracker, qr_ids: list[str]) -> dict[str, Any]:
+    """What the QR's own page says now of the points of these QR codes (asked at most every 5
+    minutes), and for each QR whose point is free while the car seems plugged in at another
+    point of that pillar: that point ("Your car seems to be at CS0002 · 1. Open that one?")."""
+    data = tracker.data
+    every = saved(data)
+    codes = [q for q in every if q.get("id") in qr_ids]
+    plugged, since = car_plugged(tracker)
+    changed = await operator_data.refresh(tracker.hass, data, codes, plugged_at=since)
+    if changed:
+        tracker.save()
+    suggest = {}
+    for q in codes:
+        if found := operator_data.suggestion(data, q, every, plugged):
+            suggest[q["id"]] = found
+    return {
+        "enabled": operator_data.enabled(data),
+        "changed": changed,
+        "points": {q["evse"]: operator_data.point(data, q["evse"]) for q in codes if q.get("evse")},
+        "suggest": suggest,
+    }
+
+
+async def learn(tracker: CarCostTracker, qr_id: str) -> dict[str, Any] | None:
+    """At the scan: the point's plug, power, address and price from its page, kept on it."""
+    item = next((q for q in saved(tracker.data) if q.get("id") == qr_id), None)
+    if item is None or not operator_data.on_platform(item.get("url")):
+        return None
+    await operator_data.refresh(tracker.hass, tracker.data, [item], force=True)
+    found = operator_data.point(tracker.data, item.get("evse"))
+    if found and found.get("address") and not item.get("address"):
+        item["address"] = found["address"]
+    return found
+
+
+def fix_later(tracker: CarCostTracker) -> None:
+    """Once after an update, in the background: the QR codes of the platform saved before get
+    their point's plug and price (those not asked for a day)."""
+    data = tracker.data
+    if not operator_data.enabled(data):
+        return
+    now = dt_util.utcnow()
+    codes = []
+    for q in saved(data):
+        if not operator_data.on_platform(q.get("url")):
+            continue
+        kept = operator_data.pillar(data, q.get("evse")) or {}
+        last = dt_util.parse_datetime(str(kept.get("ok_at") or ""))
+        if last is None or now - last > operator_data.TARIFF_EVERY:
+            codes.append(q)
+    if not codes:
+        return
+
+    async def run() -> None:
+        changed = False
+        for start in range(0, len(codes), 4):
+            changed |= await operator_data.refresh(tracker.hass, data, codes[start : start + 4])
+        if changed:
+            tracker.changed()
+
+    tracker.entry.async_create_background_task(tracker.hass, run(), f"{DOMAIN}_operator_data")
+
+
 def remove(data: dict[str, Any], qr_id: str) -> bool:
     before = saved(data)
     data[KEY] = [q for q in before if q.get("id") != qr_id]
@@ -552,6 +640,7 @@ async def arrival(
             "station": _public(seen),
             "qr": codes,
             "offer": [p["evse"] for p in points.offer(seen) if p.get("evse")],
+            "live": [q["id"] for q in codes if operator_data.on_platform(q.get("url"))],
             "ask_point": via == "car" and _asks_point(tracker, seen, codes, since),
             "propose_scan": bool(chosen["propose_scan"] and not codes),
             "options": chosen,

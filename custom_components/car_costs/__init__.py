@@ -230,6 +230,7 @@ QR_OPTIONS_SCHEMA = vol.Schema(
         vol.Optional("radius_m"): vol.All(
             vol.Coerce(float), vol.Range(min=charge_qr.MIN_RADIUS, max=charge_qr.MAX_RADIUS)
         ),
+        vol.Optional("operator_data"): cv.boolean,
     }
 )
 CHARGE_POINT_SCHEMA = vol.Schema(
@@ -389,6 +390,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: CarCostsConfigEntry) -> 
     if HUB_KEY in hass.data:
         await hub_of(hass).async_adopt()  # phones of a car that was created again
     geocode.locate_later(tracker)  # stations entered without a position
+    charge_qr.fix_later(tracker)  # 0.5.0rc5: the QR codes saved before, their plug and price
     tracker.read_history_later()
     return True
 
@@ -681,6 +683,8 @@ def _register_services(hass: HomeAssistant) -> None:
         }
         result = charge_qr.save(tracker.data, station, d["url"], d["confirm"])
         if result["status"] == "saved":
+            # 0.5.0rc5: the point's plug, power and price from its own page, at once
+            result["live"] = await charge_qr.learn(tracker, result["qr"]["id"])
             tracker.changed()
         return result
 
@@ -693,7 +697,11 @@ def _register_services(hass: HomeAssistant) -> None:
         d = call.data
         tracker = get_tracker(hass, d.get(ATTR_CONFIG_ENTRY_ID))
         chosen = charge_qr.set_options(
-            tracker.data, d.get("propose_scan"), d.get("notify_arrival"), d.get("radius_m")
+            tracker.data,
+            d.get("propose_scan"),
+            d.get("notify_arrival"),
+            d.get("radius_m"),
+            d.get("operator_data"),
         )
         tracker.changed()
         return {"options": chosen}

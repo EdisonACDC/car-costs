@@ -937,6 +937,10 @@
           "name": "Notifica d'arrivo con Avvia e paga",
           "description": "Notifica d'arrivo con Avvia e paga"
         },
+        "operator_data": {
+          "name": "Dati del punto dalla pagina del QR",
+          "description": "Dati del punto dalla pagina del QR"
+        },
         "radius_m": {
           "name": "Raggio (m)",
           "description": "Quanto vicini devono essere l'auto o il telefono."

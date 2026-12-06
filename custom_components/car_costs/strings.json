@@ -937,6 +937,10 @@
           "name": "Arrival notice with Start and pay",
           "description": "Arrival notice with Start and pay"
         },
+        "operator_data": {
+          "name": "Point data from the QR's page",
+          "description": "Point data from the QR's page"
+        },
         "radius_m": {
           "name": "Radius (m)",
           "description": "How near the car or the phone must be."

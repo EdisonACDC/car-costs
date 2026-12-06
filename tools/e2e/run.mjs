@@ -16,6 +16,7 @@ import { rc1Checks } from "./rc1_checks.mjs";
 import { rc2Checks, rc2QrChecks } from "./rc2_checks.mjs";
 import { rc3Checks } from "./rc3_checks.mjs";
 import { rc4Checks } from "./rc4_checks.mjs";
+import { rc5Checks } from "./rc5_checks.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.join(here, "shots");
@@ -2134,6 +2135,7 @@ await rc1Checks({ browser, fake, ok, OUT });
 await rc2Checks({ browser, fake, ok, OUT });
 await rc3Checks({ browser, fake, ok, OUT });
 await rc4Checks({ browser, fake, ok, OUT });
+await rc5Checks({ browser, fake, ok, OUT });
 await rc2QrChecks({ browser, fake, ok, OUT });
 await pointPopupCheck({ browser, fake, ok, OUT });
 
