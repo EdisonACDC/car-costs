@@ -35,6 +35,16 @@
   <img src="docs/images/screenshots.png" alt="Car Costs screenshots, light and dark: overview, log, charts, receipt form, tablet">
 </p>
 
+<p align="center">
+  <img src="docs/images/v050-auto.png" width="150" alt="Car tab">
+  <img src="docs/images/v050-spese.png" width="150" alt="Costs">
+  <img src="docs/images/v050-mappa.png" width="150" alt="Map with a station's charge points">
+  <img src="docs/images/v050-registro.png" width="150" alt="Log">
+  <img src="docs/images/v050-avvisi.png" width="150" alt="Settings → Alerts">
+</p>
+
+<p align="center"><sub>0.5.0 on a phone (390×844): Car · Costs · Map with a station · Log · Settings → Alerts. Demo data.</sub></p>
+
 ## Features
 
 - **Car Costs in the side menu** of Home Assistant: a "glass" app that fits phone, tablet and PC, in the
@@ -55,6 +65,11 @@
 - A **map** of chargers and petrol stations with prices, together with **your own paid prices**.
 - **Real cost of the km**, **how the car is paid** (down payment, instalments, balloon) and **charging cards**
   (also an *ADAC e-Charge* preset), with notices to unplug and before a blocking fee starts.
+- **The station's QR and ⚡ Start and pay**, charge points by code (DC/AC) with plug, power, state and price,
+  **PDF receipts**, and three modes: only the spending, the old car, or a reference car.
+- **Measured electric and petrol km**, with climate and standby losses apart, recounted from the history.
+- **Cheap refuel alert** (off by default): the cheapest place near the car when battery or tank run low.
+- A **bottom bar** (Car · Costs · ＋ · Map · Log) and a **search on the map**.
 - **EUR, CZK or GBP.** English, Italian, German and Czech, following Home Assistant's language.
 
 ## Requirements
@@ -128,12 +143,14 @@ Notifications and direct links still open their own page.
 
 ## Car type, electric km, currency
 
-- **Measured km (0.5.0rc3).** For a plug-in hybrid with the car's battery and tank level (MySkoda and the like)
-  and a km sensor, each change of the km is split by what went down: only the battery → electric km, only the
-  tank → petrol km, both → by the energy. Small drops of the tank add up until they are more than 1 %. What is
-  measured is kept by day and never changes; the km before the first reading are an estimate made once. The
-  battery that goes down while standing goes to *Climate and stops*, not to the km. Charges below 1 kWh are
-  marked *to check*.
+- **Measured km.** For a plug-in hybrid with the car's battery and tank level (MySkoda and the like) and a km
+  sensor, each change of the km is split by what went down: only the battery → electric km, only the tank →
+  petrol km, both → by the energy. A tank drop counts from 3 % and once the next reading confirms it (the
+  sensor's 1–2 % of noise is no litre). A battery drop with the km unchanged waits two hours: km arriving late
+  make it driving, otherwise it is *Climate while parked* or *Standby losses* (at most 1.5 kWh a day plus the
+  climate). The km before the first reading are an estimate, shown apart (*4.5 L estimated (on-board
+  computer) before 02/12 · 0 L measured after*). When the rules change, everything is recounted from the
+  history Home Assistant recorded; *Settings → Advanced → Recalculate from history* does it by hand.
 
 - **Electric share.** With the optional *electric km* and/or *petrol km* sensors (for example from MySkoda) the
   share uses real kilometres. The first value Car Costs reads is the starting point (it needs the odometer
@@ -294,6 +311,19 @@ The map has the screen; car, home and destination are round buttons on it. The l
 - If a source of chargers does not answer, it is asked again (three times, then after a minute) and the last good
   answer is shown with its time.
 
+### Cheap refuel alert
+
+*Settings → Alerts* (in Home Assistant's panel, for administrators; off by default). Choose the kind (battery,
+petrol, battery + petrol, diesel; the one that suits your car is proposed), the thresholds (battery 20 %, tank
+25 %), the radius from the car (1–10 km, 3 by default) and the phones (`notify.mobile_app_…`). When a level goes
+below its threshold and a place is within the radius, **one** notice names the cheapest one: for electricity the
+real price for your car (AC up to its AC power, DC up to its DC power, active cards and blocking fees included,
+and home when it costs less), for petrol or diesel the price now; both lines for a plug-in hybrid. Buttons:
+*Take me there*, *Open in Car Costs*, *Start and pay* when the point has a saved QR. Never while charging, at
+most once every 3 hours for each kind, again only 10 points lower or more than 5 km away, and optional quiet
+hours (22–7). The car's position comes from its integration (MySkoda: after the car is opened or locked), so the
+notice comes when the car is parked, not while driving.
+
 ## What goes into the payback
 
 **Spent** is the money that went out. The comparison with the old car and the payback use the **real cost of the
@@ -350,6 +380,7 @@ analytics.
 | [Nominatim](https://nominatim.openstreetmap.org/) | the station's name and town as written in an entry | by itself, for a station written in an entry without a position; first it is looked for among the chargers or pumps around home (rows above) |
 | [Nominatim](https://nominatim.openstreetmap.org/) | the parked car's position (about 10 m) and the language | only if you switch on *approximate address* (off by default), for a parking away from home; each place is asked once |
 | [Photon](https://photon.komoot.io/) (komoot) | what you type in the search box (at least 3 letters) and a language; no position and no address of home | only while you type there; at most one request a second, answers kept in memory for a day, nothing written to disk |
+| The charge point's operator page (m8mit / has·to·be) | only the point's ID (e.g. `CS0002`, its number) from a QR code you scanned | at the scan, when you open that station, before *Start and pay*, and with *Update charge point data now*; at most every 5 minutes |
 | The AI you chose | the receipt photo and the instruction to read it | when you scan a receipt |
 
 *Navigate* opens Apple or Google Maps with the station's position. No IBAN, contract number or number plate is
@@ -468,6 +499,9 @@ others see English.
 - Checked on a real installation with a Škoda through MySkoda: real cost and comparison, payment plan, Car tab
   with the lock state and the time of its data, map with MobiData BW and Tankerkönig, station name matching,
   charging card, automatic update of the phone app.
+- 0.5.0 was checked on a real plug-in hybrid: measured km recounted from the history, petrol estimated before
+  and measured after the readings, the month's electric and petrol km, a station's points with plug, power,
+  price and state from the QR's page, *Start and pay*, the bottom bar.
 - Less tried in real life: the new sources outside Germany (fetched and read from the real services during
   development, not yet used on an installation abroad), the charging and blocking-fee notices, Open Charge Map, other car brands. Please
   [report](https://github.com/EdisonACDC/car-costs/issues) what does not fit.

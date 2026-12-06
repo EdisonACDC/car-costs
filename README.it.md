@@ -35,6 +35,16 @@
   <img src="docs/images/screenshots.png" alt="Schermate di Car Costs, chiaro e scuro: panoramica, registro, grafici, modulo scontrino, tablet">
 </p>
 
+<p align="center">
+  <img src="docs/images/v050-auto.png" width="150" alt="Scheda Auto">
+  <img src="docs/images/v050-spese.png" width="150" alt="Spese">
+  <img src="docs/images/v050-mappa.png" width="150" alt="Mappa con i punti di una colonnina">
+  <img src="docs/images/v050-registro.png" width="150" alt="Registro">
+  <img src="docs/images/v050-avvisi.png" width="150" alt="Impostazioni → Avvisi">
+</p>
+
+<p align="center"><sub>0.5.0 sul telefono (390×844): Auto · Spese · Mappa con una colonnina · Registro · Impostazioni → Avvisi. Dati demo.</sub></p>
+
 ## Cosa fa
 
 - **Costi Auto nel menu laterale** di Home Assistant: un'app in stile "vetro" che si adatta a telefono,
@@ -55,6 +65,12 @@
 - Una **mappa** di colonnine e distributori con i prezzi, insieme ai **tuoi prezzi pagati**.
 - **Costo reale dei km**, **come è pagata l'auto** (anticipo, rate, maxi rata) e **tessere di ricarica**
   (anche un preset *ADAC e-Charge*), con avvisi per staccare e prima che inizi la penale di sosta.
+- **Il QR della colonnina e ⚡ Avvia e paga**, punti di ricarica per codice (DC/AC) con presa, potenza, stato e
+  prezzo, **ricevute PDF** e tre modalità: solo le spese, l'auto vecchia o un'auto di riferimento.
+- **Km elettrici e a benzina misurati**, con clima e perdite da fermo separati, ricalcolati dallo storico.
+- **Avviso rifornimento conveniente** (spento di default): il posto più conveniente vicino all'auto quando
+  batteria o serbatoio sono bassi.
+- Una **barra in basso** (Auto · Spese · ＋ · Mappa · Registro) e la **ricerca sulla mappa**.
 - **EUR, CZK o GBP.** Italiano, tedesco, inglese e ceco, secondo la lingua di Home Assistant.
 
 ## Requisiti
@@ -135,12 +151,15 @@ Auto, Panoramica, Mappa o *Ultima aperta*. Notifiche e link diretti aprono sempr
 
 ## Tipo di auto, km elettrici, valuta
 
-- **Km misurati (0.5.0rc3).** Per un'ibrida plug-in con batteria e livello del serbatoio dell'auto (MySkoda e
-  simili) e un sensore dei km, ogni aumento dei km viene diviso in base a cosa è sceso: solo la batteria → km
-  elettrici, solo il serbatoio → km a benzina, entrambi → in proporzione all'energia. I piccoli cali del
-  serbatoio si sommano finché superano l'1 %. Quanto misurato resta salvato per giorno e non cambia più; i km
-  prima della prima lettura sono una stima calcolata una volta sola. La batteria che scende da fermi va in
-  *Clima e soste*, non nei km. Le ricariche sotto 1 kWh sono segnate *da controllare*.
+- **Km misurati.** Per un'ibrida plug-in con batteria e livello del serbatoio dell'auto (MySkoda e simili) e un
+  sensore dei km, ogni aumento dei km viene diviso in base a cosa è sceso: solo la batteria → km elettrici, solo
+  il serbatoio → km a benzina, entrambi → in proporzione all'energia. Un calo del serbatoio conta da 3 % e quando
+  la lettura successiva lo conferma (l'1–2 % di rumore del sensore non sono litri). Un calo di batteria con i km
+  fermi aspetta due ore: se i km arrivano in ritardo era guida, altrimenti è *Clima da fermo* o *Perdite da fermo*
+  (al massimo 1,5 kWh al giorno più il clima). I km prima della prima lettura sono una stima, mostrata a parte
+  (*4,5 L stimati (computer di bordo) prima del 02/12 · 0 L misurati dopo*). Quando cambiano le regole tutto viene
+  ricalcolato dallo storico registrato da Home Assistant; *Impostazioni → Avanzate → Ricalcola dallo storico* lo fa
+  a mano.
 
 - **Quota elettrica.** Con i sensori facoltativi *km elettrici* e/o *km a benzina* (per esempio da MySkoda) la
   quota usa i km reali. Il primo valore letto è il punto di partenza (serve il sensore dei km o i km dai
@@ -308,6 +327,20 @@ La mappa ha lo schermo; auto, casa e destinazione sono pulsanti rotondi sopra. L
 - Se una fonte delle colonnine non risponde viene richiesta di nuovo (tre volte, poi dopo un minuto) e si mostra
   l'ultima risposta buona con la sua ora.
 
+### Avviso rifornimento conveniente
+
+*Impostazioni → Avvisi* (nel pannello di Home Assistant, per gli amministratori; spento di default). Scegli il
+tipo (batteria, benzina, batteria + benzina, diesel; viene proposto quello adatto alla tua auto), le soglie
+(batteria 20 %, serbatoio 25 %), il raggio dall'auto (1–10 km, 3 di default) e i telefoni
+(`notify.mobile_app_…`). Quando un livello scende sotto la soglia e c'è un posto entro il raggio, **una sola**
+notifica indica il più conveniente: per la corrente il prezzo reale per la tua auto (AC fino alla sua potenza AC,
+DC fino alla sua potenza DC, tessere attive e penali comprese, e casa se costa meno), per benzina o diesel il
+prezzo di adesso; per un'ibrida plug-in entrambe le righe. Pulsanti: *Portami qui*, *Apri in Car Costs*, *Avvia
+e paga* se il punto ha un QR salvato. Mai durante la ricarica, al massimo una ogni 3 ore per tipo, di nuovo solo
+10 punti più in basso o a più di 5 km, e ore di silenzio facoltative (22–7). La posizione dell'auto arriva dalla
+sua integrazione (MySkoda: dopo l'apertura o la chiusura dell'auto), quindi l'avviso arriva da fermi, non durante
+la guida.
+
 ## Cosa entra nell'ammortamento
 
 **Speso** sono i soldi usciti. Il confronto con la vecchia auto e l'ammortamento usano il **costo reale dei km
@@ -366,6 +399,7 @@ server o statistiche di Car Costs.
 | [Nominatim](https://nominatim.openstreetmap.org/) | nome e città del distributore come scritti in una voce | da solo, per un distributore scritto in una voce senza posizione; prima lo cerca tra le colonnine o pompe intorno a casa (righe sopra) |
 | [Nominatim](https://nominatim.openstreetmap.org/) | la posizione dell'auto parcheggiata (circa 10 m) e la lingua | solo se accendi *indirizzo approssimato* (spento all'inizio), per un parcheggio lontano da casa; ogni posto è chiesto una volta |
 | [Photon](https://photon.komoot.io/) (komoot) | quello che scrivi nella ricerca (almeno 3 lettere) e una lingua; nessuna posizione e nessun indirizzo di casa | solo mentre scrivi lì; al massimo una richiesta al secondo, risposte tenute in memoria un giorno, niente scritto su disco |
+| La pagina del gestore della colonnina (m8mit / has·to·be) | solo l'ID del punto (ad es. `CS0002` e il suo numero) di un QR che hai scansionato | alla scansione, quando apri quella colonnina, prima di *Avvia e paga* e con *Aggiorna dati colonnine adesso*; al massimo ogni 5 minuti |
 | L'AI che hai scelto | la foto dello scontrino e l'istruzione per leggerla | quando fai la foto di uno scontrino |
 
 *Naviga* apre Mappe di Apple o Google Maps con la posizione del distributore. Non vengono chiesti IBAN, numeri
@@ -483,6 +517,9 @@ altre vedono l'inglese.
 - Verificato su un'installazione vera con una Škoda tramite MySkoda: costo reale e confronto, piano di
   pagamento, scheda Auto con lo stato della serratura e l'ora dei dati, mappa con MobiData BW e Tankerkönig,
   abbinamento dei nomi dei distributori, tessera di ricarica, aggiornamento automatico dell'app del telefono.
+- La 0.5.0 è stata verificata su un'ibrida plug-in vera: km misurati ricalcolati dallo storico, benzina stimata
+  prima e misurata dopo le letture, km elettrici e a benzina del mese, punti di una colonnina con presa,
+  potenza, prezzo e stato dalla pagina del QR, *Avvia e paga*, la barra in basso.
 - Meno provati dal vivo: le nuove fonti fuori dalla Germania (scaricate e lette dai servizi veri durante lo
   sviluppo, non ancora usate su un'installazione all'estero), le notifiche di ricarica e penale, Open Charge Map, le altre marche d'auto.
   [Segnala](https://github.com/EdisonACDC/car-costs/issues) ciò che non torna.
