@@ -46,8 +46,23 @@ def pillar_answer(first: str = "Preparing", second: str = "Available") -> dict[s
     return {"chargingPointID": PILLAR, "operatorID": "laden", "connectors": [one, two]}
 
 
+def _in_the_platform_shape(data: Any) -> bool:
+    """The platform answers 503 to any other body (tests/fixtures/m8mit/README.md)."""
+    return (
+        isinstance(data, dict)
+        and isinstance(data.get("connectorID"), dict)
+        and isinstance(data["connectorID"].get("chargingPointID"), dict)
+        and data.get("paymentType") == "CreditCard"
+        and data.get("identification") == "None"
+    )
+
+
 async def _tariff(method: str, url: Any, data: Any) -> AiohttpClientMockResponse:
-    name = "tariff_dc.json" if data["connectorID"] == 1 else "tariff_ac.json"
+    if not _in_the_platform_shape(data):
+        return AiohttpClientMockResponse(
+            method, url, status=503, text="Service temporarily unavailable"
+        )
+    name = "tariff_dc.json" if data["connectorID"]["connectorID"] == 1 else "tariff_ac.json"
     return AiohttpClientMockResponse(method, url, json=fixture(name))
 
 
@@ -106,6 +121,33 @@ def test_the_answers_are_read() -> None:
     assert operator_data.connectors("<html>") == []
 
 
+async def test_the_tariff_is_asked_in_the_platform_shape(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker
+) -> None:
+    asked: list[Any] = []
+
+    async def record(method: str, url: Any, data: Any) -> AiohttpClientMockResponse:
+        asked.append(data)
+        return await _tariff(method, url, data)
+
+    entry = await _car(hass)
+    aioclient_mock.clear_requests()
+    aioclient_mock.get(STATUS, json=pillar_answer())
+    aioclient_mock.post(TARIFF, side_effect=record)
+    live = (await _scan(hass, entry))["live"]
+    assert (live["price"]) == 0.35  # the point of the scan is the AC one
+    shape = {"paymentType": "CreditCard", "identification": "None"}
+    for number in (1, 2):  # the connector's number as an integer, inside its own object
+        body = {
+            "connectorID": {
+                "connectorID": number,
+                "chargingPointID": {"operatorID": "laden", "chargingPointID": PILLAR},
+            },
+            **shape,
+        }
+        assert body in asked
+
+
 def test_the_price_per_kwh() -> None:
     assert operator_data.price_of(fixture("tariff_dc.json")) == 0.49
     assert operator_data.price_of(fixture("tariff_ac.json")) == 0.35
@@ -155,7 +197,7 @@ async def test_the_scan_keeps_plug_power_price_and_state(
     )
     assert aioclient_mock.call_count == 3  # the pillar, and the tariff of each point
     method, url, body, _headers = aioclient_mock.mock_calls[1]
-    assert method.lower() == "post" and body["chargingPointID"] == {
+    assert method.lower() == "post" and body["connectorID"]["chargingPointID"] == {
         "operatorID": "laden",
         "chargingPointID": PILLAR,
     }

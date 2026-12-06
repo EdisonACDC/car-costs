@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.5.0rc8
+
+Release candidate: the price of the charging point is read from the platform's own answer. The request had the wrong shape, so the platform answered "unavailable" and no price was read; the tests now use the platform's recorded answers (AC 0.35 €/kWh, DC 0.49 €/kWh).
+
+### English
+
+- **Charge point price:** the platform answered *Service temporarily unavailable* to our request, so the price was never read and the sheet said *charger price not read*. The request now has the platform's own shape; the tests use the recorded answers.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Italiano
+
+- **Prezzo della colonnina:** la piattaforma rispondeva *Service temporarily unavailable* alla nostra richiesta, quindi il prezzo non veniva letto e la scheda diceva *prezzo colonnina non letto*. Ora la richiesta ha la forma della piattaforma; i test usano le risposte registrate.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Deutsch
+
+- **Ladesäulenpreis:** Die Plattform antwortete auf unsere Anfrage mit *Service temporarily unavailable*, der Preis wurde also nie gelesen und dort stand *Ladesäulenpreis nicht gelesen*. Die Anfrage hat jetzt die Form der Plattform; die Tests nutzen die aufgezeichneten Antworten.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Čeština
+
+- **Cena nabíječky:** platforma na náš dotaz odpovídala *Service temporarily unavailable*, cena se tedy nikdy nenačetla a v kartě stálo *cena nabíječky nenačtena*. Dotaz má nyní tvar platformy; testy používají zaznamenané odpovědi.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
 ## 0.5.0rc7
 
 Release candidate: the new bottom bar (from rc6), the corrected measurement of the electric and petrol km, and Open Charge Map with an invalid key. Checked with the simulator and the tests; the car readings and the charge points are still to verify on the real system.
