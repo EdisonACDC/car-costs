@@ -72,9 +72,19 @@ def proposed(tracker: CarCostTracker) -> str:
     return "both"
 
 
+def kinds(tracker: CarCostTracker) -> tuple[str, ...]:
+    """The kinds that suit the car (0.5.1b2): an electric car only the battery, a plug-in hybrid
+    (petrol) battery, petrol or both, a combustion car petrol or diesel (its fuel is not set)."""
+    if tracker.vehicle_type == TYPE_ELECTRIC:
+        return ("battery",)
+    if tracker.vehicle_type == TYPE_COMBUSTION:
+        return ("petrol", "diesel")
+    return ("battery", "petrol", "both")
+
+
 def options(tracker: CarCostTracker) -> dict[str, Any]:
     chosen = {**DEFAULTS, **(tracker.data.get(KEY) or {})}
-    if chosen["kind"] not in KINDS:
+    if chosen["kind"] not in kinds(tracker):
         chosen["kind"] = proposed(tracker)
     return chosen
 
@@ -87,7 +97,7 @@ def set_options(tracker: CarCostTracker, changes: dict[str, Any]) -> dict[str, A
     chosen = options(tracker)
     if "on" in changes:
         chosen["on"] = bool(changes["on"])
-    if changes.get("kind") in KINDS:
+    if changes.get("kind") in kinds(tracker):
         chosen["kind"] = changes["kind"]
     if changes.get("grade") in GRADES:
         chosen["grade"] = changes["grade"]

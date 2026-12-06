@@ -832,6 +832,7 @@ def ws_refuel_alert(hass: HomeAssistant, connection: ActiveConnection, msg: dict
         {
             **chosen,
             "proposed": refuel_alert.proposed(tracker),
+            "kinds": list(refuel_alert.kinds(tracker)),
             "services": refuel_alert.notify_services(hass),
             "has_location": "location" in vehicle.roles_of(tracker),
         },

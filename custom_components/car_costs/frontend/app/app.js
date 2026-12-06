@@ -8,7 +8,7 @@ import {
   lang, LANGS, LANG_NAMES, setLanguage, languagePreference, setHaLanguage, knowsHaLanguage, setCurrency,
 } from "./i18n.js?v=__VERSION__";
 import { barsChart, stackChart, lineChart, donut } from "./charts.js?v=__VERSION__";
-import { $, $$, esc, buzz, toast, loadThumbs, confirmDialog, errorText } from "./ui.js?v=__VERSION__";
+import { $, $$, esc, buzz, toast, loadThumbs, confirmDialog, errorText, watchSettings } from "./ui.js?v=__VERSION__";
 import { phoneBox, mountPhones, maybeWelcome } from "./phones.js?v=__VERSION__";
 import { alertsBox, mountAlerts } from "./alerts.js?v=__VERSION__";
 import { initForms, openAdd, openDetail, openAt, askWhere, entryAction, settleDouble, openShared } from "./forms.js?v=__VERSION__";
@@ -270,6 +270,7 @@ initCards({ state, relogin, refresh });
 initCar({ state, relogin, go: (tab, options) => go(tab, options) });
 initMap({ state, relogin, refresh, record: (entry) => openAt(entry), go: (tab) => go(tab), askWhere });
 initQr({ state, relogin, refresh });
+watchSettings();  // 0.5.1 b2: the lists and sliders of Settings in glass
 
 /** The "charge finished" notice: show that entry, ready for its receipt. */
 function showReceipt() {
@@ -427,16 +428,25 @@ function tcoHtml(ov) {
     ${per ? `<p class="muted" id="tco-per">${esc(per)}</p>` : ""}</section>`;
 }
 
-/** The km MEASURED from the car's readings (0.5 rc 3): electric and petrol, since when, the
- * estimate for the km before (made once), this month, and what went to the climate standing. */
+/** The km MEASURED from the car's readings (0.5.1 b2): big, only what was measured since the
+ * first reading; the estimate of the km before apart and small; the total of all the km on one
+ * line; then this week, this month or all, and the last trips. */
 function kmSplitHtml(s) {
   if (!s.ev_share_measured || !s.km_measured_since || state.ov.vehicle_type !== "phev") return "";
-  const ev = s.ev_km ?? 0, petrol = s.petrol_km ?? 0, all = ev + petrol;
-  if (all < 1) return "";
-  const pe = Math.round((ev / all) * 100);
-  const line = (id, text) => `<p class="muted" id="${id}">${esc(text)}</p>`;
+  const periods = s.km_periods || {};
+  const all = periods.all || { ev_km: s.ev_km_measured ?? 0, petrol_km: s.petrol_km_measured ?? 0 };
+  const ev = all.ev_km ?? 0, petrol = all.petrol_km ?? 0, measured = ev + petrol;
+  const est = (s.before_ev_km ?? 0) + (s.before_petrol_km ?? 0);
+  if (measured < 1 && est < 1) return "";
+  const pe = measured >= 1 ? Math.round((ev / measured) * 100) : null;
+  const line = (id, text, cls = "muted") => `<p class="${cls}" id="${id}">${esc(text)}</p>`;
+  const since = `${s.km_measured_since.slice(8, 10)}/${s.km_measured_since.slice(5, 7)}`;
+  const kmPair = (e, p) => `⚡ ${num(e, 0)} km · ⛽ ${num(p, 0)} km`;
+  const head = `${kmPair(ev, petrol)}${pe != null ? ` → ${t("km_pct_ev", { pct: pe })}` : ""}`;
   const before = s.before_km >= 1 && s.before_ev_km != null
-    ? line("km-before", t("km_before", { petrol: num(s.before_petrol_km, 0), ev: num(s.before_ev_km, 0) })) : "";
+    ? line("km-before", t("km_before_est", { km: [s.before_ev_km >= 0.5 ? `⚡ ${num(s.before_ev_km, 0)} km` : "", s.before_petrol_km >= 0.5 ? `⛽ ${num(s.before_petrol_km, 0)} km` : ""].filter(Boolean).join(" · ") || "0 km" }), "est") : "";
+  const total = s.km_driven >= 1 && s.before_km >= 1
+    ? line("km-total", t("km_total_line", { km: num(s.km_driven, 0), pct: num(s.ev_share_pct ?? 0, 0) })) : "";
   const per100 = [
     // one electric consumption (0.5 rc 7): the driving kWh over the electric km, or "not enough data"
     s.ev_kwh_100_measured != null ? t("electric_real", { c: num(s.ev_kwh_100_measured, 1) }) : t("electric_few"),
@@ -448,16 +458,63 @@ function kmSplitHtml(s) {
     climate >= 0.5 ? t("km_climate_week", { kwh: num(climate, 1) }) : "",
     standby >= 0.5 ? t("km_standby_week", { kwh: num(standby, 1) }) : "",
   ].filter(Boolean).join(" · ");
-  const idle = stand ? line("km-idle", stand) : "";
-  const mev = s.month_ev_km ?? 0, mpe = s.month_petrol_km ?? 0;
-  const month = mev + mpe >= 1 ? `<section class="kmmonth glass" id="km-month"><div class="lbl">${esc(t("km_month"))}</div>
-      ${mpe < 0.5 ? `<b id="km-month-ev">${esc(t("km_month_ev"))}</b><p class="muted">⚡ ${esc(num(mev, 0))} km</p>`
-        : `<b>⚡ ${esc(num(mev, 0))} km · ⛽ ${esc(num(mpe, 0))} km</b><p class="muted">${esc(t("ev_share_real", { pct: num((mev / (mev + mpe)) * 100, 0) }))}</p>`}</section>` : "";
-  return `<section class="kmsplit glass" id="km-split"><div class="lbl">${esc(t("km_split", { km: num(all, 0) }))}</div>
-      <div class="splitbar" role="img" aria-label="${esc(`⚡ ${pe} % · ⛽ ${100 - pe} %`)}"><i class="ev" style="width:${pe}%"></i><i class="pe" style="width:${100 - pe}%"></i></div>
-      <div class="legend"><span id="km-ev">⚡ ${esc(num(ev, 0))} km · ${pe} %</span><span id="km-petrol">⛽ ${esc(num(petrol, 0))} km · ${100 - pe} %</span></div>
-      ${line("km-since", t("km_since", { date: `${s.km_measured_since.slice(8, 10)}/${s.km_measured_since.slice(5, 7)}` }))}${before}
-      ${per100 ? line("km-per100", per100) : ""}${idle}</section>${month}`;
+  const bar = pe != null ? `<div class="splitbar" role="img" aria-label="${esc(`⚡ ${pe} % · ⛽ ${100 - pe} %`)}"><i class="ev" style="width:${pe}%"></i><i class="pe" style="width:${100 - pe}%"></i></div>` : "";
+  return `<section class="kmsplit glass" id="km-split"><div class="lbl">${esc(t("km_since_measured", { date: since }))}</div>
+      <b class="kmhead" id="km-head">${esc(head)}</b>${bar}
+      ${before}${total}
+      ${per100 ? line("km-per100", per100) : ""}${stand ? line("km-idle", stand) : ""}
+      ${kmPeriodsHtml(periods)}</section>${tripsHtml(s.trips || [])}`;
+}
+
+/** This week · This month · Since always: measured km, kWh, litres and what they cost. */
+function kmPeriodsHtml(periods) {
+  const keys = ["week", "month", "all"].filter((k) => periods[k]);
+  if (!keys.length) return "";
+  const on = keys.includes(state.kmPeriod) ? state.kmPeriod : keys[0];
+  const p = periods[on];
+  const tab = (k) => `<button type="button" role="tab" aria-selected="${k === on}" class="${k === on ? "on" : ""}" data-kmper="${k}">${esc(t(`km_per_${k}`))}</button>`;
+  const cell = (id, label, value) => `<div id="${id}"><span>${esc(label)}</span><b>${esc(value)}</b></div>`;
+  const estKm = (p.est_ev_km ?? 0) + (p.est_petrol_km ?? 0);
+  const est = estKm >= 0.5 ? `<p class="est" id="km-per-est">${esc(t("km_per_est", { km: [p.est_ev_km >= 0.5 ? `⚡ ${num(p.est_ev_km, 0)} km` : "", p.est_petrol_km >= 0.5 ? `⛽ ${num(p.est_petrol_km, 0)} km` : ""].filter(Boolean).join(" · ") }))}</p>` : "";
+  return `<div class="kmtabs" role="tablist" id="km-tabs">${keys.map(tab).join("")}</div>
+    <div class="kmper" id="km-per" data-per="${on}">
+      ${cell("km-per-ev", t("km_ev"), `${num(p.ev_km, 0)} km`)}${cell("km-per-petrol", t("km_petrol"), `${num(p.petrol_km, 0)} km`)}
+      ${cell("km-per-pct", t("km_per_pct"), p.ev_pct != null ? `${num(p.ev_pct, 0)} %` : "–")}
+      ${cell("km-per-kwh", t("km_per_kwh"), `${num(p.kwh, 1)} kWh`)}${cell("km-per-l", t("km_per_l"), `${num(p.l, 1)} L`)}
+      ${cell("km-per-cost", t("km_per_cost"), p.cost != null ? eur(p.cost, 2) : "–")}
+    </div>${est}`;
+}
+
+/** The last trips, from the km and the car moving: when, how far, on what, what it took. */
+function tripsHtml(trips) {
+  const shown = trips.filter((x) => x.km >= 0.5).slice(0, 10);
+  if (!shown.length) return "";
+  const kinds = { ev: ["⚡", "trip_ev"], petrol: ["⛽", "trip_petrol"], mixed: ["⚡⛽", "trip_mixed"], unknown: ["…", "trip_unknown"] };
+  const row = (x) => {
+    const [mark, key] = kinds[x.kind] || kinds.unknown;
+    const start = new Date(x.start);
+    const used = [x.kwh >= 0.05 ? `${num(x.kwh, 1)} kWh` : "", x.l >= 0.05 ? `${num(x.l, 1)} L` : ""].filter(Boolean).join(" · ");
+    return `<div class="trip" data-kind="${esc(x.kind)}"><div class="badge">${mark}</div>
+      <div class="m"><div class="t">${esc(`${relativeDay(isoDay(start))} · ${clock(start)}`)} · <b>${esc(num(x.km, 1))} km</b></div>
+      <div class="d">${esc([t(key), used].filter(Boolean).join(" · "))}</div></div>
+      <div class="v">${x.cost != null ? eur(x.cost, 2) : "–"}</div></div>`;
+  };
+  return `<div class="sec"><h2>${esc(t("trips_title"))}</h2></div><section class="list glass trips" id="km-trips">${shown.map(row).join("")}</section>`;
+}
+const clock = (d) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+
+/** "since 02/12: 100 % electric" once there are measured km and an estimate before them. */
+function measuredShare(s) {
+  const all = s.km_periods?.all;
+  if (!s.km_measured_since || !all || all.ev_pct == null || !(s.before_km >= 1)) return null;
+  return t("km_pill_since", { date: `${s.km_measured_since.slice(8, 10)}/${s.km_measured_since.slice(5, 7)}`, pct: num(all.ev_pct, 0) });
+}
+
+/** Same km (0.5.1 b2): how many of them were measured, how many estimated before the readings. */
+function vsKmHtml(s) {
+  if (!s.km_measured_since || !(s.before_km >= 1) || !(s.km_driven >= 1)) return "";
+  const measured = Math.max(0, s.km_driven - s.before_km);
+  return `<div class="muted est" id="vs-km">${esc(t("vs_km_split", { m: num(measured, 0), e: num(s.before_km, 0) }))}</div>`;
 }
 
 /** Only what the car costs, no other car (beta 10): spent, real cost of the km, €/100 km, km. */
@@ -465,7 +522,7 @@ function spendHtml() {
   const { ov, hist } = state, s = ov.summary;
   const now = new Date();
   const month = hist.months.find((m) => m.month === `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`);
-  const share = s.ev_share_pct != null ? t(s.ev_share_measured ? "ev_share_real" : "ev_share", { pct: num(s.ev_share_pct, 0) }) : "";
+  const share = measuredShare(s) ?? (s.ev_share_pct != null ? t(s.ev_share_measured ? "ev_share_real" : "ev_share", { pct: num(s.ev_share_pct, 0) }) : "");
   const per100 = [[s.fuel_cost_per_100km, "per100_fuel"], [s.electricity_cost_per_100km, "per100_el"]]
     .filter(([v]) => v != null).map(([v, k]) => `${t(k)} ${eur(v, 2)}`).join(" · ");
   const months = hist.months.slice(-3);
@@ -514,7 +571,8 @@ function overviewHtml() {
   const ringPct = Math.max(0, Math.min(100, s.amortization ?? 0));
   const max = Math.max(1, s.real_cost, s.reference_cost);
   const w = (v) => (v <= 0 ? 0 : Math.max(3, (v / max) * 100));
-  const ev = s.ev_share_pct != null ? ` · ${t(s.ev_share_measured ? "ev_share_real" : "ev_share", { pct: num(s.ev_share_pct, 0) })}`
+  const measuredPct = measuredShare(s);
+  const ev = measuredPct ? ` · ${measuredPct}` : s.ev_share_pct != null ? ` · ${t(s.ev_share_measured ? "ev_share_real" : "ev_share", { pct: num(s.ev_share_pct, 0) })}`
     : ov.vehicle_type === "phev" && s.km_driven >= 1 ? ` · ${t("ev_share_unknown")}` : "";
   // Consumption on each kind of km, once the km sensors tell them apart.
   const real = s.ev_share_measured ? [
@@ -544,7 +602,7 @@ function overviewHtml() {
     <section class="vs glass"><div class="lbl">${esc(t("same_km", { km: num(s.km_driven, 0) }))}</div>
       <div class="vsrow"><div>🚙 ${esc(shortName(ov.title))}</div><div class="bar"><i data-w="${w(s.real_cost)}" style="background:linear-gradient(90deg,var(--pos),var(--acc))"></i></div><div class="n">${eur(s.real_cost)}</div></div>
       <div class="vsrow"><div>🚗 ${esc(shortName(ov.ref_name))}</div><div class="bar"><i data-w="${w(s.reference_cost)}" style="background:linear-gradient(90deg,#ffb36b,var(--neg))"></i></div><div class="n">${eur(s.reference_cost)}</div></div>
-      <div class="muted">${esc(per100)}${esc(ev)}</div>${real ? `<div class="muted">${esc(real)}</div>` : ""}</section>
+      <div class="muted">${esc(per100)}${esc(ev)}</div>${real ? `<div class="muted">${esc(real)}</div>` : ""}${vsKmHtml(s)}</section>
     ${kmSplitHtml(s)}
     ${realHtml(s)}
     ${paymentHtml(ov)}
@@ -901,6 +959,8 @@ document.addEventListener("click", (e) => {
   if (range) { state.range = Number(range.dataset.range); buzz(4); return render(); }
   const kmBy = el.closest("[data-kmby]");
   if (kmBy) { state.kmBy = kmBy.dataset.kmby; buzz(4); return render(); }
+  const kmPer = el.closest("[data-kmper]");
+  if (kmPer) { state.kmPeriod = kmPer.dataset.kmper; buzz(4); return render(); }
   const tip = el.closest("[data-tip]");
   if (tip) { const r = tip.closest(".chart")?.querySelector("[data-readout]"); if (r) r.textContent = tip.dataset.tip; return; }
   if (tapCards(el)) return;

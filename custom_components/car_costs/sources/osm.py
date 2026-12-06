@@ -40,7 +40,9 @@ KEEP = 7 * 24 * 3600
 MAX_RADIUS = 25  # km: one query covers at most this circle
 PER_HOUR = 30
 AFTER_FAILURE = 60  # seconds before Overpass is asked again after it failed
-BUSY_WAIT = 2.0  # seconds before the other instance is tried
+BUSY_WAIT = 1.0  # seconds: the wait before the next try grows by this much each time
+TRIES = 3  # the instances in turn: the last good one, the other one, the first again
+KEEP_PARTIAL = 3600  # seconds a cut-short answer is kept
 MAX_CELLS = 2000
 SAVE_DELAY = 10
 STORE_VERSION = 1
@@ -285,7 +287,8 @@ class _Osm:
             self.asked.popleft()
         return len(self.asked) < PER_HOUR and now - self.failed_at >= AFTER_FAILURE
 
-    async def _post(self, url: str, body: str) -> list[dict[str, Any]]:
+    async def _post(self, url: str, body: str) -> tuple[list[dict[str, Any]], bool]:
+        """(what one instance answered, cut short). Any failure is a Busy with the reason."""
         self.asked.append(time.time())
         session = async_get_clientsession(self.hass)
         try:
@@ -295,40 +298,64 @@ class _Osm:
                 headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
                 timeout=aiohttp.ClientTimeout(total=QUERY_TIMEOUT),
             ) as response:
-                if response.status in (429, 502, 503, 504):
-                    raise Busy(f"HTTP {response.status}")
                 if response.status != 200:
-                    raise SourceError(f"HTTP {response.status}")
+                    raise Busy(f"HTTP {response.status}")
                 try:
                     data = await response.json(content_type=None)
                 except ValueError:
-                    raise Busy("not the data") from None  # an error page with status 200
-        except (aiohttp.ClientError, TimeoutError):
-            raise Busy("no answer") from None
-        remark = str(data.get("remark") or "") if isinstance(data, dict) else ""
+                    raise Busy("HTTP 200, not JSON") from None  # an error page
+        except (aiohttp.ClientError, TimeoutError) as err:
+            raise Busy("timeout" if isinstance(err, TimeoutError) else type(err).__name__) from None
         if not isinstance(data, dict) or not isinstance(data.get("elements"), list):
-            raise Busy("not the data")
-        if "error" in remark.lower():  # cut short: what came is not all there is
-            raise Busy("incomplete answer")
+            raise Busy("HTTP 200, no elements")
+        remark = str(data.get("remark") or "")
         elements: list[dict[str, Any]] = data["elements"]
-        return elements
+        return elements, "error" in remark.lower()  # cut short: what came is not all there is
 
-    async def fetch(self, body: str) -> list[dict[str, Any]]:
-        """The answer of one instance, the other one if the first is busy."""
-        order = [self.preferred, 1 - self.preferred]
+    async def fetch(self, body: str) -> tuple[list[dict[str, Any]], bool]:
+        """(the answer, cut short): the instances in turn, the last good one first, with a
+        short wait between tries. Raises SourceError with what each one said."""
+        order = [(self.preferred + i) % len(INSTANCES) for i in range(TRIES)]
+        said: list[str] = []
+        partial: tuple[list[dict[str, Any]], int] | None = None
         for attempt, index in enumerate(order):
-            if attempt and not self.may_ask(time.time()):
-                break
+            if attempt:
+                if not self.may_ask(time.time()):
+                    said.append("30 questions an hour reached")
+                    break
+                await asyncio.sleep(BUSY_WAIT * attempt)
+            url = INSTANCES[index]
             try:
-                elements = await self._post(INSTANCES[index], body)
+                elements, cut = await self._post(url, body)
             except Busy as err:
-                _LOGGER.debug("Overpass %s: %s", INSTANCES[index], err)
-                if attempt == 0:
-                    await asyncio.sleep(BUSY_WAIT)
+                said.append(f"{_host(url)}: {err}")
+                continue
+            except Exception as err:  # noqa: BLE001 - whatever happens, the next one is tried
+                said.append(f"{_host(url)}: {type(err).__name__}")
+                continue
+            if cut:
+                said.append(f"{_host(url)}: incomplete answer, {len(elements)} kept")
+                if partial is None or len(elements) > len(partial[0]):
+                    partial = (elements, index)
                 continue
             self.preferred = index
-            return elements
-        raise SourceError("Overpass busy")
+            if said:
+                _LOGGER.info("Overpass: %s answered (%s)", _host(url), "; ".join(said))
+            else:
+                _LOGGER.debug("Overpass: %s answered", _host(url))
+            return elements, False
+        if partial is not None:
+            self.preferred = partial[1]
+            _LOGGER.warning("Overpass: only part of the answer kept (%s)", "; ".join(said))
+            return partial[0], True
+        _LOGGER.warning("Overpass not available (%s)", "; ".join(said))
+        raise SourceError("Overpass not available: " + "; ".join(said))
+
+    def _expired(self, key: str, now: float) -> bool:
+        square = self.cells.get(key)
+        if square is None:
+            return True
+        return bool(now - square["at"] >= (KEEP_PARTIAL if square.get("partial") else KEEP))
 
     async def around(
         self, lat: float, lon: float, radius: int
@@ -339,35 +366,47 @@ class _Osm:
             await self.load()
             wanted = cells_around(lat, lon, radius)
             now = time.time()
-            missing = [c for c in wanted if now - self.cells.get(_key(c), {}).get("at", 0) >= KEEP]
+            missing = [c for c in wanted if self._expired(_key(c), now)]
             stale = False
             if missing:
                 if self.may_ask(now):
                     body, covered = query(missing)
                     try:
-                        elements = await self.fetch(body)
+                        elements, cut = await self.fetch(body)
                     except SourceError:
                         self.failed_at = time.time()
                         stale = True
                     else:
                         self.failed_at = 0.0
-                        self._keep(elements, covered)
+                        self._keep(elements, covered, cut)
                 else:
                     stale = True
                 if stale and not any(_key(c) in self.cells for c in wanted):
-                    raise SourceError("Overpass not available, nothing kept")
+                    wait = max(0, int(AFTER_FAILURE - (time.time() - self.failed_at)))
+                    why = f"asked again in {wait} s" if self.failed_at else "30 questions an hour"
+                    raise SourceError(f"Overpass not available, nothing kept ({why})")
             kept = [self.cells[_key(c)] for c in wanted if _key(c) in self.cells]
             chargers = [i for square in kept for i in square["chargers"]]
             fuel = [i for square in kept for i in square["fuel"]]
             at = min((square["at"] for square in kept), default=None)
             return chargers, fuel, at, stale
 
-    def _keep(self, elements: list[dict[str, Any]], covered: list[tuple[int, int]]) -> None:
+    def _keep(
+        self, elements: list[dict[str, Any]], covered: list[tuple[int, int]], cut: bool = False
+    ) -> None:
+        """Keep the answer by square; a cut-short one only for KEEP_PARTIAL, and never in
+        place of a whole one still valid."""
         chargers, fuel = parse(elements)
         now = time.time()
         fresh: dict[str, dict[str, Any]] = {
             _key(c): {"at": now, "chargers": [], "fuel": []} for c in covered
         }
+        if cut:
+            for key in list(fresh):
+                if not self._expired(key, now):
+                    del fresh[key]
+                else:
+                    fresh[key]["partial"] = True
         for kind, items in (("chargers", chargers), ("fuel", fuel)):
             for item in items:
                 square = fresh.get(_key(_cell(item["lat"], item["lon"])))
@@ -375,6 +414,10 @@ class _Osm:
                     square[kind].append(item)
         self.cells.update(fresh)
         self.save()
+
+
+def _host(url: str) -> str:
+    return url.split("/")[2] if "//" in url else url
 
 
 def state(hass: HomeAssistant) -> _Osm:

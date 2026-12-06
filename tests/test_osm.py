@@ -280,7 +280,7 @@ async def test_every_country_has_chargers_without_keys(
     async def fetch(self, body):
         point = {"amenity": "charging_station", "socket:type2": "2", "socket:type2:output": "22"}
         lat, lon = _moved(*here[-1], 300, 300)
-        return [{"type": "node", "id": len(here), "lat": lat, "lon": lon, "tags": point}]
+        return [{"type": "node", "id": len(here), "lat": lat, "lon": lon, "tags": point}], False
 
     monkeypatch.setattr(osm._Osm, "fetch", fetch)
     for country, (lat, lon) in CAPITALS.items():
@@ -319,7 +319,7 @@ async def test_at_most_30_queries_an_hour(hass: HomeAssistant, monkeypatch, free
     async def fetch(self, body):
         self.asked.append(osm.time.time())  # what _post counts
         asked.append(body)
-        return []
+        return [], False
 
     monkeypatch.setattr(osm._Osm, "fetch", fetch)
     here = osm.state(hass)
@@ -364,9 +364,9 @@ async def test_both_busy_the_old_cache_stands_in(
     aioclient_mock.post(OTHER, status=504)
     found, used, errors, *_ = await sources.around(_tracker(hass), "charger", *VERCELLI, 10)
     assert len(found) == len(kept) and not errors  # last week's places, not an empty map
-    assert len(_posts(aioclient_mock)) == 2
+    assert len(_posts(aioclient_mock)) == osm.TRIES
     await sources.around(_tracker(hass), "charger", *VERCELLI, 10)
-    assert len(_posts(aioclient_mock)) == 2  # not asked again a moment after it failed
+    assert len(_posts(aioclient_mock)) == osm.TRIES  # not asked again a moment after it failed
 
 
 async def test_both_busy_nothing_kept(hass: HomeAssistant, aioclient_mock, with_osm) -> None:
@@ -374,6 +374,70 @@ async def test_both_busy_nothing_kept(hass: HomeAssistant, aioclient_mock, with_
     aioclient_mock.post(OTHER, status=429)
     found, _used, errors, *_ = await sources.around(_tracker(hass), "charger", *SALZBURG, 10)
     assert found == [] and "chargers_failed" in errors
+
+
+# 0.5.1 b2: on the real system overpass-api.de answered 502 "at capacity" all evening, and the
+# other instance was never asked: any failure now passes to the next instance.
+@pytest.mark.parametrize("status", [500, 502, 503, 504, 429, 403])
+async def test_any_error_then_the_other_instance(
+    hass: HomeAssistant, aioclient_mock, with_osm, caplog, status
+) -> None:
+    aioclient_mock.post(MAIN, status=status, text="<html>at capacity</html>")
+    aioclient_mock.post(OTHER, json=_fixture("vercelli.json"))
+    with caplog.at_level("INFO", logger=osm.__name__):
+        found, _used, errors, *_ = await sources.around(_tracker(hass), "charger", *VERCELLI, 10)
+    assert found and not errors
+    assert [c[1].human_repr() for c in _posts(aioclient_mock)] == [MAIN, OTHER]
+    assert osm.state(hass).preferred == 1
+    assert f"overpass.private.coffee answered (overpass-api.de: HTTP {status})" in caplog.text
+
+
+async def test_502_then_200_from_the_second_and_it_is_asked_first_next_time(
+    hass: HomeAssistant, aioclient_mock, freezer, with_osm
+) -> None:
+    aioclient_mock.post(MAIN, status=502)
+    aioclient_mock.post(OTHER, json=_fixture("vercelli.json"))
+    await sources.around(_tracker(hass), "charger", *VERCELLI, 10)
+    freezer.tick(timedelta(days=8))
+    aioclient_mock.clear_requests()
+    aioclient_mock.post(OTHER, json=_fixture("vercelli.json"))
+    found, *_ = await sources.around(_tracker(hass), "charger", *VERCELLI, 10)
+    assert found and [c[1].human_repr() for c in _posts(aioclient_mock)] == [OTHER]
+
+
+async def test_timeout_and_not_json_pass_to_the_next(
+    hass: HomeAssistant, aioclient_mock, with_osm
+) -> None:
+    aioclient_mock.post(MAIN, exc=TimeoutError())
+    aioclient_mock.post(OTHER, text="not json at all")
+    found, _used, errors, *_ = await sources.around(_tracker(hass), "charger", *SALZBURG, 10)
+    assert found == [] and "chargers_failed" in errors
+    assert len(_posts(aioclient_mock)) == osm.TRIES  # the first, the other, the first again
+
+
+async def test_the_log_says_which_instance_and_what(
+    hass: HomeAssistant, aioclient_mock, with_osm, caplog
+) -> None:
+    aioclient_mock.post(MAIN, status=502)
+    aioclient_mock.post(OTHER, exc=TimeoutError())
+    await sources.around(_tracker(hass), "charger", *SALZBURG, 10)
+    assert "overpass-api.de: HTTP 502; overpass.private.coffee: timeout" in caplog.text
+
+
+async def test_a_cut_short_answer_is_kept_for_an_hour(
+    hass: HomeAssistant, aioclient_mock, freezer, with_osm
+) -> None:
+    cut = dict(_fixture("vercelli.json"), remark="runtime error: Query timed out")
+    aioclient_mock.post(MAIN, json=cut)
+    aioclient_mock.post(OTHER, status=504)
+    found, _used, errors, *_ = await sources.around(_tracker(hass), "charger", *VERCELLI, 10)
+    assert found and not errors  # what came is shown, not an empty map
+    asked = len(_posts(aioclient_mock))
+    await sources.around(_tracker(hass), "charger", *VERCELLI, 10)
+    assert len(_posts(aioclient_mock)) == asked  # kept: not asked again at once
+    freezer.tick(timedelta(seconds=osm.KEEP_PARTIAL + 1))
+    await sources.around(_tracker(hass), "charger", *VERCELLI, 10)
+    assert len(_posts(aioclient_mock)) > asked  # an hour later, asked for the whole answer
 
 
 # ---------------------------------------- Open Charge Map refuses the key: a full map

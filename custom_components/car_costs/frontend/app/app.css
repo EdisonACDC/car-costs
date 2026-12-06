@@ -448,6 +448,7 @@ p.photokept { text-align: center; margin: 12px 4px 8px; }
 .psrow{display:flex;align-items:center}
 .psrow+.psrow{border-top:1px solid var(--stroke)}
 .psrow .row{flex:1;min-width:0;border:0}
+.pskind{display:inline-block;margin-right:6px;padding:0 6px;border-radius:6px;background:var(--stroke);font-size:.85em;font-weight:600}
 .psdrop{margin-right:8px}
 .pshead{display:flex;justify-content:space-between;align-items:center;padding:10px 16px 2px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--t2)}
 .pshead button{min-height:32px;color:var(--acc);font-weight:600}
@@ -651,6 +652,21 @@ p.photokept { text-align: center; margin: 12px 4px 8px; }
 .kmsplit .legend { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; font-size: 14px; font-variant-numeric: tabular-nums; }
 .kmsplit p, .kmmonth p { margin: 6px 0 0; }
 .kmmonth b { display: block; font-size: 1.05rem; margin-top: 4px; }
+.kmsplit .kmhead { display: block; font-size: 1.25rem; line-height: 1.3; margin-top: 4px; font-variant-numeric: tabular-nums; }
+.kmsplit p.est, .vs .est, .kmsplit .est { font-size: 12px; color: var(--t3, var(--t2)); opacity: .8; }
+.kmtabs { display: flex; gap: 4px; padding: 4px; margin: 14px 0 12px; border-radius: 16px; background: var(--field); border: 1px solid var(--stroke); }
+.kmtabs button { flex: 1; min-height: 40px; padding: 6px 4px; border-radius: 12px; color: var(--t2); font-weight: 600; font-size: 13px; line-height: 1.2; }
+.kmtabs button.on { background: color-mix(in srgb, var(--acc) 24%, transparent); color: var(--t1); }
+.kmper { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px 8px; }
+.kmper div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.kmper span { font-size: 12px; color: var(--t2); }
+.kmper b { font-size: 15px; font-variant-numeric: tabular-nums; }
+.trips .trip { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+.trips .trip + .trip { border-top: 1px solid var(--stroke); }
+.trips .trip .m { flex: 1; min-width: 0; }
+.trips .trip .t { font-size: 14px; }
+.trips .trip .d { font-size: 12px; color: var(--t2); }
+.trips .trip .v { font-weight: 600; font-variant-numeric: tabular-nums; }
 .waitbadge.check { background: rgba(255, 179, 107, .18); color: #ffb36b; }
 
 /* 0.5 rc 4: the plug of a point, asked */
@@ -704,3 +720,26 @@ nav.tabs .rail-only{display:none}
   .gear{display:none}
   .v-overview>.seg,.v-charts>.seg{column-span:all;max-width:420px}
 }
+.trips .trip[data-kind="mixed"] .badge { font-size: 13px; white-space: nowrap; letter-spacing: -1px; }
+
+/* 0.5.1 b2: the choices of Settings in glass: pills, lists as a sheet, steady sliders */
+.group .choicerow{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:12px 16px}
+.group .row+.choicerow,.group .choicerow+.row,.group .choicerow+.choicerow,.group .footnote+.choicerow{border-top:1px solid var(--stroke)}
+.group .choicerow .k{color:var(--t2)}
+.segpills{display:flex;flex-wrap:wrap;gap:6px;padding:4px;border-radius:16px;background:var(--field);border:1px solid var(--stroke)}
+.segpills button{flex:1 1 auto;min-height:40px;padding:8px 14px;border-radius:12px;color:var(--t1);font-size:15px;font-weight:600;white-space:nowrap;transition:background-color .15s ease,color .15s ease}
+.segpills button.on{background:var(--acc);color:var(--bg1);box-shadow:0 2px 10px color-mix(in srgb,var(--acc) 35%,transparent)}
+.segpills button:focus-visible,.gsel:focus-visible,.pick:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.gsel{display:inline-flex;align-items:center;gap:8px;max-width:62%;min-height:40px;padding:8px 12px;border-radius:12px;background:var(--field);border:1px solid var(--stroke);font-size:16px;font-weight:600;color:var(--t1);text-align:left}
+.gsel span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gsel i{font-style:normal;color:var(--t2);line-height:1;transform:translateY(-3px)}
+.gsel:disabled{opacity:.5}
+.group select.gsrc{position:absolute;width:1px;height:1px;opacity:0;pointer-events:none;padding:0;margin:0}
+.picksheet h2{font-size:18px}
+.picksheet{max-height:72vh;overflow:hidden;display:flex;flex-direction:column}
+.picklist{position:relative;border-radius:18px;overflow-y:auto;overscroll-behavior:contain;min-height:0}
+.pick{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:52px;padding:12px 18px;text-align:left;font-size:17px;color:var(--t1)}
+.pick+.pick{border-top:1px solid var(--stroke)}
+.pick[aria-selected="true"]{font-weight:600}
+.pick .tick{color:var(--acc);font-size:18px}
+.group input[type=range]{touch-action:pan-y;accent-color:var(--acc);height:28px;cursor:pointer}

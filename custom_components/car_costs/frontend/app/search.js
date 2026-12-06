@@ -52,7 +52,7 @@ const input = () => $("input", box);
 const panel = () => $("#placelist", box);
 
 function row(from, p, i, icon) {
-  return `<div class="psrow"><button type="button" class="row" data-pick="${from}:${i}"><div class="badge">${icon}</div><div class="m"><div class="t">${esc(p.name)}</div><div class="d">${esc(p.detail)}</div></div></button>
+  return `<div class="psrow"><button type="button" class="row" data-pick="${from}:${i}"><div class="badge">${icon}</div><div class="m"><div class="t">${esc(p.name)}</div><div class="d">${p.kind ? `<span class="pskind">${esc(t("place_" + p.kind))}</span>` : ""}${esc(p.detail)}</div></div></button>
     ${from === "found" ? "" : `<button type="button" class="psdrop" data-drop="${from}:${i}" aria-label="${esc(t("search_remove"))}" title="${esc(t("search_remove"))}">✕</button>`}</div>`;
 }
 const say = (key) => `<div class="empty">${esc(t(key))}</div>`;
