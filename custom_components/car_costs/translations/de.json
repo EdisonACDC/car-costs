@@ -937,6 +937,10 @@
           "name": "Ankunftshinweis mit Starten und bezahlen",
           "description": "Ankunftshinweis mit Starten und bezahlen"
         },
+        "operator_data": {
+          "name": "Daten des Punkts von der Seite des QR-Codes",
+          "description": "Daten des Punkts von der Seite des QR-Codes"
+        },
         "radius_m": {
           "name": "Umkreis (m)",
           "description": "Wie nah Auto oder Handy sein müssen."

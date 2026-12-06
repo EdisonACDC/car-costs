@@ -676,3 +676,9 @@ p.photokept { text-align: center; margin: 12px 4px 8px; }
 .pcheck { grid-column: 1 / -1; margin-top: 8px; padding: 8px 10px; border-radius: 12px; background: rgba(255, 179, 107, .14); font-size: 13px; display: grid; gap: 6px; }
 .pcheck .pickbtns { display: flex; gap: 8px; flex-wrap: wrap; }
 .pmenu-t { display: block; font-size: 12px; margin-bottom: 4px; }
+/* 0.5 rc 5: what the QR's own page says: AC against DC, when it was asked, the point the car is at */
+.pcompare{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:14px;border:1px solid color-mix(in srgb,var(--pos) 45%,var(--stroke));background:color-mix(in srgb,var(--pos) 10%,transparent);font-size:14px}
+.pcompare b{font-weight:650;color:var(--t1)}
+.pcompare span{color:var(--t2)}
+.points .plive{margin:0;font-size:13px;color:var(--t2)}
+#pt-there .btns a{text-align:center}

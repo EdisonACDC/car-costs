@@ -1,0 +1,11 @@
+{
+  "connectorID": 1,
+  "printID": "1",
+  "chargerType": "CCS",
+  "chargerPower": 50000,
+  "isDC": true,
+  "connectorStatus": "Preparing",
+  "lastStatusChange": "2026-12-05T13:05:00Z",
+  "address": {"street": "Beispielallee", "houseNumber": "3", "zip": "00000", "city": "Musterstadt"},
+  "location": {"lat": 49.5003, "lng": 9.7001}
+}

@@ -937,6 +937,10 @@
           "name": "Upozornění při příjezdu se Spustit a zaplatit",
           "description": "Upozornění při příjezdu se Spustit a zaplatit"
         },
+        "operator_data": {
+          "name": "Údaje bodu ze stránky QR kódu",
+          "description": "Údaje bodu ze stránky QR kódu"
+        },
         "radius_m": {
           "name": "Okruh (m)",
           "description": "Jak blízko musí být auto nebo telefon."

@@ -1,0 +1,11 @@
+{
+  "connectorID": 2,
+  "printID": "2",
+  "chargerType": "Type2",
+  "chargerPower": 22,
+  "isDC": false,
+  "connectorStatus": "Available",
+  "lastStatusChange": "2026-12-05T11:40:00Z",
+  "address": {"street": "Beispielallee", "houseNumber": "3", "zip": "00000", "city": "Musterstadt"},
+  "location": {"lat": 49.5003, "lng": 9.7001}
+}

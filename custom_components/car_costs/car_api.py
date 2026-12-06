@@ -120,7 +120,28 @@ class QrCheckView(HomeAssistantView):
             tracker = _tracker(hass, request.query.get("config_entry_id"))
         except ServiceValidationError:
             return self.json_message(text(hass, "car_not_found"), 404)
-        return self.json(await charge_qr.probe(hass, tracker.data, request.query.get("qr", "")))
+        qr = request.query.get("qr", "")
+        found = await charge_qr.probe(hass, tracker.data, qr)
+        found["suggest"] = (await charge_qr.live_points(tracker, [qr]))["suggest"].get(qr)
+        return self.json(found)
+
+
+class PointLiveView(HomeAssistantView):
+    """GET what the QR's own page says now of the points of some QR codes (?qr=<id>,<id>):
+    their state, plug and price, and the point the car seems plugged in at (0.5.0rc5)."""
+
+    url = "/api/car_costs/point_live"
+    name = "api:car_costs:point_live"
+    requires_auth = True
+
+    async def get(self, request: web.Request) -> web.Response:
+        hass: HomeAssistant = request.app["hass"]
+        try:
+            tracker = _tracker(hass, request.query.get("config_entry_id"))
+        except ServiceValidationError:
+            return self.json_message(text(hass, "car_not_found"), 404)
+        ids = [i for i in request.query.get("qr", "").split(",") if i][:12]
+        return self.json(await charge_qr.live_points(tracker, ids))
 
 
 def phone_spot(request: web.Request) -> tuple[float, float] | None:
@@ -344,6 +365,7 @@ def register(hass: HomeAssistant) -> None:
         PlacesView,
         TileView,
         QrCheckView,
+        PointLiveView,
     ):
         hass.http.register_view(view())
     async_register_command(hass, ws_vehicle_subscribe)

@@ -13,7 +13,7 @@
 
 import * as auth from "./auth.js?v=__VERSION__";
 import { LoginRequired } from "./auth.js?v=__VERSION__";
-import { t, shortDate } from "./i18n.js?v=__VERSION__";
+import { t, shortDate, num, symbol } from "./i18n.js?v=__VERSION__";
 import { $, esc, buzz, toast, openSheet, confirmDialog, errorText } from "./ui.js?v=__VERSION__";
 import { myPosition } from "./locate.js?v=__VERSION__";
 import { decoder, loadPicture, readStill, Unreadable } from "./qrread.js?v=__VERSION__";
@@ -69,6 +69,7 @@ export function lookArrival({ force = false } = {}) {
       const body = await auth.apiJson(`/api/car_costs/arrival?${q}`);
       arrival = body.arrival || null;
       askedAt = Date.now();
+      if (arrival?.live?.length) livePoints(arrival.live);   // 0.5 rc 5: before "Start and pay"
     } catch { /* what is known stays */ }
     ctx.state.arrival = arrival;
     drawBanner();
@@ -173,6 +174,14 @@ function paid(e) {
   const link = e.target.closest?.("a[data-pay-ref]");
   const how = link && pays.get(link.dataset.payRef);
   if (!how) return;
+  // 0.5 rc 5: the car seems plugged in at another point of this pillar: asked first
+  const other = suggestions.get(link.dataset.pay);
+  if (other && how.point && Date.now() - other.at < SUGGEST_FOR && !samePoint(other.evse, how.point)) {
+    e.preventDefault();
+    buzz(8);
+    carThere(other, { url: link.getAttribute("href"), qr: link.dataset.pay, how });
+    return;
+  }
   // 0.5 rc 4: in the browser chosen on this phone; the link stays the one saved from the QR
   if (openInBrowser(link.getAttribute("href"), { missing: browserMissing })) e.preventDefault();
   buzz(8);
@@ -188,11 +197,71 @@ let lastPay = null;
 
 /** After "Start and pay": Home Assistant asks the operator's page (a 404 cannot be seen from here),
  * and coming back at once is noticed. Either way: "Has the QR changed? 📷 Scan again". */
-function watchPay(qrId, how) {
+function watchPay(qrId, how, { asked = false } = {}) {
+  if (!qrId) return;
   const pay = { qrId, station: how.station, point: how.point, at: Date.now(), left: document.hidden, said: false };
   lastPay = pay;
   const query = new URLSearchParams({ config_entry_id: ctx.state.entry, qr: qrId });
-  auth.apiJson(`/api/car_costs/qr_check?${query}`).then((r) => { if (r?.gone) brokenPage(pay, "gone"); }).catch(() => {});
+  auth.apiJson(`/api/car_costs/qr_check?${query}`).then((r) => {
+    if (r?.gone) return brokenPage(pay, "gone");
+    // 0.5 rc 5: only now known that the car is at another point: said at once, for coming back
+    if (r?.suggest && !asked && how.point && !samePoint(r.suggest.evse, how.point)) {
+      pay.said = true;
+      carThere({ ...r.suggest, at: Date.now() }, { url: null, qr: qrId, how });
+    }
+  }).catch(() => {});
+}
+
+// ------------------------------------------------- the point the car is at (0.5 rc 5)
+const suggestions = new Map();   // QR id → the point the car seems plugged in at
+const SUGGEST_FOR = 10 * 60 * 1000;
+const PLATFORM = /(^|\.)m8mit\.de$/i;
+
+/** The QR codes of a station whose own page says more of their points (m8mit). */
+export const liveIds = (item) => [...new Set([...(item.points || []).map((p) => p.qr), ...(item.qr || [])]
+  .filter((q) => q && PLATFORM.test(q.domain || "")).map((q) => q.id))];
+
+/** What the QR's own page says now of these QR codes' points (Home Assistant asks it at most
+ * every 5 minutes); where the car seems plugged in is kept for "Start and pay". null: not asked. */
+export async function livePoints(ids) {
+  ids = [...new Set((ids || []).filter(Boolean))];
+  if (!ids.length || !ctx?.state?.entry || ctx.state.ov?.charge_qr_options?.operator_data === false) return null;
+  try {
+    const query = new URLSearchParams({ config_entry_id: ctx.state.entry, qr: ids.join(",") });
+    const answer = await auth.apiJson(`/api/car_costs/point_live?${query}`);
+    for (const id of ids) {
+      if (answer?.suggest?.[id]) suggestions.set(id, { ...answer.suggest[id], at: Date.now() });
+      else suggestions.delete(id);
+    }
+    return answer;
+  } catch (e) {
+    if (e instanceof LoginRequired) ctx.relogin();
+    return null;
+  }
+}
+
+/** "Your car seems to be at CS0002 · 1 (CCS). Open that one?": that point's page, or this one's
+ * anyway (`chosen.url` null: this one was opened already). Each a tap: the page opens from it. */
+function carThere(other, chosen) {
+  suggestions.delete(chosen.qr);
+  const name = (p) => p?.short || t("pt_point");
+  const label = `${name(other)}${other.plug ? ` (${other.plug})` : ""}`;
+  const mine = (chosen.how.station?.points || []).find((p) => samePoint(p.evse, chosen.how.point));
+  const sheet = openSheet(`<h2 id="pt-there-title">${esc(t("pt_car_there_title"))}</h2>
+    <p class="note warn" id="pt-there-text">${esc(t("pt_car_there", { point: label }))}</p>
+    <p class="muted">🔒 ${esc(other.domain || "")}</p>
+    <div class="btns ${chosen.url ? "two" : ""}"><a class="btn" id="pt-there-yes" href="${esc(other.url)}" target="_blank" rel="noopener noreferrer">⚡ ${esc(t("pt_open_that", { point: name(other) }))}</a>
+      ${chosen.url ? `<a class="btn ghost" id="pt-there-no" href="${esc(chosen.url)}" target="_blank" rel="noopener noreferrer">${esc(t("pt_open_this", { point: name(mine) || chosen.how.point }))}</a>` : `<button type="button" class="btn ghost" id="pt-there-no">${esc(t("close"))}</button>`}</div>`);
+  sheet.el.id = "pt-there";
+  const go = (e, url, point, qr) => {
+    if (url && openInBrowser(url, { missing: browserMissing })) e.preventDefault();
+    sheet.close();
+    if (!url) return;
+    watchPay(qr, { ...chosen.how, point }, { asked: true });
+    usedPoint(point, chosen.how.station, { quiet: true });
+  };
+  $("#pt-there-yes", sheet.el).onclick = (e) => go(e, other.url, other.evse, other.qr);
+  $("#pt-there-no", sheet.el).onclick = (e) => go(e, chosen.url, chosen.how.point, chosen.qr);
 }
 function cameBack() {
   const pay = lastPay;
@@ -464,7 +533,7 @@ function savedScreen(station, q, already, replaced = false) {
   buzz(already ? [20] : [30, 60, 30]);
   const name = stationLabel(station);
   const code = q.short || (q.point ? t("qr_point", { n: q.point }) : "");
-  const plugOf = (p) => [p?.plug && p.plug !== "?" ? p.plug : "", p?.kw ? `${p.kw} kW` : ""].filter(Boolean).join(" ");
+  const plugOf = (p) => [p?.plug && p.plug !== "?" && p.plug_sure !== false ? p.plug : "", p?.kw ? `${p.kw} kW` : "", p?.price_by === "operator" ? `${num(p.price, 2)} ${symbol()}/kWh` : ""].filter(Boolean).join(" ");
   const where = (p) => [name, code, plugOf(p)].filter(Boolean).join(" · ");
   const known = (station.points || []).find((p) => samePoint(p.evse, q.evse));
   const sheet = openSheet(`<div class="qrdone ${already ? "again" : ""}" id="qr-done">
@@ -557,6 +626,8 @@ export function qrBox() {
   return `<section class="group glass" id="qrbox"><h3>${esc(t("qr_title"))}</h3>
     ${sw("qr-propose", o.propose_scan, t("qr_opt_propose"))}
     ${sw("qr-notify", o.notify_arrival, t("qr_opt_notify"))}
+    ${sw("qr-operator", o.operator_data !== false, t("qr_opt_operator"))}
+    <div class="footnote">${esc(t("qr_opt_operator_note"))}</div>
     <div class="row"><span class="k">${esc(t("qr_opt_radius"))}</span><input id="qr-radius" type="number" inputmode="numeric" min="20" max="300" step="5" value="${esc(o.radius_m)}" ${edit ? "" : "disabled"}></div>
     ${choice("pay-browser", t("open_pay_with"), BROWSERS, payBrowser(), (b) => (b === "default" ? t("open_default_browser") : NAMES[b]))}
     ${choice("maps-app", t("open_maps_with"), MAPS, mapsApp(), (m) => (m === "default" ? t("open_default_maps") : NAMES[m]))}
@@ -609,6 +680,7 @@ export function tapQr(el) {
 export function changeQr(el) {
   if (el.id === "qr-propose") { setOptions({ propose_scan: el.checked }); return true; }
   if (el.id === "qr-notify") { setOptions({ notify_arrival: el.checked }); return true; }
+  if (el.id === "qr-operator") { setOptions({ operator_data: el.checked }); return true; }
   if (el.id === "pay-browser") { setPayBrowser(el.value); buzz(5); toast(t("open_saved")); return true; }
   if (el.id === "maps-app") { setMapsApp(el.value); buzz(5); toast(t("open_saved")); return true; }
   if (el.id === "qr-radius") {

@@ -1,0 +1,5 @@
+{
+  "Item1": {"name": "Ad-hoc AC", "priceInfo": "35 ct/kWh", "allowAC": true, "allowDC": false},
+  "Item2": {"price": 35, "priceInfo": "35 ct/kWh"},
+  "Item3": [{"priceInfo": "35 ct/kWh", "description": "Energie"}]
+}

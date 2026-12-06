@@ -14,7 +14,7 @@ import { $, $$, esc, buzz, openSheet, toast, errorText, parseNum } from "./ui.js
 import { myPosition } from "./locate.js?v=__VERSION__";
 import { searchBox, focusSearch, filterCount, isSaved, toggleSaved, takeMeUrl } from "./search.js?v=__VERSION__";
 import { drawer, phone } from "./drawer.js?v=__VERSION__";
-import { stationQr, openScanner, scanTarget } from "./qr.js?v=__VERSION__";
+import { stationQr, openScanner, scanTarget, livePoints, liveIds } from "./qr.js?v=__VERSION__";
 import { pointsHtml, wirePoints, samePoint } from "./points.js?v=__VERSION__";
 
 let ctx; // { state, relogin, record, go }
@@ -822,6 +822,7 @@ function pointSheet(title, rows, spot, entry, extra = null) {
     ${extra?.place ? `<div class="btns"><button class="btn ghost" id="putonmap">📍 ${esc(t(spot.lat == null ? "map_put" : "map_move"))}</button></div>` : ""}
     ${extra?.penalty ? `<div class="btns"><button class="btn ghost" id="stationfee">⏱️ ${esc(t("station_fee"))}</button></div>` : ""}
     ${extra?.where ? `<div class="btns"><button class="btn ghost" id="namestation">✏️ ${esc(t("where_title"))}</button></div>` : ""}`);
+  if (extra?.points) refreshLive(sheet, extra.item, extra.highlight);
   const keeping = $("#keepplace", sheet.el);
   if (keeping) keeping.onclick = () => { buzz(8); toggleSaved(extra.star); keeping.textContent = saveLabel(extra.star); starred(); };
   const scan = $("#qr-scan-station", sheet.el);
@@ -839,6 +840,23 @@ function pointSheet(title, rows, spot, entry, extra = null) {
   const yes = $("#place-yes", sheet.el), no = $("#place-no", sheet.el);
   if (yes) yes.onclick = () => { sheet.close(); savePlace(extra.confirm.id, extra.confirm.lat, extra.confirm.lon); };
   if (no) no.onclick = async () => { sheet.close(); if (await savePlace(extra.confirm.id, null, null)) putOnMap(extra.confirm); };
+}
+
+/** 0.5 rc 5: the sheet open, what the QR's own page says now (Home Assistant asks it at most every
+ * 5 minutes): the points again, in place, when it said something new. */
+async function refreshLive(sheet, item, highlight) {
+  const ids = liveIds(item);
+  if (!ids.length) return;
+  const answer = await livePoints(ids);
+  if (!answer?.changed || !sheet.el.isConnected) return;
+  const fresh = await freshStation(item);
+  const box = sheet.el.querySelector(".points");
+  if (!fresh || !box || !sheet.el.isConnected) return;
+  const made = document.createElement("div");
+  made.innerHTML = pointsHtml(fresh, { write: ctx.state.perm === "edit", highlight });
+  if (!made.firstElementChild) return;
+  box.replaceWith(made.firstElementChild);
+  wirePoints(sheet.el, fresh, () => sheet.close());
 }
 
 const penaltyText = (p) => [p.per_min != null ? `${euro(p.per_min)} ${t("card_penalty_min")}` : "", p.grace_min != null ? `${num(p.grace_min, 0)} ${t("card_grace")}` : ""].filter(Boolean).join(" · ");

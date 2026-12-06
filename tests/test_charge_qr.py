@@ -178,6 +178,7 @@ async def test_options_switch_the_proposal_and_the_notice_off(
         "propose_scan": False,
         "notify_arrival": False,
         "radius_m": 50,
+        "operator_data": True,
     }
 
 

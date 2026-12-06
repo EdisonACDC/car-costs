@@ -188,7 +188,7 @@ async def test_the_operators_page_is_asked_after_start_and_pay(
         "/api/car_costs/qr_check", params={"config_entry_id": entry.entry_id, "qr": "q1"}
     )
     assert r.status == 200
-    assert await r.json() == {"known": True, "status": status, "gone": gone}
+    assert await r.json() == {"known": True, "status": status, "gone": gone, "suggest": None}
     # never an address of the network, never an unknown QR
     assert (await charge_qr.probe(hass, data, "q2"))["status"] is None
     assert (await charge_qr.probe(hass, data, "nope"))["known"] is False

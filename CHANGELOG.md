@@ -1,5 +1,39 @@
 # Changelog
 
+## 0.5.0rc5
+
+Release candidate: plug, power, price and state of a point from its QR's own page, and *Start and pay* at the point the car is plugged in.
+
+### English
+
+- **The point's data from its QR's page:** for the QR codes you scanned of operators on the m8mit / has·to·be platform, Home Assistant asks the same public API the operator's page uses: the plug (CCS, Type 2), the power, AC or DC, the price per kWh and the state since when. Only for those QR codes, only when you act (the scan, opening the station, before *Start and pay*), at most once every 5 minutes for a pillar (the prices once a day); only the point's ID is sent. The page does not answer or answers otherwise: nothing is said, what was kept is used. *Settings → QR codes of charging stations → Point data from the QR's page* turns it off.
+- **At the scan:** the plug, power, address and price are kept on the right point, so the plug question is not asked where the page says it.
+- **The station's sheet:** *🟢 free since 11:40*, *🔵 charging*, *🔴 in use*, *⚫ out of order*, with the time it was asked.
+- **AC against DC:** *AC 0.35 €/kWh · DC 0.49 €/kWh – with AC you save 29 % (your car takes up to 11 kW)*, and the time to 80 % with each.
+- **The right point:** *Start and pay* at a free point while the car is plugged in and another point of the pillar has a car just plugged in: *Your car seems to be plugged in at point CS0002 · 1 (CCS). Open that one?*
+- The QR codes saved before get their point's plug and price once after the update.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Italiano
+
+- **I dati del punto dalla pagina del suo QR:** per i QR che hai scansionato di operatori sulla piattaforma m8mit / has·to·be, Home Assistant chiede la stessa API pubblica che usa la pagina dell'operatore: la presa (CCS, Type 2), la potenza, AC o DC, il prezzo al kWh e lo stato da quando. Solo per quei QR, solo quando fai qualcosa (la scansione, l'apertura della colonnina, prima di *Avvia e paga*), al massimo una volta ogni 5 minuti per colonnina (i prezzi una volta al giorno); viene inviato solo l'ID del punto. Se la pagina non risponde o risponde in un altro modo: nessun errore, si usa quello che era salvato. Si spegne in *Impostazioni → QR delle colonnine → Dati del punto dalla pagina del QR*.
+- **Alla scansione:** presa, potenza, indirizzo e prezzo restano sul punto giusto, quindi dove la pagina li dice la domanda sul tipo di presa non viene fatta.
+- **La scheda della colonnina:** *🟢 libero dalle 11:40*, *🔵 in carica*, *🔴 occupato*, *⚫ fuori servizio*, con l'ora in cui è stato chiesto.
+- **AC contro DC:** *AC 0,35 €/kWh · DC 0,49 €/kWh – in AC risparmi 29 % (per la tua auto max 11 kW)*, con il tempo fino all'80 % per ognuno.
+- **Il punto giusto:** *Avvia e paga* su un punto libero mentre l'auto è collegata e un altro punto della colonnina ha un'auto appena collegata: *La tua auto sembra collegata al punto CS0002 · 1 (CCS). Aprire quello?*
+- I QR già salvati ricevono tipo di presa e prezzo del loro punto una volta dopo l'aggiornamento.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Deutsch
+
+- **Daten des Punkts von der Seite seines QR-Codes:** für gescannte QR-Codes von Betreibern auf der Plattform m8mit / has·to·be fragt Home Assistant dieselbe öffentliche API wie die Seite des Betreibers: Stecker, Leistung, AC/DC, Preis pro kWh und Status seit wann. Nur beim Scannen, beim Öffnen der Ladesäule und vor *Starten und bezahlen*, höchstens alle 5 Minuten pro Säule; gesendet wird nur die ID des Punkts. Antwortet die Seite nicht, bleibt das Gespeicherte. Abschaltbar unter *Einstellungen → QR-Codes der Ladesäulen*.
+- **AC gegen DC** mit Preis und Zeit bis 80 %, und *Dein Auto scheint an Punkt CS0002 · 1 (CCS) angesteckt zu sein. Den öffnen?*, wenn ein freier Punkt gewählt wurde. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Čeština
+
+- **Údaje bodu ze stránky jeho QR kódu:** u naskenovaných QR kódů provozovatelů na platformě m8mit / has·to·be se Home Assistant ptá stejného veřejného API jako stránka provozovatele: konektor, výkon, AC/DC, cena za kWh a stav od kdy. Jen při skenování, otevření stanice a před *Spustit a zaplatit*, nejvýše každých 5 minut pro stojan; odesílá se jen ID bodu. Když stránka neodpoví, použije se uložené. Lze vypnout v *Nastavení → QR kódy nabíjecích stanic*.
+- **AC proti DC** s cenou a časem do 80 %, a *Vaše auto se zdá být připojené k bodu CS0002 · 1 (CCS). Otevřít ten?*, když byl zvolen volný bod. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
 ## 0.5.0rc4
 
 Release candidate: *Start and pay* in the browser you choose, and the plug of a point only from what is certain.

@@ -503,7 +503,27 @@ class QrCheckView(_PhoneView):
             tracker = self._tracker(hass, device, request.query.get("config_entry_id"))
         except PhoneError as err:
             return _fail(err)
-        return _json(await charge_qr.probe(hass, tracker.data, request.query.get("qr", "")))
+        qr = request.query.get("qr", "")
+        found = await charge_qr.probe(hass, tracker.data, qr)
+        found["suggest"] = (await charge_qr.live_points(tracker, [qr]))["suggest"].get(qr)
+        return _json(found)
+
+
+class PointLiveView(_PhoneView):
+    """GET what the QR's own page says now of the points of some QR codes (?qr=<id>,<id>)."""
+
+    url = f"{BASE}/point_live"
+    name = "api:car_costs:app:point_live"
+
+    async def get(self, request: web.Request) -> web.Response:
+        hass: HomeAssistant = request.app["hass"]
+        try:
+            _hub, device = self._device(request)
+            tracker = self._tracker(hass, device, request.query.get("config_entry_id"))
+        except PhoneError as err:
+            return _fail(err)
+        ids = [i for i in request.query.get("qr", "").split(",") if i][:12]
+        return _json(await charge_qr.live_points(tracker, ids))
 
 
 class PlacesView(_PhoneView):
@@ -628,5 +648,6 @@ def register_views(hass: HomeAssistant) -> None:
         PlacesView,
         TileView,
         QrCheckView,
+        PointLiveView,
     ):
         hass.http.register_view(view())

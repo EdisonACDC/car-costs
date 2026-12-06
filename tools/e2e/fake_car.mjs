@@ -185,6 +185,11 @@ function aroundHome(url, log, station, db) {
       mine: last ? { price: Math.round((last.total_cost / last.kwh) * 1000) / 1000, date: last.date, card: null } : null,
       last: last ? { evse: last.evse_id, short: shortOf(last.evse_id), date: last.date, price: Math.round((last.total_cost / last.kwh) * 1000) / 1000 } : null });
     named.points = namedPoints((db.qr || []).filter((q) => q.station === NAMED_STATION.id), receipts, station.plugRules ? { plugs: db.plugs || {}, check: station.plugCheck, seen: db.plugSeen } : null);
+    // 0.5.0rc5 (points.live, points.compare): what the QR's own page said
+    if (station.live) {
+      for (const p of named.points) { const o = p.evse && station.live.points[plainId(p.evse)]; if (o) Object.assign(p, o); }
+      named.compare = station.live.compare;
+    }
     chargers.unshift(named);
   }
   for (const c of chargers) c.qr = (db.qr || []).filter((q) => q.station === c.id);
