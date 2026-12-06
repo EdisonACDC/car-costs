@@ -406,7 +406,7 @@ Object.assign(DICT.it, {
   map_open_now: "aperto",
   map_unknown_free: "punti: {n} · disponibilità non nota",
   map_free: "liberi: {free} su {n}",
-  map_no_price: "prezzo non pubblicato",
+  map_no_price: "prezzo colonnina non letto",
   map_paid: "pagato {price} il {date}",
   map_none: "Niente in questo raggio",
   map_more: "Tutti ({n})",
@@ -551,7 +551,7 @@ Object.assign(DICT.de, {
   map_open_now: "geöffnet",
   map_unknown_free: "Ladepunkte: {n} · Belegung unbekannt",
   map_free: "{free} von {n} frei",
-  map_no_price: "Preis nicht veröffentlicht",
+  map_no_price: "Ladesäulenpreis nicht gelesen",
   map_paid: "{price} bezahlt am {date}",
   map_none: "Nichts in diesem Umkreis",
   map_more: "Alle ({n})",
@@ -696,7 +696,7 @@ Object.assign(DICT.en, {
   map_open_now: "open",
   map_unknown_free: "points: {n} · availability unknown",
   map_free: "{free} of {n} free",
-  map_no_price: "price not published",
+  map_no_price: "charger price not read",
   map_paid: "paid {price} on {date}",
   map_none: "Nothing within this radius",
   map_more: "All ({n})",
@@ -841,7 +841,7 @@ Object.assign(DICT.cs, {
   map_open_now: "otevřeno",
   map_unknown_free: "bodů: {n} · obsazenost neznámá",
   map_free: "volné: {free} z {n}",
-  map_no_price: "cena nezveřejněna",
+  map_no_price: "cena nabíječky nenačtena",
   map_paid: "zaplaceno {price} dne {date}",
   map_none: "V tomto okruhu nic",
   map_more: "Vše ({n})",
@@ -1358,6 +1358,7 @@ Object.assign(DICT.it, {
   src_state_ok: "ok alle {time}",
   src_state_error: "errore alle {time}",
   src_state_needs_key: "serve chiave",
+  src_state_bad_key: "chiave OCM non valida",
   src_state_off: "spenta",
   src_state_loading: "in scaricamento",
   src_state_unused: "non usata finora",
@@ -1390,6 +1391,7 @@ Object.assign(DICT.de, {
   src_state_ok: "ok um {time}",
   src_state_error: "Fehler um {time}",
   src_state_needs_key: "Schlüssel nötig",
+  src_state_bad_key: "OCM-Schlüssel ungültig",
   src_state_off: "aus",
   src_state_loading: "wird geladen",
   src_state_unused: "bisher nicht benutzt",
@@ -1422,6 +1424,7 @@ Object.assign(DICT.en, {
   src_state_ok: "ok at {time}",
   src_state_error: "error at {time}",
   src_state_needs_key: "needs a key",
+  src_state_bad_key: "invalid OCM key",
   src_state_off: "off",
   src_state_loading: "loading",
   src_state_unused: "not used yet",
@@ -1454,6 +1457,7 @@ Object.assign(DICT.cs, {
   src_state_ok: "ok v {time}",
   src_state_error: "chyba v {time}",
   src_state_needs_key: "potřebuje klíč",
+  src_state_bad_key: "neplatný klíč OCM",
   src_state_off: "vypnuto",
   src_state_loading: "stahuje se",
   src_state_unused: "zatím nepoužito",
@@ -2902,3 +2906,13 @@ Object.assign(DICT.cs, {
   qr_opt_operator: "Údaje bodu ze stránky QR kódu",
   qr_opt_operator_note: "Typ konektoru, výkon, cena a stav ze stránky provozovatele (m8mit / has·to·be) naskenovaných QR kódů: při skenování, při otevření stanice nebo před „Spustit a zaplatit“, nejvýše každých 5 minut. Odesílá se jen ID bodu.",
 });
+
+// 0.5 rc 6: the bar at the bottom, Spese with its summary and charts
+Object.assign(DICT.it, { nav_spend: "Spese", seg_summary: "Riepilogo", nav_settings_short: "Impost." });
+Object.assign(DICT.de, { nav_spend: "Kosten", seg_summary: "Übersicht", nav_settings_short: "Einstell." });
+Object.assign(DICT.en, { nav_spend: "Costs", seg_summary: "Summary", nav_settings_short: "Settings" });
+Object.assign(DICT.cs, { nav_spend: "Náklady", seg_summary: "Přehled", nav_settings_short: "Nastavení" });
+Object.assign(DICT.it, { km_climate_week: "Clima da fermo: {kwh} kWh questa settimana", km_standby_week: "Perdite da fermo: {kwh} kWh questa settimana", electric_few: "dati ancora pochi" });
+Object.assign(DICT.de, { km_climate_week: "Klima im Stand: {kwh} kWh diese Woche", km_standby_week: "Verluste im Stand: {kwh} kWh diese Woche", electric_few: "noch zu wenige Daten" });
+Object.assign(DICT.en, { km_climate_week: "Climate while parked: {kwh} kWh this week", km_standby_week: "Standby losses: {kwh} kWh this week", electric_few: "not enough data yet" });
+Object.assign(DICT.cs, { km_climate_week: "Klima při stání: {kwh} kWh tento týden", km_standby_week: "Ztráty při stání: {kwh} kWh tento týden", electric_few: "zatím málo dat" });

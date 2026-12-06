@@ -55,7 +55,7 @@ async function phone(name, dark, action) {
 }
 await phone("overview-dark", true);
 await phone("log-light", false, async (f) => { await f.locator('[data-tab="log"]').click(); await wait(900); });
-await phone("charts-dark", true, async (f) => { await f.locator('[data-tab="charts"]').click(); await wait(1200); });
+await phone("charts-dark", true, async (f) => { await f.locator('#tabs [data-tab="overview"]').click(); await f.locator('.seg [data-goto="charts"]').click(); await wait(1200); });
 await phone("scan-light", false, async (f, page) => {
   await f.locator("#fab").click();
   await f.locator("#scanfile").waitFor();

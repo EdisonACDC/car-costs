@@ -516,7 +516,15 @@ async def _one(
                 "chargingPointID": {"operatorID": op, "chargingPointID": item["pillar"]},
             }
             answer = await _json(session, "POST", f"{base}/loadtariff/", body)
-            tariffs[str(c["n"])] = {"price": price_of(answer), "at": now.isoformat()}
+            price = price_of(answer)
+            if price is None and not old.get("failed"):  # the reason, once: not in the log again
+                _LOGGER.debug(
+                    "The tariff of %s point %s was not read (answer: %s)",
+                    key,
+                    c["n"],
+                    type(answer).__name__,
+                )
+            tariffs[str(c["n"])] = {"price": price, "at": now.isoformat(), "failed": price is None}
         kept["tariffs"] = tariffs
     except Exception as err:  # noqa: BLE001 - whatever the page does: what was kept is used
         _LOGGER.debug("The operator's page of %s did not answer: %s", key, err)

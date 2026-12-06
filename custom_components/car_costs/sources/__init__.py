@@ -71,11 +71,14 @@ def status(tracker: Any) -> list[dict[str, Any]]:
     result = []
     for p in PROVIDERS:
         state, at = seen.get(p.id, ("unused", None))
+        key = str(tracker.opt(p.key) or "").strip() if p.key else ""
         if p.id in off:
             state, at = "off", None
+        elif p.id == "openchargemap" and ocm.refused(tracker.hass, key):
+            state, at = "bad_key", None  # the key is there but refused: until the restart
         elif p.key_required and not _has_key(tracker, p):
             state, at = "needs_key", None
-        elif state in ("off", "needs_key"):
+        elif state in ("off", "needs_key", "bad_key"):
             state, at = "unused", None
         result.append(
             {

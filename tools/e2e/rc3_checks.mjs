@@ -57,7 +57,7 @@ export async function rc3Checks({ browser, fake, ok, OUT }) {
     ok(widths.join() === "65%,35%", `the bar is 65/35 (${widths})`);
     ok(flat(await page.locator("#km-since").innerText()) === `misurato dal ${label(day(3))}`, `measured since (${flat(await page.locator("#km-since").innerText())})`);
     ok(flat(await page.locator("#km-before").innerText()) === "prima delle letture dell'auto: ~69 km benzina / ~76 km elettrici (stima)", "the estimate before the first reading");
-    ok(flat(await page.locator("#km-idle").innerText()) === "Clima e soste da fermo: 3,2 kWh · 1,57 € questa settimana", `climate and stops (${flat(await page.locator("#km-idle").innerText())})`);
+    ok(flat(await page.locator("#km-idle").innerText()) === "Perdite da fermo: 3,2 kWh questa settimana", `climate and stops (${flat(await page.locator("#km-idle").innerText())})`);
     ok(flat(await page.locator("#km-per100").innerText()).includes("58,8 kWh/100 km elettrici"), "the real kWh/100 km");
     // 2. this month: electric only
     ok(flat(await page.locator("#km-month-ev").innerText()) === "Questo mese solo in elettrico 🎉", "«Questo mese solo in elettrico 🎉»");
@@ -78,7 +78,7 @@ export async function rc3Checks({ browser, fake, ok, OUT }) {
     await wait(300);
 
     // 4. the charts: km by day, then week and month; kWh/100 km; climate and stops
-    await page.click('[data-tab="charts"]');
+    await page.click('#tabs [data-tab="overview"]'); await page.click('.seg [data-goto="charts"]');
     await page.waitForSelector("#km-by");
     ok(await page.locator("#km-by .chip.on").getAttribute("data-kmby") === "day", "km by day first");
     const cards = (await page.locator(".chart .lbl").allTextContents()).map(flat);

@@ -17,6 +17,7 @@ import { rc2Checks, rc2QrChecks } from "./rc2_checks.mjs";
 import { rc3Checks } from "./rc3_checks.mjs";
 import { rc4Checks } from "./rc4_checks.mjs";
 import { rc5Checks } from "./rc5_checks.mjs";
+import { rc6Checks } from "./rc6_checks.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.join(here, "shots");
@@ -188,7 +189,7 @@ for (const scheme of ["light", "dark"]) {
   ok(fake.calls.some((c) => c.service === "delete_entry" && c.data.entry_id === "e3"), "delete sends delete_entry");
 
   // charts
-  await page.click('[data-tab="charts"]');
+  await page.click('#tabs [data-tab="overview"]'); await page.click('.seg [data-goto="charts"]');
   await settle(page, 600);
   await shot(page, S("06-charts"));
   await shot(page, S("06-charts-full"), { fullPage: true });
@@ -199,7 +200,7 @@ for (const scheme of ["light", "dark"]) {
   await page.click('[data-range="0"]');
 
   // settings
-  await page.click('[data-tab="settings"]');
+  await page.click('#tabs [data-tab="overview"]'); await page.click('[data-tab="settings"]:visible'); // from Spese: the gear (on the map there is none)
   await settle(page, 300);
   await shot(page, S("07-settings"));
   ok((await page.locator(".group").first().innerText()).includes("0,320"), "electricity price read-only");
@@ -328,7 +329,7 @@ for (const scheme of ["light", "dark"]) {
   ok(errors.filter((e) => !/Failed to load resource|net::ERR/.test(e)).length === 0, "no console errors offline/online" + errors.join(" | "));
 
   // the phone speaks Home Assistant's language, whatever the phone's own is
-  for (const [ha, loc, expect] of [["de", "it-IT", "Übersicht"], ["en", "de-DE", "Overview"], ["fr", "it-IT", "Overview"], ["cs", "it-IT", "Přehled"]]) {
+  for (const [ha, loc, expect] of [["de", "it-IT", "Kosten"], ["en", "de-DE", "Costs"], ["fr", "it-IT", "Costs"], ["cs", "it-IT", "Náklady"]]) {
     fake.reset(); fake.station.language = ha;
     const p = await newPage("light", loc);
     await p.page.goto(`${fake.url}/car-costs#c=${LINK_CODE}`);
@@ -366,18 +367,18 @@ for (const scheme of ["light", "dark"]) {
   ok(await page.locator("#included").evaluate((e) => e.open), "the note stays open after coming back");
 
   // a choice made by hand wins on this device; "automatic" goes back to Home Assistant's
-  await page.click('[data-tab="settings"]');
+  await page.click('#tabs [data-tab="overview"]'); await page.click('[data-tab="settings"]:visible'); // from Spese: the gear (on the map there is none)
   ok((await page.locator("#lang option:checked").innerText()) === "Automatisch (Sprache von Home Assistant)", "settings: the language is automatic by default");
   await page.selectOption("#lang", "it");
   await page.reload(); await page.waitForSelector("#tabs"); await settle(page, 500);
-  ok((await page.locator('[data-tab="overview"]').innerText()).includes("Panoramica"), "chosen by hand: kept on this phone");
-  await page.click('[data-tab="settings"]');
+  ok((await page.locator('[data-tab="overview"]').innerText()).includes("Spese"), "chosen by hand: kept on this phone");
+  await page.click('#tabs [data-tab="overview"]'); await page.click('[data-tab="settings"]:visible'); // from Spese: the gear (on the map there is none)
   await page.selectOption("#lang", "auto");
-  ok((await page.locator('[data-tab="overview"]').innerText()).includes("Übersicht"), "back to automatic: German again");
+  ok((await page.locator('[data-tab="overview"]').innerText()).includes("Kosten"), "back to automatic: German again");
   // Home Assistant changes language: the phone follows at the next start
   fake.station.language = "en";
   await page.reload(); await page.waitForSelector("#tabs"); await settle(page, 800);
-  ok((await page.locator('[data-tab="overview"]').innerText()).includes("Overview"), "Home Assistant switched to English: the phone follows");
+  ok((await page.locator('[data-tab="overview"]').innerText()).includes("Costs"), "Home Assistant switched to English: the phone follows");
 
   // currency and public charging price
   fake.station.currency = "CZK"; fake.station.awayPrice = 15;
@@ -405,7 +406,7 @@ for (const scheme of ["light", "dark"]) {
 {
   const { context, page } = await newPage("light");
   await openApp(page);
-  await page.click('[data-tab="settings"]');
+  await page.click('#tabs [data-tab="overview"]'); await page.click('[data-tab="settings"]:visible'); // from Spese: the gear (on the map there is none)
   await page.click("#logout");
   await page.waitForSelector("#ask");
   ok(await page.evaluate(() => !localStorage.getItem("car_costs_device")), "the token is removed from the phone");
@@ -767,12 +768,12 @@ for (const scheme of ["light", "dark"]) {
       const speak = (language) => page.evaluate((l) => { const el = window.__panel; el.hass = { ...el.hass, language: l }; }, language);
       const label = () => frame.locator('[data-tab="overview"]').innerText();
       await speak("de"); await wait(200);
-      ok((await label()).includes("Übersicht"), `${tag}: profile language changed to German`);
+      ok((await label()).includes("Kosten"), `${tag}: profile language changed to German`);
       if (narrow) ok(await page.locator("car-costs-panel .bar b").innerText() === "Autokosten", `${tag}: the panel's title follows`);
       await speak("fr"); await wait(200);
-      ok((await label()).includes("Overview"), `${tag}: a language that is not translated shows English`);
+      ok((await label()).includes("Costs"), `${tag}: a language that is not translated shows English`);
       await speak("it"); await wait(200);
-      ok((await label()).includes("Panoramica") && await page.evaluate(() => window.__panel.shadowRoot.querySelector("iframe").contentWindow.__same === true), `${tag}: back to Italian, never reloaded`);
+      ok((await label()).includes("Spese") && await page.evaluate(() => window.__panel.shadowRoot.querySelector("iframe").contentWindow.__same === true), `${tag}: back to Italian, never reloaded`);
       const navBox = await frame.locator("#tabs").boundingBox();
       if (narrow) {
         ok(navBox.y > h - 120, `${tag}: bottom bar on the phone`);
@@ -784,7 +785,7 @@ for (const scheme of ["light", "dark"]) {
         ok(cols === "2", `${tag}: content on two columns`);
         ok(await page.locator("car-costs-panel #menu").isHidden(), `${tag}: no menu button when the sidebar is docked`);
       }
-      await frame.locator('[data-tab="settings"]').click();
+      await frame.locator('[data-tab="settings"]:visible').click();
       await wait(400);
       ok(await frame.locator("#logout").count() === 0, `${tag}: no log-out button inside Home Assistant`);
       // phone app: the linked phones and the button to link a new one
@@ -795,7 +796,7 @@ for (const scheme of ["light", "dark"]) {
       await frame.locator('[data-tab="log"]').click(); await wait(200);
       ok(await frame.locator(".chip.on").getAttribute("data-filter") === "all", `${tag}: log opens on "All"`);
       await frame.locator('[data-filter="home"]').click(); await wait(100);
-      await frame.locator('[data-tab="settings"]').click(); await frame.locator('[data-tab="log"]').click(); await wait(200);
+      await frame.locator('[data-tab="settings"]:visible').click(); await frame.locator('[data-tab="log"]').click(); await wait(200);
       ok(await frame.locator(".chip.on").getAttribute("data-filter") === "all", `${tag}: log back on "All" after leaving`);
       // sheets have a close button (PC / tablet)
       await frame.locator("#fab").click(); await wait(500);
@@ -805,7 +806,7 @@ for (const scheme of ["light", "dark"]) {
         const fmt = await frame.locator("html").evaluate(async () => { const m = await import("/car_costs_static/app/i18n.js"); return [m.num(-0.04, 1), m.eur(-0.3), m.pct(-0.01), m.signedEur(-0.2), m.num(-1.26, 1)]; });
         ok(!fmt.slice(0, 4).some((s) => /[-−]/.test(s)) && /1,3/.test(fmt[4]), `${tag}: no "-0" after rounding (${fmt.join(" | ")})`);
       }
-      if (name === "tablet") { await frame.locator('[data-tab="charts"]').click(); await wait(900); await shot(page, `${tag}-charts`); }
+      if (name === "tablet") { await frame.locator('#tabs [data-tab="overview"]').click(); await frame.locator('.seg [data-goto="charts"]').click(); await wait(900); await shot(page, `${tag}-charts`); }
       ok(errors.filter((e) => !/Failed to load resource/.test(e)).length === 0, `${tag}: no console errors${errors.length ? " " + errors.join(" | ") : ""}`);
       await context.close();
     }
@@ -829,7 +830,7 @@ for (const scheme of ["light", "dark"]) {
 
     // link a phone: name, cars, permission -> QR + copy
     fake.calls.length = 0;
-    await frame.locator('[data-tab="settings"]').click();
+    await frame.locator('[data-tab="settings"]:visible').click();
     await frame.locator("#phones .qr svg").waitFor();
     ok(await frame.locator("#phones .qr svg").count() === 1, "the panel shows a QR of the app address (no token)");
     ok((await frame.locator("#phones .qr").getAttribute("data-qr")) === "https://demo.ui.nabu.casa/car-costs", "the QR has the app address only");
@@ -851,7 +852,7 @@ for (const scheme of ["light", "dark"]) {
 
     // a request from a phone: accept with permission and cars, or reject
     for (const name of ["iPhone Anna", "Android Luca"]) await fetch(`${fake.url}/api/car_costs/app/request`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name }) });
-    await frame.locator('[data-tab="log"]').click(); await frame.locator('[data-tab="settings"]').click();
+    await frame.locator('[data-tab="log"]').click(); await frame.locator('[data-tab="settings"]:visible').click();
     await frame.locator(".row.req").first().waitFor();
     ok((await frame.locator(".row.req .code").first().innerText()) === "4821" && await frame.locator(".row.req").count() === 2, "waiting requests are listed with their code");
     await wait(300); await shot(page, "panel-requests");
@@ -1073,13 +1074,13 @@ for (const scheme of ["light", "dark"]) {
   await page.locator("#payment").scrollIntoViewIfNeeded(); await wait(1100);
   ok(await page.locator("#payment .bar i").evaluate((i) => i.style.width) === "23.33%", "progress bar");
   await shot(page, `${scheme}-53-payment`);
-  await page.click('#tabs [data-tab="charts"]');
+  await page.click('#tabs [data-tab="overview"]'); await page.click('.seg [data-goto="charts"]');
   ok(await page.locator("#payment").count() === 1, "the payment card is in the charts too");
 
   await page.click('#tabs [data-tab="overview"]');
   const origins = await page.locator("#realcost").innerText();
   ok(origins.includes("stima computer di bordo (8,8 L/100 km)") && origins.includes("corrente non contata"), "the estimate says which average, and that no electricity is added");
-  await page.click('#tabs [data-tab="settings"]');
+  await page.click('#tabs [data-tab="overview"]'); await page.click('[data-tab="settings"]:visible'); // from Spese: the gear (on the map there is none)
   const coffee = page.locator("#coffee");
   ok((await coffee.innerText()).includes("Offrimi un caffè") && await coffee.getAttribute("href") === "https://ko-fi.com/edisonacdc", "buy me a coffee, in the settings");
   await coffee.scrollIntoViewIfNeeded(); await wait(500);
@@ -1178,7 +1179,7 @@ for (const scheme of ["light", "dark"]) {
   await openApp(page);
   const sentTo = (service) => fake.calls.filter((c) => c.service === service).at(-1)?.data;
   const done = () => page.waitForSelector(".sheet", { state: "detached" });
-  await page.click('#tabs [data-tab="settings"]');
+  await page.click('#tabs [data-tab="overview"]'); await page.click('[data-tab="settings"]:visible'); // from Spese: the gear (on the map there is none)
   await page.click("#card-preset");
   await page.locator(".sheet.in #c_name").waitFor(); await wait(400);
   ok(await page.inputValue("#c_roaming_ac") === "0.75" && await page.inputValue("#c_penalty_ac") === "" && await page.inputValue("#c_grace_ac") === "", "the preset: prices to change, no blocking fee invented");
@@ -1211,7 +1212,7 @@ for (const scheme of ["light", "dark"]) {
   await page.click("#save"); await done();
   ok(sentTo("add_charge").total_cost === 4.44, "and is sent");
 
-  await page.click('#tabs [data-tab="charts"]');
+  await page.click('#tabs [data-tab="overview"]'); await page.click('.seg [data-goto="charts"]');
   const stats = await page.locator("#cardstats").innerText();
   ok(stats.includes("ADAC e-Charge") && stats.includes("kWh") && stats.includes("/100 km"), `per card: ${stats.replace(/\n/g, " ")}`);
   await page.locator("#cardstats").scrollIntoViewIfNeeded(); await wait(900);
@@ -1373,7 +1374,7 @@ for (const scheme of ["light", "dark"]) {
   await pullList(page);
   ok(await page.locator("#list-chargers .row.place").count() === 5 && await page.locator("#list-fuel .row.place").count() === 3, "chargers and petrol stations listed (10 km)");
   ok((await page.locator("#list-chargers .row.best").innerText()).includes("Ladepark") && (await page.locator("#list-fuel .row.best").innerText()).includes("Shell"), "the cheapest is marked (a closed station does not count)");
-  ok((await page.locator("#list-chargers").innerText()).includes("non pubblicato") && (await page.locator("#list-chargers").innerText()).includes("pagato"), "no price published / the price I paid");
+  ok((await page.locator("#list-chargers").innerText()).includes("non letto") && (await page.locator("#list-chargers").innerText()).includes("pagato"), "no price published / the price I paid");
   ok(await page.locator("#list-mine .row").count() === 1 && await page.locator(".leaflet-control-attribution").innerText().then((x) => x.includes("OpenStreetMap")), "my prices and the map's attribution");
   ok(await onMap(page) === 10, `every place is on the map, alone or in a group (${await onMap(page)})`);
   await filters(page, '[data-fuel="diesel"]');
@@ -1507,7 +1508,7 @@ for (const [name, w, h, narrow] of [["phone", 390, 844, 1], ["tablet", 1180, 820
     ok(await page.evaluate(() => window.__subs.active) === 1 && await frame.locator(".mapbox.mini").count() === 1, `${tag}: back on the car: one subscription, one small map`);
 
     if (name === "phone" && scheme === "light") {
-      await frame.locator('#tabs [data-tab="settings"]').click();
+      await frame.locator('[data-tab="settings"]:visible').click();
       await frame.locator("#reset").scrollIntoViewIfNeeded(); await wait(500);
       await shot(page, "panel-reset");
       await frame.locator("#reset-go").click();
@@ -1573,7 +1574,8 @@ for (const scheme of ["light", "dark"]) {
   ok(sheet.includes("0,729 €/L") && sheet.includes("servito 1,939") && sheet.includes("IT · MIMIT"), `the station: ${sheet.replace(/\n/g, " ")}`);
   await wait(400); await shot(page, `${scheme}-71-station-italy`);
   await page.click(".sheet .x"); await page.waitForSelector(".sheet", { state: "detached" });
-  await page.click('#tabs [data-tab="settings"]');
+  await page.click('#tabs [data-tab="overview"]'); await wait(300); // on the map the phone has no gear: back to Spese first
+  await page.click('#tabs [data-tab="overview"]'); await page.click('[data-tab="settings"]:visible'); // from Spese: the gear (on the map there is none)
   await page.locator("#sources").scrollIntoViewIfNeeded(); await wait(600);
   const info = await page.locator("#sources").innerText();
   ok(info.includes("MIMIT") && info.includes("ok alle") && info.includes("serve chiave") && info.includes("IODL 2.0"), "settings list every source with its state and credit");
@@ -1699,7 +1701,7 @@ for (const scheme of ["light", "dark"]) {
   await openApp(page);
   const sentTo = (service) => fake.calls.filter((c) => c.service === service).at(-1)?.data;
   const done = () => page.waitForSelector(".sheet", { state: "detached" });
-  await page.click('#tabs [data-tab="settings"]');
+  await page.click('#tabs [data-tab="overview"]'); await page.click('[data-tab="settings"]:visible'); // from Spese: the gear (on the map there is none)
   await page.click("#card-preset");
   await page.locator(".sheet.in #c_name").waitFor(); await wait(400);
   ok(await page.isChecked("#c_active"), "a new card is active");
@@ -1751,7 +1753,7 @@ for (const scheme of ["light", "dark"]) {
   await page.click("#save"); await done();
   ok(sentTo("update_entry").total_cost === 4.6 && sentTo("update_entry").card === "c1", `and is sent: ${JSON.stringify(sentTo("update_entry"))}`);
 
-  await page.click('#tabs [data-tab="settings"]');
+  await page.click('#tabs [data-tab="overview"]'); await page.click('[data-tab="settings"]:visible'); // from Spese: the gear (on the map there is none)
   await page.locator("#cards").scrollIntoViewIfNeeded();
   await page.locator('#cards [data-cardon="c1"]').click();
   await page.locator("#cards .cardrow.off").waitFor({ timeout: 8000 });
@@ -1765,7 +1767,8 @@ for (const scheme of ["light", "dark"]) {
   await page.locator("#list-chargers .row").first().waitFor({ state: "attached" });
   await settle(page, 900);
   ok(!(await page.locator("#list-chargers").innerText()).includes("ADAC"), "nor on the map");
-  await page.click('#tabs [data-tab="settings"]');
+  await page.click('#tabs [data-tab="overview"]'); await wait(300); // on the map there is no gear: Spese first
+  await page.click('#tabs [data-tab="overview"]'); await page.click('[data-tab="settings"]:visible'); // from Spese: the gear (on the map there is none)
   await page.locator('#cards [data-cardon="c1"]').click();
   await page.locator("#cards .cardrow:not(.off)").waitFor({ timeout: 8000 });
   ok(sentTo("set_charge_card").active === true, "and on again");
@@ -2136,6 +2139,7 @@ await rc2Checks({ browser, fake, ok, OUT });
 await rc3Checks({ browser, fake, ok, OUT });
 await rc4Checks({ browser, fake, ok, OUT });
 await rc5Checks({ browser, fake, ok, OUT });
+await rc6Checks({ browser, fake, ok, OUT });
 await rc2QrChecks({ browser, fake, ok, OUT });
 await pointPopupCheck({ browser, fake, ok, OUT });
 

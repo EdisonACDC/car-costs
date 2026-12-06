@@ -73,33 +73,55 @@ def test_the_real_days_are_all_electric() -> None:
     assert meter["pending"] == []
 
 
-def test_the_battery_down_standing_is_climate_and_stops() -> None:
+def test_a_drop_the_km_follow_within_two_hours_was_driving() -> None:
+    """MySkoda reports the km late: the battery that went down before them was driving."""
     t = kmmeter.totals(_measured(_readings()))
     assert t is not None
-    assert round(t["idle_kwh"], 3) == round(0.08 * 19.7, 3)  # 3 % + 3 % + 2 %
-    assert round(t["climate_kwh"], 3) == round(0.06 * 19.7, 3)  # with the climate on
-    # never in the km: the electric km took only what went down while driving
-    driving = (14 + 29) + (17 + 22 + 22) + (23 + 31)  # % gone down while the km went up
+    assert t["idle_kwh"] == 0 and t["climate_kwh"] == 0  # none of it stood for good
+    # % gone down while the km went up, the drops before them included
+    driving = (3 + 14 + 29) + (3 + 17 + 22 + 2 + 22) + (23 + 31)
     assert round(t["kwh"], 2) == round(driving / 100 * 19.7, 2)
 
 
-def test_the_tank_counts_once_it_went_down_more_than_one_per_cent() -> None:
+def test_standing_two_hours_without_km_is_climate_and_standby() -> None:
+    readings = [
+        kmmeter.Reading(_at("2026-12-06 20:00"), 200, 60, 64, False),
+        kmmeter.Reading(_at("2026-12-06 21:00"), 200, 58, 64, True),  # 2 %, the climate on
+        kmmeter.Reading(_at("2026-12-06 23:00"), 200, 56, 64, False),  # 2 % more: still held
+        kmmeter.Reading(_at("2026-12-06 23:30"), 200, 55, 64, False),  # 2 h 30 with no km: settled
+        kmmeter.Reading(_at("2026-12-07 06:00"), 200, 55, 64, False),  # the half hour: standby
+    ]
+    t = kmmeter.totals(_measured(readings))
+    assert t is not None
+    assert t["kwh"] == 0  # no km: nothing was driving
+    assert t["climate_kwh"] == pytest.approx(0.788)  # 21:00 → 23:00, the climate
+    assert t["idle_kwh"] == pytest.approx(0.788 + 0.03125)  # the standby: 1.5 kWh a day, pro rata
+
+
+def test_the_tank_counts_once_three_per_cent_is_confirmed() -> None:
     readings = [
         kmmeter.Reading(_at("2026-12-06 08:00"), 300, 30, 65),
-        kmmeter.Reading(_at("2026-12-06 09:00"), 320, 30, 64),  # 1 %: not yet
-        kmmeter.Reading(_at("2026-12-06 10:00"), 340, 30, 63),  # 2 % in all: petrol
-        kmmeter.Reading(_at("2026-12-06 11:00"), 350, 26, 63),  # battery only: electric
-        kmmeter.Reading(_at("2026-12-06 12:00"), 370, 20, 60),  # both: by the energy
-        kmmeter.Reading(_at("2026-12-06 13:00"), 370, 20, 95),  # a fill
-        kmmeter.Reading(_at("2026-12-06 14:00"), 380, 20, 92),
+        kmmeter.Reading(_at("2026-12-06 09:00"), 320, 30, 64),  # 1 %: noise
+        kmmeter.Reading(_at("2026-12-06 09:30"), 340, 30, 62),  # 3 %: to be confirmed
+        kmmeter.Reading(_at("2026-12-06 10:00"), 360, 30, 62),  # confirmed: 3 % of 45 L
     ]
     meter = _measured(readings)
     day = meter["days"]["2026-12-06"]
-    electric = 0.06 * 19.7 / 22
-    both = electric / (electric + 0.03 * 45 / kmmeter.PETROL_PER_100)
-    assert round(day["petrol_km"], 3) == round(40 + 20 * (1 - both) + 10, 3)
-    assert round(day["ev_km"], 3) == round(10 + 20 * both, 3)
-    assert round(day["l"], 2) == round((0.02 + 0.03 + 0.03) * 45, 2)
+    assert round(day["l"], 2) == round(0.03 * 45, 2)
+    assert day["petrol_km"] == 60 and day["ev_km"] == 0  # no battery went down: all on petrol
+
+
+def test_a_tank_that_comes_back_up_was_noise() -> None:
+    readings = [
+        kmmeter.Reading(_at("2026-12-06 08:00"), 300, 30, 65),
+        kmmeter.Reading(_at("2026-12-06 09:00"), 320, 30, 62),  # 3 %: to be confirmed
+        kmmeter.Reading(_at("2026-12-06 10:00"), 340, 30, 64),  # back up: noise
+        kmmeter.Reading(_at("2026-12-06 11:00"), 360, 30, 61),  # 4 %: to be confirmed again
+        kmmeter.Reading(_at("2026-12-06 12:00"), 380, 30, 63),  # back up again
+    ]
+    meter = _measured(readings)
+    assert sum(d["l"] for d in meter["days"].values()) == 0
+    assert meter.get("fuel_low") is None
 
 
 def test_rebuilt_from_the_history_as_it_came() -> None:
@@ -141,8 +163,8 @@ async def test_the_summary_uses_the_measured_km(hass: HomeAssistant) -> None:
     assert (s.before_km, s.before_ev_km, s.before_petrol_km) == (145, 76.1, 68.9)
     assert s.ev_km == round(76.1 + 53, 1) and s.petrol_km == 68.9
     assert s.month_ev_km == 53 and s.month_petrol_km == 0
-    assert s.idle_kwh == round(0.08 * 19.7, 2) and s.climate_kwh == round(0.06 * 19.7, 2)
-    assert s.idle_week_cost == round(0.08 * 19.7 * tracker.electricity_price, 2)
+    assert s.idle_kwh == 0 and s.climate_kwh == 0  # the drops followed by km were driving
+    assert s.idle_week_cost == 0
 
 
 async def test_the_estimate_before_the_first_reading_stays(hass: HomeAssistant) -> None:
@@ -175,7 +197,7 @@ async def test_the_meter_waits_for_the_readings_to_settle(hass: HomeAssistant, f
     assert t is not None and t["ev_km"] == 10 and t["petrol_km"] == 0
 
 
-async def test_climate_on_marks_what_the_battery_loses_next(hass: HomeAssistant) -> None:
+async def test_climate_on_marks_what_the_battery_loses_next(hass: HomeAssistant, freezer) -> None:
     tracker = await _car(hass, ev_consumption=22, battery_capacity=19.7)
     tracker.meter_step()
     hass.states.async_set(CLIMATE, "heat_cool")
@@ -183,7 +205,12 @@ async def test_climate_on_marks_what_the_battery_loses_next(hass: HomeAssistant)
     hass.states.async_set(CLIMATE, "off")
     _set(hass, SOC, 61)
     await hass.async_block_till_done()
+    freezer.tick(timedelta(hours=1))
     tracker.meter_step()
+    wait = tracker.data["km_meter"]["wait"]  # held: the km may still come
+    assert wait["clim"] == pytest.approx(0.03 * 19.7) and wait["rest"] == 0
+    freezer.tick(timedelta(hours=3))
+    tracker.meter_step()  # no km for over two hours: standing, with the climate on
     t = kmmeter.totals(tracker.data["km_meter"])
     assert t is not None and t["climate_kwh"] == t["idle_kwh"] == pytest.approx(0.03 * 19.7)
 

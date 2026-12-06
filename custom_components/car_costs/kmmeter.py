@@ -27,7 +27,10 @@ from typing import Any
 
 KEY = "km_meter"
 SETTLE = 90  # seconds without news: one reading of the car
-FUEL_STEP = 1.0  # % of tank: a drop counts once it is more than this
+FUEL_STEP = 3.0  # % of tank: a drop counts once it is this much, and the next reading confirms it
+HOLD_HOURS = 2.0  # a battery drop with the km the same is standing only if no km come within this
+STANDBY_KW_DAY = 1.5  # kWh a day of standing with the car off
+CLIMATE_KW = 5.0  # kW the climate takes at most, standing
 RISE = 3.0  # % that has seen a fill or a charge (as consumption.RISE)
 CHECK_KWH = 1.0  # a charge below this is "to be checked": a wrong reading or a top-up
 PETROL_PER_100 = 6.5  # L/100 km of a plug-in hybrid on petrol, when nothing better is known
@@ -100,8 +103,61 @@ def _share(kwh: float, liters: float, sizes: Sizes) -> float:
     return electric / (electric + petrol)
 
 
+def _hours(since: str, until: datetime) -> float:
+    return max(0.0, (until - datetime.fromisoformat(since)).total_seconds() / 3600)
+
+
+def _tank(
+    meter: dict[str, Any], mark: float | None, fuel: float | None, sizes: Sizes
+) -> tuple[float | None, float]:
+    """The tank: a fill resets the mark. A drop of FUEL_STEP or more counts only when the next
+    reading confirms it (the sensor's 1–2 % of noise, 64 → 62 → 64, is not litres). Returns the
+    new mark and the litres used."""
+    if fuel is None:
+        return mark, 0.0
+    if mark is None or fuel - float(mark) >= RISE:
+        meter.pop("fuel_low", None)
+        return fuel, 0.0  # the first reading of the tank, or a fill
+    if float(mark) - fuel >= FUEL_STEP:
+        if meter.get("fuel_low") is None:
+            meter["fuel_low"] = fuel  # to be confirmed by the next reading
+            return mark, 0.0
+        meter.pop("fuel_low")
+        return fuel, (float(mark) - fuel) / 100 * sizes.tank_l
+    meter.pop("fuel_low", None)  # back up: it was noise
+    return mark, 0.0
+
+
+def _standing(meter: dict[str, Any], r: Reading, last: dict[str, Any], kwh: float) -> None:
+    """The battery went down and the km did not move: standing, if no km come within HOLD_HOURS
+    (see step). The climate takes what it can (CLIMATE_KW while standing), the rest is standby
+    (STANDBY_KW_DAY a day); more than that goes back to the driving."""
+    hours = _hours(last["at"], r.at)
+    climate = r.climate or bool(last.get("climate"))
+    clim = min(kwh, hours * CLIMATE_KW) if climate else 0.0
+    rest = min(kwh - clim, hours * STANDBY_KW_DAY / 24)
+    wait = meter.setdefault(
+        "wait",
+        {"since": r.at.isoformat(), "day": r.at.date().isoformat(), "clim": 0.0, "rest": 0.0},
+    )
+    wait["clim"] += clim
+    wait["rest"] += rest
+    meter["carry_kwh"] = float(meter.get("carry_kwh", 0.0)) + (kwh - clim - rest)
+
+
+def _settle(meter: dict[str, Any], wait: dict[str, Any]) -> None:
+    """Standing for good: no km within HOLD_HOURS, so the battery went to climate and standby."""
+    today = _day(meter, wait["day"])
+    today["idle_kwh"] += wait["clim"] + wait["rest"]
+    today["climate_kwh"] += wait["clim"]
+
+
 def step(meter: dict[str, Any], r: Reading, sizes: Sizes) -> None:
-    """One settled reading of the car."""
+    """One settled reading of the car.
+
+    A battery drop with the km the same is held, not booked: if the km come within HOLD_HOURS
+    (MySkoda reports them late, in gaps) the drop was driving and goes to the km of that reading;
+    otherwise it is standing (climate, standby)."""
     if "last" not in meter:
         start(meter, r)
         return
@@ -114,16 +170,16 @@ def step(meter: dict[str, Any], r: Reading, sizes: Sizes) -> None:
     day = r.at.date().isoformat()
     went = float(last["battery"]) - r.battery if last.get("battery") is not None else 0.0
     kwh = max(0.0, went) / 100 * sizes.battery_kwh
-    mark = last.get("fuel")
-    liters = 0.0
-    if r.fuel is not None:
-        if mark is None or r.fuel - float(mark) >= RISE:
-            mark = r.fuel  # the first reading of the tank, or a fill
-        elif float(mark) - r.fuel > FUEL_STEP:
-            liters = (float(mark) - r.fuel) / 100 * sizes.tank_l
-            mark = r.fuel
-        # a smaller drop is kept for later; a smaller rise is the sensor's rounding
+    wait = meter.get("wait")
+    if wait is not None and moved > 0 and _hours(wait["since"], r.at) <= HOLD_HOURS:
+        kwh += wait["clim"] + wait["rest"]  # the km came: what went down before them was driving
+        meter.pop("wait")
+    elif wait is not None and _hours(wait["since"], r.at) > HOLD_HOURS:
+        _settle(meter, wait)  # no km came in time: standing
+        meter.pop("wait")
+    mark, liters = _tank(meter, last.get("fuel"), r.fuel, sizes)
     if moved > 0:
+        kwh += float(meter.pop("carry_kwh", 0.0))  # the standby over its cap: it was driving
         waiting: list[list[Any]] = meter.setdefault("pending", [])
         if kwh <= 0 and liters <= 0:
             if waiting and waiting[-1][0] == day:
@@ -141,10 +197,7 @@ def step(meter: dict[str, Any], r: Reading, sizes: Sizes) -> None:
             today["kwh"] += kwh
             today["l"] += liters
     elif kwh > 0:
-        today = _day(meter, day)
-        today["idle_kwh"] += kwh
-        if r.climate or last.get("climate"):
-            today["climate_kwh"] += kwh
+        _standing(meter, r, last, kwh)
     meter["last"] = _last(r, mark)
     meter["last"]["climate"] = r.climate  # what the battery loses next went to the climate
 

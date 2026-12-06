@@ -129,9 +129,12 @@ export async function qrChecks({ browser, fake, ok, OUT }) {
     ok(await page.getAttribute(".sheet.in .btn.pay", "href") === LINK, "the station's sheet on the map has \"Avvia e paga\"");
     await shot(page, S("5-map-sheet"));
     await page.click(".sheet.in [data-close]"); await wait(450);
+    if (await page.locator(".arrival-x").count()) await page.click(".arrival-x"); // the arrival banner covers the bar
+    await page.click('#tabs [data-tab="overview"]'); await wait(300); // on the map there is no gear: Spese first
 
     // 6. Settings: the QR saved, with domain, date, Remove / Scan again; and the options
-    await page.click('#tabs [data-tab="settings"]');
+    if (await page.locator(".arrival-x").count()) await page.click(".arrival-x"); // it can come back: the gear is under it
+    await page.click('.v-overview header.top [data-tab="settings"].gear'); // from Spese, the gear in the header (never from the map)
     await page.waitForSelector("#qrbox");
     const box = await page.locator("#qrbox").textContent();
     ok(box.includes("QR salvati") && box.includes("laden.m8mit.de") && box.includes("salvato il") && box.includes("Rimuovi") && box.includes("Scansiona di nuovo"), "Settings lists the saved QR with domain, date, Remove / Scan again");
