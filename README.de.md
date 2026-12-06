@@ -301,7 +301,11 @@ und ergänzen nur Preise oder Details.
 - **Freiwillig, mehr Details:** [Open Charge Map](https://openchargemap.org/) mit deinem kostenlosen Schlüssel
   ergänzt überall Ladesäulen und Details. Lehnt es den Schlüssel ab, sagt die App das mit einem Link für einen
   neuen; die Karte funktioniert trotzdem.
-- **OpenStreetMap über Overpass** (ein kostenloser öffentlicher Dienst, rücksichtsvoll genutzt): eine Anfrage für
+- **OpenStreetMap zuerst von GitHub:** einmal pro Woche fragt ein Workflow dieses Repositorys Overpass nach ganz
+  Europa und veröffentlicht Quadrate von 2° (Branch `osm-data`); die Integration lädt nur die Quadrate um die
+  Karte, behält sie 7 Tage und prüft im Hintergrund, ob es neuere gibt. Antworten weder GitHub noch Overpass und ist
+  nichts gespeichert, steht auf der Karte *OSM-Ladesäulen gerade nicht verfügbar, ich versuche es gleich wieder*.
+- **OpenStreetMap über Overpass**, nur wenn GitHub nichts hat (ein kostenloser öffentlicher Dienst, rücksichtsvoll genutzt): eine Anfrage für
   den ganzen Kreis (höchstens 25 km, beide Arten zugleich), nur beim Öffnen der Karte oder wenn sich ihre Mitte
   ändert, nie beim Verschieben; die Antwort bleibt 7 Tage in Quadraten von 0,1° im Speicher von Home Assistant
   und dient allen Handys; höchstens etwa 30 Anfragen pro Stunde. Ist eine Instanz ausgelastet, wird die andere
@@ -418,7 +422,8 @@ und keine Statistik.
 | Spanisches Ministerium | die Nummern der umliegenden Provinzen, keine Koordinaten | Reiter Karte, Tankstellen in Spanien |
 | MIMIT, DGEG, NDW, data.gouv.fr, Digitraffic, Bundesnetzagentur | nichts über dich oder deinen Standort: die Datei des ganzen Landes wird geladen | Reiter Karte, in oder nahe diesem Land |
 | [OpenStreetMap](https://www.openstreetmap.org/)-Kacheln | die angesehenen Kartenausschnitte (von Home Assistant geholt, nicht vom Handy) | Reiter Auto und Karte |
-| [Overpass API](https://overpass-api.de/) (OpenStreetMap; `overpass.private.coffee`, wenn ausgelastet) | ein Rechteck um die Gegend, in Quadraten von 0,1° (etwa 11 km), und die Abfrage nach Ladesäulen und Tankstellen | Karte, höchstens einmal pro Woche je Gegend |
+| GitHub (`raw.githubusercontent.com`, Branch `osm-data` dieses Repositorys) | die Namen der Quadrate von 2° um die Karte (z. B. `n44_e008`), sonst nichts | Karte, höchstens einmal pro Woche je Quadrat, der Index alle 6 Stunden |
+| [Overpass API](https://overpass-api.de/) (OpenStreetMap; `overpass.private.coffee`, wenn ausgelastet), nur wenn GitHub nichts hat | ein Rechteck um die Gegend, in Quadraten von 0,1° (etwa 11 km), und die Abfrage nach Ladesäulen und Tankstellen | Karte, höchstens einmal pro Woche je Gegend |
 | [Nominatim](https://nominatim.openstreetmap.org/) | Name und Ort der Tankstelle, wie im Eintrag geschrieben | von selbst, für eine Station im Eintrag ohne Position; zuerst wird sie unter den Säulen oder Tankstellen um das Zuhause gesucht (Zeilen oben) |
 | [Nominatim](https://nominatim.openstreetmap.org/) | die Position des geparkten Autos (etwa 10 m) und die Sprache | nur mit eingeschalteter *ungefährer Adresse* (anfangs aus), für einen Parkplatz fern von zu Hause; jeder Ort wird einmal gefragt |
 | [Photon](https://photon.komoot.io/) (komoot) | was du ins Suchfeld tippst (mindestens 3 Buchstaben) und eine Sprache; keine Position und keine Adresse von zu Hause | nur während du dort tippst; höchstens eine Anfrage pro Sekunde, Antworten einen Tag im Speicher, nichts auf der Platte |

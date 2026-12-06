@@ -1,0 +1,83 @@
+name: OpenStreetMap data
+
+# 0.5.1b3: the charging and petrol stations of OpenStreetMap in Europe, as squares of 2° the
+# integration downloads instead of asking Overpass at every opening. Published on the branch
+# "osm-data" (one commit, replaced each time) and read from raw.githubusercontent.com: not as a
+# release, which HACS would offer as a version of the integration.
+# Every night: the whole of Europe once a week, and in the other nights only what failed.
+# GitHub runs the schedule only on the default branch: on beta it runs when this workflow or the
+# script change, and can be run again from the Actions tab ("Re-run jobs").
+
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Ask the whole of Europe again, even if this week's is there"
+        type: boolean
+        default: false
+  push:
+    branches: [beta]
+    paths:
+      - tools/osm_export.py
+      - .github/workflows/osm-data.yml
+
+permissions:
+  contents: write
+
+concurrency:
+  group: osm-data
+  cancel-in-progress: false
+
+jobs:
+  export:
+    name: Export from Overpass
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          path: code
+      - name: Last time's data
+        id: last
+        uses: actions/checkout@v7
+        continue-on-error: true  # the first time there is none
+        with:
+          ref: osm-data
+          path: data
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - name: Ask Overpass
+        env:
+          OSM_ROUNDS: "6"  # what failed is asked again up to 5 times, half an hour apart
+          OSM_ROUND_WAIT: "1800"
+        run: |
+          mkdir -p data
+          python code/tools/osm_export.py --out data ${{ inputs.force && '--force' || '' }}
+      - name: Publish
+        working-directory: data
+        run: |
+          if [ -d .git ] && [ -z "$(git status --porcelain)" ]; then
+            echo "nothing changed"; exit 0
+          fi
+          rm -rf .git
+          cat > README.md <<'EOF'
+          # OpenStreetMap data for Car Costs
+
+          Charging stations (amenity=charging_station) and petrol stations (amenity=fuel) of
+          Europe, in squares of 2° (tiles/*.geojson.gz) with index.json. Made by
+          .github/workflows/osm-data.yml on the main branches; this branch is replaced each time.
+
+          © OpenStreetMap contributors. The data is available under the Open Database License
+          (ODbL) 1.0: https://opendatacommons.org/licenses/odbl/1-0/ — https://www.openstreetmap.org/copyright
+          EOF
+          git init -q -b osm-data
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "Dati OpenStreetMap $(date -u +%Y-%m-%d)"
+          git push -q -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" osm-data
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -292,7 +292,11 @@ add prices or details.
 
 - **Optional, more details:** [Open Charge Map](https://openchargemap.org/) with your free key adds stations and
   details everywhere. A key it refuses is said in the app with a link to make a new one; the map works anyway.
-- **OpenStreetMap through Overpass** (a free public service, asked politely): one query for the whole circle
+- **OpenStreetMap from GitHub first:** once a week a workflow of this repository asks Overpass for the whole of
+  Europe and publishes squares of 2° (branch `osm-data`); the integration downloads only the squares around the
+  map, keeps them 7 days and checks in the background for newer ones. If neither GitHub nor Overpass answers and
+  nothing is kept, the map says *OSM charging stations not available right now, trying again shortly*.
+- **OpenStreetMap through Overpass**, only when GitHub has nothing (a free public service, asked politely): one query for the whole circle
   (at most 25 km, both kinds at once), only when the map is opened or its centre changes, never while you drag
   it; the answer is kept for 7 days in squares of 0.1° in Home Assistant's storage and used by every phone; at
   most about 30 queries an hour. When an instance is busy the other one is tried
@@ -400,7 +404,8 @@ analytics.
 | Spain's Ministry | the numbers of the provinces around, no coordinates | Map tab, petrol stations in Spain |
 | MIMIT, DGEG, NDW, data.gouv.fr, Digitraffic, Bundesnetzagentur | nothing about you or your position: the country's whole file is downloaded | Map tab, in or near that country |
 | [OpenStreetMap](https://www.openstreetmap.org/) tiles | the map squares being looked at (fetched by Home Assistant, not by the phone) | Car and Map tab |
-| [Overpass API](https://overpass-api.de/) (OpenStreetMap; `overpass.private.coffee` when it is busy) | a box around the area, in squares of 0.1° (about 11 km), and the query for charging and petrol stations | Map tab, at most once a week for each area |
+| GitHub (`raw.githubusercontent.com`, branch `osm-data` of this repository) | the names of the squares of 2° around the map (e.g. `n44_e008`), nothing else | Map tab, at most once a week for each square, the index every 6 hours |
+| [Overpass API](https://overpass-api.de/) (OpenStreetMap; `overpass.private.coffee` when it is busy), only when GitHub has nothing | a box around the area, in squares of 0.1° (about 11 km), and the query for charging and petrol stations | Map tab, at most once a week for each area |
 | [Nominatim](https://nominatim.openstreetmap.org/) | the station's name and town as written in an entry | by itself, for a station written in an entry without a position; first it is looked for among the chargers or pumps around home (rows above) |
 | [Nominatim](https://nominatim.openstreetmap.org/) | the parked car's position (about 10 m) and the language | only if you switch on *approximate address* (off by default), for a parking away from home; each place is asked once |
 | [Photon](https://photon.komoot.io/) (komoot) | what you type in the search box (at least 3 letters) and a language; no position and no address of home | only while you type there; at most one request a second, answers kept in memory for a day, nothing written to disk |

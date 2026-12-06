@@ -306,7 +306,11 @@ prezzi o dettagli.
 - **Facoltativo, più dettagli:** [Open Charge Map](https://openchargemap.org/) con la tua chiave gratuita
   aggiunge colonnine e dettagli ovunque. Se rifiuta la chiave l'app lo dice con il link per crearne una nuova; la
   mappa funziona comunque.
-- **OpenStreetMap tramite Overpass** (servizio pubblico gratuito, usato con rispetto): una sola richiesta per
+- **OpenStreetMap prima da GitHub:** una volta a settimana un workflow di questa repository chiede a Overpass
+  tutta l'Europa e pubblica quadrati di 2° (ramo `osm-data`); l'integrazione scarica solo i quadrati attorno alla
+  mappa, li tiene 7 giorni e controlla in background se ce ne sono di più nuovi. Se né GitHub né Overpass
+  rispondono e non c'è niente in memoria, la mappa scrive *Colonnine OSM non disponibili adesso, riprovo tra poco*.
+- **OpenStreetMap tramite Overpass**, solo se GitHub non ha niente (servizio pubblico gratuito, usato con rispetto): una sola richiesta per
   tutto il cerchio (al massimo 25 km, colonnine e distributori insieme), solo quando si apre la mappa o ne
   cambia il centro, mai mentre la trascini; la risposta resta 7 giorni in quadrati di 0,1° nella memoria di Home
   Assistant e serve a tutti i telefoni; al massimo circa 30 richieste l'ora. Se un'istanza è occupata si prova
@@ -420,7 +424,8 @@ server o statistiche di Car Costs.
 | Ministero spagnolo | i numeri delle province vicine, nessuna coordinata | scheda Mappa, distributori in Spagna |
 | MIMIT, DGEG, NDW, data.gouv.fr, Digitraffic, Bundesnetzagentur | nulla su di te o sulla posizione: si scarica il file dell'intero paese | scheda Mappa, in quel paese o vicino |
 | Tasselli [OpenStreetMap](https://www.openstreetmap.org/) | i riquadri di mappa guardati (scaricati da Home Assistant, non dal telefono) | schede Auto e Mappa |
-| [Overpass API](https://overpass-api.de/) (OpenStreetMap; `overpass.private.coffee` se è occupato) | un riquadro attorno alla zona, in quadrati di 0,1° (circa 11 km), e la richiesta di colonnine e distributori | scheda Mappa, al massimo una volta alla settimana per zona |
+| GitHub (`raw.githubusercontent.com`, ramo `osm-data` di questa repository) | i nomi dei quadrati di 2° attorno alla mappa (ad esempio `n44_e008`), nient'altro | scheda Mappa, al massimo una volta a settimana per quadrato, l'indice ogni 6 ore |
+| [Overpass API](https://overpass-api.de/) (OpenStreetMap; `overpass.private.coffee` se è occupato), solo se GitHub non ha niente | un riquadro attorno alla zona, in quadrati di 0,1° (circa 11 km), e la richiesta di colonnine e distributori | scheda Mappa, al massimo una volta alla settimana per zona |
 | [Nominatim](https://nominatim.openstreetmap.org/) | nome e città del distributore come scritti in una voce | da solo, per un distributore scritto in una voce senza posizione; prima lo cerca tra le colonnine o pompe intorno a casa (righe sopra) |
 | [Nominatim](https://nominatim.openstreetmap.org/) | la posizione dell'auto parcheggiata (circa 10 m) e la lingua | solo se accendi *indirizzo approssimato* (spento all'inizio), per un parcheggio lontano da casa; ogni posto è chiesto una volta |
 | [Photon](https://photon.komoot.io/) (komoot) | quello che scrivi nella ricerca (almeno 3 lettere) e una lingua; nessuna posizione e nessun indirizzo di casa | solo mentre scrivi lì; al massimo una richiesta al secondo, risposte tenute in memoria un giorno, niente scritto su disco |

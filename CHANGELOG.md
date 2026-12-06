@@ -1,5 +1,45 @@
 # Changelog
 
+## 0.5.1b3
+
+Beta: OpenStreetMap's charging stations without depending on Overpass at every opening. One evening every public Overpass instance was down at once (502, timeouts, "runtime error: open64"), and the map in Italy had no charging station. Checked with an exported square of Vercelli and made-up failures; the first export runs when this beta is merged and Overpass answers again.
+
+### English
+
+- **OpenStreetMap from GitHub:** once a week a workflow of this repository asks Overpass for all the charging and petrol stations of Europe, in turn on four public instances and again the next nights for what failed, and publishes them as squares of 2° (compressed GeoJSON with only the tags the app reads, an index with the date and checksums, ODbL attribution). A square that could not be asked keeps last week's file.
+- **Only the squares around the map** are downloaded, kept 7 days in Home Assistant's storage for every phone, and checked in the background against the index: a newer square replaces the old one without waiting.
+- **Overpass only as the last resort,** when GitHub has nothing for that square.
+- **Petrol stations without a price** come the same way, for the countries without a price source; with a national source nothing is shown twice.
+- **Nothing to show:** when neither GitHub nor Overpass answers and nothing is kept, the map says *OSM charging stations not available right now, trying again shortly*, and asks again by itself.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Italiano
+
+- **OpenStreetMap da GitHub:** una volta a settimana un workflow di questa repository chiede a Overpass tutte le colonnine e i distributori d'Europa, a turno su quattro istanze pubbliche e di nuovo le notti successive per quello che non è riuscito, e li pubblica come quadrati di 2° (GeoJSON compresso con i soli tag che l'app legge, un indice con data e checksum, attribuzione ODbL). Un quadrato che non si è potuto chiedere resta quello della settimana prima.
+- **Solo i quadrati attorno alla mappa** vengono scaricati, tenuti 7 giorni nella memoria di Home Assistant per tutti i telefoni e confrontati in background con l'indice: un quadrato più nuovo sostituisce il vecchio senza attese.
+- **Overpass solo come ultimo ripiego,** quando GitHub non ha niente per quel quadrato.
+- **Distributori senza prezzo** nello stesso modo, per i paesi senza fonte prezzi; con una fonte nazionale niente compare due volte.
+- **Niente da mostrare:** se né GitHub né Overpass rispondono e non c'è niente in memoria, la mappa scrive *Colonnine OSM non disponibili adesso, riprovo tra poco* e riprova da sola.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Deutsch
+
+- **OpenStreetMap von GitHub:** einmal pro Woche fragt ein Workflow dieses Repositorys Overpass nach allen Ladesäulen und Tankstellen Europas, abwechselnd bei vier öffentlichen Instanzen und in den folgenden Nächten erneut für das, was fehlschlug, und veröffentlicht sie als Quadrate von 2° (komprimiertes GeoJSON nur mit den Tags, die die App liest, ein Index mit Datum und Prüfsummen, ODbL-Quellenangabe). Ein Quadrat, das nicht abgefragt werden konnte, behält die Datei der Vorwoche.
+- **Nur die Quadrate um die Karte** werden geladen, 7 Tage im Speicher von Home Assistant für alle Handys behalten und im Hintergrund mit dem Index verglichen: ein neueres Quadrat ersetzt das alte ohne Wartezeit.
+- **Overpass nur als letzter Ausweg,** wenn GitHub für dieses Quadrat nichts hat.
+- **Tankstellen ohne Preis** kommen genauso, für die Länder ohne Preisquelle; mit einer nationalen Quelle erscheint nichts doppelt.
+- **Nichts anzuzeigen:** antworten weder GitHub noch Overpass und ist nichts gespeichert, steht auf der Karte *OSM-Ladesäulen gerade nicht verfügbar, ich versuche es gleich wieder*, und es wird von selbst erneut gefragt.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Čeština
+
+- **OpenStreetMap z GitHubu:** jednou týdně se workflow tohoto repozitáře zeptá Overpassu na všechny nabíječky a čerpací stanice Evropy, střídavě na čtyřech veřejných instancích a další noci znovu na to, co se nepovedlo, a zveřejní je jako čtverce 2° (komprimovaný GeoJSON jen se značkami, které aplikace čte, index s datem a kontrolními součty, uvedení zdroje ODbL). Čtverec, na který se nepodařilo zeptat, si ponechá soubor z minulého týdne.
+- **Stahují se jen čtverce kolem mapy,** uchovávají se 7 dní v úložišti Home Assistant pro všechny telefony a na pozadí se porovnávají s indexem: novější čtverec nahradí starý bez čekání.
+- **Overpass jen jako poslední možnost,** když GitHub pro daný čtverec nic nemá.
+- **Čerpací stanice bez ceny** stejným způsobem, pro země bez zdroje cen; s národním zdrojem se nic nezobrazí dvakrát.
+- **Nic k zobrazení:** když neodpoví GitHub ani Overpass a nic není uložené, mapa napíše *Nabíječky OSM teď nejsou k dispozici, za chvíli to zkusím znovu* a sama to zkusí znovu.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
 ## 0.5.1b2
 
 Beta: a clearer km card in *Costs*, and three fixes from a real system (OpenStreetMap down at one instance, the search for a town, the alert's kind). Checked with demo data and recorded or made-up answers; to verify on real systems.

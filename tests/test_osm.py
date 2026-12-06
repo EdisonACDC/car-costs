@@ -50,8 +50,10 @@ def _moved(lat: float, lon: float, metres_north: float, metres_east: float) -> t
 
 
 @pytest.fixture
-def with_osm(monkeypatch):
-    """The sources as they are, OpenStreetMap included (the German register is a download)."""
+def with_osm(monkeypatch, aioclient_mock):
+    """The sources as they are, OpenStreetMap included (the German register is a download).
+    The squares of GitHub (0.5.1b3) are not there: these tests are about Overpass."""
+    aioclient_mock.get(re.compile(re.escape(osm.DATA_URL) + ".*"), status=404)
     monkeypatch.setattr(osm, "BUSY_WAIT", 0)
     monkeypatch.setattr(
         sources, "PROVIDERS", tuple(p for p in ALL_PROVIDERS if p.id != "ladesaeulenregister")

@@ -1249,6 +1249,15 @@ for (const scheme of ["light", "dark"]) {
   await page.locator("#maplist").scrollIntoViewIfNeeded(); await wait(400);
   await shot(page, `${scheme}-66-chargers-down`);
   fake.station.chargersDown = false;
+  // 0.5.1b3: OpenStreetMap not available (GitHub and Overpass down, nothing kept): said, not empty
+  fake.station.osmDown = true;
+  await page.click("#mapbar [data-refresh]");
+  await page.waitForFunction(() => (document.querySelector("#maplist")?.innerText || "").includes("Colonnine OSM"), null, { timeout: 15000 }).catch(() => {});
+  const osmDown = (await page.locator("#maplist").innerText()).replace(/\s+/g, " ");
+  ok(osmDown.split("Colonnine OSM non disponibili adesso, riprovo tra poco").length === 2 && osmDown.includes("Nuovo tentativo") && !osmDown.includes("Niente in questo raggio"), `OSM down: said once (${osmDown.slice(0, 160)})`);
+  await page.locator("#maplist").scrollIntoViewIfNeeded(); await wait(400);
+  await shot(page, `${scheme}-66b-osm-down`);
+  fake.station.osmDown = false;
   const asked = fake.calls.filter((c) => c.action === "map").length;
   if (scheme === "light") {
     await page.locator("#list-chargers .row.place").first().waitFor({ state: "attached", timeout: 80000 });
