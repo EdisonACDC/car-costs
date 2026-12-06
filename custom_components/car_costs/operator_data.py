@@ -21,6 +21,7 @@ is used. It can be turned off (Settings → QR codes of charging stations).
 from __future__ import annotations
 
 import asyncio
+import json
 import logging
 import re
 from datetime import datetime, timedelta
@@ -33,7 +34,6 @@ from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.util import dt as dt_util
 
 from .const import DOMAIN
-from .sources.base import USER_AGENT
 from .sources.evse import point_id, short_code, written
 
 _LOGGER = logging.getLogger(__name__)
@@ -43,7 +43,14 @@ OPTION = "operator_data"
 PLATFORM = "m8mit.de"
 EVERY = timedelta(minutes=5)  # a pillar is asked at most this often
 PLUGGED_AFTER = timedelta(minutes=1)  # before "Start and pay", once the car was plugged in since
-TARIFF_EVERY = timedelta(hours=24)
+TARIFF_EVERY = timedelta(hours=24)  # a price that was read is asked again after a day
+# The tariffs kept by another version are asked again (0.5.0rc9: rc7 kept its failures for a day)
+TARIFF_VERSION = 2
+# The platform answers as it answers the operator's own page: the same headers as a browser
+BROWSER_UA = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) "
+    "Chrome/131.0.0.0 Safari/537.36"
+)
 SHOWN_FOR = timedelta(minutes=10)  # a state older than this does not propose another point
 TIMEOUT = aiohttp.ClientTimeout(total=6)
 BUDGET_S = 10.0  # all the requests of one refresh together
@@ -390,22 +397,62 @@ def _age(value: Any, now: datetime) -> timedelta | None:
     return None if found is None else now - found
 
 
+def tariff_due(old: dict[str, Any], now: datetime, force: bool = False) -> bool:
+    """A point's tariff is asked again: kept by another version, a price not read (after EVERY,
+    so at most every 5 minutes), a price read a day ago, or the scan / the button (force)."""
+    if force or old.get("v") != TARIFF_VERSION:
+        return True
+    age = _age(old.get("at"), now)
+    if age is None:
+        return True
+    return age >= (EVERY if old.get("price") is None else TARIFF_EVERY)
+
+
+def needs_tariff(data: dict[str, Any], evse: Any) -> bool:
+    """A point of a QR code whose price is not known (or kept by another version)."""
+    split = split_point(evse)
+    kept = pillar(data, evse)
+    if not split or not kept:
+        return True
+    old = (kept.get("tariffs") or {}).get(str(split[1])) or {}
+    return old.get("price") is None or old.get("v") != TARIFF_VERSION
+
+
 # ------------------------------------------------------------------ asking
-async def _json(session: aiohttp.ClientSession, method: str, url: str, body: Any = None) -> Any:
-    headers = {"User-Agent": USER_AGENT, "Accept": "application/json"}
+def _headers(site: str, accept: str = "application/json") -> dict[str, str]:
+    """As the operator's page sends them (0.5.0rc9): a browser's, from the operator's site."""
+    return {"User-Agent": BROWSER_UA, "Accept": accept, "Origin": site, "Referer": f"{site}/"}
+
+
+async def _json(
+    session: aiohttp.ClientSession, method: str, url: str, body: Any = None, site: str = ""
+) -> Any:
+    """The platform's answer (JSON), or None. Each request goes to the debug log: its address,
+    the HTTP status and the beginning of the answer. Redirects are followed on the platform only."""
+    site = site or f"https://{urlsplit(url).hostname}"
     async with session.request(
-        method, url, json=body, headers=headers, timeout=TIMEOUT, allow_redirects=False
+        method, url, json=body, headers=_headers(site), timeout=TIMEOUT, allow_redirects=True
     ) as response:
-        if response.status != 200:
+        text = await response.text(errors="replace")
+        _LOGGER.debug(
+            "%s %s → HTTP %s: %s", method, url, response.status, " ".join(text[:200].split())
+        )
+        if response.status != 200 or not on_platform(str(response.url)):
             return None
-        return await response.json(content_type=None)
+        try:
+            return json.loads(text)
+        except ValueError:
+            return None
 
 
 async def _resolve(hass: HomeAssistant, url: str) -> str | None:
-    """The operator's name of a "www.m8mit.de/qrpayment" QR: where its page goes on to."""
+    """The operator's name of a "www.m8mit.de/qrpayment" QR: where its page goes on to
+    (www.m8mit.de → <operator>.m8mit.de), following the redirects as a browser does."""
+    site = f"https://www.{PLATFORM}"
     async with async_get_clientsession(hass).get(
-        url, headers={"User-Agent": USER_AGENT}, timeout=TIMEOUT, allow_redirects=True
+        url, headers=_headers(site, "text/html"), timeout=TIMEOUT, allow_redirects=True
     ) as response:
+        _LOGGER.debug("GET %s → HTTP %s at %s", url, response.status, response.url)
         for step in [*response.history, response]:
             if found := slug_of(str(step.url)) or slug_of(step.headers.get("Location", "")):
                 return found
@@ -489,13 +536,18 @@ async def _one(
             return False
         kept["slug"] = slug
         op = operator_code(slug)
-        base = f"https://{slug}.{PLATFORM}/api"
+        site = f"https://{slug}.{PLATFORM}"
+        base = f"{site}/api"
         cp = quote(item["pillar"], safe="*")
         session = async_get_clientsession(hass)
-        found = connectors(await _json(session, "GET", f"{base}/chargingpointstatus/{op}/{cp}/"))
+        found = connectors(
+            await _json(session, "GET", f"{base}/chargingpointstatus/{op}/{cp}/", site=site)
+        )
         if not found:  # each point by itself
             for number in sorted(item["numbers"])[:MAX_CONNECTORS]:
-                one = await _json(session, "GET", f"{base}/connectorstatus/{op}/{cp}/{number}/")
+                one = await _json(
+                    session, "GET", f"{base}/connectorstatus/{op}/{cp}/{number}/", site=site
+                )
                 same = [c for c in connectors(one) if c["n"] == number]
                 if not same and isinstance(one, dict):  # an answer without the point's number
                     same = [c for c in [connector({**one, "connectorID": number})] if c]
@@ -508,8 +560,7 @@ async def _one(
         tariffs: dict[str, Any] = dict(kept.get("tariffs") or {})
         for c in found:
             old = tariffs.get(str(c["n"])) or {}
-            age = _age(old.get("at"), now)
-            if age is not None and age < TARIFF_EVERY and not force:
+            if not tariff_due(old, now, force):
                 continue
             # the platform's own shape: any other body is answered 503 (tests/fixtures/m8mit)
             body = {
@@ -520,16 +571,21 @@ async def _one(
                 "paymentType": "CreditCard",
                 "identification": "None",
             }
-            answer = await _json(session, "POST", f"{base}/loadtariff/", body)
+            answer = await _json(session, "POST", f"{base}/loadtariff/", body, site=site)
             price = price_of(answer)
-            if price is None and not old.get("failed"):  # the reason, once: not in the log again
+            if price is None:  # each try: the request itself is in the log just before
                 _LOGGER.debug(
                     "The tariff of %s point %s was not read (answer: %s)",
                     key,
                     c["n"],
                     type(answer).__name__,
                 )
-            tariffs[str(c["n"])] = {"price": price, "at": now.isoformat(), "failed": price is None}
+            tariffs[str(c["n"])] = {
+                "price": price,
+                "at": now.isoformat(),
+                "failed": price is None,
+                "v": TARIFF_VERSION,
+            }
         kept["tariffs"] = tariffs
     except Exception as err:  # noqa: BLE001 - whatever the page does: what was kept is used
         _LOGGER.debug("The operator's page of %s did not answer: %s", key, err)

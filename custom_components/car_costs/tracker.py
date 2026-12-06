@@ -506,6 +506,15 @@ class CarCostTracker:
         day["kwh"] = round(day["kwh"] + delta, 4)
         day["cost"] = round(day["cost"] + cost, 4)
 
+    def _settled_fuel(self, level: float | None) -> float | None:
+        """The tank as the drop rule takes it: a drop the next reading has not confirmed yet
+        (kmmeter.FUEL_STEP) is not litres, so until then the level confirmed before counts."""
+        meter = self.data.get(kmmeter.KEY) or {}
+        mark = (meter.get("last") or {}).get("fuel")
+        if level is not None and meter.get("fuel_low") is not None and mark is not None:
+            return float(mark)
+        return level
+
     def levels(self) -> dict[str, float | None]:
         """Tank and battery in %: what the car says now, else what it said last."""
         result: dict[str, float | None] = {"fuel": None, "battery": None}
@@ -1471,12 +1480,13 @@ class CarCostTracker:
             self.vehicle_type,
             consumption.Source(
                 capacity=self._num(CONF_TANK_CAPACITY),
-                level=levels["fuel"],
+                level=self._settled_fuel(levels["fuel"]),
                 anchor=anchors.get("fuel"),
                 rises=rises.get("fuel", []),
                 board=self.board_fuel(),
                 price=self.ref_fuel_price,
                 frozen=kept["fuel"],
+                noise=kmmeter.FUEL_STEP,
             ),
             consumption.Source(
                 capacity=self._num(CONF_BATTERY_CAPACITY),
@@ -1653,6 +1663,17 @@ class CarCostTracker:
             share = min(1.0, all_ev / km)
         week = kmmeter.in_days(meter, (today - timedelta(days=6)).isoformat(), today.isoformat())
         month = kmmeter.in_days(meter, today.replace(day=1).isoformat(), today.isoformat())
+        # the km before the first reading belong to their month too (0.5.0rc9): by the days of
+        # that time that fall in this month
+        month_start = today.replace(day=1)
+        since_day = date.fromisoformat(str(meter["since_day"]))
+        if before.get("ev_km") is not None and since_day >= month_start:
+            first = min(self.start_date, since_day)
+            span = (since_day - first).days + 1
+            inside = (since_day - max(first, month_start)).days + 1
+            part_in = min(1.0, max(0, inside) / span)
+            month["ev_km"] += float(before["ev_km"]) * part_in
+            month["petrol_km"] += float(before["petrol_km"] or 0.0) * part_in
 
         def per(value: float, distance: float) -> float | None:
             return _round(value / distance * 100) if distance >= 10 else None

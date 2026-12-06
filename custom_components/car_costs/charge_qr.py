@@ -509,7 +509,8 @@ def fix_later(tracker: CarCostTracker) -> None:
             continue
         kept = operator_data.pillar(data, q.get("evse")) or {}
         last = dt_util.parse_datetime(str(kept.get("ok_at") or ""))
-        if last is None or now - last > operator_data.TARIFF_EVERY:
+        old = last is None or now - last > operator_data.TARIFF_EVERY
+        if old or operator_data.needs_tariff(data, q.get("evse")):  # no price: asked again
             codes.append(q)
     if not codes:
         return
@@ -522,6 +523,24 @@ def fix_later(tracker: CarCostTracker) -> None:
             tracker.changed()
 
     tracker.entry.async_create_background_task(tracker.hass, run(), f"{DOMAIN}_operator_data")
+
+
+async def refresh_all(tracker: CarCostTracker) -> dict[str, Any]:
+    """The button "Update charge point data now" (Settings → Advanced): every saved QR code of
+    the platform asked again, its state and its tariff, even if asked lately."""
+    data = tracker.data
+    if not operator_data.enabled(data):
+        return {"enabled": False, "points": 0, "prices": 0}
+    codes = [q for q in saved(data) if operator_data.on_platform(q.get("url"))]
+    for start in range(0, len(codes), 4):
+        await operator_data.refresh(tracker.hass, data, codes[start : start + 4], force=True)
+    found = [operator_data.point(data, q.get("evse")) for q in codes if q.get("evse")]
+    tracker.changed()
+    return {
+        "enabled": True,
+        "points": sum(1 for f in found if f),
+        "prices": sum(1 for f in found if f and f.get("price") is not None),
+    }
 
 
 def remove(data: dict[str, Any], qr_id: str) -> bool:

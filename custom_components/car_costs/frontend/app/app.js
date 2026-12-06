@@ -10,6 +10,7 @@ import {
 import { barsChart, stackChart, lineChart, donut } from "./charts.js?v=__VERSION__";
 import { $, $$, esc, buzz, toast, loadThumbs, confirmDialog, errorText } from "./ui.js?v=__VERSION__";
 import { phoneBox, mountPhones, maybeWelcome } from "./phones.js?v=__VERSION__";
+import { alertsBox, mountAlerts } from "./alerts.js?v=__VERSION__";
 import { initForms, openAdd, openDetail, openAt, askWhere, entryAction, settleDouble, openShared } from "./forms.js?v=__VERSION__";
 import { initCar, carHtml, mountCar, leaveCar } from "./car.js?v=__VERSION__";
 import { APP_VERSION, startUpdates, checkVersion, isStarting, showNews } from "./update.js?v=__VERSION__";
@@ -345,7 +346,10 @@ function realHtml(s) {
   const origin = (kind, unit, used, basis, since, before, km, how, note = "") => {
     if (!used && !measured(basis)) return "";
     const lines = [`${num(used, 1)} ${unit} · ${measured(basis) ? t(basis === "level" ? `from_${kind}_level` : "from_hand") : t("from_assumed")}${basis === "level" && since ? ` · ${t("from_since", { date: dateLabel(since) })}` : ""}`];
-    if (how === "none") lines.push(t("from_before_none", { km: num(km, 0) }));
+    // 0.5.0rc9: the tank says apart what was estimated before its first reading and what was measured after
+    if (kind === "tank" && basis === "level" && before != null && how && how !== "none" && since) {
+      lines.splice(0, 1, t("from_tank_split", { before: num(before, 1), how: t(`from_how_${how}`), date: dateLabel(since), after: num(Math.max(0, used - before), 1) }));
+    } else if (how === "none") lines.push(t("from_before_none", { km: num(km, 0) }));
     else if (before != null && how) lines.push(`${t("from_before", { km: num(km, 0), amount: `${num(before, 1)} ${unit}` })}: ${t(`from_${how}`)}${how === "board" ? note : ""}`);
     return `<div class="origin" id="origin-${kind}"><b>${esc(t(`legend_${kind === "tank" ? "fuel" : "power"}`))}</b>${lines.map((l) => `<span>${esc(l)}</span>`).join("")}</div>`;
   };
@@ -742,9 +746,12 @@ function settingsHtml() {
     ${cardsBox()}
     ${qrBox()}
     ${phoneBox()}
+    ${alertsBox()}
     ${auth.EMBEDDED && auth.isAdmin() ? `<section class="group glass" id="rebuild"><h3>${esc(t("adv_title"))}</h3>
       <div class="footnote">${esc(t("adv_rebuild_text"))}</div>
-      <div class="row"><button class="btn" id="rebuild-go">${esc(t("adv_rebuild_btn"))}</button></div></section>` : ""}
+      <div class="row"><button class="btn" id="rebuild-go">${esc(t("adv_rebuild_btn"))}</button></div>
+      <div class="footnote">${esc(t("adv_points_text"))}</div>
+      <div class="row"><button class="btn" id="points-go">${esc(t("adv_points_btn"))}</button></div></section>` : ""}
     ${auth.EMBEDDED && auth.isAdmin() ? `<section class="group glass reset" id="reset"><h3>${esc(t("reset_title"))}</h3>
       <div class="footnote">${esc(t("reset_text"))}</div>
       <div class="row"><span class="k">${esc(t("reset_from"))}</span><input id="reset-from" type="date"></div>
@@ -818,7 +825,7 @@ function render() {
   loadThumbs(root);
   const inc = $("#included");
   if (inc) inc.ontoggle = () => { includedOpen = inc.open; };
-  if (state.tab === "settings") mountPhones();
+  if (state.tab === "settings") { mountPhones(); mountAlerts(state.entry); }
   if (state.tab === "car") mountCar();
   if (state.tab === "map") mountMap();
   $("#fab").style.visibility = state.perm === "view" ? "hidden" : "";
@@ -861,6 +868,15 @@ async function rebuildFromHistory() {
   await refresh({ quiet: true });
 }
 
+/** Every saved charge point asked again now: state and price (administrators). */
+async function refreshPoints() {
+  try {
+    const r = await auth.callWS({ type: "car_costs/refresh_points", config_entry_id: state.entry });
+    toast(r.enabled ? t("adv_points_done", { points: r.points, prices: r.prices }) : t("adv_points_off"));
+  } catch (e) { return toast(t("save_error", { msg: errorText(e?.message || e?.code || "") })); }
+  await refresh({ quiet: true });
+}
+
 // ------------------------------------------------------------------ events
 document.addEventListener("click", (e) => {
   const el = e.target;
@@ -893,6 +909,7 @@ document.addEventListener("click", (e) => {
   if (where) return askWhere(where.dataset.askwhere);
   if (el.closest("#reset-go")) return resetHome();
   if (el.closest("#rebuild-go")) return rebuildFromHistory();
+  if (el.closest("#points-go")) return refreshPoints();
   if (el.closest("#logout")) {
     auth.forget(); state.ov = null; state.hist = null; localStorage.removeItem(CACHE_KEY); showRequest();
   }
