@@ -35,7 +35,18 @@ from homeassistant.helpers.typing import ConfigType
 from homeassistant.util import dt as dt_util
 from homeassistant.util.location import distance
 
-from . import cards, charge_qr, geocode, kmmeter, ownership, payment, points, sources, vehicle
+from . import (
+    cards,
+    charge_qr,
+    geocode,
+    kmmeter,
+    ownership,
+    payment,
+    points,
+    refuel_alert,
+    sources,
+    vehicle,
+)
 from .const import (
     ATTR_AUTO_ADD,
     ATTR_CARD,
@@ -345,6 +356,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     autocharge.listen_for_answers(hass)
     websocket_api.async_register_command(hass, ws_reset_home)
     websocket_api.async_register_command(hass, ws_rebuild_meter)
+    websocket_api.async_register_command(hass, ws_refresh_points)
+    websocket_api.async_register_command(hass, ws_refuel_alert)
     for command in COMMANDS:
         websocket_api.async_register_command(hass, command)
     websocket_api.async_register_command(hass, ws_entries)
@@ -390,6 +403,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: CarCostsConfigEntry) -> 
     arriving = charge_qr.ArrivalWatcher(tracker)
     arriving.async_start()
     entry.async_on_unload(arriving.async_stop)
+    refuel = refuel_alert.RefuelWatcher(tracker)  # 0.5.0rc9: off unless turned on
+    refuel.async_start()
+    entry.async_on_unload(refuel.async_stop)
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))
     await async_sync_panel(hass)
     if HUB_KEY in hass.data:
@@ -790,6 +806,55 @@ def _register_services(hass: HomeAssistant) -> None:
 
 
 # ------------------------------------------------------------------ websocket
+@websocket_command(
+    {
+        vol.Required("type"): "car_costs/refuel_alert",
+        vol.Required("config_entry_id"): str,
+        vol.Optional("changes"): dict,
+    }
+)
+@require_admin
+@callback
+def ws_refuel_alert(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
+    """The notice of a cheap refuel near the car: its settings, changed if "changes" is sent."""
+    try:
+        tracker = get_tracker(hass, msg["config_entry_id"])
+    except ServiceValidationError:
+        connection.send_error(msg["id"], "not_found", text(hass, "car_not_found"))
+        return
+    if msg.get("changes"):
+        chosen = refuel_alert.set_options(tracker, msg["changes"])
+        tracker.save()
+    else:
+        chosen = refuel_alert.options(tracker)
+    connection.send_result(
+        msg["id"],
+        {
+            **chosen,
+            "proposed": refuel_alert.proposed(tracker),
+            "services": refuel_alert.notify_services(hass),
+            "has_location": "location" in vehicle.roles_of(tracker),
+        },
+    )
+
+
+@websocket_command(
+    {vol.Required("type"): "car_costs/refresh_points", vol.Required("config_entry_id"): str}
+)
+@require_admin
+@async_response
+async def ws_refresh_points(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """The saved charge points asked again now: state and price (administrators)."""
+    try:
+        tracker = get_tracker(hass, msg["config_entry_id"])
+    except ServiceValidationError:
+        connection.send_error(msg["id"], "not_found", text(hass, "car_not_found"))
+        return
+    connection.send_result(msg["id"], await charge_qr.refresh_all(tracker))
+
+
 @websocket_command(
     {vol.Required("type"): "car_costs/rebuild_meter", vol.Required("config_entry_id"): str}
 )

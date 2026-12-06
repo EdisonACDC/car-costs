@@ -1,5 +1,45 @@
 # Changelog
 
+## 0.5.0rc9
+
+Last release candidate before the stable 0.5.0. The charger's price is asked again until it is read, the petrol before the readings is shown apart, the month counts the km before the readings, and a new notice, off unless turned on, says where to refuel or charge cheaply near the car.
+
+### English
+
+- **Charger price:** a price that was not read is no longer kept for a day. After the update it is asked at once, then every 5 minutes when the point's card is opened. The requests look like the operator's own page (its address as origin, the redirect from www.m8mit.de followed), and each one goes to the debug log with its address, HTTP status and the beginning of the answer.
+- **Update charge point data now:** a new button in *Settings → Advanced* asks every saved QR point again, its state and its price.
+- **Petrol:** the tank's 1 % up and down after the readings is no longer litres. The card says what is estimated for the km before the readings and what was measured after, e.g. *4.5 L estimated (on-board computer) before 02/12 · 0 L measured after*.
+- **Electric-only month:** the km before the readings that fall in this month are counted too, so *This month only electric* is no longer shown when petrol was used.
+- **Cheap refuel alert** (*Settings → Alerts*, off by default): when the battery or the tank goes below your threshold, one notice with the cheapest place within the radius from the car (1–10 km). For electricity, the real price for this car (AC and DC, with your cards and blocking fees) and home when it costs less; for petrol or diesel, the price now. Buttons *Take me there*, *Open in Car Costs* and *Start and pay* when the point has a saved QR. Never while charging, at most once every 3 hours, again only 10 points lower or 5 km away, quiet hours 22–7. The position comes from MySkoda after the car is opened or locked, so the notice comes when parked.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Italiano
+
+- **Prezzo colonnina:** un prezzo non letto non resta più così per un giorno. Dopo l'aggiornamento viene chiesto subito, poi ogni 5 minuti quando si apre la scheda del punto. Le richieste sono come quelle della pagina del gestore (il suo indirizzo come origine, il reindirizzamento da www.m8mit.de seguito) e ognuna va nel log di debug con indirizzo, stato HTTP e inizio della risposta.
+- **Aggiorna dati colonnine adesso:** un nuovo pulsante in *Impostazioni → Avanzate* chiede di nuovo stato e prezzo di tutti i punti dei QR salvati.
+- **Benzina:** l'1 % su e giù del serbatoio dopo le letture non sono più litri. La scheda dice quanto è stimato per i km prima delle letture e quanto è misurato dopo, ad esempio *4,5 L stimati (computer di bordo) prima del 02/12 · 0 L misurati dopo*.
+- **Mese solo elettrico:** i km prima delle letture che cadono in questo mese vengono contati, quindi *Questo mese solo in elettrico* non compare più se è stata usata benzina.
+- **Avviso rifornimento conveniente** (*Impostazioni → Avvisi*, spento di default): quando la batteria o il serbatoio scende sotto la tua soglia, una sola notifica con il posto più conveniente entro il raggio dall'auto (1–10 km). Per la corrente il prezzo reale per questa auto (AC e DC, con le tue tessere e le penali) e casa se costa meno; per benzina o diesel il prezzo di adesso. Pulsanti *Portami qui*, *Apri in Car Costs* e *Avvia e paga* se il punto ha un QR salvato. Mai durante la ricarica, al massimo una ogni 3 ore, di nuovo solo 10 punti più in basso o a 5 km, ore di silenzio 22–7. La posizione arriva da MySkoda dopo l'apertura o la chiusura dell'auto, quindi l'avviso arriva da fermi.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Deutsch
+
+- **Ladesäulenpreis:** ein nicht gelesener Preis bleibt nicht mehr einen Tag so. Nach dem Update wird er sofort abgefragt, dann alle 5 Minuten, wenn die Karte des Ladepunkts geöffnet wird. Die Anfragen sehen aus wie die der Betreiberseite (ihre Adresse als Herkunft, die Weiterleitung von www.m8mit.de wird gefolgt), und jede geht mit Adresse, HTTP-Status und Anfang der Antwort ins Debug-Protokoll.
+- **Ladepunktdaten jetzt aktualisieren:** eine neue Schaltfläche unter *Einstellungen → Erweitert* fragt Status und Preis aller gespeicherten QR-Punkte neu ab.
+- **Benzin:** 1 % auf und ab im Tank nach den Ablesungen sind keine Liter mehr. Die Karte zeigt, was für die km vor den Ablesungen geschätzt und was danach gemessen wurde, z. B. *4,5 L geschätzt (Bordcomputer) vor dem 02.12. · 0 L danach gemessen*.
+- **Monat nur elektrisch:** die km vor den Ablesungen, die in diesen Monat fallen, werden mitgezählt; *Diesen Monat nur elektrisch* erscheint nicht mehr, wenn Benzin verbraucht wurde.
+- **Hinweis auf günstiges Tanken/Laden** (*Einstellungen → Hinweise*, standardmäßig aus): fällt Akku oder Tank unter deine Schwelle, eine einzige Benachrichtigung mit dem günstigsten Ort im Umkreis vom Auto (1–10 km). Für Strom der echte Preis für dieses Auto (AC und DC, mit deinen Ladekarten und Blockiergebühren) und zu Hause, wenn es günstiger ist; für Benzin oder Diesel der aktuelle Preis. Schaltflächen *Hinführen*, *In Car Costs öffnen* und *Starten und bezahlen*, wenn der Punkt einen gespeicherten QR hat. Nie während des Ladens, höchstens alle 3 Stunden, erneut erst 10 Punkte tiefer oder 5 km weiter, Ruhezeiten 22–7. Die Position kommt von MySkoda nach dem Öffnen oder Schließen des Autos, der Hinweis kommt also im Stand.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Čeština
+
+- **Cena nabíječky:** nenačtená cena už nezůstává takto celý den. Po aktualizaci se zjistí hned, pak každých 5 minut, když se otevře karta bodu. Požadavky vypadají jako ze stránky provozovatele (jeho adresa jako původ, přesměrování z www.m8mit.de se následuje) a každý jde do ladicího logu s adresou, stavem HTTP a začátkem odpovědi.
+- **Aktualizovat data nabíječek teď:** nové tlačítko v *Nastavení → Pokročilé* znovu zjistí stav a cenu všech uložených QR bodů.
+- **Benzín:** 1 % nahoru a dolů v nádrži po odečtech už nejsou litry. Karta uvádí, co je odhadnuto pro km před odečty a co naměřeno po nich, např. *4,5 L odhadnuto (palubní počítač) před 02.12. · 0 L naměřeno po*.
+- **Měsíc jen na elektřinu:** km před odečty, které připadají na tento měsíc, se započítají; *Tento měsíc jen na elektřinu* se už nezobrazí, když se jelo na benzín.
+- **Upozornění na výhodné tankování/nabíjení** (*Nastavení → Upozornění*, ve výchozím stavu vypnuto): když baterie nebo nádrž klesne pod tvůj práh, jedno oznámení s nejvýhodnějším místem v okruhu od auta (1–10 km). Pro elektřinu skutečná cena pro toto auto (AC i DC, s tvými kartami a blokovacími poplatky) a domov, když je levnější; pro benzín nebo naftu aktuální cena. Tlačítka *Navést*, *Otevřít v Car Costs* a *Spustit a zaplatit*, když má bod uložený QR. Nikdy během nabíjení, nejvýše jednou za 3 hodiny, znovu až o 10 bodů níž nebo o 5 km dál, tiché hodiny 22–7. Poloha přichází z MySkoda po otevření nebo zamčení auta, takže upozornění přijde při stání.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
 ## 0.5.0rc8
 
 Release candidate: the price of the charging point is read from the platform's own answer, and the measured km, petrol and standby losses are counted again from the whole history Home Assistant recorded, with the rules of rc7. The tests use the platform's recorded answers (AC 0.35 €/kWh, DC 0.49 €/kWh).

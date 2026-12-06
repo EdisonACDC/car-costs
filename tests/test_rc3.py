@@ -162,7 +162,9 @@ async def test_the_summary_uses_the_measured_km(hass: HomeAssistant) -> None:
     # before the first reading: 145 km, of which the 16.75 kWh charged before drove ~76
     assert (s.before_km, s.before_ev_km, s.before_petrol_km) == (145, 76.1, 68.9)
     assert s.ev_km == round(76.1 + 53, 1) and s.petrol_km == 68.9
-    assert s.month_ev_km == 53 and s.month_petrol_km == 0
+    # 0.5.0rc9: the km before the first reading count in their month too: of the 5 days from
+    # the start (29/11) to the first reading (02/12), 2 are in December → 0.4 of the estimate
+    assert s.month_ev_km == round(53 + 76.1 * 0.4, 1) and s.month_petrol_km == round(68.9 * 0.4, 1)
     assert s.idle_kwh == 0 and s.climate_kwh == 0  # the drops followed by km were driving
     assert s.idle_week_cost == 0
 

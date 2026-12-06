@@ -102,6 +102,17 @@ export function startFake({ port = 0, ai = true, aiResult = null } = {}) {
       calls.push({ ws: msg.type, msg });
       return { body: { kwh: r2(gone.reduce((a, d) => a + d.kwh, 0)), cost: r2(gone.reduce((a, d) => a + d.cost, 0)) } };
     }
+    if (msg.type === "car_costs/refuel_alert") {  // 0.5.0rc9: Settings → Alerts (demo phones)
+      station.alert = station.alert || { on: false, kind: "both", battery_pct: 20, tank_pct: 25, radius_km: 3, notify: [], grade: "e10", quiet: true, quiet_from: 22, quiet_to: 7 };
+      const services = ["mobile_app_demo_anna", "mobile_app_demo_ben"];
+      if (msg.changes) {
+        Object.assign(station.alert, msg.changes);
+        if (msg.changes.notify) station.alert.notify = msg.changes.notify.filter((s) => services.includes(s));
+        calls.push({ ws: msg.type, msg });
+      }
+      return { body: { ...station.alert, proposed: "both", services, has_location: true } };
+    }
+    if (msg.type === "car_costs/refresh_points") { calls.push({ ws: msg.type, msg }); return { body: { enabled: true, points: 2, prices: 2 } }; }
     if (msg.type === "car_costs/phone_remove") {
       if (msg.device_id) phones.devices = phones.devices.filter((x) => x.id !== msg.device_id);
       if (msg.invite_id) phones.invites = phones.invites.filter((x) => x.id !== msg.invite_id);

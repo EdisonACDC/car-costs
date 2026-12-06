@@ -428,3 +428,49 @@ def text(hass: HomeAssistant, key: str, **values: str) -> str:
 def number(hass: HomeAssistant, value: float) -> str:
     """A number as it is written in Home Assistant's language: 12,4 or 12.4."""
     return f"{value:.1f}".replace(".", text(hass, "decimal"))
+
+
+# 0.5.0rc9: the notice of a cheap refuel or charge near the car (refuel_alert.py)
+for _lang, _texts in {
+    "en": {
+        "alert_battery": "Battery {level} % · {place} {km} km · {prices}",
+        "alert_tank": "Tank {level} % · {place} {km} km · {grade} {price} €",
+        "alert_home": "at home: {price} €/kWh",
+        "alert_go": "📍 Take me there",
+        "alert_open": "Open in Car Costs",
+        "grade_e10": "Super E10",
+        "grade_e5": "Super E5",
+        "grade_diesel": "Diesel",
+    },
+    "it": {
+        "alert_battery": "Batteria {level} % · {place} {km} km · {prices}",
+        "alert_tank": "Serbatoio {level} % · {place} {km} km · {grade} {price} €",
+        "alert_home": "a casa: {price} €/kWh",
+        "alert_go": "📍 Portami qui",
+        "alert_open": "Apri in Costi Auto",
+        "grade_e10": "Super E10",
+        "grade_e5": "Super E5",
+        "grade_diesel": "Diesel",
+    },
+    "de": {
+        "alert_battery": "Akku {level} % · {place} {km} km · {prices}",
+        "alert_tank": "Tank {level} % · {place} {km} km · {grade} {price} €",
+        "alert_home": "zu Hause: {price} €/kWh",
+        "alert_go": "📍 Dorthin navigieren",
+        "alert_open": "In Autokosten öffnen",
+        "grade_e10": "Super E10",
+        "grade_e5": "Super E5",
+        "grade_diesel": "Diesel",
+    },
+    "cs": {
+        "alert_battery": "Baterie {level} % · {place} {km} km · {prices}",
+        "alert_tank": "Nádrž {level} % · {place} {km} km · {grade} {price} €",
+        "alert_home": "doma: {price} €/kWh",
+        "alert_go": "📍 Navigovat sem",
+        "alert_open": "Otevřít v Nákladech auta",
+        "grade_e10": "Super E10",
+        "grade_e5": "Super E5",
+        "grade_diesel": "Nafta",
+    },
+}.items():
+    TEXTS[_lang].update(_texts)

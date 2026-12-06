@@ -76,6 +76,9 @@ class Source:
     # for the km before the starting point, the average used the first time, kept (0.5.0rc3):
     # {"board": L or kWh/100 km} or {"per_100": the average since}; the board's changes daily
     frozen: dict[str, Any] | None = None
+    # %: a drop since the starting point below this, with nothing bought since, is the sensor's
+    # noise and not litres (0.5.0rc9: the tank's 64 → 65 → 64 is 0 L, as in kmmeter.FUEL_STEP)
+    noise: float = 0.0
 
 
 def _hand_level(fills: list[dict[str, Any]], start: str) -> int | None:
@@ -145,7 +148,10 @@ def energy(
         return result  # the sensor has not given a reading yet
     home = min(max(0.0, home), source.extra)
     added = sum(e[amount] for e in later if _in_reading(e, source.rises, today)) + home
-    after = max(0.0, added + (from_level - level) / 100 * capacity)
+    drop = from_level - level
+    if added <= 0 and drop < source.noise:
+        drop = 0.0
+    after = max(0.0, added + drop / 100 * capacity)
 
     km_after = odometer - from_odometer if odometer and from_odometer else None
     km_before = max(0.0, from_odometer - start_odometer) if from_odometer else 0.0
