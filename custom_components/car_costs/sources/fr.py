@@ -212,6 +212,7 @@ PROVIDERS = (
         attribution="Prix des carburants, data.economie.gouv.fr – Licence Ouverte 2.0",
         around=prix_carburants,
         updates="every 10 minutes",
+        prices=True,
     ),
     Provider(
         id="irve",

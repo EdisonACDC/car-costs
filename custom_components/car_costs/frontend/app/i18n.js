@@ -421,9 +421,9 @@ Object.assign(DICT.it, {
   map_price: "Prezzo ad hoc",
   map_extra_fees: "possibili costi a tempo o fissi",
   map_chargers_failed: "I dati delle colonnine non sono raggiungibili adesso.",
-  map_chargers_need_key: "Qui non c'è una fonte nazionale di colonnine: aggiungi la chiave gratuita di Open Charge Map nelle opzioni (La mia auto).",
+  map_chargers_need_key: "Nessuna colonnina trovata qui, nemmeno su OpenStreetMap. Una chiave gratuita di Open Charge Map (facoltativa, opzioni · La mia auto) può aggiungerne.",
   map_fuel_failed: "I prezzi del carburante non sono raggiungibili adesso.",
-  map_no_fuel_source: "Per i prezzi del carburante in Germania aggiungi l'integrazione Tankerkönig di Home Assistant o una chiave gratuita nelle opzioni (La mia auto).",
+  map_no_fuel_source: "Distributori da OpenStreetMap, senza prezzo. Per i prezzi in Germania aggiungi la chiave gratuita Tankerkönig nelle opzioni (La mia auto) o l'integrazione Tankerkönig di Home Assistant.",
   grade_e10: "Super E10",
   grade_e5: "Super",
   grade_diesel: "Diesel",
@@ -566,9 +566,9 @@ Object.assign(DICT.de, {
   map_price: "Ad-hoc-Preis",
   map_extra_fees: "ggf. Zeit- oder Startgebühren",
   map_chargers_failed: "Die Ladesäulendaten sind gerade nicht erreichbar.",
-  map_chargers_need_key: "Hier gibt es keine nationale Ladesäulen-Quelle: trage in den Optionen (Mein Auto) den kostenlosen Schlüssel von Open Charge Map ein.",
+  map_chargers_need_key: "Hier keine Ladesäule gefunden, auch nicht bei OpenStreetMap. Ein kostenloser Open-Charge-Map-Schlüssel (freiwillig, Optionen · Mein Auto) kann weitere ergänzen.",
   map_fuel_failed: "Die Spritpreise sind gerade nicht erreichbar.",
-  map_no_fuel_source: "Für Spritpreise in Deutschland füge die Tankerkönig-Integration von Home Assistant oder in den Optionen (Mein Auto) einen kostenlosen Schlüssel hinzu.",
+  map_no_fuel_source: "Tankstellen von OpenStreetMap, ohne Preis. Für Preise in Deutschland den kostenlosen Tankerkönig-Schlüssel in den Optionen (Mein Auto) oder die Tankerkönig-Integration von Home Assistant hinzufügen.",
   grade_e10: "Super E10",
   grade_e5: "Super",
   grade_diesel: "Diesel",
@@ -711,9 +711,9 @@ Object.assign(DICT.en, {
   map_price: "Ad-hoc price",
   map_extra_fees: "time or start fees may apply",
   map_chargers_failed: "Charger data cannot be reached right now.",
-  map_chargers_need_key: "There is no national charging source here: add the free Open Charge Map key in the options (My car).",
+  map_chargers_need_key: "No charging station found here, not even on OpenStreetMap. A free Open Charge Map key (optional, options · My car) can add more.",
   map_fuel_failed: "The fuel prices cannot be reached right now.",
-  map_no_fuel_source: "For fuel prices in Germany add Home Assistant's Tankerkönig integration or a free key in the options (My car).",
+  map_no_fuel_source: "Petrol stations from OpenStreetMap, without prices. For prices in Germany add the free Tankerkönig key in the options (My car) or Home Assistant's Tankerkönig integration.",
   grade_e10: "Super E10",
   grade_e5: "Super E5",
   grade_diesel: "Diesel",
@@ -856,9 +856,9 @@ Object.assign(DICT.cs, {
   map_price: "Ad hoc cena",
   map_extra_fees: "mohou být poplatky za čas či start",
   map_chargers_failed: "Data o nabíječkách teď nejsou dostupná.",
-  map_chargers_need_key: "Zde není národní zdroj nabíječek: přidejte v možnostech (Moje auto) bezplatný klíč Open Charge Map.",
+  map_chargers_need_key: "Zde nebyla nalezena žádná nabíječka, ani na OpenStreetMap. Bezplatný klíč Open Charge Map (volitelný, možnosti · Moje auto) může přidat další.",
   map_fuel_failed: "Ceny paliv teď nejsou dostupné.",
-  map_no_fuel_source: "Pro ceny paliv v Německu přidejte integraci Tankerkönig nebo v možnostech (Moje auto) bezplatný klíč.",
+  map_no_fuel_source: "Čerpací stanice z OpenStreetMap, bez cen. Pro ceny v Německu přidejte bezplatný klíč Tankerkönig v možnostech (Moje auto) nebo integraci Tankerkönig v Home Assistant.",
   grade_e10: "Natural 95 E10",
   grade_e5: "Natural 95",
   grade_diesel: "Nafta",
@@ -1337,7 +1337,7 @@ Object.assign(DICT.it, {
   map_at: "{day} alle {time}",
   map_prices_from: "prezzi di {when}",
   map_updated_on: "Prezzi di {when}",
-  map_no_fuel_country: "Prezzi carburante non disponibili in questo paese: restano i miei prezzi.",
+  map_no_fuel_country: "Prezzi carburante non disponibili in questo paese: distributori da OpenStreetMap senza prezzo, più i miei prezzi.",
   map_chargers_loading: "Sto scaricando i dati nazionali delle colonnine (solo la prima volta): riprovo tra un momento.",
   map_fuel_loading: "Sto scaricando i dati nazionali dei distributori (solo la prima volta): riprovo tra un momento.",
   map_chargers_off: "Le fonti delle colonnine per questa zona sono spente (opzioni, La mia auto).",
@@ -1370,7 +1370,7 @@ Object.assign(DICT.de, {
   map_at: "{day} um {time}",
   map_prices_from: "Preise von {when}",
   map_updated_on: "Preise von {when}",
-  map_no_fuel_country: "Spritpreise sind in diesem Land nicht verfügbar: meine Preise bleiben.",
+  map_no_fuel_country: "Spritpreise sind in diesem Land nicht verfügbar: Tankstellen von OpenStreetMap ohne Preis, dazu meine Preise.",
   map_chargers_loading: "Die nationalen Daten der Ladesäulen werden geladen (nur beim ersten Mal): gleich noch einmal.",
   map_fuel_loading: "Die nationalen Daten der Tankstellen werden geladen (nur beim ersten Mal): gleich noch einmal.",
   map_chargers_off: "Die Ladesäulen-Quellen für diese Gegend sind abgeschaltet (Optionen, Mein Auto).",
@@ -1403,7 +1403,7 @@ Object.assign(DICT.en, {
   map_at: "{day} at {time}",
   map_prices_from: "prices of {when}",
   map_updated_on: "Prices of {when}",
-  map_no_fuel_country: "Fuel prices are not available in this country: my own prices remain.",
+  map_no_fuel_country: "Fuel prices are not available in this country: petrol stations from OpenStreetMap without prices, plus my own prices.",
   map_chargers_loading: "Downloading the national charging data (only the first time): trying again in a moment.",
   map_fuel_loading: "Downloading the national petrol station data (only the first time): trying again in a moment.",
   map_chargers_off: "The charging sources for this area are switched off (options, My car).",
@@ -1436,7 +1436,7 @@ Object.assign(DICT.cs, {
   map_at: "{day} v {time}",
   map_prices_from: "ceny z: {when}",
   map_updated_on: "Ceny z: {when}",
-  map_no_fuel_country: "Ceny paliv v této zemi nejsou k dispozici: zůstávají moje ceny.",
+  map_no_fuel_country: "Ceny paliv v této zemi nejsou k dispozici: čerpací stanice z OpenStreetMap bez cen, plus moje ceny.",
   map_chargers_loading: "Stahují se národní data nabíječek (jen poprvé): za chvíli to zkusím znovu.",
   map_fuel_loading: "Stahují se národní data čerpacích stanic (jen poprvé): za chvíli to zkusím znovu.",
   map_chargers_off: "Zdroje nabíječek pro tuto oblast jsou vypnuté (možnosti, Moje auto).",
@@ -2928,3 +2928,9 @@ Object.assign(DICT.it, { al_title: "Avvisi", al_on: "Avviso rifornimento conveni
 Object.assign(DICT.de, { al_title: "Hinweise", al_on: "Hinweis auf günstiges Tanken/Laden", al_text: "Fällt Akku oder Tank unter die Schwelle, eine Benachrichtigung mit dem günstigsten Ort nahe am Auto (Ladekarten und Blockiergebühren inklusive).", al_kind: "Art", al_kind_battery: "Akku", al_kind_petrol: "Benzin", al_kind_both: "Akku + Benzin", al_kind_diesel: "Diesel", al_proposed: "Empfohlen für dieses Auto: {kind}", al_battery: "Akku unter", al_tank: "Tank unter", al_grade: "Kraftstoff", al_radius: "Umkreis vom Auto", al_notify: "Diese Handys benachrichtigen:", al_no_phones: "Kein Handy mit der Home-Assistant-App (notify.mobile_app_…).", al_quiet: "Ruhezeiten", al_quiet_hours: "Von – bis", al_note: "Die Position kommt von MySkoda und wird nach dem Öffnen oder Schließen des Autos aktualisiert: der Hinweis kommt im Stand, nicht während der Fahrt. Nie während des Ladens, höchstens alle 3 Stunden.", al_no_location: "Das Auto hat keinen Positionssensor (device_tracker): der Hinweis kann nicht kommen." });
 Object.assign(DICT.en, { al_title: "Alerts", al_on: "Cheap refuel alert", al_text: "When the battery or the tank goes below the threshold, a notice with the cheapest place near the car (cards and blocking fees included).", al_kind: "Kind", al_kind_battery: "Battery", al_kind_petrol: "Petrol", al_kind_both: "Battery + petrol", al_kind_diesel: "Diesel", al_proposed: "Suggested for this car: {kind}", al_battery: "Battery below", al_tank: "Tank below", al_grade: "Fuel", al_radius: "Radius from the car", al_notify: "Notify these phones:", al_no_phones: "No phone with the Home Assistant app (notify.mobile_app_…).", al_quiet: "Quiet hours", al_quiet_hours: "From – to", al_note: "The position comes from MySkoda and is updated after the car is opened or locked: the alert comes when standing, not while driving. Never while charging, at most once every 3 hours.", al_no_location: "The car has no position sensor (device_tracker): the alert cannot come." });
 Object.assign(DICT.cs, { al_title: "Upozornění", al_on: "Upozornění na výhodné tankování/nabíjení", al_text: "Když baterie nebo nádrž klesne pod práh, oznámení s nejvýhodnějším místem u auta (karty a blokovací poplatky zahrnuty).", al_kind: "Druh", al_kind_battery: "Baterie", al_kind_petrol: "Benzín", al_kind_both: "Baterie + benzín", al_kind_diesel: "Nafta", al_proposed: "Doporučeno pro toto auto: {kind}", al_battery: "Baterie pod", al_tank: "Nádrž pod", al_grade: "Palivo", al_radius: "Okruh od auta", al_notify: "Upozornit tyto telefony:", al_no_phones: "Žádný telefon s aplikací Home Assistant (notify.mobile_app_…).", al_quiet: "Tiché hodiny", al_quiet_hours: "Od – do", al_note: "Poloha přichází z MySkoda a aktualizuje se po otevření nebo zamčení auta: upozornění přijde při stání, ne během jízdy. Nikdy během nabíjení, nejvýše jednou za 3 hodiny.", al_no_location: "Auto nemá snímač polohy (device_tracker): upozornění nemůže přijít." });
+
+// 0.5.1 b1: OpenStreetMap everywhere, and which country has which prices
+Object.assign(DICT.it, { map_osm_note: "Posizione da OpenStreetMap · prezzo non disponibile", map_osm_note_country: "Posizione da OpenStreetMap · prezzo non disponibile in questo paese", map_customers: "Solo per clienti", map_hours: "Orari", map_fee_free: "Ricarica gratuita", map_fuels: "Carburanti", map_ocm_bad_key: "Open Charge Map ha rifiutato la chiave: la mappa usa comunque OpenStreetMap.", map_ocm_new_key: "Crea una nuova chiave e inseriscila nelle opzioni (La mia auto)", cov_title: "Cosa c'è in ogni paese", cov_country: "Paese", cov_fuel: "Distributori", cov_chargers: "Colonnine", cov_price: "prezzo", cov_position: "posizione", cov_status: "stato", cov_yes: "sì", cov_no: "no", cov_no_signup: "nessuna registrazione necessaria", cov_with_key: "con chiave gratuita", cov_key_missing: "aggiungi la chiave gratuita per i prezzi", cov_others: "Altri paesi", cov_optional: "Facoltativo: più dettagli", cov_optional_note: "La mappa funziona senza chiavi. Queste aggiungono prezzi o dettagli; si inseriscono nelle opzioni dell'integrazione (La mia auto).", cov_get_key: "chiave gratuita", cov_key_ok: "chiave inserita", cov_key_none: "nessuna chiave" });
+Object.assign(DICT.de, { map_osm_note: "Position von OpenStreetMap · Preis nicht verfügbar", map_osm_note_country: "Position von OpenStreetMap · Preis in diesem Land nicht verfügbar", map_customers: "Nur für Kunden", map_hours: "Öffnungszeiten", map_fee_free: "Kostenloses Laden", map_fuels: "Kraftstoffe", map_ocm_bad_key: "Open Charge Map hat den Schlüssel abgelehnt: die Karte nutzt trotzdem OpenStreetMap.", map_ocm_new_key: "Einen neuen Schlüssel erstellen und in den Optionen (Mein Auto) eintragen", cov_title: "Was es in jedem Land gibt", cov_country: "Land", cov_fuel: "Tankstellen", cov_chargers: "Ladesäulen", cov_price: "Preis", cov_position: "Position", cov_status: "Status", cov_yes: "ja", cov_no: "nein", cov_no_signup: "keine Registrierung nötig", cov_with_key: "mit kostenlosem Schlüssel", cov_key_missing: "kostenlosen Schlüssel für Preise hinzufügen", cov_others: "Andere Länder", cov_optional: "Freiwillig: mehr Details", cov_optional_note: "Die Karte funktioniert ohne Schlüssel. Diese ergänzen Preise oder Details; sie werden in den Optionen der Integration (Mein Auto) eingetragen.", cov_get_key: "kostenloser Schlüssel", cov_key_ok: "Schlüssel eingetragen", cov_key_none: "kein Schlüssel" });
+Object.assign(DICT.en, { map_osm_note: "Position from OpenStreetMap · price not available", map_osm_note_country: "Position from OpenStreetMap · price not available in this country", map_customers: "Customers only", map_hours: "Opening hours", map_fee_free: "Free charging", map_fuels: "Fuels", map_ocm_bad_key: "Open Charge Map refused the key: the map uses OpenStreetMap anyway.", map_ocm_new_key: "Create a new key and enter it in the options (My car)", cov_title: "What each country has", cov_country: "Country", cov_fuel: "Petrol stations", cov_chargers: "Charging stations", cov_price: "price", cov_position: "position", cov_status: "status", cov_yes: "yes", cov_no: "no", cov_no_signup: "no sign-up needed", cov_with_key: "with a free key", cov_key_missing: "add the free key for prices", cov_others: "Other countries", cov_optional: "Optional: more details", cov_optional_note: "The map works without keys. These add prices or details; they are entered in the integration options (My car).", cov_get_key: "free key", cov_key_ok: "key entered", cov_key_none: "no key" });
+Object.assign(DICT.cs, { map_osm_note: "Poloha z OpenStreetMap · cena není k dispozici", map_osm_note_country: "Poloha z OpenStreetMap · cena v této zemi není k dispozici", map_customers: "Jen pro zákazníky", map_hours: "Otevírací doba", map_fee_free: "Nabíjení zdarma", map_fuels: "Paliva", map_ocm_bad_key: "Open Charge Map klíč odmítl: mapa i tak používá OpenStreetMap.", map_ocm_new_key: "Vytvořte nový klíč a zadejte ho v možnostech (Moje auto)", cov_title: "Co je v které zemi", cov_country: "Země", cov_fuel: "Čerpací stanice", cov_chargers: "Nabíječky", cov_price: "cena", cov_position: "poloha", cov_status: "stav", cov_yes: "ano", cov_no: "ne", cov_no_signup: "bez registrace", cov_with_key: "s bezplatným klíčem", cov_key_missing: "přidejte bezplatný klíč pro ceny", cov_others: "Ostatní země", cov_optional: "Volitelné: více podrobností", cov_optional_note: "Mapa funguje bez klíčů. Ty přidávají ceny nebo podrobnosti; zadávají se v možnostech integrace (Moje auto).", cov_get_key: "bezplatný klíč", cov_key_ok: "klíč zadán", cov_key_none: "bez klíče" });

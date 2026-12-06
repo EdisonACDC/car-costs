@@ -115,5 +115,7 @@ PROVIDERS = (
         attribution="NDW open data (CC0)",
         around=ndw,
         updates="every few minutes (kept for 3 hours)",
+        prices=True,
+        live=True,
     ),
 )

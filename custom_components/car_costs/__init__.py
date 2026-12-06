@@ -949,6 +949,7 @@ def overview(tracker: CarCostTracker, limit: int = 50) -> dict[str, Any]:
         "title": tracker.entry.title,
         "version": VERSION,
         "sources": sources.status(tracker),
+        "coverage": sources.coverage(tracker),
         "app": app_link(tracker.hass),
         "start_date": tracker.start_date.isoformat(),
         "compare": tracker.compare,  # none | old_car | reference

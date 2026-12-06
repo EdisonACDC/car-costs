@@ -92,5 +92,6 @@ PROVIDERS = (
         attribution="Fonte: DGEG – Direção-Geral de Energia e Geologia",
         around=dgeg,
         updates="as stations report",
+        prices=True,
     ),
 )

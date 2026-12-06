@@ -331,6 +331,8 @@ PROVIDERS = (
         attribution="MobiData BW (AFIR, Bundesnetzagentur)",
         around=mobidata,
         updates="live",
+        prices=True,
+        live=True,
     ),
     Provider(
         id="tankerkoenig",
@@ -344,6 +346,7 @@ PROVIDERS = (
         updates="live",
         key=CONF_TANKERKOENIG_KEY,
         key_required=True,
+        prices=True,
     ),
     Provider(
         id="home_assistant",
@@ -355,5 +358,6 @@ PROVIDERS = (
         attribution="Daten: Tankerkönig / MTS-K, CC BY 4.0",
         around=home_assistant,
         updates="as the integration",
+        prices=True,
     ),
 )

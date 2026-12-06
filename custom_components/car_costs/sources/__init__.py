@@ -16,9 +16,9 @@ from homeassistant.core import HomeAssistant
 from homeassistant.util import dt as dt_util
 
 from ..const import CONF_SOURCES_OFF, DOMAIN
-from . import bnetza, de, es, fi, fr, it, nl, ocm, pt
+from . import bnetza, de, es, fi, fr, it, nl, ocm, osm, pt
 from .base import Answer, Loading, Provider, SourceError, km
-from .countries import countries_near, country_of
+from .countries import RINGS, countries_near, country_of
 from .evse import merge as merge_points
 
 _LOGGER = logging.getLogger(__name__)
@@ -35,12 +35,16 @@ PROVIDERS: tuple[Provider, ...] = (
     *fi.PROVIDERS,
     *(p for p in de.PROVIDERS if p.id == "home_assistant"),
     *ocm.PROVIDERS,
+    *osm.PROVIDERS,  # last: where any other source has the station, its data stays
 )
 BY_ID = {p.id: p for p in PROVIDERS}
 # asked where the national sources have nothing or there is none; in Germany always, as a third
 FALLBACK = "openchargemap"
 ALSO_IN = "DE"
 SAME_PLACE_KM = 0.03
+OSM_CHARGER_KM = 0.04  # OpenStreetMap's station is the same as another's this near, same company
+OSM_FUEL_KM = 0.25  # a petrol station is large, and the price sources' positions are rough
+OSM = ("openstreetmap", "openstreetmap_fuel")
 SAME_ADDRESS_KM = 0.5  # one operator at one address, however far apart the two positions are
 
 # words of a company's name that say nothing about which company it is
@@ -91,6 +95,10 @@ def status(tracker: Any) -> list[dict[str, Any]]:
                 "attribution": p.attribution,
                 "state": state,
                 "at": at,
+                "prices": p.prices,
+                "live": p.live,
+                "key": bool(p.key),
+                "key_required": p.key_required,
             }
         )
     return result
@@ -130,7 +138,42 @@ async def _ask(
 def _same_place(first: dict[str, Any], second: dict[str, Any]) -> float:
     # Home Assistant's sensors are the same data as Tankerkönig's, with rougher positions
     pair = (first.get("provider"), second.get("provider"))
-    return 0.1 if pair == ("tankerkoenig", "home_assistant") else SAME_PLACE_KM
+    if pair == ("tankerkoenig", "home_assistant"):
+        return 0.1
+    if second.get("provider") == "openstreetmap_fuel":
+        return OSM_FUEL_KM
+    if second.get("provider") == "openstreetmap":
+        return OSM_CHARGER_KM
+    return SAME_PLACE_KM
+
+
+def _osm_company(item: dict[str, Any]) -> set[str]:
+    names = " ".join(str(item.get(k) or "") for k in ("operator", "network", "brand", "name"))
+    return _company({"operator": names})
+
+
+# words of a petrol station's name that say nothing about its brand
+_PUMP = frozenset(
+    "self service servizio stazione station tankstelle carburanti di srl spa snc".split()  # noqa: SIM905
+)
+
+
+def _brand(item: dict[str, Any]) -> set[str]:
+    """ "Agip Eni" -> {"agip", "eni"}; short brands count here ("IP", "Q8")."""
+    names = " ".join(str(item.get(k) or "") for k in ("name", "brand"))
+    return {w for w in re.findall(r"[^\W_]+", names.casefold()) if len(w) >= 2} - _PUMP
+
+
+def _compatible(known: dict[str, Any], osm_item: dict[str, Any]) -> bool:
+    """OpenStreetMap's station and another one this near: the same company or brand, or one of
+    the two does not say. Two companies side by side are two stations."""
+    if osm_item.get("provider") == "openstreetmap":
+        mine, theirs = _osm_company(osm_item), _osm_company(known)
+    elif osm_item.get("provider") == "openstreetmap_fuel":
+        mine, theirs = _brand(osm_item), _brand(known)
+    else:
+        return True
+    return not mine or not theirs or bool(mine & theirs)
 
 
 def _street(item: dict[str, Any]) -> str:
@@ -167,12 +210,17 @@ class _Known:
         if item.get("lat") is None:
             return None
         row, column = _cell(item)
-        for dr in (-1, 0, 1):
-            for dc in (-1, 0, 1):
+        span = 2 if item.get("provider") == "openstreetmap_fuel" else 1
+        near = []
+        for dr in range(-span, span + 1):
+            for dc in range(-span, span + 1):
                 for other in self.cells.get((row + dr, column + dc), ()):
                     reach = _same_place(other, item)
-                    if km((other["lat"], other["lon"]), item["lat"], item["lon"]) <= reach:
-                        return other
+                    apart = km((other["lat"], other["lon"]), item["lat"], item["lon"])
+                    if apart <= reach and _compatible(other, item):
+                        near.append((apart, other))
+        if near:
+            return min(near, key=lambda n: n[0])[1]
         company = _company(item)
         if not company:
             return None
@@ -199,6 +247,9 @@ def merge(lists: list[list[dict[str, Any]]]) -> list[dict[str, Any]]:
             if twin is None:
                 added.append(item)
                 continue
+            if item.get("provider") in OSM:
+                _complete(twin, item)
+                continue
             if item.get("points"):  # the same point in two sources: one point
                 twin["points"] = merge_points(twin.get("points") or [], item["points"])
             if item.get("evse"):
@@ -218,6 +269,20 @@ def merge(lists: list[list[dict[str, Any]]]) -> list[dict[str, Any]]:
         for item in added:  # a source's own places are not merged with each other
             known.add(item)
     return result
+
+
+def _complete(twin: dict[str, Any], item: dict[str, Any]) -> None:
+    """OpenStreetMap's data where the richer source has none: plugs, places, hours."""
+    if item.get("plugs") and not twin.get("plugs"):
+        for field in ("plugs", "ac_kw", "dc_kw"):
+            twin[field] = item.get(field)
+    if twin.get("total") is None and item.get("total"):
+        twin["total"] = item["total"]
+    for field in ("hours", "customers"):
+        if item.get(field) and not twin.get(field):
+            twin[field] = item[field]
+    if twin.get("price") is None and not twin.get("price_text") and item.get("price_text"):
+        twin["price_text"] = item["price_text"]
 
 
 async def around(
@@ -240,7 +305,7 @@ async def around(
 
     sources: list[str] = []
     errors: list[str] = []
-    lists: list[list[dict[str, Any]]] = []
+    lists: dict[str, list[dict[str, Any]]] = {}
     times: dict[bool, list[str]] = {False: [], True: []}  # True: Home Assistant's own sensors
     old: list[bool] = []
 
@@ -252,13 +317,18 @@ async def around(
                 errors.append(f"{prefix}_failed")
             elif provider.id != "home_assistant" or answer.items:
                 sources.append(provider.id)
-                lists.append(answer.items)
+                lists[provider.id] = answer.items
+                if provider.id in OSM:  # no prices: its time and age are not theirs
+                    continue
                 if answer.at and answer.items:
                     times[provider.id == "home_assistant"].append(answer.at)
                 old.append(answer.stale)
 
+    def together() -> list[dict[str, Any]]:  # in the order of the sources, whenever asked
+        return merge([lists[p.id] for p in PROVIDERS if p.id in lists])
+
     read(list(zip(usable, answers, strict=True)))
-    found = merge(lists)
+    found = together()
 
     national = [p for p in covering if p.countries]
     if kind == "charger":
@@ -268,11 +338,13 @@ async def around(
         wanted = not found or not here_covered or here == ALSO_IN
         if wanted and FALLBACK not in off and _has_key(tracker, other):
             read([(other, await _ask(tracker, other, lat, lon, radius, force))])
-            found = merge(lists)
-        elif not here_covered and FALLBACK not in off:
-            errors.append("chargers_need_key")
-        elif not here_covered and not found:
-            errors.append("chargers_off")
+            found = together()
+        key = str(tracker.opt(other.key) or "").strip() if other.key else ""
+        if FALLBACK not in off and ocm.refused(tracker.hass, key):
+            errors.append("ocm_bad_key")  # said, with where to get a new one; the map is full
+        # OpenStreetMap is everywhere: only when it too had nothing is a key worth asking for
+        if not here_covered and not found:
+            errors.append("chargers_need_key" if FALLBACK not in off else "chargers_off")
     elif "home_assistant" not in sources:  # its stations are there whatever the country
         if not any(here is None or here in p.countries for p in national):
             errors.append("no_fuel_country")
@@ -282,3 +354,43 @@ async def around(
             errors.append("fuel_off")
     at = min(times[False] or times[True], default=None)
     return found, sources, list(dict.fromkeys(errors)), at, any(old)
+
+
+def coverage(tracker: Any) -> list[dict[str, Any]]:
+    """For each country drawn: who gives the petrol stations and the charging stations, with
+    or without prices and free points, and whether a key is needed. The settings show it."""
+    off = switched_off(tracker)
+
+    def names(found: list[Provider]) -> list[dict[str, Any]]:
+        return [
+            {"id": p.id, "name": p.name, "key": p.key_required, "has_key": _has_key(tracker, p)}
+            for p in found
+            if p.id not in off
+        ]
+
+    rows = []
+    for country in sorted(RINGS):
+        local = [p for p in PROVIDERS if country in p.countries]
+        fuel = [p for p in local if p.kind == "fuel"]
+        chargers = [p for p in local if p.kind == "charger"]
+        rows.append(
+            {
+                "country": country,
+                "fuel_prices": names([p for p in fuel if p.prices]),
+                "charger_prices": names([p for p in chargers if p.prices]),
+                "charger_live": names([p for p in chargers if p.live]),
+                "charger_places": names(chargers),
+            }
+        )
+    everywhere = {p.id: p for p in PROVIDERS if not p.countries and p.id != "home_assistant"}
+    return [
+        *rows,
+        {
+            "country": "*",
+            "fuel_prices": [],
+            "charger_prices": [],
+            "charger_live": [],
+            "charger_places": [],
+            "everywhere": names(list(everywhere.values())),
+        },
+    ]

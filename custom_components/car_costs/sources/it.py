@@ -121,5 +121,6 @@ PROVIDERS = (
         attribution="Fonte: MIMIT, Osservaprezzi carburanti – IODL 2.0",
         around=mimit,
         updates="daily",
+        prices=True,
     ),
 )

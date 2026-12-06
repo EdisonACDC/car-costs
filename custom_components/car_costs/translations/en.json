@@ -98,7 +98,7 @@
           "car_ac_kw": "Car: most AC power (Type 2)",
           "car_dc_kw": "Car: most DC power (CCS, 0 = no DC)",
           "tank_capacity": "Fuel tank capacity (for the real cost of the km)",
-          "ocm_key": "Open Charge Map API key (optional, chargers where there is no national source)",
+          "ocm_key": "Open Charge Map API key (optional: more details; the map works without it, with OpenStreetMap)",
           "tankerkoenig_key": "Tankerkönig API key (optional, fuel prices in Germany without the Tankerkönig integration)",
           "sources_on": "Sources of the map's prices",
           "car_address": "Show the approximate address of the parked car (sends its position to OpenStreetMap/Nominatim)"
@@ -244,7 +244,7 @@
           "car_ac_kw": "Car: most AC power (Type 2)",
           "car_dc_kw": "Car: most DC power (CCS, 0 = no DC)",
           "tank_capacity": "Fuel tank capacity (for the real cost of the km)",
-          "ocm_key": "Open Charge Map API key (optional, chargers where there is no national source)",
+          "ocm_key": "Open Charge Map API key (optional: more details; the map works without it, with OpenStreetMap)",
           "tankerkoenig_key": "Tankerkönig API key (optional, fuel prices in Germany without the Tankerkönig integration)",
           "sources_on": "Sources of the map's prices",
           "car_address": "Show the approximate address of the parked car (sends its position to OpenStreetMap/Nominatim)"
