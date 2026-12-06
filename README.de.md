@@ -35,6 +35,16 @@
   <img src="docs/images/screenshots.png" alt="Car-Costs-Bildschirme, hell und dunkel: Übersicht, Verlauf, Diagramme, Bon-Formular, Tablet">
 </p>
 
+<p align="center">
+  <img src="docs/images/v050-auto.png" width="150" alt="Reiter Auto">
+  <img src="docs/images/v050-spese.png" width="150" alt="Kosten">
+  <img src="docs/images/v050-mappa.png" width="150" alt="Karte mit den Ladepunkten einer Säule">
+  <img src="docs/images/v050-registro.png" width="150" alt="Protokoll">
+  <img src="docs/images/v050-avvisi.png" width="150" alt="Einstellungen → Hinweise">
+</p>
+
+<p align="center"><sub>0.5.0 auf dem Handy (390×844): Auto · Kosten · Karte mit einer Säule · Protokoll · Einstellungen → Hinweise. Demodaten (Oberfläche auf Italienisch).</sub></p>
+
 ## Funktionen
 
 - **Autokosten im Seitenmenü** von Home Assistant: eine App im „Glas"-Stil für Handy, Tablet und PC, im
@@ -55,6 +65,12 @@
 - Eine **Karte** mit Ladesäulen, Tankstellen und Preisen, dazu **deine bezahlten Preise**.
 - **Echte Kosten der km**, **wie das Auto bezahlt wird** (Anzahlung, Raten, Schlussrate) und **Ladekarten**
   (auch eine Vorlage *ADAC e-Charge*), mit Hinweisen zum Abstecken und vor Beginn der Blockiergebühr.
+- **Der QR-Code der Ladesäule und ⚡ Starten und bezahlen**, Ladepunkte nach Code (DC/AC) mit Stecker, Leistung,
+  Status und Preis, **PDF-Belege** und drei Modi: nur die Ausgaben, das alte Auto oder ein Referenzauto.
+- **Gemessene Elektro- und Benzin-km**, mit Klima und Verlusten im Stand getrennt, aus dem Verlauf neu berechnet.
+- **Hinweis auf günstiges Tanken/Laden** (standardmäßig aus): der günstigste Ort nahe am Auto, wenn Akku oder
+  Tank zur Neige gehen.
+- Eine **untere Leiste** (Auto · Kosten · ＋ · Karte · Protokoll) und eine **Suche auf der Karte**.
 - **EUR, CZK oder GBP.** Deutsch, Englisch, Italienisch und Tschechisch, nach der Sprache von Home Assistant.
 
 ## Voraussetzungen
@@ -131,11 +147,14 @@ geöffnet*. Benachrichtigungen und direkte Links öffnen weiterhin ihre eigene S
 
 ## Fahrzeugart, elektrische km, Währung
 
-- **Gemessene km (0.5.0rc3).** Bei einem Plug-in-Hybrid mit Akku- und Tankstand des Autos (MySkoda u. ä.) und
-  einem km-Sensor wird jede Zunahme der km danach geteilt, was gesunken ist: nur Akku → elektrische km, nur
-  Tank → Benzin-km, beides → nach Energie. Kleine Tankschwankungen zählen erst ab mehr als 1 %. Gemessenes
-  bleibt pro Tag gespeichert; die km vor dem ersten Messwert sind eine einmalige Schätzung. Akku, der im
-  Stand sinkt, geht in *Klima und Standzeit*. Ladungen unter 1 kWh: *prüfen*.
+- **Gemessene km.** Bei einem Plug-in-Hybrid mit Akku- und Tankstand des Autos (MySkoda u. ä.) und einem
+  km-Sensor wird jede Zunahme der km danach geteilt, was gesunken ist: nur Akku → elektrische km, nur Tank →
+  Benzin-km, beides → nach Energie. Ein Tankverlust zählt ab 3 % und wenn die nächste Ablesung ihn bestätigt
+  (1–2 % Sensorrauschen sind keine Liter). Ein Akkuverlust bei gleichen km wartet zwei Stunden: kommen die km
+  verspätet, war es Fahren, sonst *Klima im Stand* oder *Verluste im Stand* (höchstens 1,5 kWh pro Tag plus
+  Klima). Die km vor dem ersten Messwert sind eine Schätzung, getrennt gezeigt (*4,5 L geschätzt (Bordcomputer)
+  vor dem 02.12. · 0 L danach gemessen*). Ändern sich die Regeln, wird alles aus dem von Home Assistant
+  aufgezeichneten Verlauf neu berechnet; *Einstellungen → Erweitert → Aus dem Verlauf neu berechnen* tut es von Hand.
 
 - **Elektrischer Anteil.** Mit den optionalen Sensoren *elektrische km* und/oder *Benzin-km* (zum Beispiel aus
   MySkoda) zählen echte Kilometer. Der erste gelesene Wert ist der Ausgangspunkt (nötig ist der
@@ -304,6 +323,20 @@ Die Karte hat den Bildschirm; Auto, Zuhause und Ziel sind runde Knöpfe darauf. 
 - Antwortet eine Quelle für Ladesäulen nicht, wird erneut gefragt (dreimal, dann nach einer Minute) und die letzte
   gute Antwort mit Uhrzeit gezeigt.
 
+### Hinweis auf günstiges Tanken/Laden
+
+*Einstellungen → Hinweise* (im Panel von Home Assistant, für Administratoren; standardmäßig aus). Wähle die Art
+(Akku, Benzin, Akku + Benzin, Diesel; die zum Auto passende wird vorgeschlagen), die Schwellen (Akku 20 %, Tank
+25 %), den Umkreis vom Auto (1–10 km, standardmäßig 3) und die Handys (`notify.mobile_app_…`). Fällt ein Stand
+unter seine Schwelle und liegt ein Ort im Umkreis, nennt **eine** Benachrichtigung den günstigsten: für Strom
+den echten Preis für dein Auto (AC bis zu seiner AC-Leistung, DC bis zu seiner DC-Leistung, aktive Ladekarten und
+Blockiergebühren inklusive, und zu Hause, wenn es günstiger ist), für Benzin oder Diesel den aktuellen Preis; bei
+einem Plug-in-Hybrid beide Zeilen. Schaltflächen: *Hinführen*, *In Car Costs öffnen*, *Starten und bezahlen*,
+wenn der Punkt einen gespeicherten QR-Code hat. Nie während des Ladens, höchstens alle 3 Stunden pro Art, erneut
+erst 10 Punkte tiefer oder mehr als 5 km weiter, und optionale Ruhezeiten (22–7). Die Position des Autos kommt
+von seiner Integration (MySkoda: nach dem Öffnen oder Schließen), der Hinweis kommt also im Stand, nicht während
+der Fahrt.
+
 ## Was in die Amortisation eingeht
 
 **Ausgegeben** ist das gezahlte Geld. Der Vergleich mit dem alten Auto und die Amortisation nutzen die **echten
@@ -364,6 +397,7 @@ und keine Statistik.
 | [Nominatim](https://nominatim.openstreetmap.org/) | Name und Ort der Tankstelle, wie im Eintrag geschrieben | von selbst, für eine Station im Eintrag ohne Position; zuerst wird sie unter den Säulen oder Tankstellen um das Zuhause gesucht (Zeilen oben) |
 | [Nominatim](https://nominatim.openstreetmap.org/) | die Position des geparkten Autos (etwa 10 m) und die Sprache | nur mit eingeschalteter *ungefährer Adresse* (anfangs aus), für einen Parkplatz fern von zu Hause; jeder Ort wird einmal gefragt |
 | [Photon](https://photon.komoot.io/) (komoot) | was du ins Suchfeld tippst (mindestens 3 Buchstaben) und eine Sprache; keine Position und keine Adresse von zu Hause | nur während du dort tippst; höchstens eine Anfrage pro Sekunde, Antworten einen Tag im Speicher, nichts auf der Platte |
+| Die Betreiberseite der Ladesäule (m8mit / has·to·be) | nur die ID des Punkts (z. B. `CS0002` und seine Nummer) aus einem gescannten QR-Code | beim Scannen, beim Öffnen dieser Säule, vor *Starten und bezahlen* und mit *Ladepunktdaten jetzt aktualisieren*; höchstens alle 5 Minuten |
 | Die gewählte KI | das Bonfoto und die Anweisung, es zu lesen | beim Scannen eines Bons |
 
 *Navigieren* öffnet Apple Karten oder Google Maps mit der Position der Station. IBAN, Vertragsnummern oder
@@ -485,6 +519,9 @@ Home Assistant; andere sehen Englisch.
 - Auf einer echten Installation mit einem Škoda über MySkoda geprüft: echte Kosten und Vergleich, Zahlungsplan,
   Reiter Auto mit Schließzustand und Uhrzeit der Daten, Karte mit MobiData BW und Tankerkönig, Zuordnung der
   Stationsnamen, Ladekarte, automatische Aktualisierung der Handy-App.
+- 0.5.0 wurde an einem echten Plug-in-Hybrid geprüft: gemessene km aus dem Verlauf neu berechnet, Benzin vor den
+  Ablesungen geschätzt und danach gemessen, Elektro- und Benzin-km des Monats, Punkte einer Säule mit Stecker,
+  Leistung, Preis und Status von der Seite des QR-Codes, *Starten und bezahlen*, die untere Leiste.
 - Im Alltag weniger erprobt: die neuen Quellen außerhalb Deutschlands (in der Entwicklung von den echten
   Diensten geladen und gelesen, noch nicht auf einer Installation im Ausland benutzt), Lade- und Blockiergebühr-Hinweise, Open Charge Map, andere Automarken. Bitte
   [melde](https://github.com/EdisonACDC/car-costs/issues), was nicht passt.

@@ -25,7 +25,7 @@ from custom_components.car_costs.sources.de import parse_mobidata
 
 from .test_car_costs import BASE, _setup
 
-LAT, LON = 49.6200, 9.6600
+LAT, LON = 48.7800, 9.1800
 PILLAR = "DE*XYZ*E0009999CS000"  # + "1" or "2"
 CCS, T2 = "IEC_62196_T2_COMBO", "IEC_62196_T2"
 WHERE = "device_tracker.muster_position"
@@ -196,8 +196,8 @@ def test_the_same_code_is_the_same_point_in_every_source(tmp_path: Path) -> None
         "Nennleistung Stecker2;EVSE-ID2"
     )
     line = (
-        "9;Muster Markt GmbH;;In Betrieb;2;50;Beispielweg;7;00001;Musterstadt;49,620000;"
-        f"9,660000;DC Fahrzeugkupplung Typ Combo 2 (CCS);50;{PILLAR}2*1;AC Typ 2 Steckdose;22;"
+        "9;Muster Markt GmbH;;In Betrieb;2;50;Beispielweg;7;00001;Musterstadt;48,780000;"
+        f"9,180000;DC Fahrzeugkupplung Typ Combo 2 (CCS);50;{PILLAR}2*1;AC Typ 2 Steckdose;22;"
         f"{PILLAR}2*2"
     )
     path = tmp_path / "r.csv"
