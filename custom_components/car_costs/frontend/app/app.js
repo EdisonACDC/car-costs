@@ -346,7 +346,7 @@ function realHtml(s) {
   const origin = (kind, unit, used, basis, since, before, km, how, note = "") => {
     if (!used && !measured(basis)) return "";
     const lines = [`${num(used, 1)} ${unit} · ${measured(basis) ? t(basis === "level" ? `from_${kind}_level` : "from_hand") : t("from_assumed")}${basis === "level" && since ? ` · ${t("from_since", { date: dateLabel(since) })}` : ""}`];
-    // 0.5.0rc9: the tank says apart what was estimated before its first reading and what was measured after
+    // the tank says apart what was estimated before its first reading and what was measured after
     if (kind === "tank" && basis === "level" && before != null && how && how !== "none" && since) {
       lines.splice(0, 1, t("from_tank_split", { before: num(before, 1), how: t(`from_how_${how}`), date: dateLabel(since), after: num(Math.max(0, used - before), 1) }));
     } else if (how === "none") lines.push(t("from_before_none", { km: num(km, 0) }));
