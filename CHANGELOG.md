@@ -1,5 +1,708 @@
 # Changelog
 
+## 0.5.0
+
+The stable release of everything tried in the betas and release candidates 0.5.0b1 – 0.5.0rc9. Updating from 0.4.0 or from a release candidate: restart Home Assistant afterwards; your data stays.
+
+### English
+
+- **Prices across Europe:** chargers and fuel by country, each with its source and time: Germany (MobiData BW, Tankerkönig with your free key or Home Assistant's integration, the Bundesnetzagentur's Ladesäulenregister), Italy (MIMIT), France, Spain, mainland Portugal, the Netherlands (NDW) and Finland (Digitraffic); Open Charge Map with your key where there is no national source. Each source can be switched off.
+- **Search on the map** (Photon, OpenStreetMap data): a place or address, with chargers and petrol stations around it, *Take me there*, favourites and last destinations on that phone. A bigger map with one row of filters, kept per phone.
+- **Charge points by code:** a station's points in **⚡ DC fast** and **🔌 AC**, with the code on the sticker (*CS0002 · 01*), plug, power and what your car takes, state, price and the time to 80 %. The same point in every source and in your receipts is one point.
+- **The station's QR:** scanned with the camera inside the app or read from a photo (or pasted as a link); **⚡ Start and pay** opens the operator's page in the browser you choose. Fake stickers: only https, the domain always shown, warnings for unknown links. For QR codes of the m8mit platform, the point's plug, power, state and price per kWh come from the QR's own page (only the point's ID is sent).
+- **PDF receipts** read by your AI Task and never kept, with the charge point's ID; recognised charges by themselves, to confirm, never with a made-up cost.
+- **Three modes:** *Only the spending*, *Compare with my old car* or *Compare with a reference car*.
+- **Measured electric and petrol km** (plug-in hybrids with battery and tank levels): each km split by what went down, recounted from the whole history Home Assistant recorded when the rules change (button in *Settings → Advanced*). *Climate while parked* and *Standby losses* apart, with limits; a tank drop counts from 3 % once confirmed; the petrol estimated before the first readings shown apart from what was measured after.
+- **Charging cards** with an *Active* switch: the map, the calculations and the notices use only the active ones, with their blocking fees.
+- **Cheap refuel alert** (*Settings → Alerts*, off by default): when the battery or the tank goes below your threshold, one notice with the cheapest place near the car, the real price for your car, *Take me there* and *Start and pay*. Never while charging, at most every 3 hours.
+- **New bottom bar:** Car · Costs · ＋ · Map · Log; the app opens on the *Car* tab; *Settings* behind the gear.
+- **Receipts when the AI is busy** (e.g. Gemini 503/429): tried again by itself, then a plain message with *Try again*; an optional backup AI Task.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Italiano
+
+- **Prezzi in Europa:** colonnine e carburanti per paese, ognuno con fonte e ora: Germania (MobiData BW, Tankerkönig con la tua chiave gratuita o l'integrazione di Home Assistant, Ladesäulenregister della Bundesnetzagentur), Italia (MIMIT), Francia, Spagna, Portogallo continentale, Paesi Bassi (NDW) e Finlandia (Digitraffic); Open Charge Map con la tua chiave dove non c'è una fonte nazionale. Ogni fonte si può spegnere.
+- **Ricerca sulla mappa** (Photon, dati OpenStreetMap): un luogo o un indirizzo, con colonnine e distributori intorno, *Portami qui*, preferiti e ultime destinazioni su quel telefono. Mappa più grande con una sola riga di filtri, salvati per telefono.
+- **Punti di ricarica per codice:** i punti di una colonnina in **⚡ DC veloce** e **🔌 AC**, con il codice dell'adesivo (*CS0002 · 01*), presa, potenza e quanta ne prende la tua auto, stato, prezzo e tempo fino all'80 %. Lo stesso punto in tutte le fonti e nelle tue ricevute è un punto solo.
+- **Il QR della colonnina:** scansionato con la fotocamera nell'app o letto da una foto (o incollato come link); **⚡ Avvia e paga** apre la pagina del gestore nel browser che scegli. Adesivi falsi: solo https, dominio sempre visibile, avvisi per i link sconosciuti. Per i QR della piattaforma m8mit presa, potenza, stato e prezzo al kWh arrivano dalla pagina del QR (si invia solo l'ID del punto).
+- **Ricevute PDF** lette dal tuo AI Task e mai conservate, con l'ID del punto di ricarica; ricariche riconosciute da sole, da confermare, mai con un costo inventato.
+- **Tre modalità:** *Solo le spese*, *Confronto con la mia auto vecchia* o *Confronto con un'auto di riferimento*.
+- **Km elettrici e a benzina misurati** (ibride plug-in con livello di batteria e serbatoio): ogni km diviso in base a cosa è sceso, ricalcolato da tutto lo storico registrato da Home Assistant quando cambiano le regole (pulsante in *Impostazioni → Avanzate*). *Clima da fermo* e *Perdite da fermo* separati, con dei limiti; un calo del serbatoio conta da 3 % e solo se confermato; la benzina stimata prima delle prime letture separata da quella misurata dopo.
+- **Tessere di ricarica** con l'interruttore *Attiva*: mappa, calcoli e notifiche usano solo quelle attive, con le loro penali.
+- **Avviso rifornimento conveniente** (*Impostazioni → Avvisi*, spento di default): quando la batteria o il serbatoio scende sotto la tua soglia, una notifica con il posto più conveniente vicino all'auto, il prezzo reale per la tua auto, *Portami qui* e *Avvia e paga*. Mai durante la ricarica, al massimo ogni 3 ore.
+- **Nuova barra in basso:** Auto · Spese · ＋ · Mappa · Registro; l'app si apre su *Auto*; *Impostazioni* dietro l'ingranaggio.
+- **Scontrini quando l'AI è occupata** (ad esempio Gemini 503/429): nuovo tentativo da solo, poi un messaggio chiaro con *Riprova*; un AI Task di riserva facoltativo.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Deutsch
+
+- **Preise in Europa:** Ladesäulen und Kraftstoffe nach Land, jeweils mit Quelle und Uhrzeit: Deutschland (MobiData BW, Tankerkönig mit deinem kostenlosen Schlüssel oder der Home-Assistant-Integration, Ladesäulenregister der Bundesnetzagentur), Italien (MIMIT), Frankreich, Spanien, Festland-Portugal, Niederlande (NDW) und Finnland (Digitraffic); Open Charge Map mit deinem Schlüssel, wo es keine nationale Quelle gibt. Jede Quelle ist abschaltbar.
+- **Suche auf der Karte** (Photon, OpenStreetMap-Daten): ein Ort oder eine Adresse mit Ladesäulen und Tankstellen drumherum, *Hinführen*, Favoriten und letzte Ziele auf diesem Handy. Größere Karte mit einer Filterzeile, pro Handy gespeichert.
+- **Ladepunkte nach Code:** die Punkte einer Säule in **⚡ DC schnell** und **🔌 AC**, mit dem Code vom Aufkleber (*CS0002 · 01*), Stecker, Leistung und was dein Auto davon nimmt, Status, Preis und Zeit bis 80 %. Derselbe Punkt in allen Quellen und deinen Belegen ist ein Punkt.
+- **Der QR-Code der Ladesäule:** mit der Kamera in der App gescannt oder aus einem Foto gelesen (oder als Link eingefügt); **⚡ Starten und bezahlen** öffnet die Seite des Betreibers im Browser deiner Wahl. Gefälschte Aufkleber: nur https, Domain immer sichtbar, Warnungen bei unbekannten Links. Bei QR-Codes der Plattform m8mit kommen Stecker, Leistung, Status und Preis pro kWh von der Seite des QR-Codes (gesendet wird nur die ID des Punkts).
+- **PDF-Belege** von deinem AI Task gelesen und nie gespeichert, mit der ID des Ladepunkts; Ladungen von selbst erkannt, zu bestätigen, nie mit erfundenen Kosten.
+- **Drei Modi:** *Nur die Ausgaben*, *Mit meinem alten Auto vergleichen* oder *Mit einem Referenzauto vergleichen*.
+- **Gemessene Elektro- und Benzin-km** (Plug-in-Hybride mit Akku- und Tankstand): jeder km danach geteilt, was gesunken ist, aus dem ganzen von Home Assistant aufgezeichneten Verlauf neu berechnet, wenn sich die Regeln ändern (Schaltfläche unter *Einstellungen → Erweitert*). *Klima im Stand* und *Verluste im Stand* getrennt, mit Grenzen; ein Tankverlust zählt ab 3 % und erst bestätigt; das vor den ersten Ablesungen geschätzte Benzin getrennt vom danach gemessenen.
+- **Ladekarten** mit dem Schalter *Aktiv*: Karte, Berechnungen und Hinweise nutzen nur die aktiven, mit ihren Blockiergebühren.
+- **Hinweis auf günstiges Tanken/Laden** (*Einstellungen → Hinweise*, standardmäßig aus): fällt Akku oder Tank unter deine Schwelle, eine Benachrichtigung mit dem günstigsten Ort nahe am Auto, dem echten Preis für dein Auto, *Hinführen* und *Starten und bezahlen*. Nie während des Ladens, höchstens alle 3 Stunden.
+- **Neue untere Leiste:** Auto · Kosten · ＋ · Karte · Protokoll; die App öffnet auf *Auto*; *Einstellungen* hinter dem Zahnrad.
+- **Belege, wenn die KI ausgelastet ist** (z. B. Gemini 503/429): automatisch neuer Versuch, dann eine klare Meldung mit *Erneut versuchen*; ein optionaler Ersatz-AI-Task.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Čeština
+
+- **Ceny po Evropě:** nabíječky a paliva podle země, každé se zdrojem a časem: Německo (MobiData BW, Tankerkönig s tvým bezplatným klíčem nebo integrací Home Assistant, Ladesäulenregister Bundesnetzagentur), Itálie (MIMIT), Francie, Španělsko, pevninské Portugalsko, Nizozemsko (NDW) a Finsko (Digitraffic); Open Charge Map s tvým klíčem tam, kde není národní zdroj. Každý zdroj lze vypnout.
+- **Hledání na mapě** (Photon, data OpenStreetMap): místo nebo adresa s nabíječkami a čerpacími stanicemi okolo, *Navést*, oblíbené a poslední cíle v tom telefonu. Větší mapa s jedním řádkem filtrů, uložených pro každý telefon.
+- **Nabíjecí body podle kódu:** body stanice v **⚡ DC rychlé** a **🔌 AC**, s kódem z nálepky (*CS0002 · 01*), konektorem, výkonem a kolik z něj auto vezme, stavem, cenou a časem do 80 %. Stejný bod ve všech zdrojích a v tvých účtenkách je jeden bod.
+- **QR kód stanice:** naskenovaný kamerou v aplikaci nebo přečtený z fotky (nebo vložený jako odkaz); **⚡ Spustit a zaplatit** otevře stránku provozovatele ve zvoleném prohlížeči. Falešné nálepky: jen https, doména vždy vidět, varování u neznámých odkazů. U QR kódů platformy m8mit přicházejí konektor, výkon, stav a cena za kWh ze stránky QR kódu (posílá se jen ID bodu).
+- **PDF účtenky** čte tvůj AI Task a nikdy je neukládá, včetně ID nabíjecího bodu; nabíjení rozpoznaná sama, k potvrzení, nikdy s vymyšlenou cenou.
+- **Tři režimy:** *Jen výdaje*, *Srovnání s mým starým autem* nebo *Srovnání s referenčním autem*.
+- **Měřené elektrické a benzínové km** (plug-in hybridy se stavem baterie a nádrže): každý km rozdělen podle toho, co ubylo, přepočítán z celé historie zaznamenané Home Assistantem, když se pravidla změní (tlačítko v *Nastavení → Pokročilé*). *Klima při stání* a *Ztráty při stání* zvlášť, s limity; úbytek nádrže se počítá od 3 % a až po potvrzení; benzín odhadnutý před prvními odečty zvlášť od naměřeného potom.
+- **Nabíjecí karty** s přepínačem *Aktivní*: mapa, výpočty a upozornění používají jen aktivní, s jejich blokovacími poplatky.
+- **Upozornění na výhodné tankování/nabíjení** (*Nastavení → Upozornění*, ve výchozím stavu vypnuto): když baterie nebo nádrž klesne pod tvůj práh, jedno oznámení s nejvýhodnějším místem u auta, skutečnou cenou pro tvé auto, *Navést* a *Spustit a zaplatit*. Nikdy během nabíjení, nejvýše jednou za 3 hodiny.
+- **Nová spodní lišta:** Auto · Náklady · ＋ · Mapa · Deník; aplikace se otevře na *Auto*; *Nastavení* za ozubeným kolem.
+- **Účtenky, když je AI vytížená** (např. Gemini 503/429): sama to zkusí znovu, pak jasná zpráva se *Zkusit znovu*; volitelný záložní AI Task.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+## 0.5.0rc9
+
+Last release candidate before the stable 0.5.0. The charger's price is asked again until it is read, the petrol before the readings is shown apart, the month counts the km before the readings, and a new notice, off unless turned on, says where to refuel or charge cheaply near the car.
+
+### English
+
+- **Charger price:** a price that was not read is no longer kept for a day. After the update it is asked at once, then every 5 minutes when the point's card is opened. The requests look like the operator's own page (its address as origin, the redirect from www.m8mit.de followed), and each one goes to the debug log with its address, HTTP status and the beginning of the answer.
+- **Update charge point data now:** a new button in *Settings → Advanced* asks every saved QR point again, its state and its price.
+- **Petrol:** the tank's 1 % up and down after the readings is no longer litres. The card says what is estimated for the km before the readings and what was measured after, e.g. *4.5 L estimated (on-board computer) before 02/12 · 0 L measured after*.
+- **Electric-only month:** the km before the readings that fall in this month are counted too, so *This month only electric* is no longer shown when petrol was used.
+- **Cheap refuel alert** (*Settings → Alerts*, off by default): when the battery or the tank goes below your threshold, one notice with the cheapest place within the radius from the car (1–10 km). For electricity, the real price for this car (AC and DC, with your cards and blocking fees) and home when it costs less; for petrol or diesel, the price now. Buttons *Take me there*, *Open in Car Costs* and *Start and pay* when the point has a saved QR. Never while charging, at most once every 3 hours, again only 10 points lower or 5 km away, quiet hours 22–7. The position comes from MySkoda after the car is opened or locked, so the notice comes when parked.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Italiano
+
+- **Prezzo colonnina:** un prezzo non letto non resta più così per un giorno. Dopo l'aggiornamento viene chiesto subito, poi ogni 5 minuti quando si apre la scheda del punto. Le richieste sono come quelle della pagina del gestore (il suo indirizzo come origine, il reindirizzamento da www.m8mit.de seguito) e ognuna va nel log di debug con indirizzo, stato HTTP e inizio della risposta.
+- **Aggiorna dati colonnine adesso:** un nuovo pulsante in *Impostazioni → Avanzate* chiede di nuovo stato e prezzo di tutti i punti dei QR salvati.
+- **Benzina:** l'1 % su e giù del serbatoio dopo le letture non sono più litri. La scheda dice quanto è stimato per i km prima delle letture e quanto è misurato dopo, ad esempio *4,5 L stimati (computer di bordo) prima del 02/12 · 0 L misurati dopo*.
+- **Mese solo elettrico:** i km prima delle letture che cadono in questo mese vengono contati, quindi *Questo mese solo in elettrico* non compare più se è stata usata benzina.
+- **Avviso rifornimento conveniente** (*Impostazioni → Avvisi*, spento di default): quando la batteria o il serbatoio scende sotto la tua soglia, una sola notifica con il posto più conveniente entro il raggio dall'auto (1–10 km). Per la corrente il prezzo reale per questa auto (AC e DC, con le tue tessere e le penali) e casa se costa meno; per benzina o diesel il prezzo di adesso. Pulsanti *Portami qui*, *Apri in Car Costs* e *Avvia e paga* se il punto ha un QR salvato. Mai durante la ricarica, al massimo una ogni 3 ore, di nuovo solo 10 punti più in basso o a 5 km, ore di silenzio 22–7. La posizione arriva da MySkoda dopo l'apertura o la chiusura dell'auto, quindi l'avviso arriva da fermi.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Deutsch
+
+- **Ladesäulenpreis:** ein nicht gelesener Preis bleibt nicht mehr einen Tag so. Nach dem Update wird er sofort abgefragt, dann alle 5 Minuten, wenn die Karte des Ladepunkts geöffnet wird. Die Anfragen sehen aus wie die der Betreiberseite (ihre Adresse als Herkunft, die Weiterleitung von www.m8mit.de wird gefolgt), und jede geht mit Adresse, HTTP-Status und Anfang der Antwort ins Debug-Protokoll.
+- **Ladepunktdaten jetzt aktualisieren:** eine neue Schaltfläche unter *Einstellungen → Erweitert* fragt Status und Preis aller gespeicherten QR-Punkte neu ab.
+- **Benzin:** 1 % auf und ab im Tank nach den Ablesungen sind keine Liter mehr. Die Karte zeigt, was für die km vor den Ablesungen geschätzt und was danach gemessen wurde, z. B. *4,5 L geschätzt (Bordcomputer) vor dem 02.12. · 0 L danach gemessen*.
+- **Monat nur elektrisch:** die km vor den Ablesungen, die in diesen Monat fallen, werden mitgezählt; *Diesen Monat nur elektrisch* erscheint nicht mehr, wenn Benzin verbraucht wurde.
+- **Hinweis auf günstiges Tanken/Laden** (*Einstellungen → Hinweise*, standardmäßig aus): fällt Akku oder Tank unter deine Schwelle, eine einzige Benachrichtigung mit dem günstigsten Ort im Umkreis vom Auto (1–10 km). Für Strom der echte Preis für dieses Auto (AC und DC, mit deinen Ladekarten und Blockiergebühren) und zu Hause, wenn es günstiger ist; für Benzin oder Diesel der aktuelle Preis. Schaltflächen *Hinführen*, *In Car Costs öffnen* und *Starten und bezahlen*, wenn der Punkt einen gespeicherten QR hat. Nie während des Ladens, höchstens alle 3 Stunden, erneut erst 10 Punkte tiefer oder 5 km weiter, Ruhezeiten 22–7. Die Position kommt von MySkoda nach dem Öffnen oder Schließen des Autos, der Hinweis kommt also im Stand.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Čeština
+
+- **Cena nabíječky:** nenačtená cena už nezůstává takto celý den. Po aktualizaci se zjistí hned, pak každých 5 minut, když se otevře karta bodu. Požadavky vypadají jako ze stránky provozovatele (jeho adresa jako původ, přesměrování z www.m8mit.de se následuje) a každý jde do ladicího logu s adresou, stavem HTTP a začátkem odpovědi.
+- **Aktualizovat data nabíječek teď:** nové tlačítko v *Nastavení → Pokročilé* znovu zjistí stav a cenu všech uložených QR bodů.
+- **Benzín:** 1 % nahoru a dolů v nádrži po odečtech už nejsou litry. Karta uvádí, co je odhadnuto pro km před odečty a co naměřeno po nich, např. *4,5 L odhadnuto (palubní počítač) před 02.12. · 0 L naměřeno po*.
+- **Měsíc jen na elektřinu:** km před odečty, které připadají na tento měsíc, se započítají; *Tento měsíc jen na elektřinu* se už nezobrazí, když se jelo na benzín.
+- **Upozornění na výhodné tankování/nabíjení** (*Nastavení → Upozornění*, ve výchozím stavu vypnuto): když baterie nebo nádrž klesne pod tvůj práh, jedno oznámení s nejvýhodnějším místem v okruhu od auta (1–10 km). Pro elektřinu skutečná cena pro toto auto (AC i DC, s tvými kartami a blokovacími poplatky) a domov, když je levnější; pro benzín nebo naftu aktuální cena. Tlačítka *Navést*, *Otevřít v Car Costs* a *Spustit a zaplatit*, když má bod uložený QR. Nikdy během nabíjení, nejvýše jednou za 3 hodiny, znovu až o 10 bodů níž nebo o 5 km dál, tiché hodiny 22–7. Poloha přichází z MySkoda po otevření nebo zamčení auta, takže upozornění přijde při stání.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+## 0.5.0rc8
+
+Release candidate: the price of the charging point is read from the platform's own answer, and the measured km, petrol and standby losses are counted again from the whole history Home Assistant recorded, with the rules of rc7. The tests use the platform's recorded answers (AC 0.35 €/kWh, DC 0.49 €/kWh).
+
+### English
+
+- **Charge point price:** the platform answered *Service temporarily unavailable* to our request, so the price was never read and the sheet said *charger price not read*. The request now has the platform's own shape.
+- **Measured km again:** the numbers of rc5 were kept although the rules changed. The first start of this version rebuilds them from the recorder's history (from the first reading it has, and says *measured from* that day). *Advanced → Recalculate from history* does it on demand.
+- **Standby losses per day:** at most 1.5 kWh a day of standby, plus the climate at 5 kW while parked; what is over the day's cap was driving.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Italiano
+
+- **Prezzo della colonnina:** la piattaforma rispondeva *Service temporarily unavailable* alla nostra richiesta, quindi il prezzo non veniva letto e la scheda diceva *prezzo colonnina non letto*. Ora la richiesta ha la forma della piattaforma.
+- **Km misurati di nuovo:** i numeri della rc5 erano rimasti anche se le regole erano cambiate. Al primo avvio di questa versione vengono ricalcolati dallo storico registrato da Home Assistant (dalla prima lettura che ha, e la scheda dice *misurato dal* quel giorno). *Avanzate → Ricalcola dallo storico* lo fa quando vuoi.
+- **Perdite da fermo al giorno:** al massimo 1,5 kWh al giorno di standby, più il clima a 5 kW da fermo; quello che supera il tetto del giorno era guida.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Deutsch
+
+- **Ladesäulenpreis:** Die Plattform antwortete auf unsere Anfrage mit *Service temporarily unavailable*, der Preis wurde also nie gelesen und dort stand *Ladesäulenpreis nicht gelesen*. Die Anfrage hat jetzt die Form der Plattform.
+- **Gemessene km neu:** Die Werte von rc5 blieben erhalten, obwohl sich die Regeln geändert hatten. Beim ersten Start dieser Version werden sie aus dem Verlauf neu berechnet, den Home Assistant aufgezeichnet hat (ab der ersten Ablesung, mit *gemessen ab* dem Tag). *Erweitert → Aus dem Verlauf neu berechnen* macht es auf Wunsch.
+- **Verluste im Stand pro Tag:** höchstens 1,5 kWh am Tag Standby, dazu Klima mit 5 kW im Stand; was über die Tagesgrenze geht, war Fahrt.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Čeština
+
+- **Cena nabíječky:** platforma na náš dotaz odpovídala *Service temporarily unavailable*, cena se tedy nikdy nenačetla a v kartě stálo *cena nabíječky nenačtena*. Dotaz má nyní tvar platformy.
+- **Měřené km znovu:** hodnoty z rc5 zůstaly, i když se pravidla změnila. Při prvním spuštění této verze se přepočítají z historie, kterou zaznamenal Home Assistant (od první odečtené hodnoty, a karta říká *měřeno od* ten den). *Pokročilé → Přepočítat z historie* to udělá na přání.
+- **Ztráty při stání za den:** nejvýše 1,5 kWh za den stání, plus klimatizace 5 kW při stání; co přesáhne denní limit, bylo jízdou.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+## 0.5.0rc7
+
+Release candidate: the new bottom bar (from rc6), the corrected measurement of the electric and petrol km, and Open Charge Map with an invalid key. Checked with the simulator and the tests; the car readings and the charge points are still to verify on the real system.
+
+### English
+
+- **Bottom bar:** Car · Costs · ＋ · Map · Log, with one set of icons and a word under each. *Charts* are the second tab of *Costs*, *Settings* is the gear in the header (on a computer: the side bar). The ＋ opens *Refuel · Charge · Receipt photo · Receipt PDF*.
+- **Electric km, driving or standing:** a battery drop with the km unchanged is held for two hours. If the km arrive in that time (the car reports them late), the drop was driving; otherwise it is standing: *Climate while parked* and *Standby losses* are shown apart, each only from 0.5 kWh, with a limit of 1.5 kWh a day plus 5 kW of climate.
+- **One electric consumption:** kWh of driving divided by the electric km. Below 30 km, or out of 12–60 kWh/100 km, the app says *not enough data yet* instead of a number.
+- **Petrol:** a tank drop counts only from 3 % and once the next reading confirms it. The sensor's 1–2 % of noise is no longer litres.
+- **Open Charge Map:** spaces around the key are ignored; an empty key sends no request. A key that the service refuses is written in the log once, and the source stays off until the restart, with *invalid OCM key* in the settings.
+- **Charge point prices:** when the price cannot be read it says *charger price not read* (not *not published*); the reason goes to the debug log once.
+- **Marketplace update:** after updating, restart Home Assistant.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Italiano
+
+- **Barra in basso:** Auto · Spese · ＋ · Mappa · Registro, con un solo set di icone e una parola sotto ognuna. *Grafici* sono la seconda scheda di *Spese*, *Impostazioni* è l'ingranaggio in alto (su computer: la barra laterale). Il ＋ apre *Rifornimento · Ricarica · Foto scontrino · Ricevuta PDF*.
+- **Km elettrici, guida o fermo:** un calo di batteria con i km invariati resta in sospeso per due ore. Se i km arrivano in quel tempo (l'auto li segnala in ritardo) il calo era guida; altrimenti è fermo: *Clima da fermo* e *Perdite da fermo* sono separati, ognuno solo da 0,5 kWh, con un limite di 1,5 kWh al giorno più 5 kW di clima.
+- **Un solo consumo elettrico:** kWh di guida diviso per i km elettrici. Sotto 30 km, o fuori da 12–60 kWh/100 km, l'app dice *dati ancora pochi* invece di un numero.
+- **Benzina:** un calo del serbatoio conta solo da 3 % e quando la lettura successiva lo conferma. L'1–2 % di rumore del sensore non sono più litri.
+- **Open Charge Map:** gli spazi attorno alla chiave vengono ignorati; con la chiave vuota non parte nessuna richiesta. Una chiave rifiutata dal servizio è scritta nel log una volta sola, e la fonte resta spenta fino al riavvio, con *chiave OCM non valida* nelle impostazioni.
+- **Prezzi dei punti di ricarica:** se il prezzo non si legge scrive *prezzo colonnina non letto* (non *non pubblicato*); il motivo va nel log di debug una volta sola.
+- **Aggiornamento dal Marketplace:** dopo l'aggiornamento serve un riavvio di Home Assistant.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Deutsch
+
+- **Untere Leiste:** Auto · Kosten · ＋ · Karte · Protokoll, mit einem Satz Symbole und einem Wort darunter. *Diagramme* sind der zweite Reiter von *Kosten*, *Einstellungen* ist das Zahnrad oben (am Computer: die Seitenleiste). Das ＋ öffnet *Tanken · Laden · Belegfoto · Beleg-PDF*.
+- **Elektro-km, Fahren oder Stand:** ein Akkuverlust bei gleichen km wird zwei Stunden zurückgehalten. Kommen die km in dieser Zeit (das Auto meldet sie verspätet), war es Fahren; sonst Stand: *Klima im Stand* und *Verluste im Stand* getrennt, jeweils erst ab 0,5 kWh, mit Grenze 1,5 kWh pro Tag plus 5 kW Klima.
+- **Ein Stromverbrauch:** kWh der Fahrt geteilt durch die Elektro-km. Unter 30 km oder außerhalb 12–60 kWh/100 km zeigt die App *noch zu wenige Daten* statt einer Zahl.
+- **Benzin:** ein Tankverlust zählt erst ab 3 % und wenn die nächste Ablesung ihn bestätigt. 1–2 % Sensorrauschen sind keine Liter mehr.
+- **Open Charge Map:** Leerzeichen um den Schlüssel werden ignoriert; ohne Schlüssel wird nichts angefragt. Ein vom Dienst abgelehnter Schlüssel wird einmal im Protokoll vermerkt, die Quelle bleibt bis zum Neustart aus, mit *OCM-Schlüssel ungültig* in den Einstellungen.
+- **Preise der Ladepunkte:** ist der Preis nicht lesbar, steht dort *Ladesäulenpreis nicht gelesen*; der Grund geht einmal ins Debug-Protokoll.
+- **Update aus dem Marketplace:** danach Home Assistant neu starten.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Čeština
+
+- **Spodní lišta:** Auto · Náklady · ＋ · Mapa · Deník, jedna sada ikon a jedno slovo pod každou. *Grafy* jsou druhá záložka *Nákladů*, *Nastavení* je ozubené kolo v záhlaví (na počítači: postranní panel). ＋ otevře *Tankování · Nabíjení · Foto účtenky · PDF účtenky*.
+- **Elektrické km, jízda nebo stání:** úbytek baterie při stejných km se drží dvě hodiny. Přijdou-li km v této době (auto je hlásí pozdě), šlo o jízdu; jinak o stání: *Klima při stání* a *Ztráty při stání* jsou odděleně, každé až od 0,5 kWh, s limitem 1,5 kWh za den plus 5 kW klimatizace.
+- **Jedna spotřeba elektřiny:** kWh jízdy dělené elektrickými km. Pod 30 km nebo mimo 12–60 kWh/100 km aplikace místo čísla píše *zatím málo dat*.
+- **Benzín:** úbytek nádrže se počítá až od 3 % a když ji potvrdí další odečet. 1–2 % šumu čidla už nejsou litry.
+- **Open Charge Map:** mezery kolem klíče se ignorují; bez klíče se nic nedotazuje. Klíč, který služba odmítne, se zapíše do logu jednou a zdroj zůstane vypnutý do restartu, v nastavení s *neplatný klíč OCM*.
+- **Ceny nabíjecích bodů:** když se cena nedá načíst, píše se *cena nabíječky nenačtena*; důvod jde jednou do ladicího logu.
+- **Aktualizace z Marketplace:** po aktualizaci restartujte Home Assistant.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+## 0.5.0rc5
+
+Release candidate: plug, power, price and state of a point from its QR's own page, and *Start and pay* at the point the car is plugged in.
+
+### English
+
+- **The point's data from its QR's page:** for the QR codes you scanned of operators on the m8mit / has·to·be platform, Home Assistant asks the same public API the operator's page uses: the plug (CCS, Type 2), the power, AC or DC, the price per kWh and the state since when. Only for those QR codes, only when you act (the scan, opening the station, before *Start and pay*), at most once every 5 minutes for a pillar (the prices once a day); only the point's ID is sent. The page does not answer or answers otherwise: nothing is said, what was kept is used. *Settings → QR codes of charging stations → Point data from the QR's page* turns it off.
+- **At the scan:** the plug, power, address and price are kept on the right point, so the plug question is not asked where the page says it.
+- **The station's sheet:** *🟢 free since 11:40*, *🔵 charging*, *🔴 in use*, *⚫ out of order*, with the time it was asked.
+- **AC against DC:** *AC 0.35 €/kWh · DC 0.49 €/kWh – with AC you save 29 % (your car takes up to 11 kW)*, and the time to 80 % with each.
+- **The right point:** *Start and pay* at a free point while the car is plugged in and another point of the pillar has a car just plugged in: *Your car seems to be plugged in at point CS0002 · 1 (CCS). Open that one?*
+- The QR codes saved before get their point's plug and price once after the update.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Italiano
+
+- **I dati del punto dalla pagina del suo QR:** per i QR che hai scansionato di operatori sulla piattaforma m8mit / has·to·be, Home Assistant chiede la stessa API pubblica che usa la pagina dell'operatore: la presa (CCS, Type 2), la potenza, AC o DC, il prezzo al kWh e lo stato da quando. Solo per quei QR, solo quando fai qualcosa (la scansione, l'apertura della colonnina, prima di *Avvia e paga*), al massimo una volta ogni 5 minuti per colonnina (i prezzi una volta al giorno); viene inviato solo l'ID del punto. Se la pagina non risponde o risponde in un altro modo: nessun errore, si usa quello che era salvato. Si spegne in *Impostazioni → QR delle colonnine → Dati del punto dalla pagina del QR*.
+- **Alla scansione:** presa, potenza, indirizzo e prezzo restano sul punto giusto, quindi dove la pagina li dice la domanda sul tipo di presa non viene fatta.
+- **La scheda della colonnina:** *🟢 libero dalle 11:40*, *🔵 in carica*, *🔴 occupato*, *⚫ fuori servizio*, con l'ora in cui è stato chiesto.
+- **AC contro DC:** *AC 0,35 €/kWh · DC 0,49 €/kWh – in AC risparmi 29 % (per la tua auto max 11 kW)*, con il tempo fino all'80 % per ognuno.
+- **Il punto giusto:** *Avvia e paga* su un punto libero mentre l'auto è collegata e un altro punto della colonnina ha un'auto appena collegata: *La tua auto sembra collegata al punto CS0002 · 1 (CCS). Aprire quello?*
+- I QR già salvati ricevono tipo di presa e prezzo del loro punto una volta dopo l'aggiornamento.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Deutsch
+
+- **Daten des Punkts von der Seite seines QR-Codes:** für gescannte QR-Codes von Betreibern auf der Plattform m8mit / has·to·be fragt Home Assistant dieselbe öffentliche API wie die Seite des Betreibers: Stecker, Leistung, AC/DC, Preis pro kWh und Status seit wann. Nur beim Scannen, beim Öffnen der Ladesäule und vor *Starten und bezahlen*, höchstens alle 5 Minuten pro Säule; gesendet wird nur die ID des Punkts. Antwortet die Seite nicht, bleibt das Gespeicherte. Abschaltbar unter *Einstellungen → QR-Codes der Ladesäulen*.
+- **AC gegen DC** mit Preis und Zeit bis 80 %, und *Dein Auto scheint an Punkt CS0002 · 1 (CCS) angesteckt zu sein. Den öffnen?*, wenn ein freier Punkt gewählt wurde. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Čeština
+
+- **Údaje bodu ze stránky jeho QR kódu:** u naskenovaných QR kódů provozovatelů na platformě m8mit / has·to·be se Home Assistant ptá stejného veřejného API jako stránka provozovatele: konektor, výkon, AC/DC, cena za kWh a stav od kdy. Jen při skenování, otevření stanice a před *Spustit a zaplatit*, nejvýše každých 5 minut pro stojan; odesílá se jen ID bodu. Když stránka neodpoví, použije se uložené. Lze vypnout v *Nastavení → QR kódy nabíjecích stanic*.
+- **AC proti DC** s cenou a časem do 80 %, a *Vaše auto se zdá být připojené k bodu CS0002 · 1 (CCS). Otevřít ten?*, když byl zvolen volný bod. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+## 0.5.0rc4
+
+Release candidate: *Start and pay* in the browser you choose, and the plug of a point only from what is certain.
+
+### English
+
+- **Open payments with:** *Settings → QR codes of charging stations* has *Default browser · Chrome · Safari · Firefox · Edge*, kept on each phone, so the operator's page opens where your saved cards, Google Pay and logins are. On an iPhone Chrome opens with `googlechromes://`, Firefox with `firefox://open-url?url=`, Edge with `microsoft-edge-https://`; on Android Chrome (and Firefox, Edge) by an intent. If the browser chosen does not open within 1.5 s, the app says it once with a button for the normal link, and this phone then opens the normal link at once. The link is always the one saved from the QR (https only, the same checks).
+- **Open in Maps with:** *Default · Apple Maps · Google Maps · Waze*, for *Take me there* and the car's position.
+- **The plug of a point only from what is certain:** operators number their points as they like, so a QR's `*1` no longer means CCS. The plug comes from a source with the point's ID, from you, or from a charge there faster than your car charges with AC (for example 18 kW for a car taking 11 kW AC = DC). A point that only got its ID in order is *Plug type to confirm*.
+- **Asked once after a scan:** *This point is: ⚡ CCS (DC) · 🔌 Type 2 (AC)*, the likely one chosen already; the answer is saved on the point.
+- **⋯ on every point:** *Change plug type* (CCS / Type 2 / CHAdeMO) moves it to the right group, next to *Scan again* and *Remove QR*.
+- **A charge that does not fit:** *You charged at 18 kW at a point marked AC: is it CCS?*
+- Points saved before whose plug was only guessed are now *to confirm*.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Italiano
+
+- **Apri i pagamenti con:** *Impostazioni → QR delle colonnine* ha *Browser predefinito · Chrome · Safari · Firefox · Edge*, salvato su ogni telefono, così la pagina dell'operatore si apre dove hai carte salvate, Google Pay e login. Su iPhone Chrome si apre con `googlechromes://`, Firefox con `firefox://open-url?url=`, Edge con `microsoft-edge-https://`; su Android Chrome (e Firefox, Edge) con un intent. Se il browser scelto non si apre entro 1,5 s, la app lo dice una volta con un pulsante per il link normale, e quel telefono da lì apre subito il link normale. Il link è sempre quello salvato dal QR (solo https, stessi controlli).
+- **Apri in Mappe con:** *Predefinita · Apple Maps · Google Maps · Waze*, per *Portami qui* e la posizione dell'auto.
+- **Il tipo di presa solo da dati certi:** i gestori numerano i punti come vogliono, quindi il `*1` di un QR non vuol più dire CCS. La presa viene da una fonte con l'ID del punto, da te, o da una ricarica lì più veloce di quanto l'auto carica in AC (es. 18 kW con un'auto che in AC prende 11 kW = DC). Un punto che ha avuto il suo ID solo in ordine è *Tipo presa da confermare*.
+- **Chiesto una volta dopo la scansione:** *Questo punto è: ⚡ CCS (DC) · 🔌 Type 2 (AC)*, con la proposta già scelta; la risposta resta sul punto.
+- **⋯ su ogni punto:** *Cambia tipo presa* (CCS / Type 2 / CHAdeMO) lo sposta nel gruppo giusto, accanto a *Scansiona di nuovo* e *Rimuovi QR*.
+- **Una ricarica che non torna:** *Hai caricato a 18 kW su un punto segnato AC: è un CCS?*
+- I punti già salvati con il tipo solo dedotto tornano *da confermare*.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Deutsch
+
+- **Zahlungen öffnen mit:** *Standardbrowser · Chrome · Safari · Firefox · Edge* (pro Handy) unter *Einstellungen → QR-Codes der Ladesäulen*; auf dem iPhone über `googlechromes://`, `firefox://open-url?url=`, `microsoft-edge-https://`, auf Android per Intent. Öffnet sich der Browser nicht, wird es einmal gesagt und danach der normale Link geöffnet. **In Karten öffnen mit:** Apple Maps, Google Maps, Waze.
+- **Steckertyp nur aus sicheren Daten:** die Nummer eines Punkts sagt nicht CCS; nach dem Scannen wird einmal gefragt (*Dieser Punkt ist: CCS (DC) · Typ 2 (AC)*), **⋯** hat *Steckertyp ändern*, und eine Ladung mit 18 kW an einem AC-Punkt wird hinterfragt. Nur geratene Punkte sind wieder *zu bestätigen*. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Čeština
+
+- **Platby otevírat v:** *Výchozí prohlížeč · Chrome · Safari · Firefox · Edge* (pro každý telefon); na iPhonu přes `googlechromes://`, `firefox://open-url?url=`, `microsoft-edge-https://`, na Androidu přes intent. Když se prohlížeč neotevře, řekne se to jednou a pak se otevírá běžný odkaz. **Otevírat v mapách:** Apple Maps, Google Maps, Waze.
+- **Typ konektoru jen z jistých údajů:** číslo bodu neříká CCS; po naskenování se jednou zeptá (*Tento bod je: CCS (DC) · Type 2 (AC)*), **⋯** má *Změnit typ konektoru* a nabíjení 18 kW na bodě AC se ověří. Jen odhadnuté body jsou znovu *k potvrzení*. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+## 0.5.0rc3
+
+Release candidate: electric and petrol km **measured** from the car's readings, the estimate before them made once, *Climate and stops*.
+
+### English
+
+- **Measured km (plug-in hybrids):** between two readings of the car (MySkoda and the like) in which the km went up, only the battery going down gives electric km, only the tank petrol km, both are divided by the energy (kWh against litres). Small drops of the tank (64 ↔ 65 %) add up until they are more than 1 %. Every step is kept by day, so what was measured never changes again. The share of electric km is now *measured*.
+- **Overview:** a ⚡/⛽ bar with the percentages, *measured since 02/12*, the real kWh/100 km and L/100 km, and *before the car's readings: ~X km petrol / ~Y km electric (estimate)*, made **once** and kept. The card **This month**: *This month electric only 🎉* when no petrol was used. The real cost and the comparison use the measured split.
+- **The estimate before the first reading no longer moves:** the litres before were recomputed every day with the board computer's average of that day (4.65 L one day, 10.2 L another). The consumption is now taken once and kept.
+- **Climate and stops:** the battery that goes down while the km stay the same (climate from the app, the car standing) is not counted in the km: *Climate and stops while parked: 3.2 kWh · 1.57 € this week*, and its own chart.
+- **Charts:** electric and petrol km by day, week or month, the real consumption, the kWh of climate and stops.
+- **Charges below 1 kWh** are marked *to check* (a wrong reading or just a top-up).
+- The measured km are rebuilt once from Home Assistant's history, so they start from the first reading kept there.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Italiano
+
+- **Km misurati (ibride plug-in):** tra due letture dell'auto (MySkoda e simili) in cui i km sono saliti, se è scesa solo la batteria i km sono elettrici, se è sceso solo il serbatoio sono a benzina, se sono scesi entrambi si dividono in proporzione all'energia (kWh contro litri). I piccoli cali del serbatoio (64 ↔ 65 %) si sommano finché superano l'1 %. Ogni passo viene salvato per giorno, così quanto misurato non cambia più. La quota elettrica ora è *misurata*.
+- **Panoramica:** barra ⚡/⛽ con le percentuali, *misurato dal 02/12*, i kWh/100 km e L/100 km reali e *prima delle letture dell'auto: ~X km benzina / ~Y km elettrici (stima)*, calcolata **una volta sola** e conservata. Card **Questo mese**: *Questo mese solo in elettrico 🎉* quando non è stata usata benzina. Costo reale e confronto con l'auto di riferimento usano la divisione misurata.
+- **La stima prima della prima lettura non cambia più:** i litri di prima venivano ricalcolati ogni giorno con la media del computer di bordo di quel giorno (4,65 L un giorno, 10,2 L un altro). Ora il consumo viene preso una volta e conservato.
+- **Clima e soste:** la batteria che scende mentre i km restano fermi (clima dall'app, auto in sosta) non finisce nei km: *Clima e soste da fermo: 3,2 kWh · 1,57 € questa settimana*, con un grafico suo.
+- **Grafici:** km elettrici e a benzina per giorno, settimana o mese, consumo reale, kWh di clima e soste.
+- **Ricariche sotto 1 kWh** segnate *da controllare* (una lettura sbagliata o solo un rabbocco).
+- I km misurati vengono ricostruiti una volta dallo storico di Home Assistant, così partono dalla prima lettura conservata lì.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Deutsch
+
+- **Gemessene km (Plug-in-Hybride):** zwischen zwei Messwerten des Autos mit mehr km gilt: nur Akku gesunken → elektrische km, nur Tank → Benzin-km, beides → nach Energie geteilt. Kleine Tankschwankungen (64 ↔ 65 %) zählen erst ab mehr als 1 %. Jeder Schritt wird pro Tag gespeichert und ändert sich nicht mehr.
+- **Übersicht:** ⚡/⛽-Balken mit Prozent, *gemessen seit 02/12*, echter Verbrauch und *vor den Daten des Autos: ~X km Benzin / ~Y km elektrisch (Schätzung)*, einmal berechnet und behalten; Karte **Diesen Monat** (*nur elektrisch 🎉*). Die Schätzung davor ändert sich nicht mehr mit dem Bordcomputer-Durchschnitt des Tages.
+- **Klima und Standzeit:** Akku, der im Stand sinkt, zählt nicht zu den km (*Klima und Standzeit: 3,2 kWh · 1,57 € diese Woche*). Diagramme pro Tag, Woche, Monat. Ladungen unter 1 kWh: *prüfen*. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Čeština
+
+- **Změřené km (plug-in hybridy):** mezi dvěma údaji z auta s více km: klesla jen baterie → km na elektřinu, jen nádrž → km na benzín, obojí → podle energie. Malé výkyvy nádrže (64 ↔ 65 %) se počítají až nad 1 %. Každý krok se ukládá po dnech a už se nemění.
+- **Přehled:** pruh ⚡/⛽ s procenty, *měřeno od 02/12*, skutečná spotřeba a *před údaji z auta: ~X km na benzín / ~Y km na elektřinu (odhad)*, spočítaný jednou; karta **Tento měsíc** (*jen na elektřinu 🎉*). Odhad předtím se už nemění s průměrem palubního počítače.
+- **Klimatizace a stání:** baterie, která klesá v klidu, se nepočítá do km. Grafy po dnech, týdnech, měsících. Nabíjení pod 1 kWh: *zkontrolovat*. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+## 0.5.0rc2
+
+Release candidate: PDF receipts uploaded by hand or shared from the mail app, and the QR of a point managed on the map.
+
+### English
+
+- **📄 Upload PDF receipt:** the **+** sheet has two big buttons, *📷 Photo of the receipt* and *📄 Upload PDF receipt* (PDF files only), with how to do it on an iPhone: *open the email → tap the PDF → Share → Save to Files, then pick the file here*. The PDF is read (session time, charge point, kWh, €/kWh, total, receipt number) and **never kept**: no preview, only a summary of what was read. Card numbers, expiry dates and payment data in the PDF are never saved or shown.
+- **One entry per charge:** a receipt completes the charge recognised from the car, or a charge already entered at the same time (*Update the charge of 16:42?*). A receipt whose number (or time and amounts) is already there: *This receipt is already registered*, with *Open the entry*.
+- **📄 Attach PDF** on an entry (also in *Change photo*): the entry is updated with what the PDF says.
+- **Android:** *Share → Car Costs* from Gmail, Yahoo Mail or Files sends the PDF straight to the app (installed on the home screen). On iPhone, the file choice.
+- **QR on the map:** every point with **QR ✓** has a small **⋯** menu with *📷 Scan again* and *Remove QR*, not only in Settings. If *Start and pay* does not work (you are back in the app within seconds, or the operator's page answers 404): *Has the QR changed? 📷 Scan again*. A new QR in place of the old one: *QR updated – CS0002 · 1*.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Italiano
+
+- **📄 Carica ricevuta PDF:** il foglio **+** ha due pulsanti grandi, *📷 Foto dello scontrino* e *📄 Carica ricevuta PDF* (solo file PDF), con come fare su iPhone: *apri l'email → tocca il PDF → Condividi → Salva su File, poi qui scegli il file*. Il PDF viene letto (orario della sessione, punto di ricarica, kWh, €/kWh, totale, numero della ricevuta) e **mai conservato**: niente anteprima, solo una ricevuta riassuntiva con i dati letti. Numero della carta, scadenza e dati di pagamento presenti nel PDF non vengono mai salvati né mostrati.
+- **Una voce per ricarica:** la ricevuta completa la ricarica rilevata dall'auto, o una ricarica già inserita alla stessa ora (*Aggiorno la ricarica delle 16:42?*). Una ricevuta con un numero (o orario e importi) già presente: *Questa ricevuta è già registrata*, con *Apri la voce*.
+- **📄 Allega PDF** in una voce (anche in *Cambia foto*): la voce si aggiorna con i dati del PDF.
+- **Android:** *Condividi → Costi Auto* da Gmail, Yahoo Mail o File manda il PDF direttamente all'app (installata nella schermata Home). Su iPhone, la scelta del file.
+- **QR sulla mappa:** ogni punto con **QR ✓** ha un piccolo menu **⋯** con *📷 Scansiona di nuovo* e *Rimuovi QR*, non solo in Impostazioni. Se *Avvia e paga* non funziona (torni nell'app entro pochi secondi, o la pagina dell'operatore risponde 404): *Il QR è cambiato? 📷 Scansiona di nuovo*. Un QR nuovo al posto del vecchio: *QR aggiornato – CS0002 · 1*.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Deutsch
+
+- **📄 PDF-Beleg hochladen:** das **+**-Blatt hat zwei große Schaltflächen, *📷 Foto vom Beleg* und *📄 PDF-Beleg hochladen*, mit der Anleitung fürs iPhone (*E-Mail öffnen → PDF antippen → Teilen → In Dateien sichern, dann hier die Datei wählen*). Die PDF wird gelesen (Uhrzeit, Ladepunkt, kWh, €/kWh, Gesamt, Belegnummer) und **nie aufbewahrt**; Kartendaten werden nie gespeichert oder gezeigt.
+- **Ein Eintrag pro Ladung:** der Beleg ergänzt die vom Auto erkannte oder eine schon eingetragene Ladung zur selben Zeit (*Die Ladung um 16:42 aktualisieren?*); ein bekannter Beleg: *Dieser Beleg ist schon erfasst*. **📄 PDF anhängen** in einem Eintrag. **Android:** *Teilen → Autokosten* aus der Mail-App.
+- **QR-Codes auf der Karte:** jeder Punkt mit **QR ✓** hat ein Menü **⋯** (*📷 Neu scannen*, *QR-Code entfernen*); geht *Starten und bezahlen* nicht (sofort zurück oder 404): *Hat sich der QR-Code geändert?*; ein neuer QR-Code: *QR-Code aktualisiert – CS0002 · 1*. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Čeština
+
+- **📄 Nahrát účtenku PDF:** list **+** má dvě velká tlačítka, *📷 Fotka účtenky* a *📄 Nahrát účtenku PDF*, s návodem pro iPhone (*otevřete e-mail → klepněte na PDF → Sdílet → Uložit do Souborů, pak zde vyberte soubor*). PDF se přečte (čas, nabíjecí bod, kWh, €/kWh, celkem, číslo účtenky) a **nikdy se neuchovává**; údaje o kartě se nikdy neukládají ani nezobrazují.
+- **Jeden záznam na nabíjení:** účtenka doplní nabíjení rozpoznané autem nebo už zadané ve stejný čas (*Aktualizovat nabíjení v 16:42?*); známá účtenka: *Tato účtenka už je zaznamenaná*. **📄 Přiložit PDF** u záznamu. **Android:** *Sdílet → Náklady na auto* z pošty.
+- **QR na mapě:** každý bod s **QR ✓** má menu **⋯** (*📷 Naskenovat znovu*, *Odebrat QR*); když *Spustit a zaplatit* nefunguje (hned zpět nebo 404): *Změnil se QR?*; nový QR: *QR aktualizován – CS0002 · 1*. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+## 0.5.0rc1
+
+Release candidate: the saved QR codes on their charge points, a screen after each scan, and version numbers Home Assistant orders right.
+
+### English
+
+- **Version numbers:** Home Assistant compares versions as text, so `0.5.0b10` looked older than `0.5.0b9` and was not offered as an update. This is `0.5.0rc1` (after every beta); the next stable is `0.5.0`. From now on at most nine betas per version (b1…b9, then rc1…rc9).
+- **The saved QR codes are on their points:** when a source knows a station's points but not their codes, the codes of your QR codes and receipts name them (and the one still missing, from the others): every point shows its code (`CS0002 · 1`), **QR ✓** and **⚡ Start and pay**; *Scan QR* only where no QR is saved. QR codes are found by the point's code (`*1` = `*01`), by the station's code, or nearby (30 m, 50 m with the same operator). On top of the sheet: *3 of 4 points with a QR*, and the price you paid there.
+- **QR codes saved before** get their code (`CS0001 · 2` instead of *point 2*).
+- **After a scan** a screen stays: *✓ QR saved – station · CS0002 · 1 · CCS 50 kW*, with *⚡ Start and pay now* and *OK*, then the station's sheet with that point lit up. The same QR again: *This QR was already saved (CS0002 · 1, since 05/12)*.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Italiano
+
+- **Numeri di versione:** Home Assistant confronta le versioni come testo, quindi `0.5.0b10` risultava più vecchia di `0.5.0b9` e non veniva proposta come aggiornamento. Questa è la `0.5.0rc1` (dopo tutte le beta); la prossima stabile sarà la `0.5.0`. D'ora in poi al massimo nove beta per versione (b1…b9, poi rc1…rc9).
+- **I QR salvati sono sui loro punti:** se una fonte conosce i punti di una stazione ma non i loro codici, i codici dei tuoi QR e delle tue ricevute li nominano (e quello che manca, dagli altri): ogni punto mostra il suo codice (`CS0002 · 1`), **QR ✓** e **⚡ Avvia e paga**; *Scansiona QR* solo dove non c'è un QR. I QR si trovano per codice del punto (`*1` = `*01`), per codice della stazione o per vicinanza (30 m, 50 m con lo stesso gestore). In cima al foglio: *3 di 4 punti con QR* e il prezzo che hai pagato lì.
+- **I QR salvati prima** ricevono il loro codice (`CS0001 · 2` invece di *punto 2*).
+- **Dopo la scansione** resta una schermata: *✓ QR salvato – stazione · CS0002 · 1 · CCS 50 kW*, con *⚡ Avvia e paga ora* e *OK*, poi il foglio della stazione con quel punto evidenziato. Lo stesso QR di nuovo: *Questo QR era già salvato (CS0002 · 1, dal 05/12)*.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Deutsch
+
+- **Versionsnummern:** Home Assistant vergleicht Versionen als Text, daher wirkte `0.5.0b10` älter als `0.5.0b9`. Dies ist `0.5.0rc1`; die nächste stabile ist `0.5.0`. Künftig höchstens neun Betas pro Version (b1…b9, dann rc1…rc9).
+- **Gespeicherte QR-Codes an ihren Ladepunkten:** kennt eine Quelle die Punkte, aber nicht ihre Codes, benennen deine QR-Codes und Belege sie; jeder Punkt zeigt seinen Code, **QR ✓** und **⚡ Starten und bezahlen**; oben *3 von 4 Ladepunkten mit QR-Code* und dein bezahlter Preis. Ältere QR-Codes erhalten ihren Code.
+- **Nach dem Scannen** bleibt ein Bildschirm (*✓ QR-Code gespeichert – Station · CS0002 · 1 · CCS 50 kW*), danach das Blatt der Station mit dem Punkt hervorgehoben; ein schon gespeicherter QR-Code wird gemeldet. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Čeština
+
+- **Čísla verzí:** Home Assistant porovnává verze jako text, takže `0.5.0b10` vypadala starší než `0.5.0b9`. Toto je `0.5.0rc1`; další stabilní bude `0.5.0`. Nadále nejvýš devět bet na verzi (b1…b9, pak rc1…rc9).
+- **Uložené QR jsou u svých bodů:** když zdroj zná body stanice, ale ne jejich kódy, pojmenují je kódy vašich QR a účtenek; každý bod ukazuje svůj kód, **QR ✓** a **⚡ Spustit a zaplatit**; nahoře *3 z 4 bodů s QR* a vaše zaplacená cena. Starší QR dostanou svůj kód.
+- **Po naskenování** zůstane obrazovka (*✓ QR uložen – stanice · CS0002 · 1 · CCS 50 kW*), pak list stanice se zvýrazněným bodem; už uložený QR se ohlásí. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+## 0.5.0b10
+
+Beta: only my car, without a car to compare with; the car is the first page.
+
+### English
+
+- **What do you want to know?** The first step of the setup (and of *Configure*) offers three modes: **Only the spending**, **Compare with my old car** (as before; existing installations stay here) and **Compare with a reference car**. The mode can be changed at any time: nothing entered is lost.
+- **Only the spending:** spent in all and this month, the real cost of the km, €/100 km, km and % electric, tank and battery, the **next fixed cost** from the day it is due and the payment card. Charts: spending per month by kind, €/100 km over time, prices paid per L and kWh. Optional **total cost of ownership**, per month and per km. No *Saved*, payback or break-even, and their sensors are not created.
+- **A reference car:** *With it you would have spent X € (±Y)*; nothing to pay back unless you enter a purchase price.
+- **The car first:** the app and the panel open on the **Car** tab, now the first in the bottom bar (the overview without a linked car). **Settings → Start page**: Car, Overview, Map or Last opened, for each phone.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Italiano
+
+- **Cosa vuoi sapere?** Il primo passo della configurazione (e di *Configura*) offre tre modalità: **Solo le spese**, **Confronto con la vecchia auto** (come prima; le installazioni esistenti restano qui) e **Confronto con un'auto di riferimento**. La modalità si cambia quando vuoi: nessuna voce si perde.
+- **Solo le spese:** speso in tutto e questo mese, costo reale dei km, €/100 km, km e % in elettrico, serbatoio e batteria, la **prossima spesa fissa** dal giorno di scadenza e la card del pagamento. Grafici: spesa al mese per categoria, €/100 km nel tempo, prezzi pagati per L e kWh. Se vuoi, il **costo totale di possesso**, al mese e al km. Niente *Risparmiato*, ammortamento o pareggio, e i loro sensori non vengono creati.
+- **Un'auto di riferimento:** *Con quell'auto avresti speso X € (±Y)*; niente da ripagare, a meno che tu non inserisca un prezzo d'acquisto.
+- **Prima l'auto:** l'app e il pannello si aprono sulla scheda **Auto**, ora la prima nella barra in basso (la Panoramica se non c'è un'auto collegata). **Impostazioni → Pagina iniziale**: Auto, Panoramica, Mappa o Ultima aperta, per ogni telefono.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Deutsch
+
+- **Was möchtest du wissen?** Der erste Schritt der Einrichtung (und von *Konfigurieren*) bietet drei Modi: **Nur die Kosten**, **Vergleich mit dem alten Auto** (wie bisher; bestehende Installationen bleiben hier) und **Vergleich mit einem Vergleichsauto**. Der Modus lässt sich jederzeit ändern, ohne Verlust.
+- **Nur die Kosten:** Ausgaben gesamt und diesen Monat, echte km-Kosten, €/100 km, km und % elektrisch, Tank und Batterie, die **nächsten Fixkosten** und die Bezahlung. Diagramme nach Art, €/100 km und bezahlte Preise. Optional die **Gesamtkosten des Besitzes**. Kein *Gespart*, keine Amortisation; deren Sensoren werden nicht angelegt.
+- **Vergleichsauto:** *Damit hättest du X € ausgegeben (±Y)*. **Zuerst das Auto:** App und Panel öffnen sich auf dem Tab **Auto**; **Einstellungen → Startseite** pro Handy. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Čeština
+
+- **Co chcete vědět?** První krok nastavení (i *Konfigurovat*) nabízí tři režimy: **Jen výdaje**, **Srovnání se starým autem** (jako dosud; stávající instalace zůstávají zde) a **Srovnání se srovnávacím autem**. Režim lze kdykoli změnit bez ztráty dat.
+- **Jen výdaje:** utraceno celkem a tento měsíc, skutečná cena km, €/100 km, km a % elektricky, nádrž a baterie, **nejbližší pevný náklad** a platba. Grafy podle druhu, €/100 km a zaplacené ceny. Volitelně **celkové náklady na vlastnictví**. Žádné *Ušetřeno* ani návratnost; jejich senzory se nevytvářejí.
+- **Srovnávací auto:** *S ním byste utratili X € (±Y)*. **Nejdřív auto:** aplikace a panel se otevírají na kartě **Auto**; **Nastavení → Úvodní stránka** pro každý telefon. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+## 0.5.0b9
+
+Beta: *Choose a photo of the QR* reads real phone photos.
+
+### English
+
+- **Photos from the gallery:** a 12 MP photo with the station's sticker small in it is now read. The photo is opened like Safari shows it (HEIC, turned as the camera held it) and looked through at 800 and 1600 px, in the middle, in a 3×3 grid of parts and at full size, also in grey with more contrast, for at most about 3 s, with *Looking for the QR…*.
+- **When it does not work, it says why:** *Can't find the QR: take the photo closer to the QR or crop it*, or *This picture can't be opened*, and **Paste the link**: the link of the QR as text, with the same checks against fake stickers.
+- **The camera:** if nothing is found for 5 s, it also looks at the whole frame bigger and in parts (a small or far sticker).
+- **In Home Assistant's log:** read, no QR or picture not readable, with size, tries and time; never the picture or the link. New service `car_costs.report_qr_read`.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Italiano
+
+- **Foto dalla galleria:** una foto da 12 MP con l'adesivo della colonnina piccolo ora viene letta. La foto si apre come la mostra Safari (HEIC, girata come la teneva la fotocamera) e viene esaminata a 800 e 1600 px, al centro, in una griglia 3×3 di pezzi e a piena dimensione, anche in grigio con più contrasto, per circa 3 s al massimo, con *Cerco il QR…*.
+- **Quando non funziona, dice perché:** *Non trovo il QR: avvicina la foto al QR o ritagliala*, oppure *Non riesco ad aprire questa immagine*, e **Incolla il link**: il link del QR come testo, con gli stessi controlli contro gli adesivi falsi.
+- **Fotocamera:** se per 5 s non trova niente, guarda anche l'intera inquadratura più grande e a pezzi (adesivo piccolo o lontano).
+- **Nel registro di Home Assistant:** letto, nessun QR o immagine non leggibile, con dimensione, tentativi e tempo; mai la foto né il link. Nuovo servizio `car_costs.report_qr_read`.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Deutsch
+
+- **Fotos aus der Galerie:** ein 12-MP-Foto mit kleinem Aufkleber der Säule wird jetzt gelesen. Das Foto wird geöffnet, wie Safari es zeigt (HEIC, richtig gedreht), und in 800 und 1600 px, in der Mitte, in einem 3×3-Raster und in voller Größe durchsucht, auch in Grau mit mehr Kontrast, höchstens etwa 3 s, mit *Suche den QR-Code…*.
+- **Wenn es nicht klappt, sagt es warum:** *QR-Code nicht gefunden: nimm das Foto näher auf oder schneide es zu* oder *Dieses Bild lässt sich nicht öffnen*, und **Link einfügen** mit denselben Prüfungen.
+- **Kamera:** nach 5 s ohne Treffer auch größer und in Teilen. **Im Protokoll von Home Assistant:** gelesen, kein QR oder Bild nicht lesbar, nie das Bild. Neuer Dienst `car_costs.report_qr_read`. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Čeština
+
+- **Fotky z galerie:** fotka 12 MP s malou nálepkou nabíječky se nyní přečte: otevře se jako v Safari (HEIC, správně otočená) a prohledá se v 800 a 1600 px, uprostřed, v mřížce 3×3 a v plné velikosti, i v šedé s vyšším kontrastem, nejvýš asi 3 s, s *Hledám QR…*.
+- **Když to nejde, řekne proč:** *QR nenalezen: vyfoťte QR zblízka nebo fotku ořízněte* nebo *Tento obrázek nejde otevřít*, a **Vložit odkaz** se stejnými kontrolami.
+- **Fotoaparát:** po 5 s bez výsledku hledá i ve větším a po částech. **V protokolu Home Assistantu:** přečteno, žádný QR nebo nečitelný obrázek, nikdy obrázek. Nová služba `car_costs.report_qr_read`. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+## 0.5.0b8
+
+Beta: the charge points of a station, AC and DC, each by its code.
+
+### English
+
+- **Points by code:** the bubble and the sheet of a station on the map show its charge points in two groups, **⚡ DC fast** and **🔌 AC**. Each with the short code on its sticker (*CS0002 · 01*), plug, power and what your car takes of it (*11 kW for you*), free / busy / unknown, price (public, what you last paid on that point, your cards), QR state and **⚡ Start and pay** or **📷 Scan QR**. Suitable and free points first, DC on top when the car takes it, with *≈ 25 min to reach 80 %*.
+- **Your car's power:** *My car* has the car's AC power (11 kW) and DC power (50 kW; 0 = no DC). The effective power is the lower of the point's and the car's. A plug-in hybrid can charge on DC too: the map filter *AC only* is now **Suitable for my car** (Type 2 and CCS).
+- **QR per point:** a QR with the point's code is saved on that point by itself (*QR saved for CS0002 · 01*). A QR for the whole station, without the point's number, stays on the station; after *Start and pay* the app asks which point you used. Fixed: two points with the same number on different pillars no longer overwrite each other's QR.
+- **Arrival notice:** offers the point you usually use (*⚡ CS0002 · 01 CCS*) and the other free ones.
+- **One point, all sources:** MobiData BW/AFIR, the Ladesäulenregister and your receipts (EVSE from the PDF) are merged by code. Charges keep the point used, and the station shows *Last time: CS0002 · 01 on …, … €/kWh*. New service `car_costs.set_charge_point`.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Italiano
+
+- **Punti per codice:** il fumetto e il foglio di una colonnina sulla mappa mostrano i punti di ricarica in due gruppi, **⚡ DC veloce** e **🔌 AC**. Ognuno con il codice corto dell'adesivo (*CS0002 · 01*), presa, potenza e quanto ne prende la tua auto (*per te 11 kW*), libero / occupato / non noto, prezzo (pubblico, il tuo ultimo pagato su quel punto, le tessere), stato del QR e **⚡ Avvia e paga** oppure **📷 Scansiona QR**. Prima i punti compatibili e liberi, DC in alto se l'auto lo supporta, con *≈ 25 min per arrivare all'80 %*.
+- **La potenza della tua auto:** in *La mia auto* ci sono la potenza AC (11 kW) e DC (50 kW; 0 = niente DC). La potenza effettiva è la minore tra quella del punto e quella dell'auto. Un'ibrida plug-in può caricare anche in DC: il filtro *Solo AC* della mappa diventa **Compatibili con la mia auto** (Type 2 e CCS).
+- **QR per punto:** un QR con il codice del punto si salva da solo su quel punto (*QR salvato su CS0002 · 01*). Un QR di tutta la colonnina, senza numero del punto, resta sulla colonnina; dopo *Avvia e paga* la app chiede quale punto hai usato. Corretto: due punti con lo stesso numero su colonnine diverse non si sovrascrivono più il QR.
+- **Notifica d'arrivo:** propone il punto che usi di solito (*⚡ CS0002 · 01 CCS*) e gli altri liberi.
+- **Un punto, tutte le fonti:** MobiData BW/AFIR, il Ladesäulenregister e le tue ricevute (EVSE dal PDF) vengono uniti per codice. Le ricariche tengono il punto usato e la colonnina mostra *Ultima volta: CS0002 · 01 il …, … €/kWh*. Nuovo servizio `car_costs.set_charge_point`.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Deutsch
+
+- **Punkte nach Code:** Blase und Blatt einer Säule auf der Karte zeigen ihre Ladepunkte in zwei Gruppen, **⚡ DC schnell** und **🔌 AC**: kurzer Code vom Aufkleber (*CS0002 · 01*), Stecker, Leistung und was dein Auto davon nimmt (*für dich 11 kW*), frei / belegt / unbekannt, Preis (öffentlich, zuletzt dort bezahlt, deine Karten), QR-Zustand und **⚡ Starten und bezahlen** oder **📷 QR scannen**. Passende und freie zuerst, DC oben, wenn das Auto es kann, mit *≈ 25 Min. bis 80 %*.
+- **Leistung deines Autos:** unter *Mein Auto* AC-Leistung (11 kW) und DC-Leistung (50 kW; 0 = kein DC); wirksam ist die kleinere von Punkt und Auto. Der Kartenfilter *Nur AC* heißt jetzt **Passend für mein Auto** (Type 2 und CCS).
+- **QR je Punkt:** ein QR-Code mit dem Code des Punktes wird von selbst dort gespeichert; einer für die ganze Säule bleibt bei der Säule, und nach *Starten und bezahlen* fragt die App, welchen Punkt du benutzt hast. Behoben: gleiche Punktnummern an verschiedenen Säulen überschreiben ihren QR-Code nicht mehr.
+- **Ankunftshinweis** mit dem Punkt, den du meist nimmst, und den anderen freien. MobiData BW/AFIR, Ladesäulenregister und Belege werden nach Code zusammengeführt; Ladungen merken sich den Punkt. Neuer Dienst `car_costs.set_charge_point`. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Čeština
+
+- **Body podle kódu:** bublina a list nabíječky na mapě ukazují nabíjecí body ve dvou skupinách, **⚡ DC rychlé** a **🔌 AC**: krátký kód z nálepky (*CS0002 · 01*), konektor, výkon a kolik z něj vezme vaše auto (*pro vás 11 kW*), volné / obsazené / neznámé, cena, stav QR a **⚡ Spustit a zaplatit** nebo **📷 Naskenovat QR**. Vhodné a volné nejdřív, DC nahoře, s *≈ 25 min do 80 %*.
+- **Výkon auta:** v *Moje auto* výkon AC (11 kW) a DC (50 kW; 0 = bez DC); platí menší z bodu a auta. Filtr mapy *Jen AC* je nyní **Vhodné pro moje auto** (Type 2 a CCS).
+- **QR pro bod:** QR s kódem bodu se uloží k tomu bodu sám; QR celé nabíječky zůstane u nabíječky a po *Spustit a zaplatit* se aplikace zeptá, který bod jste použili. Upozornění při příjezdu nabídne obvyklý bod a další volné. Nová služba `car_costs.set_charge_point`. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+## 0.5.0b7
+
+Beta: the QR of the charging station, and **⚡ Start and pay**.
+
+### English
+
+- **On arrival:** with the car parked within 50 m of a charging station on the map (or the phone there, if its position is allowed), and no QR saved for it, a banner at the top of the app asks *Are you at the … charging station? 📷 Scan the QR for next time*, and the same notice reaches the phone.
+- **One tap, the camera:** the camera opens inside the app and reads the QR (also on iPhone), with the torch where there is one, or *Choose a photo of the QR*. Read means saved on that station: *QR saved ✓* with the domain, no form. With several charge points (*01, *02) each one keeps its own.
+- **⚡ Start and pay:** in the station's bubble on the map, in the *Car* card while parked there and in the arrival notice. It opens the saved link in the phone's browser: the operator's own page. Car Costs handles no payment and never sees card data. The receipt is merged with the charge afterwards, as in 0.5.0b6.
+- **Against fake QR stickers:** only https links; the domain is shown; a domain no operator is known for, or a link without the station's ID, gets *Check that the QR is not a sticker stuck over the real one*. A QR with another domain for a station already saved is never replaced without asking.
+- **Settings → QR codes of charging stations:** the saved ones with domain and date, *Remove* and *Scan again*; *Propose scanning the QR on arrival*, *Arrival notice with Start and pay* (both on) and the radius (50 m). The links stay in your Home Assistant.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Italiano
+
+- **All'arrivo:** con l'auto parcheggiata entro 50 m da una colonnina della mappa (o il telefono lì, se la sua posizione è permessa) e nessun QR salvato, un banner in alto nella app chiede *Sei alla colonnina …? 📷 Scansiona il QR per la prossima volta*, e la stessa notifica arriva al telefono.
+- **Un tocco, la fotocamera:** si apre dentro la app e legge il QR (anche su iPhone), con la torcia dove c'è, oppure *Scegli foto del QR*. Letto vuol dire salvato su quella colonnina: *QR salvato ✓* con il dominio, nessun modulo. Con più punti di ricarica (*01, *02) ognuno tiene il suo.
+- **⚡ Avvia e paga:** nel fumetto della colonnina sulla mappa, nella card *Auto* quando è parcheggiata lì e nella notifica d'arrivo. Apre il link salvato nel browser del telefono: la pagina ufficiale dell'operatore. Car Costs non gestisce pagamenti e non vede i dati della carta. La ricevuta viene poi unita alla ricarica, come nella 0.5.0b6.
+- **Contro i QR falsi:** solo link https; il dominio viene mostrato; un dominio che non è di un operatore noto, o un link senza l'ID della colonnina, dà *Controlla che il QR non sia un adesivo sovrapposto*. Un QR con un altro dominio su una colonnina già salvata non sostituisce mai quello vecchio senza chiedere.
+- **Impostazioni → QR delle colonnine:** quelli salvati con dominio e data, *Rimuovi* e *Scansiona di nuovo*; *Proponi la scansione del QR all'arrivo*, *Notifica d'arrivo con Avvia e paga* (entrambe attive) e il raggio (50 m). I link restano nel tuo Home Assistant.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Deutsch
+
+- **Bei Ankunft:** steht das Auto bis 50 m von einer Ladesäule der Karte (oder das Handy dort, wenn sein Standort erlaubt ist) und ist kein QR-Code gespeichert, fragt ein Banner oben in der App *Bist du an der Ladesäule …? 📷 Scanne den QR-Code für das nächste Mal*, und derselbe Hinweis kommt aufs Handy.
+- **Ein Tipp, die Kamera:** sie öffnet sich in der App und liest den QR-Code (auch auf dem iPhone), mit Taschenlampe, wo es eine gibt, oder *Foto des QR wählen*. Gelesen heißt gespeichert: *QR-Code gespeichert ✓* mit der Domain, kein Formular. Mehrere Ladepunkte (*01, *02) haben je ihren eigenen.
+- **⚡ Starten und bezahlen:** in der Blase der Säule auf der Karte, in der Karte *Auto*, wenn es dort steht, und im Ankunftshinweis. Öffnet den gespeicherten Link im Browser: die Seite des Betreibers. Car Costs wickelt keine Zahlung ab und sieht keine Kartendaten.
+- **Gegen gefälschte QR-Aufkleber:** nur https; die Domain wird gezeigt; unbekannte Domain oder Link ohne die ID der Säule: Warnung. Ein QR-Code mit anderer Domain ersetzt den gespeicherten nie ohne Rückfrage.
+- **Einstellungen → QR-Codes der Ladesäulen:** gespeicherte mit Domain und Datum, *Entfernen*, *Neu scannen*; die beiden Optionen und der Umkreis (50 m). Die Links bleiben in deinem Home Assistant. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Čeština
+
+- **Při příjezdu:** když auto parkuje do 50 m od nabíječky z mapy (nebo je tam telefon, pokud je poloha povolena) a není uložen žádný QR, banner nahoře v aplikaci se zeptá *Jste u nabíječky …? 📷 Naskenujte QR kód pro příště* a stejné upozornění přijde do telefonu.
+- **Jedno klepnutí, fotoaparát:** otevře se v aplikaci a přečte QR (i na iPhonu), se svítilnou, kde je, nebo *Vybrat fotku QR*. Přečteno znamená uloženo: *QR uložen ✓* s doménou, žádný formulář. Více nabíjecích bodů (*01, *02) má každý svůj.
+- **⚡ Spustit a zaplatit:** v bublině nabíječky na mapě, v kartě *Auto*, když tam parkuje, a v upozornění při příjezdu. Otevře uložený odkaz v prohlížeči: stránku provozovatele. Car Costs nezpracovává platby a nevidí údaje karty.
+- **Proti falešným QR nálepkám:** jen https; doména se zobrazí; neznámá doména nebo odkaz bez ID nabíječky: varování. QR s jinou doménou nikdy nenahradí uložený bez dotazu.
+- **Nastavení → QR kódy nabíječek:** uložené s doménou a datem, *Odebrat*, *Naskenovat znovu*; obě volby a okruh (50 m). Odkazy zůstávají ve vašem Home Assistantu. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+## 0.5.0b6
+
+Beta: recognised charges that were wrong or counted twice. **Please look at the log after updating.**
+
+### English
+
+- **The estimate:** (battery at the end − at the start) × usable capacity ÷ charging efficiency (90%, can be set under *My car*), from the battery's own readings and Home Assistant's history. A charge the car fell silent in is no longer continued by the next one (its old start made far too many kWh). Without a reading at the start or the end there is no entry, only the notice *I saw a charge: enter the receipt*.
+- **No made-up cost:** the price is what you paid at that place last, or what the station publishes, and the entry says which. Otherwise it has **no cost** and counts nowhere until you enter the amount.
+- **No old position:** taken only if the car reported it for this charge.
+- **One entry:** saving a receipt or a charge by hand on the same day asks *Update the charge recognised at HH:MM?*
+- **To confirm:** a yellow badge in the log with *Confirm / Edit / Delete*, and a reminder the next day.
+- **Already saved twice?** A notice offers *Merge* or *Keep both*. Nothing is removed by itself.
+- **PDF receipts:** the PDF is passed to your AI Task and **never kept**; card and payment data are not asked for and are removed from what is read. Time of the session and the charge point's ID (EVSE ID) are read too; with the ID the price goes to exactly that station. Your AI service must be able to read PDFs; otherwise send a screenshot.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Italiano
+
+- **La stima:** (batteria alla fine − all'inizio) × capacità utile ÷ efficienza di carica (90%, si imposta in *La mia auto*), dalle letture della batteria e dallo storico di Home Assistant. Una ricarica durante la quale l'auto è rimasta muta non viene più continuata da quella dopo (il vecchio inizio dava molti kWh in più). Senza una lettura all'inizio o alla fine non nasce nessuna voce, solo l'avviso *Ho visto una ricarica: inserisci lo scontrino*.
+- **Nessun costo inventato:** il prezzo è quanto hai pagato lì l'ultima volta, o quello pubblicato dalla colonnina, e la voce dice quale. Altrimenti è **senza costo** e non conta da nessuna parte finché non inserisci l'importo.
+- **Nessuna posizione vecchia:** presa solo se l'auto l'ha comunicata per quella ricarica.
+- **Una voce sola:** salvando lo scontrino o una ricarica a mano nello stesso giorno viene chiesto *Aggiorno la ricarica rilevata alle HH:MM?*
+- **Da confermare:** badge giallo nel Registro con *Conferma / Modifica / Elimina*, e un promemoria il giorno dopo.
+- **Già salvate doppie?** Un avviso propone *Unisci* o *Tieni entrambe*. Niente viene cancellato da solo.
+- **Ricevute PDF:** il PDF viene passato al tuo AI Task e **non viene conservato**; i dati della carta e del pagamento non vengono chiesti e sono tolti da ciò che si legge. Sono letti anche l'orario della sessione e l'ID della colonnina (EVSE ID); con l'ID il prezzo va esattamente a quella stazione. Il tuo servizio AI deve saper leggere i PDF; altrimenti manda una schermata.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Deutsch
+
+- **Die Schätzung:** (Batterie am Ende − am Anfang) × nutzbare Kapazität ÷ Ladewirkungsgrad (90 %, einstellbar unter *Mein Auto*), aus den Werten der Batterie und dem Verlauf von Home Assistant. Eine Ladung, bei der das Auto verstummte, wird nicht mehr von der nächsten fortgesetzt. Ohne Wert am Anfang oder Ende gibt es keinen Eintrag, nur den Hinweis, den Beleg einzutragen.
+- **Keine erfundenen Kosten:** der Preis ist der dort zuletzt bezahlte oder der von der Ladesäule veröffentlichte; sonst bleibt der Eintrag **ohne Betrag** und zählt erst, wenn du ihn einträgst.
+- **Keine alte Position.**
+- **Ein Eintrag:** beim Speichern eines Belegs am selben Tag wird gefragt, ob die erkannte Ladung aktualisiert werden soll.
+- **Zu bestätigen:** gelbes Zeichen im Protokoll mit *Bestätigen / Bearbeiten / Löschen*, und eine Erinnerung am nächsten Tag.
+- **Schon doppelt gespeichert?** Ein Hinweis bietet *Zusammenführen* oder *Beide behalten*. Nichts wird von selbst gelöscht.
+- **PDF-Belege:** werden an deinen AI Task gegeben und **nie aufbewahrt**; Zahlungsdaten werden entfernt. Auch Uhrzeit und Ladepunkt-ID (EVSE-ID) werden gelesen. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Čeština
+
+- **Odhad:** (baterie na konci − na začátku) × využitelná kapacita ÷ účinnost nabíjení (90 %, lze nastavit). Bez údaje na začátku nebo na konci záznam nevznikne, jen upozornění na zadání účtenky.
+- **Žádná vymyšlená cena:** buď naposledy zaplacená tam, nebo zveřejněná stanicí; jinak je záznam **bez ceny** a nepočítá se, dokud ji nezadáte.
+- **Žádná stará poloha.**
+- **Jeden záznam:** při uložení účtenky ze stejného dne se aplikace zeptá, zda aktualizovat rozpoznané nabíjení.
+- **K potvrzení:** žlutý štítek v záznamech s tlačítky a připomínka další den.
+- **Už dvakrát uloženo?** Upozornění nabídne sloučit, nebo ponechat obě. Nic se nemaže samo.
+- **Účtenky PDF:** předají se AI Task a **neuchovávají se**; platební údaje se odstraní. Čte se i čas a ID nabíjecího bodu. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+## 0.5.0b5
+
+Beta: the map's controls made for the phone.
+
+### English
+
+- **One row instead of four:** the search with **Filters** (⚙︎) inside, and one thin line that says what is shown. Radius, chargers and petrol stations, fuel, *All / With a price only / Free only / AC only* and order are in a sheet with *Reset* and *Apply*, kept on the phone. The same on PC and tablet.
+- **A bigger map:** at least 70% of the screen; car, home and destination are round buttons on it. The bar at the bottom is flat there and covers neither the map nor its attribution.
+- **The list is a sheet** you pull up: closed the cheapest station, half a few of them, open the whole list. On the phone *My prices* now follow the stations.
+- **No more labels on top of each other:** nearby prices go into a group that says from which price (*21 · from 0,34 €*), and no price lies on the car or the house.
+- Buttons at least 44 px, texts of the map 15 px or more. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Italiano
+
+- **Una riga invece di quattro:** la ricerca con dentro i **Filtri** (⚙︎) e una riga sottile che dice cosa è mostrato. Raggio, colonnine e distributori, carburante, *Tutte / Solo con prezzo / Solo libere / Solo AC* e ordine sono in un foglio con *Ripristina* e *Applica*, salvati sul telefono. Uguale su PC e tablet.
+- **Mappa più grande:** almeno il 70% dello schermo; auto, casa e destinazione sono pulsanti rotondi sopra. Lì la barra in basso è piatta e non copre né la mappa né l'attribuzione.
+- **L'elenco è un foglio** da tirare su: chiuso la stazione più economica, a metà qualche riga, aperto l'elenco completo. Sul telefono *I miei prezzi* ora vengono dopo le stazioni.
+- **Niente più fumetti sovrapposti:** i prezzi vicini entrano in un gruppo che dice da quale prezzo (*21 · da 0,34 €*), e nessun prezzo finisce sull'auto o sulla casa.
+- Pulsanti di almeno 44 px, testi della mappa da 15 px in su. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Deutsch
+
+- **Eine Zeile statt vier:** die Suche mit den **Filtern** (⚙︎) darin und eine schmale Zeile mit dem, was gezeigt wird. Umkreis, Ladesäulen und Tankstellen, Kraftstoff, *Alle / Nur mit Preis / Nur freie / Nur AC* und Reihenfolge stehen in einem Blatt mit *Zurücksetzen* und *Anwenden*, auf dem Handy gespeichert. Ebenso auf PC und Tablet.
+- **Größere Karte:** mindestens 70 % des Bildschirms; Auto, Zuhause und Ziel sind runde Knöpfe darauf. Die Leiste unten ist dort flach und verdeckt weder Karte noch Quellenangabe.
+- **Die Liste ist ein Blatt** zum Hochziehen: geschlossen die günstigste Station, halb einige, offen alle. *Meine Preise* stehen auf dem Handy jetzt hinter den Stationen.
+- **Keine übereinanderliegenden Preise mehr:** nahe Preise werden zu einer Gruppe (*21 · ab 0,34 €*). ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Čeština
+
+- **Jeden řádek místo čtyř:** hledání s **Filtry** (⚙︎) uvnitř a úzký řádek s tím, co je zobrazeno. Okruh, nabíječky a čerpací stanice, palivo, *Všechny / Jen s cenou / Jen volné / Jen AC* a řazení jsou v listu s tlačítky *Obnovit* a *Použít*, uložené v telefonu. Stejně na PC a tabletu.
+- **Větší mapa:** alespoň 70 % obrazovky; auto, domov a cíl jsou kulatá tlačítka na mapě. Spodní lišta nezakrývá mapu ani uvedení zdrojů.
+- **Seznam je list**, který se vytahuje: zavřený ukazuje nejlevnější stanici, napůl několik, otevřený všechny. *Moje ceny* jsou v telefonu až za stanicemi.
+- **Ceny se už nepřekrývají:** blízké se spojí do skupiny (*21 · od 0,34 €*). ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+## 0.5.0b4
+
+Beta: look for a place on the map before you leave.
+
+### English
+
+- **Search above the map:** *Search a place or an address* with suggestions while you type. The map goes there with a 📍 *Destination* pin and shows chargers and petrol stations within 5, 10 or 25 km from the sources of that country; distances from the destination, same sorting and filters. 🚙 *Car* · 🏠 *Home* · 📍 *Destination*. Outside Germany most chargers need the free Open Charge Map key.
+- **Take me there** (Apple or Google Maps) and **Save as favourite** from a station; the last 5 destinations and the favourites are kept on that phone or browser only.
+- **Privacy:** suggestions come from Photon (komoot, OpenStreetMap data), because Nominatim does not allow autocomplete. Only what you type and a language are sent, only while you type; nothing is written to disk.
+- *Along the route* is not there yet: it needs a routing service and many more questions to the sources. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Italiano
+
+- **Ricerca sopra la mappa:** *Cerca un luogo o un indirizzo* con suggerimenti mentre scrivi. La mappa va lì con il segnaposto 📍 *Destinazione* e mostra colonnine e distributori entro 5, 10 o 25 km dalle fonti di quel paese; distanze dalla destinazione, stessi ordinamenti e filtri. 🚙 *Auto* · 🏠 *Casa* · 📍 *Destinazione*. Fuori dalla Germania per la maggior parte delle colonnine serve la chiave gratuita di Open Charge Map.
+- **Portami qui** (Apple o Google Maps) e **Salva come preferita** da una colonnina; le ultime 5 destinazioni e le preferite restano solo su quel telefono o browser.
+- **Privacy:** i suggerimenti vengono da Photon (komoot, dati OpenStreetMap), perché Nominatim vieta il completamento automatico. Partono solo quello che scrivi e una lingua, solo mentre scrivi; niente è scritto su disco.
+- *Lungo il percorso* non c'è ancora: richiede un servizio di percorsi e molte più richieste alle fonti. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Deutsch
+
+- **Suche über der Karte:** *Ort oder Adresse suchen* mit Vorschlägen beim Tippen. Die Karte springt mit einer 📍 *Ziel*-Markierung dorthin und zeigt Ladesäulen und Tankstellen im Umkreis von 5, 10 oder 25 km aus den Quellen dieses Landes; Entfernungen vom Ziel, dieselbe Sortierung und dieselben Filter. Außerhalb Deutschlands braucht es für die meisten Ladesäulen den kostenlosen Open-Charge-Map-Schlüssel.
+- **Dorthin führen** (Apple oder Google Maps) und **Als Favorit speichern**; die letzten 5 Ziele und die Favoriten bleiben nur auf diesem Handy oder Browser.
+- **Datenschutz:** Die Vorschläge kommen von Photon (komoot, OpenStreetMap-Daten), weil Nominatim Autovervollständigung verbietet. Gesendet werden nur das Getippte und eine Sprache, nur beim Tippen; nichts wird auf die Platte geschrieben.
+- *Entlang der Route* gibt es noch nicht. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Čeština
+
+- **Hledání nad mapou:** *Hledat místo nebo adresu* s návrhy během psaní. Mapa se tam přesune se značkou 📍 *Cíl* a ukáže nabíječky a čerpací stanice do 5, 10 nebo 25 km ze zdrojů dané země; vzdálenosti od cíle, stejné řazení a filtry. Mimo Německo je pro většinu nabíječek potřeba bezplatný klíč Open Charge Map.
+- **Navigovat sem** (Apple nebo Google Maps) a **Uložit mezi oblíbená**; posledních 5 cílů a oblíbená zůstávají jen v tomto telefonu nebo prohlížeči.
+- **Soukromí:** návrhy dává Photon (komoot, data OpenStreetMap), protože Nominatim automatické doplňování zakazuje. Odesílá se jen napsaný text a jazyk, jen během psaní; nic se neukládá na disk.
+- *Podél trasy* zatím chybí. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+## 0.5.0b3
+
+Beta: charging stations that were missing, and charging cards you can switch off.
+
+### English
+
+- **Germany:** the official *Ladesäulenregister* of the Bundesnetzagentur (CC BY 4.0) adds the public chargers MobiData BW does not have, without price or availability. The same station appears once (30 m, or the same operator at the same address); live data and prices win. With a key, Open Charge Map is asked in Germany too.
+- **A charge where no source has a station** becomes a point of your own with what you paid; the app asks *Where did you charge?* and knows it the next time. Map filter *All / With a price only*.
+- **Cards** have an **Active** switch: switched off they are left out of the map, the calculations and the notices. *No card (app/bank card at the charger)* is the default of recognised charges, and an amount really paid is never replaced by a card's price.
+- **Compare:** the map takes the best of public price, active cards and what you paid there and says *cheaper without a card*; a paid charge says what a card would have cost. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Italiano
+
+- **Germania:** il *Ladesäulenregister* ufficiale della Bundesnetzagentur (CC BY 4.0) aggiunge le colonnine pubbliche che MobiData BW non ha, senza prezzo né disponibilità. La stessa colonnina compare una volta (30 m, o stesso gestore allo stesso indirizzo); vincono i dati dal vivo e i prezzi. Con la chiave, Open Charge Map è chiesta anche in Germania.
+- **Una ricarica dove nessuna fonte ha una colonnina** diventa un punto tuo con quello che hai pagato; l'app chiede *Dove hai caricato?* e la volta dopo lo sa. Filtro in mappa *Tutte / Solo con prezzo*.
+- **Le tessere** hanno l'interruttore **Attiva**: spente non compaiono in mappa, nei calcoli e negli avvisi. *Nessuna tessera (app/carta alla colonnina)* è il default delle ricariche riconosciute, e un totale davvero pagato non viene mai sostituito dal prezzo di una tessera.
+- **Confronto:** la mappa prende il migliore tra prezzo pubblico, tessere attive e quello che hai pagato lì e dice *più conveniente senza tessera*; una ricarica pagata dice quanto sarebbe costata con la tessera. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Deutsch
+
+- **Deutschland:** das amtliche *Ladesäulenregister* der Bundesnetzagentur (CC BY 4.0) ergänzt die öffentlichen Ladesäulen, die MobiData BW fehlen, ohne Preis und Verfügbarkeit. Dieselbe Säule erscheint einmal (30 m, oder derselbe Betreiber an derselben Adresse); Live-Daten und Preise gewinnen. Mit Schlüssel wird Open Charge Map auch in Deutschland gefragt.
+- **Eine Ladung, wo keine Quelle eine Säule kennt,** wird ein eigener Punkt mit deinem bezahlten Preis; die App fragt *Wo haben Sie geladen?* und weiß es beim nächsten Mal. Kartenfilter *Alle / Nur mit Preis*.
+- **Karten** haben den Schalter **Aktiv**: Ausgeschaltet fehlen sie auf der Karte, in Berechnungen und Hinweisen. *Keine Karte* ist die Vorgabe erkannter Ladungen, und ein wirklich bezahlter Betrag wird nie durch einen Kartenpreis ersetzt.
+- **Vergleich:** Die Karte nimmt das Beste aus öffentlichem Preis, aktiven Karten und deinem bezahlten Preis und sagt *ohne Karte günstiger*; eine bezahlte Ladung zeigt, was eine Karte gekostet hätte. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Čeština
+
+- **Německo:** úřední *Ladesäulenregister* agentury Bundesnetzagentur (CC BY 4.0) doplňuje veřejné nabíječky, které MobiData BW nemá, bez ceny a dostupnosti. Stejná stanice se zobrazí jednou (30 m, nebo stejný provozovatel na stejné adrese); živá data a ceny mají přednost. S klíčem se Open Charge Map ptá i v Německu.
+- **Nabití tam, kde žádný zdroj nemá nabíječku,** se stane vaším bodem se zaplacenou cenou; aplikace se zeptá *Kde jste nabíjeli?* a příště to ví. Filtr mapy *Všechny / Jen s cenou*.
+- **Karty** mají přepínač **Aktivní**: vypnuté se nezobrazují na mapě, ve výpočtech ani v upozorněních. *Bez karty* je výchozí u rozpoznaných nabití a skutečně zaplacenou částku cena karty nikdy nenahradí.
+- **Srovnání:** mapa bere nejlepší z veřejné ceny, aktivních karet a vámi zaplacené ceny a řekne *bez karty levnější*; zaplacené nabití ukáže, kolik by stála karta. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+## 0.5.0b2
+
+Beta: reading receipts when the AI is busy, and where the car was parked.
+
+### English
+
+- **Receipts:** when the AI service is busy (503, 429, timeout) the app tries again by itself after 2, 5 and 12 seconds and says so. If it still fails: a plain message in Home Assistant's language, **Try again** with the same photo (also after closing the sheet) or **enter by hand** with the photo attached. A wrong key or a used-up quota says what to check.
+- **Backup AI Task** (optional, step *Electricity and receipts*): asked while the first one is busy.
+- **Position:** *Parked here at …* instead of a distance without a time; within 150 m it is *At home*. *On the road* with the last parking when the car moves or a trip ended later; a note when km or lock changed but the position did not.
+- **Update position** (at most once every 10 minutes) and **Open in Maps**; the car on the map carries the time. Optional approximate address (off by default; it sends the car's position to OpenStreetMap). ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Italiano
+
+- **Scontrini:** quando il servizio AI è occupato (503, 429, timeout) l'app riprova da sola dopo 2, 5 e 12 secondi e lo dice. Se non riesce: un messaggio chiaro nella lingua di Home Assistant, **Riprova** con la stessa foto (anche dopo aver chiuso il foglio) o **Inserisci a mano** con la foto allegata. Chiave sbagliata o quota finita: dice cosa controllare.
+- **AI Task di riserva** (facoltativo, passo *Corrente e scontrini*): usato quando il primo è occupato.
+- **Posizione:** *Parcheggiata qui alle …* invece di una distanza senza ora; entro 150 m è *A casa*. *In viaggio* con l'ultimo parcheggio se l'auto si muove o un viaggio è finito dopo; un avviso se km o serratura cambiano ma la posizione no.
+- **Aggiorna posizione** (al massimo una volta ogni 10 minuti) e **Apri in Mappe**; l'auto sulla mappa porta l'ora. Indirizzo approssimato facoltativo (spento all'inizio; manda la posizione dell'auto a OpenStreetMap). ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Deutsch
+
+- **Belege:** Ist der KI-Dienst ausgelastet (503, 429, Zeitüberschreitung), versucht es die App nach 2, 5 und 12 Sekunden selbst erneut und sagt das. Klappt es nicht: eine klare Meldung in der Sprache von Home Assistant, **Erneut versuchen** mit demselben Foto (auch nach dem Schließen) oder **von Hand eingeben** mit angehängtem Foto. Falscher Schlüssel oder aufgebrauchtes Kontingent: Es steht da, was zu prüfen ist.
+- **Ersatz-AI-Task** (optional, Schritt *Strom und Belege*): gefragt, wenn die erste ausgelastet ist.
+- **Position:** *Hier geparkt um …* statt einer Entfernung ohne Zeit; innerhalb von 150 m heißt es *Zu Hause*. *Unterwegs* mit der letzten Parkposition, wenn das Auto fährt oder später eine Fahrt endete; ein Hinweis, wenn sich km oder Schloss ändern, die Position aber nicht.
+- **Position aktualisieren** (höchstens alle 10 Minuten) und **In Karten öffnen**; das Auto auf der Karte trägt die Zeit. Ungefähre Adresse optional (anfangs aus; sendet die Position des Autos an OpenStreetMap). ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Čeština
+
+- **Účtenky:** když je AI služba vytížená (503, 429, vypršení času), aplikace to po 2, 5 a 12 sekundách zkusí sama znovu a řekne to. Když se to nepovede: srozumitelná zpráva v jazyce Home Assistantu, **Zkusit znovu** se stejnou fotkou (i po zavření) nebo **zadat ručně** s přiloženou fotkou. Špatný klíč nebo vyčerpaná kvóta: řekne, co zkontrolovat.
+- **Záložní AI Task** (volitelný, krok *Elektřina a účtenky*): použije se, když je první vytížený.
+- **Poloha:** *Zaparkováno zde v …* místo vzdálenosti bez času; do 150 m je to *Doma*. *Na cestě* s posledním parkováním, když auto jede nebo později skončila jízda; upozornění, když se změní km nebo zámek, ale poloha ne.
+- **Aktualizovat polohu** (nejvýše jednou za 10 minut) a **Otevřít v Mapách**; auto na mapě nese čas. Přibližná adresa volitelně (zpočátku vypnutá; posílá polohu auta do OpenStreetMap). ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+## 0.5.0b1
+
+Beta: prices on the map beyond Germany.
+
+### English
+
+- **More countries:** fuel prices in Italy (MIMIT), France, Spain and mainland Portugal (DGEG); charging stations in the Netherlands (NDW, with availability and prices), France (IRVE) and Finland (Digitraffic). Open Charge Map stands in where there is no national source. Near a border both sides are asked.
+- **Every price says where it is from:** country and source on each station, currency and time of the price ("yesterday at 08:00" in Italy), nothing converted; Super 98, LPG and CNG where they exist.
+- **Sources in your hands:** switch each one off in the options (*My car*), see its state, and find all credits in the app's settings. Where a country publishes no prices, the map says so.
+- Austria's fuel prices are not included: E-Control does not allow third-party apps. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Italiano
+
+- **Più paesi:** prezzi del carburante in Italia (MIMIT), Francia, Spagna e Portogallo continentale (DGEG); colonnine nei Paesi Bassi (NDW, con disponibilità e prezzi), Francia (IRVE) e Finlandia (Digitraffic). Open Charge Map fa da ripiego dove manca una fonte nazionale. Vicino a un confine si chiede a entrambi i paesi.
+- **Ogni prezzo dice da dove viene:** paese e fonte su ogni stazione, valuta e ora del dato («ieri alle 08:00» in Italia), nessuna conversione; Super 98, GPL e metano dove ci sono.
+- **Fonti sotto controllo:** ognuna si spegne nelle opzioni (*La mia auto*), con il suo stato; le attribuzioni sono nelle impostazioni dell'app. Dove un paese non pubblica prezzi, la mappa lo dice.
+- Il carburante in Austria non c'è: E-Control non permette l'uso ad app di terzi. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Deutsch
+
+- **Mehr Länder:** Spritpreise in Italien (MIMIT), Frankreich, Spanien und Festland-Portugal (DGEG); Ladesäulen in den Niederlanden (NDW, mit Belegung und Preisen), Frankreich (IRVE) und Finnland (Digitraffic). Open Charge Map springt ein, wo es keine nationale Quelle gibt. Nahe einer Grenze werden beide Seiten gefragt.
+- **Jeder Preis nennt seine Herkunft:** Land und Quelle an jeder Station, Währung und Zeit des Preises (in Italien „gestern um 08:00“), ohne Umrechnung; Super 98, Autogas und Erdgas, wo es sie gibt.
+- **Quellen im Griff:** jede lässt sich in den Optionen (*Mein Auto*) abschalten, mit ihrem Zustand; alle Quellenangaben stehen in den Einstellungen der App. Wo ein Land keine Preise veröffentlicht, sagt es die Karte.
+- Spritpreise in Österreich fehlen: Die E-Control erlaubt Apps Dritter die Nutzung nicht. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Čeština
+
+- **Více zemí:** ceny paliv v Itálii (MIMIT), Francii, Španělsku a pevninském Portugalsku (DGEG); nabíječky v Nizozemsku (NDW, s obsazeností a cenami), ve Francii (IRVE) a Finsku (Digitraffic). Open Charge Map zaskočí tam, kde není národní zdroj. U hranic se ptá obou zemí.
+- **Každá cena říká, odkud je:** země a zdroj u každé stanice, měna a čas ceny (v Itálii „včera v 08:00“), bez přepočtu; Natural 98, LPG a CNG tam, kde jsou.
+- **Zdroje pod kontrolou:** každý lze vypnout v možnostech (*Moje auto*), s jeho stavem; uvedení zdrojů je v nastavení aplikace. Kde země ceny nezveřejňuje, mapa to řekne.
+- Ceny paliv v Rakousku chybí: E-Control nedovoluje použití aplikacím třetích stran. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
 ## 0.4.0
 
 The stable release of everything tried in the betas 0.3.0b1 – 0.4.0b6.

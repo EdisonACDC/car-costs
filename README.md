@@ -35,6 +35,16 @@
   <img src="docs/images/screenshots.png" alt="Car Costs screenshots, light and dark: overview, log, charts, receipt form, tablet">
 </p>
 
+<p align="center">
+  <img src="docs/images/v050-auto.png" width="150" alt="Car tab">
+  <img src="docs/images/v050-spese.png" width="150" alt="Costs">
+  <img src="docs/images/v050-mappa.png" width="150" alt="Map with a station's charge points">
+  <img src="docs/images/v050-registro.png" width="150" alt="Log">
+  <img src="docs/images/v050-avvisi.png" width="150" alt="Settings → Alerts">
+</p>
+
+<p align="center"><sub>0.5.0 on a phone (390×844): Car · Costs · Map with a station · Log · Settings → Alerts. Demo data.</sub></p>
+
 ## Features
 
 - **Car Costs in the side menu** of Home Assistant: a "glass" app that fits phone, tablet and PC, in the
@@ -55,6 +65,11 @@
 - A **map** of chargers and petrol stations with prices, together with **your own paid prices**.
 - **Real cost of the km**, **how the car is paid** (down payment, instalments, balloon) and **charging cards**
   (also an *ADAC e-Charge* preset), with notices to unplug and before a blocking fee starts.
+- **The station's QR and ⚡ Start and pay**, charge points by code (DC/AC) with plug, power, state and price,
+  **PDF receipts**, and three modes: only the spending, the old car, or a reference car.
+- **Measured electric and petrol km**, with climate and standby losses apart, recounted from the history.
+- **Cheap refuel alert** (off by default): the cheapest place near the car when battery or tank run low.
+- A **bottom bar** (Car · Costs · ＋ · Map · Log) and a **search on the map**.
 - **EUR, CZK or GBP.** English, Italian, German and Czech, following Home Assistant's language.
 
 ## Requirements
@@ -64,8 +79,9 @@
   cost of the km; without it, km come from a sensor or from your refuels.
 - **For receipt photos (optional):** an **AI Task** entity that reads images, for example Google Gemini with a
   free key.
-- **For petrol prices on the map (optional):** a free [Tankerkönig API key](https://creativecommons.tankerkoenig.de/)
-  or Home Assistant's Tankerkönig integration (Germany). Chargers in Germany need no key; elsewhere a free
+- **For prices on the map (optional):** most countries need nothing (see [Countries and sources](#countries-and-sources)).
+  Germany's petrol prices need a free [Tankerkönig API key](https://creativecommons.tankerkoenig.de/) or Home
+  Assistant's Tankerkönig integration; where there is no national source of chargers, a free
   [Open Charge Map](https://openchargemap.org/) key.
 - **Optional:** a plug or wallbox with a kWh sensor; Nabu Casa or an external URL to use the phone app away from home.
 
@@ -85,22 +101,56 @@
 
 The setup has a few short steps; everything can be changed later from **Settings → Devices & services → Car Costs → Configure**.
 
-1. **Car**: name, type (petrol/diesel, plug-in hybrid, electric), currency, purchase price, extra costs
+1. **Car**: first *What do you want to know?* (see below), then name, type (petrol/diesel, plug-in hybrid, electric), currency, purchase price, extra costs
    (wallbox, registration…), delivery date, odometer at delivery, odometer sensor (optional) and whether to
    **show Car Costs in the side menu**.
 2. **Electricity and receipts**: price at home (or a price sensor), the kWh sensor of the plug or wallbox,
    the public charging price per kWh (optional), the electric consumption (kWh/100 km, optional), the
    electric km and petrol km sensors (optional) and the **AI Task** entity that reads receipts.
-3. **Car to compare with**: the old car, its fuel, consumption, fuel price (or a sensor) and sale price.
+3. **Car to compare with** (not in *Only the spending*): the old car, its fuel, consumption, fuel price (or a sensor)
+   and sale price; or a reference car with its name, fuel, consumption and price (fixed, a sensor or Tankerkönig).
 4. **Payment** (optional): down payment, instalments and balloon payment, and what the old car covers.
-5. **Yearly costs**: tax, insurance and maintenance of both cars; optionally the expected repairs of the old
-   car and the value loss of the new one.
+5. **Yearly costs**: tax, insurance and maintenance (with the day each is due, optional); those of the other car
+   only when comparing; optionally the expected repairs of the old car, the value loss of the new one and the
+   **total cost of ownership**.
 6. **My car** (optional): the car's device, the usable battery capacity and the two optional map keys. With a
    device, a seventh step shows the entities found, to check or correct.
 
 With several cars, add the integration once per car; the panel and the app offer a car selector.
 
+### What do you want to know? Three modes
+
+<p align="center">
+  <img src="docs/images/modes.png" width="820" alt="The overview in the three modes: only the spending, against the old car, against a reference car (invented data)">
+</p>
+
+- **Only the spending** (left): what the car costs, without another car. Spent (in all and this month), the real
+  cost of the km driven, €/100 km (petrol, electric, mixed), km driven and % electric, what is in the tank and the
+  battery, the **next fixed cost** (tax, insurance or service, from the day it is due) and the payment card. The
+  charts show spending per month by kind, €/100 km over time and the prices paid per L and kWh. Optionally the
+  **total cost of ownership**: energy + fixed costs + the purchase (the instalments paid, or the price spread over
+  the years you mean to keep the car), per month and per km. No *Saved*, no payback, no break-even: the sensors
+  for the comparison and the payback are not created.
+- **Compare with my old car** (middle): as before. Installations from before 0.5.0b10 stay in this mode.
+- **Compare with a reference car** (right): a car you did not own, for example an average diesel. The overview
+  says *With it you would have spent X € (±Y)*. Nothing to pay back, unless you enter a purchase price for it.
+
+The mode can be changed at any time under **Configure**: nothing entered is lost, the hidden fields stay saved.
+
+**Start page.** The app and the panel open on the **Car** tab (the first in the bottom bar), or on the overview
+without a linked car. Under **Settings → Start page** each phone can choose Car, Overview, Map or *Last opened*.
+Notifications and direct links still open their own page.
+
 ## Car type, electric km, currency
+
+- **Measured km.** For a plug-in hybrid with the car's battery and tank level (MySkoda and the like) and a km
+  sensor, each change of the km is split by what went down: only the battery → electric km, only the tank →
+  petrol km, both → by the energy. A tank drop counts from 3 % and once the next reading confirms it (the
+  sensor's 1–2 % of noise is no litre). A battery drop with the km unchanged waits two hours: km arriving late
+  make it driving, otherwise it is *Climate while parked* or *Standby losses* (at most 1.5 kWh a day plus the
+  climate). The km before the first reading are an estimate, shown apart (*4.5 L estimated (on-board
+  computer) before 02/12 · 0 L measured after*). When the rules change, everything is recounted from the
+  history Home Assistant recorded; *Settings → Advanced → Recalculate from history* does it by hand.
 
 - **Electric share.** With the optional *electric km* and/or *petrol km* sensors (for example from MySkoda) the
   share uses real kilometres. The first value Car Costs reads is the starting point (it needs the odometer
@@ -148,32 +198,98 @@ With several cars, add the integration once per car; the panel and the app offer
   losses are not in it.
 - **Map tab:** chargers and petrol stations within 5, 10 or 25 km of the car or home, cheapest highlighted,
   *Navigate* (Apple or Google Maps) and *Record here*.
-  - Chargers: in Germany the AFIR data redistributed by [MobiData BW](https://www.mobidata-bw.de/) (no key);
-    elsewhere, or if that finds nothing, [Open Charge Map](https://openchargemap.org/) with your free API key.
-    A price is shown only when published. The Mobilithek is not queried directly: it needs a registration and a
-    machine certificate.
-  - Petrol stations: the ones of Home Assistant's **Tankerkönig** integration, and/or around you with your
-    Tankerkönig API key.
+  - **Chargers and petrol stations** come from official open sources, chosen by the country of the car or home
+    (near a border, both sides): see [Countries and sources](#countries-and-sources). Each station shows its
+    country, source, currency and the time of its price. A price is shown only when published.
   - **My prices:** what you paid away from home, with the date.
   - **On a tablet or PC** the map is full height with the list beside it, and the two follow each other; on a
     phone ⛶ opens it full screen. Near pins become one with their number; green is cheapest, red dearest.
   - **Prices:** the time of the last update and ↻; asked again by itself while open (chargers 15 minutes, petrol
-    5). Order by price or distance, *only free*, *AC only*. A price you paid at a station without a known position
+    5). Order by price or distance, *only free*, *suitable for my car*. A price you paid at a station without a known position
     is matched by the station's name, or you put it on the map with one tap. Petrol prices: Daten: Tankerkönig /
     MTS-K, CC BY 4.0.
 - **Receipt photo** in the refuel and charge forms (it fills only the empty fields); add, change or remove the
   photo of a saved entry.
 - **Reset home charging** (Settings in the panel, administrators): forgets the kWh and cost counted by the home
   meter, all or from a date. Entries made by hand stay.
+- **Where the car is:** car integrations usually send a position only once the car is parked. The card says
+  *Parked here at HH:MM*; within 150 m of home it is *At home* (also with a smaller home zone). If the car moves
+  (motion sensor) or a trip ended later, it reads *On the road – last parking position at HH:MM*; if the km rise or
+  the lock changes but the position does not, it says the position is not updated yet. **↻ Update position** is the
+  same refresh command (at most every 10 minutes); **Open in Maps** opens Apple or Google Maps. The
+  **approximate address** is switched on in the step *My car* (off by default).
 - **Places of your entries:** a refuel or charge of today away from home takes the car's position (or, without
   it, the phone's, if you allow it). In an entry, **📍 Put on the map**: tap the spot, *Use my position* or pick a
   station of the list. A station without a position is searched by its name in OpenStreetMap (Nominatim); the
   entry then asks *Is this the place?* **My prices** in the map lists what you paid, placed or not.
 - **What leaves your home** when you open these tabs: the area's coordinates rounded to about 1 km and the
-  radius (to the charger and fuel services), and the map tiles being looked at (to OpenStreetMap, fetched by
+  radius (to the charger and fuel services that ask by area; most national sources get nothing, see Privacy), and the map tiles being looked at (to OpenStreetMap, fetched by
   Home Assistant, not by the phone). For an entry whose station has no position, **the station's name and town as
-  written in it** go to Nominatim (once, at most one request a second). No car data, positions or amounts.
+  written in it** go to Nominatim (once, at most one request a second). No car data, positions or amounts
+  (except for the *approximate address*, if you switch it on).
   Tapping *Navigate* opens Apple or Google Maps.
+
+### Looking for a place before you leave
+
+Above the map, **Search a place or an address** suggests places while you type. Choose one and the map goes there: a 📍 *Destination* pin, chargers and petrol stations within 5, 10 or 25 km of it from the sources of
+**that** country (see below: outside Germany most chargers need the free Open Charge Map key), distances from the destination, the same sorting and filters. 🚙 *Car* · 🏠 *Home* · 📍 *Destination* switch between them.
+**Take me there** opens navigation in the app chosen in *Settings → QR codes of charging stations → Open in Maps with* (Apple Maps, Google Maps, Waze; default: Apple's on Apple devices, else Google's); **Save as favourite** keeps a station. The last 5 destinations and your favourites stay in that phone or browser only, and can be deleted.
+
+### The station's QR and ⚡ Start and pay
+
+Many stations are paid without a card, through the QR on the station (Apple Pay, PayPal, a card on the operator's page). When the car is parked within 50 m of a station on the map, or the phone is there, and no QR is saved for it, the app proposes to scan it: one tap opens the camera inside the app, and the QR read is saved on that station (one for each charge point). From then on **⚡ Start and pay** — on the map, in the *Car* card and in the arrival notice — opens that link in the phone's browser, or in the one chosen in *Open payments with* (Chrome, Safari, Firefox, Edge; kept on each phone). If that browser does not open, the app says so once and then uses the normal link. Car Costs never pays and never sees card data; the receipt is merged with the charge as usual.
+Fake QR stickers are a known scam: only https links are kept, the domain is always shown, an unknown domain or a link without the station's ID is saved only after a warning, and a QR with another domain never replaces a saved one without asking. The links stay in your Home Assistant; *Settings → QR codes of charging stations* lists them (Remove, Scan again) and has the options and the radius. The camera needs https (Nabu Casa or an external address); otherwise choose a photo of the QR. A photo from the gallery is looked through at several sizes and in parts (a small sticker in a 12 MP photo too); if no QR is found, *Paste the link* takes the link as text, with the same checks. What happened (read, no QR, picture not readable) is written to Home Assistant's log, never the picture.
+
+### AC and DC charge points
+
+**Data from the QR's page (m8mit / has·to·be).** For the QR codes you scanned of operators on that platform, Home Assistant reads from the same public API the operator's page uses the point's plug, power, AC or DC, price per kWh and state (*🟢 free since 11:40*, *🔵 charging*, *🔴 in use*, *⚫ out of order*). Only at the scan, when you open the station or before *Start and pay*, at most every 5 minutes for a pillar (prices once a day), and only the point's ID is sent. If the page does not answer, what was kept is used. The sheet compares AC and DC (*AC 0.35 €/kWh · DC 0.49 €/kWh – with AC you save 29 %*) with the time to 80 %. Tapping *Start and pay* at a free point while the car is plugged in at another point of the pillar asks *Your car seems to be plugged in at point CS0002 · 1 (CCS). Open that one?* Turn it off in *Settings → QR codes of charging stations → Point data from the QR's page*.
+
+The plug of a point only comes from what is certain: a source with the point's ID, your answer, or a charge there faster than your car charges with AC. The point's number (`*1`, `*2`) does not say it: after a scan the app asks once *This point is: CCS (DC) · Type 2 (AC)*, and the **⋯** of every point has *Change plug type*. Points not certain yet are in *Plug type to confirm*.
+
+A station usually has several charge points, each with its own code (EVSE ID, for example `DE*ABC*E1234CS0002*01`) printed on its sticker and in its QR: a CCS cable (DC) and a Type 2 socket (AC). Tapping a station on the map, the bubble and the sheet show its points in two groups, **⚡ DC fast** and **🔌 AC**: the short code as on the sticker (`CS0002 · 01`), plug, power and how much of it your car takes (*11 kW for you*), state (free, busy, unknown), price (public, what you paid on that point, your cards), the QR state and its button: **⚡ Start and pay** or **📷 Scan QR**. Suitable and free points first, DC on top when the car takes it, with the estimate *≈ 25 min to reach 80 %* (current level, usable capacity, effective power). The car's AC and DC power is set in *My car* (11 kW AC and 50 kW DC unless changed; 0 = no DC). A plug-in hybrid does not necessarily charge on AC only: the filter is *Suitable for my car* (Type 2 and CCS).
+
+A QR with the point's code goes to that point by itself; a QR for the whole station, without the point's number, stays on the station and serves all its points: while you charge the app asks *which point?*. The point used is saved with the charge (also from the receipt's PDF) and the station shows *Last time: CS0002 · 01 on 14/11, 0.52 €/kWh*. The arrival notice offers the point you usually use and the other free ones. The same code in different sources (MobiData BW/AFIR, Ladesäulenregister, receipts) is the same point. On the map, the **⋯** of a point with **QR ✓** offers *📷 Scan again* and *Remove QR*; if *Start and pay* does not work (back within seconds, or a 404), the app asks *Has the QR changed?*.
+
+After a scan a screen stays until you tap OK: **✓ QR saved – station · CS0002 · 01 · CCS 50 kW**, with
+**⚡ Start and pay now**; then the station's sheet opens with that point lit up and its **QR ✓**. Scanning a QR
+already saved says so (*This QR was already saved (CS0002 · 01, since 05/12)*). On top of the sheet, *3 of 4 points
+with a QR*. Where the source knows a station's points but not their codes, the codes of your QR codes and receipts
+name them (and the one still missing, from the others), so every point shows its code and its QR; the QR codes
+of a station are found by the point's code (`*1` = `*01`), by the station's code, or nearby (within 30 m, or 50 m with
+the same operator).
+
+### Recognised charges and receipts
+
+With a linked car, a charge away from home appears by itself, **to be confirmed**. Its kWh are estimated from the battery (end − start) × usable capacity ÷ charging efficiency (90% unless set otherwise). A price is only used if it is known (what you paid there, or what the station publishes); otherwise the entry has no cost and counts nowhere until you enter it. Saving the receipt the same day offers to update that entry, so there is one. A receipt can be a photo or a **PDF**; a PDF is read by your AI Task and not kept. In the **+** sheet, *📄 Upload PDF receipt* takes the receipt that came by email (on iPhone: open the email → tap the PDF → Share → Save to Files, then pick the file); on Android, *Share → Car Costs* from the mail app sends it straight to the app. An entry has *📄 Attach PDF*; a receipt already registered is said, never added twice.
+
+### The map on the phone
+
+One row: the search, with **Filters** (⚙︎, with the number of choices that differ from the usual ones) at its right, and a thin line that says what is shown. In **Filters**: radius, chargers and petrol stations, fuel, *All / With a price only / Free only / Suitable for my car*, order; *Apply* takes them over and they are kept on that phone.
+The map has the screen; car, home and destination are round buttons on it. The list is a sheet over its lower edge: closed it shows the cheapest station, pulled half up a few of them, pulled all the way up the whole list. Prices close to each other become one group that says from which price (*21 · from 0,34 €*). On a PC or tablet the list stays beside the map.
+
+### Countries and sources
+
+| Country | Fuel prices | Charging stations | Key | Licence / terms |
+|---|---|---|---|---|
+| Germany | [Tankerkönig](https://creativecommons.tankerkoenig.de/) and/or Home Assistant's integration | [MobiData BW](https://www.mobidata-bw.de/): AFIR feeds and register, live status, ad-hoc prices where published + the Bundesnetzagentur's [Ladesäulenregister](https://www.bundesnetzagentur.de/DE/Fachthemen/ElektrizitaetundGas/E-Mobilitaet/Ladesaeulenkarte/start.html) (static: no price, no availability) + Open Charge Map with your key | Tankerkönig: free key; chargers: none | CC BY 4.0; per data set |
+| Italy | [MIMIT Osservaprezzi](https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti): prices at 8:00, once a day | Open Charge Map | chargers: free key | IODL 2.0 |
+| France | [Prix des carburants](https://www.data.gouv.fr/datasets/prix-des-carburants-en-france-flux-instantane-v2-amelioree), about every 10 minutes | [IRVE register](https://www.data.gouv.fr/datasets/beta-bases-nationales-des-points-de-recharge-pour-vehicules-electriques-en-france-irve): static, price only as the operator's text, no availability | none | Licence Ouverte 2.0 |
+| Spain | [Ministry's service](https://datos.gob.es/es/catalogo/e05068001-precio-de-carburantes-en-las-gasolineras-espanolas), every 30 minutes | Open Charge Map | chargers: free key | reuse allowed, source named |
+| Portugal (mainland) | [DGEG](https://precoscombustiveis.dgeg.gov.pt/), as stations report | Open Charge Map | chargers: free key | free use, DGEG and update time named |
+| Netherlands | – | [NDW](https://opendata.ndw.nu/): availability and ad-hoc prices | none | CC0 1.0 |
+| Finland | – | [Fintraffic Digitraffic](https://www.digitraffic.fi/en/road-traffic/afir/): prices where published, no availability | none | CC BY 4.0 |
+| Elsewhere | – (your own paid prices) | [Open Charge Map](https://openchargemap.org/) | free key | per data provider, shown on each point |
+
+- **Not used:** Austria's E-Control price calculator (its operator says third-party apps may not use it).
+  Access points that need a registration are not queried (for example Austria's
+  [ladestellen.at](https://www.ladestellen.at/) and Germany's Mobilithek).
+- **Switch sources off** in the options, step *My car*; each shows its state. *Settings* in the app lists them
+  with their credits.
+- **Whole-country files** (Italy, Netherlands, Finland, French chargers, Portugal, and Spain's list of
+  provinces, Germany's charger register: about 55 MB, looked at once a day and downloaded only when newer) are downloaded in the background to the folder `car_costs_cache` of your configuration, never more
+  often than needed; the first time can take a minute. If a source fails, the last good data is shown with its
+  time. The French and Dutch files need about 30 MB each on disk (up to 200 MB while being read).
+- Prices are shown in the source's currency; nothing is converted.
 
 ### Charging cards
 
@@ -183,7 +299,9 @@ With several cars, add the integration once per car; the panel and the app offer
   starting point to change: check your own tariff. No price is built into the calculation.
 - **A charge with a card:** card, own network or other operator (proposed from the station), AC or DC, minutes
   plugged in. The cost is kWh × that price, plus the blocking fee if one is set. A total typed by hand stays; a
-  receipt's total wins. The monthly fee counts in the month's costs and against the savings; Charts shows each
+  receipt's total wins. Each card has an **Active** switch (off: not on the map, in calculations or notices);
+  recognised charges start with *No card*, a paid charge says what a card would have cost, and a charge
+  where no source has a station becomes a point of your own that the app asks you to name. The monthly fee counts in the month's costs and against the savings; Charts shows each
   card's kWh, cost, price per kWh and per 100 electric km.
 - **On the map** each station shows what each card asks next to the public price, and the list is ordered by the
   cheapest way. Where there is no public price, yours is shown. A station's own blocking fee can be set there.
@@ -192,6 +310,19 @@ With several cars, add the integration once per car; the panel and the app offer
   before it starts and one when it starts.
 - If a source of chargers does not answer, it is asked again (three times, then after a minute) and the last good
   answer is shown with its time.
+
+### Cheap refuel alert
+
+*Settings → Alerts* (in Home Assistant's panel, for administrators; off by default). Choose the kind (battery,
+petrol, battery + petrol, diesel; the one that suits your car is proposed), the thresholds (battery 20 %, tank
+25 %), the radius from the car (1–10 km, 3 by default) and the phones (`notify.mobile_app_…`). When a level goes
+below its threshold and a place is within the radius, **one** notice names the cheapest one: for electricity the
+real price for your car (AC up to its AC power, DC up to its DC power, active cards and blocking fees included,
+and home when it costs less), for petrol or diesel the price now; both lines for a plug-in hybrid. Buttons:
+*Take me there*, *Open in Car Costs*, *Start and pay* when the point has a saved QR. Never while charging, at
+most once every 3 hours for each kind, again only 10 points lower or more than 5 km away, and optional quiet
+hours (22–7). The car's position comes from its integration (MySkoda: after the car is opened or locked), so the
+notice comes when the car is parked, not while driving.
 
 ## What goes into the payback
 
@@ -241,10 +372,15 @@ analytics.
 
 | To | What | When |
 |---|---|---|
-| [MobiData BW](https://www.mobidata-bw.de/) / Open Charge Map | the area's coordinates rounded to about 1 km and the radius (Open Charge Map also your key) | Map tab, chargers |
-| [Tankerkönig](https://creativecommons.tankerkoenig.de/) | the same rounded area and radius, and your key | Map tab, petrol stations with your key |
+| [MobiData BW](https://www.mobidata-bw.de/) / [Open Charge Map](https://openchargemap.org/) | the area's coordinates rounded to about 1 km and the radius (Open Charge Map also your key) | Map tab, chargers in Germany / where there is no national source (Open Charge Map in both) |
+| [Tankerkönig](https://creativecommons.tankerkoenig.de/) / [data.economie.gouv.fr](https://data.economie.gouv.fr/) | the same rounded area and radius (Tankerkönig also your key) | Map tab, petrol stations in Germany with your key / in France |
+| Spain's Ministry | the numbers of the provinces around, no coordinates | Map tab, petrol stations in Spain |
+| MIMIT, DGEG, NDW, data.gouv.fr, Digitraffic, Bundesnetzagentur | nothing about you or your position: the country's whole file is downloaded | Map tab, in or near that country |
 | [OpenStreetMap](https://www.openstreetmap.org/) tiles | the map squares being looked at (fetched by Home Assistant, not by the phone) | Car and Map tab |
 | [Nominatim](https://nominatim.openstreetmap.org/) | the station's name and town as written in an entry | by itself, for a station written in an entry without a position; first it is looked for among the chargers or pumps around home (rows above) |
+| [Nominatim](https://nominatim.openstreetmap.org/) | the parked car's position (about 10 m) and the language | only if you switch on *approximate address* (off by default), for a parking away from home; each place is asked once |
+| [Photon](https://photon.komoot.io/) (komoot) | what you type in the search box (at least 3 letters) and a language; no position and no address of home | only while you type there; at most one request a second, answers kept in memory for a day, nothing written to disk |
+| The charge point's operator page (m8mit / has·to·be) | only the point's ID (e.g. `CS0002`, its number) from a QR code you scanned | at the scan, when you open that station, before *Start and pay*, and with *Update charge point data now*; at most every 5 minutes |
 | The AI you chose | the receipt photo and the instruction to read it | when you scan a receipt |
 
 *Navigate* opens Apple or Google Maps with the station's position. No IBAN, contract number or number plate is
@@ -252,11 +388,12 @@ asked.
 
 ## Attributions
 
-- Map: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors; search by Nominatim.
-- Chargers in Germany: AFIR data redistributed by [MobiData BW](https://www.mobidata-bw.de/); elsewhere
-  [Open Charge Map](https://openchargemap.org/).
-- Petrol prices: Daten: [Tankerkönig](https://creativecommons.tankerkoenig.de/) / MTS-K,
-  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- Map: © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors; search by Nominatim; suggestions while typing by [Photon](https://photon.komoot.io/) (komoot) over the same data (Nominatim's [usage policy](https://operations.osmfoundation.org/policies/nominatim/) does not allow autocomplete).
+- Chargers and fuel prices: the sources of [Countries and sources](#countries-and-sources), each named on the
+  map and in the app's settings. Germany's petrol prices: Daten:
+  [Tankerkönig](https://creativecommons.tankerkoenig.de/) / MTS-K,
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Italy: Fonte: MIMIT, IODL 2.0. France: Licence
+  Ouverte 2.0. Germany's charger register: Bundesnetzagentur.de, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Finland: Source: Fintraffic / digitraffic.fi, license CC 4.0 BY (adapted).
 
 ## Language
 
@@ -277,8 +414,11 @@ for anything missing, and press **Save**.
 - Also **OpenAI**, **Anthropic**, or **Ollama** with a vision model.
 - **What is sent**: only the photo of the receipt and the instruction to read it. Nothing else from your
   home. The photo stays in `/media/car_costs` and is deleted with the entry; photos that end up in no
-  entry are deleted after 24 hours.
+  entry are deleted after 24 hours (not those still waiting to be read).
 - Without an AI the app asks you to fill in the form by hand.
+- **When the service is busy** (503, 429, timeout) the app tries again after 2, 5 and 12 seconds; you can choose a
+  **backup AI Task**. If it still fails: **Try again** with the same photo or **enter by hand**. A photo not read
+  yet stays in the **＋** menu until you save or discard it (the last 5).
 
 ## Phone app
 
@@ -315,6 +455,8 @@ From 0.4.0b1 or older, close and reopen the app once.
 | `car_costs.set_station_penalty` | blocking fee of one station: `station`, `penalty_per_min`, `grace_min` |
 | `car_costs.update_entry` | `entry_id` + the fields to change |
 | `car_costs.delete_entry` | `entry_id` (also deletes the photo) |
+| `car_costs.set_charge_point` | the charge point used (`evse`, its EVSE code), for the charge that follows |
+| `car_costs.report_qr_read` | how the app looked for a QR (`result`: read, no_qr, unreadable, no_decoder; size, tries, time), into the log |
 
 `add_charge` and `update_entry` also take `card`, `card_network` (own/roaming), `current` (ac/dc), `duration_min`, `penalty_per_min`, `grace_min`.
 
@@ -357,7 +499,11 @@ others see English.
 - Checked on a real installation with a Škoda through MySkoda: real cost and comparison, payment plan, Car tab
   with the lock state and the time of its data, map with MobiData BW and Tankerkönig, station name matching,
   charging card, automatic update of the phone app.
-- Less tried in real life: the charging and blocking-fee notices, Open Charge Map, other car brands. Please
+- 0.5.0 was checked on a real plug-in hybrid: measured km recounted from the history, petrol estimated before
+  and measured after the readings, the month's electric and petrol km, a station's points with plug, power,
+  price and state from the QR's page, *Start and pay*, the bottom bar.
+- Less tried in real life: the new sources outside Germany (fetched and read from the real services during
+  development, not yet used on an installation abroad), the charging and blocking-fee notices, Open Charge Map, other car brands. Please
   [report](https://github.com/EdisonACDC/car-costs/issues) what does not fit.
 - Recognised charges are estimates (charging losses are not in them).
 - In the first weeks the figures move a lot: the new car's petrol is counted when you fill up, the old

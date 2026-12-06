@@ -31,6 +31,8 @@ header.top .sub{color:var(--t2);font-size:14px;margin-top:2px}
 .offline-badge{display:inline-block;margin-left:8px;padding:2px 8px;border-radius:999px;background:var(--glass2);font-size:11px;letter-spacing:.06em;text-transform:uppercase;vertical-align:middle;color:var(--gold)}
 
 .hero{padding:20px;display:grid;grid-template-columns:132px 1fr;gap:18px;align-items:center}
+.hero.spend{grid-template-columns:1fr}.hero.spend .pill{margin-top:10px}
+#tco .lbl{margin-bottom:6px}#tco .tot{display:flex;justify-content:space-between;border-top:1px solid var(--stroke);padding-top:8px;margin-top:4px}#tco-per{margin:8px 0 0}
 .ring{position:relative;width:132px;height:132px}.ring svg{transform:rotate(-90deg)}
 .ring circle.fg{transition:stroke-dashoffset 1.1s cubic-bezier(.2,.8,.2,1)}
 .ring .c{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
@@ -88,11 +90,6 @@ button.row:active{background:var(--glass2)}
 .search{width:100%;margin:10px 0 0;padding:12px 16px;border-radius:16px;border:1px solid var(--stroke);background:var(--field);font-size:16px;outline:none}
 .search::placeholder{color:var(--t3)}
 
-nav.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 14px);width:min(398px,calc(100% - 32px));display:flex;justify-content:space-around;align-items:center;padding:8px 10px;border-radius:30px;z-index:20}
-nav.tabs button{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;color:var(--t2);min-width:58px;padding:2px 0}
-nav.tabs button.on{color:var(--t1)}nav.tabs button span{font-size:22px;line-height:1.1}
-nav.tabs .fab{width:58px;height:58px;border-radius:50%;margin-top:-30px;display:grid;place-items:center;font-size:30px;color:var(--fabtext);background:linear-gradient(135deg,var(--pos),var(--acc));box-shadow:0 10px 24px rgba(0,0,0,.3),0 0 0 6px rgba(255,255,255,.12);padding:0;min-width:58px;transition:transform .2s}
-nav.tabs .fab:active{transform:scale(.92)}
 
 /* sheets */
 .backdrop{position:fixed;inset:0;background:rgba(0,0,0,.45);opacity:0;transition:opacity .25s;z-index:40;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px)}
@@ -186,7 +183,6 @@ backdrop-filter:blur(34px) saturate(170%);-webkit-backdrop-filter:blur(34px) sat
 .vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
 .choice{position:relative}
 [hidden]{display:none!important}
-nav.tabs i{font-style:normal}
 
 a.btn{text-decoration:none}
 
@@ -198,9 +194,6 @@ a.btn{text-decoration:none}
   .v-overview>*,.v-charts>*,.v-settings>*{break-inside:avoid;margin-top:0;margin-bottom:16px}
   .v-overview>header.top,.v-charts>header.top,.v-settings>header.top,.v-charts>.chips{column-span:all}
   .v-log{max-width:760px}
-  nav.tabs{left:16px;top:50%;bottom:auto;transform:translateY(-50%);width:84px;flex-direction:column;gap:6px;padding:14px 6px;border-radius:30px}
-  nav.tabs .fab{margin-top:0;order:-1;margin-bottom:6px}
-  nav.tabs button{min-width:0;width:100%}
   .sheet{width:min(520px,100%)}
   #ptr{display:none}
 }
@@ -237,16 +230,6 @@ a.btn{text-decoration:none}
 .included ul{margin:10px 0 0;padding-left:18px;font-size:13px;line-height:1.45;opacity:.85}
 .included li{margin:4px 0}
 
-/* seven places in the bar: only the chosen one keeps its name where there is little room */
-nav.tabs button{min-width:0;flex:1}
-nav.tabs .fab{flex:none}
-@media (max-width:859px){
-  nav.tabs{width:min(420px,calc(100% - 20px));padding:8px 6px;gap:2px}
-  nav.tabs button:not(.fab){min-height:40px;justify-content:center}
-  nav.tabs button:not(.fab):not(.on) i{font-size:0}
-  nav.tabs button.on{flex:1.9}
-  nav.tabs .fab{width:52px;height:52px;min-width:52px;font-size:27px}
-}
 
 /* the car */
 .carview .card,.car-head{margin-top:14px;padding:16px 18px}
@@ -325,6 +308,13 @@ nav.tabs .fab{flex:none}
 #maplist .spin{margin-bottom:10px}
 
 .banner{display:block;width:100%;text-align:left;margin-bottom:14px}
+.waitbadge{display:inline-block;background:var(--gold);color:#1b1300;border-radius:6px;padding:0 6px;margin-right:6px;font-weight:600;line-height:1.5}
+.waiting+.row,.row+.waiting,.waiting+.waiting{border-top:1px solid var(--stroke)}
+.waitbar{display:flex;gap:8px;padding:0 16px 12px}
+.waitbar .btn{flex:1;min-width:0;min-height:44px;padding:8px 6px;font-size:14px}
+.note.double{margin-bottom:14px}
+.note.double .dline{display:block}
+.note.double .btns{margin-top:10px}
 .reset .row{justify-content:space-between;gap:12px}
 .reset input{background:var(--field);border:1px solid var(--stroke);border-radius:12px;padding:8px 10px}
 .opt small{display:block;font-size:12px;color:var(--t2)}
@@ -334,8 +324,6 @@ nav.tabs .fab{flex:none}
   .carview{columns:2 380px;column-gap:20px}
   .carview>*{break-inside:avoid;margin:0 0 16px!important}
   .car-head{column-span:none}
-  nav.tabs button{flex:none}
-  nav.tabs{max-height:calc(100vh - 20px)}
 }
 
 /* receipt photo in the forms and entries */
@@ -365,6 +353,13 @@ label.btn{position:relative;cursor:pointer;text-align:center}
 .pricebar .chip span{display:inline-block}
 #maplist .row.sel{box-shadow:inset 0 0 0 2px var(--acc)}
 .row .d.warnline{color:var(--gold)}
+.row .d.meta{font-size:11.5px;color:var(--t3);white-space:normal;line-height:1.6}
+.row .d .src{display:inline-block;border:1px solid currentColor;border-radius:6px;padding:0 5px;margin-right:6px;line-height:1.5}
+.footnote a{color:inherit;text-decoration:underline}
+.srcrow{padding:10px 16px;font-size:13px;display:flex;flex-direction:column;gap:3px;overflow-wrap:anywhere}
+.srcrow .srchead{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.srcrow small{display:block;color:var(--t3);font-size:11.5px}
+.srcrow a{color:var(--t2)}
 .mineitem+.mineitem{border-top:1px solid var(--stroke)}
 .mineitem .chip.put{margin:-4px 16px 12px 62px}
 #placebar{flex-wrap:wrap}
@@ -383,12 +378,13 @@ label.btn{position:relative;cursor:pointer;text-align:center}
   .view.v-map{max-width:1700px;display:flex;flex-direction:column;height:calc(100vh - env(safe-area-inset-top) - 38px);height:calc(100dvh - env(safe-area-inset-top) - 38px)}
   .v-map>header.top{flex:none;margin-bottom:6px}
   #mapview{flex:1;min-height:0;display:flex;flex-direction:column}
-  #mapcontrols{flex:none;display:flex;flex-wrap:wrap;gap:0 22px}
-  .mapwrap{flex:1;min-height:420px;display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:minmax(0,1fr);gap:16px;margin-top:8px}
+  #mapcontrols{flex:none}
+  #mapview .mapwrap{flex:1;min-height:420px;display:grid;grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:minmax(0,1fr);gap:16px;margin-top:8px}
   #mapslot{margin-top:0;min-height:0;display:flex;flex-direction:column}
   #mapview .mapbox{flex:1;height:auto;min-height:0}
   #mapview #mapslot.full .mapbox{flex:1;height:auto}
-  .mapside{display:flex;flex-direction:column;min-height:0}
+  .mapside{display:flex;flex-direction:column;min-height:0;background:none;border:0;border-radius:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+  .grip,#listpeek{display:none}
   #mapbar .pricebar{margin-top:0}
   #maplist{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding-right:4px}
   #maplist .sec:first-child{margin-top:10px}
@@ -414,3 +410,287 @@ details.override .hint{font-size:12px;color:var(--t3)}
 #data-at{margin:8px 0 2px;font-size:13px}
 #data-old{margin-top:8px}#data-old .btns{margin-top:10px}
 .openlist li{font-weight:600}
+
+/* a receipt that waits to be read */
+.choice.waiting { border: 1px dashed var(--gold); }
+#scanwhy { margin-bottom: 4px; }
+p.photokept { text-align: center; margin: 12px 4px 8px; }
+
+/* where the car was parked */
+.pin .at { position: absolute; left: 50%; top: calc(100% + 2px); transform: translateX(-50%); font-size: 11px; line-height: 1.4; font-weight: 600; font-style: normal; white-space: nowrap; padding: 0 5px; border-radius: 8px; background: rgba(0, 0, 0, .72); color: #fff; }
+#position-maps { display: flex; align-items: center; justify-content: center; }
+#card-position .wherebtn .t { white-space: normal; }
+.cardrow{display:flex;align-items:center;gap:10px}.cardrow .row.dev{flex:1;min-width:0}.cardrow.off .row.dev{opacity:.55}
+.switch{display:flex;flex:none;padding:6px 0;cursor:pointer}
+.switch input{appearance:none;-webkit-appearance:none;position:relative;width:46px;height:28px;margin:0;border-radius:999px;background:rgba(127,127,127,.4);border:0;cursor:pointer;transition:background .2s}
+.switch input::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.4);transition:transform .2s}
+.switch input:checked{background:var(--pos)}.switch input:checked::after{transform:translateX(18px)}
+
+/* the search box of the map, and the place it found */
+#mapsearch{position:relative;z-index:20;flex:none;margin-bottom:8px}
+.searchbox{display:flex;align-items:center;gap:10px;padding:0 8px 0 16px;border-radius:999px}
+.searchbox input{flex:1;min-width:0;min-height:48px;border:0;background:none;color:var(--t1);font:inherit;font-size:16px;outline:none;-webkit-appearance:none;appearance:none}
+.searchbox input::placeholder{color:var(--t2)}
+.searchbox input::-webkit-search-cancel-button{display:none}
+.searchbox:focus-within{box-shadow:0 0 0 2px var(--acc)}
+.searchbox button,.psdrop{min-width:40px;min-height:40px;color:var(--t2)}
+#placelist{position:absolute;left:0;right:0;top:calc(100% + 6px);max-height:55vh;overflow-y:auto;border-radius:20px;background:linear-gradient(var(--sheet),var(--sheet)),var(--bg1);box-shadow:0 14px 34px rgba(0,0,0,.35);overscroll-behavior:contain}
+.psrow{display:flex;align-items:center}
+.psrow+.psrow{border-top:1px solid var(--stroke)}
+.psrow .row{flex:1;min-width:0;border:0}
+.psdrop{margin-right:8px}
+.pshead{display:flex;justify-content:space-between;align-items:center;padding:10px 16px 2px;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--t2)}
+.pshead button{min-height:32px;color:var(--acc);font-weight:600}
+.pscredit{padding:8px 16px 10px;font-size:11.5px;color:var(--t3);border-top:1px solid var(--stroke)}
+.pscredit a{color:inherit}
+.pin.dest{border-color:#d64545;font-size:13px;padding:4px 10px}
+.pop a.btn{display:block;text-align:center;text-decoration:none;color:#fff}
+.popbtns{margin-top:4px}
+.popbtns .popline{min-width:200px}
+
+/* the map's controls: one row with the search, one line that says what is shown, buttons on it */
+.searchbox .fbtn{position:relative;min-width:44px;min-height:44px;font-size:20px;color:var(--t1);border-left:1px solid var(--stroke)}
+.fbtn b{position:absolute;top:3px;right:0;min-width:18px;height:18px;padding:0 4px;border-radius:9px;background:var(--pos);color:var(--fabtext);font-size:12px;line-height:18px;font-weight:700}
+.pills{display:flex;gap:6px;align-items:center;width:100%;min-height:44px;overflow-x:auto;scrollbar-width:none;color:var(--t1)}
+.pills::-webkit-scrollbar{display:none}
+.pills.more{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 36px),transparent)}
+.pills span{flex:none;padding:6px 10px;border-radius:999px;background:var(--glass2);border:1px solid var(--stroke);font-size:.9375rem;white-space:nowrap}
+#centres{position:absolute;right:16px;top:72px;z-index:2;display:flex;flex-direction:column;gap:10px}
+.mapbtn,.fsbtn{width:44px;height:44px;border-radius:50%;background:#fff;color:#0e1a16;font-size:21px;display:grid;place-items:center;box-shadow:0 3px 10px rgba(0,0,0,.35)}
+.mapbtn.on{background:#119a5b;box-shadow:0 0 0 3px #fff,0 3px 10px rgba(0,0,0,.35)}
+#mapslot.full #centres{right:12px;top:calc(env(safe-area-inset-top) + 66px)}
+.destline{position:absolute;left:60px;right:72px;top:16px;z-index:2;display:flex;align-items:center;gap:6px;padding:6px 6px 6px 12px;border-radius:18px;background:#fff;color:#0e1a16;box-shadow:0 3px 10px rgba(0,0,0,.35)}
+.destline .m{flex:1;min-width:0}
+.destline .t,.destline .d{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.destline .t{font-weight:650;font-size:.9375rem}.destline .d{font-size:.8125rem;color:#52615b}
+.mapchip{flex:none;display:flex;align-items:center;justify-content:center;gap:4px;min-width:44px;min-height:44px;padding:0 10px;border-radius:22px;background:#e8f2ee;color:#0e1a16;font-size:.9375rem;text-decoration:none}
+.leaflet-container a.mapchip{color:#0e1a16}
+.pin::after{content:"";position:absolute;inset:-9px -3px}
+.pin.cluster span{font-weight:650}
+.filtersheet .fgroup{margin-bottom:12px}
+.filtersheet .lbl{margin:0 2px 5px}
+.fseg{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:4px;padding:4px;border-radius:18px;background:var(--field);border:1px solid var(--stroke)}
+.fseg button{min-height:46px;padding:4px 6px;border-radius:14px;font-size:1rem;line-height:1.2;color:var(--t2);overflow-wrap:anywhere}
+.fseg button.on{background:var(--t1);color:var(--bg1);font-weight:600}
+.fbtns{position:sticky;bottom:calc(-22px - env(safe-area-inset-bottom));margin:0 -18px calc(-22px - env(safe-area-inset-bottom));padding:10px 18px calc(env(safe-area-inset-bottom) + 14px);background:linear-gradient(var(--sheet),var(--sheet)),var(--bg1)}
+.peekline{display:flex;gap:10px;align-items:center;min-height:60px;padding:8px 16px;font-size:.9375rem;color:var(--t2)}
+
+/* phone: the map has the screen, the list is a sheet over its lower edge */
+@media (max-width:899px){
+  .v-map>header.top{display:none}
+  .app:has(.v-map){max-width:none;padding:calc(env(safe-area-inset-top) + 8px) 10px 0;min-height:0}
+  .view.v-map{display:flex;flex-direction:column;height:calc(100vh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 92px);height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 92px);min-height:400px}
+  #mapview{flex:1;min-height:0;display:flex;flex-direction:column}
+  #mapsearch{margin-bottom:2px}
+  .searchbox{padding:0 3px 0 14px}
+  .searchbox input{min-height:46px}
+  #mapcontrols{flex:none}
+  .mapwrap{position:relative;flex:1;min-height:0}
+  #mapview #mapslot{position:relative;height:100%;margin:0;padding:3px;border-radius:22px}
+  #mapview #mapslot.full{position:fixed;height:auto;padding:0}
+  #mapview .mapbox{height:100%;min-height:0;border-radius:19px}
+  #mapview #mapslot.full .mapbox{border-radius:0}
+  .fsbtn{top:12px;right:12px}
+  #centres{right:12px;top:68px}
+  .destline{left:12px;right:66px;top:12px}
+  .destline .mapchip span{display:none}
+  #mapview .leaflet-bottom{bottom:var(--under,0px)}
+  #mapview #mapslot.full .leaflet-bottom{bottom:0}
+  #mapview .leaflet-control-attribution{font-size:11px;line-height:1.35}
+  #mapview .pin{font-size:15px}
+  #mapview .pin.best,#mapview .pin.sel{font-size:16.5px}
+  #mapview .pin.car,#mapview .pin.home{font-size:18px}
+  #mapview .pin.dest{font-size:13px}
+  #mapview .pin.cluster{height:38px;font-size:15px}
+  #mapview .pin.cluster i{font-size:13px}
+  #mapview .pin .at{font-size:12px}
+  #placebar{bottom:calc(var(--under,0px) + 40px);font-size:.9375rem}
+  .placebtns .chip{min-height:44px;font-size:.9375rem}
+  .mapside{position:absolute;left:0;right:0;bottom:0;z-index:3;display:flex;flex-direction:column;overflow:hidden;border-radius:22px;background:linear-gradient(var(--sheet),var(--sheet)),var(--bg1);transition:height .28s cubic-bezier(.2,.8,.2,1)}
+  .mapside.dragging{transition:none}
+  .listhead{flex:none;touch-action:none}
+  .grip{display:block;width:100%;height:44px}
+  .grip i{display:block;width:44px;height:5px;margin:0 auto;border-radius:3px;background:var(--t3)}
+  .mapside[data-state=closed] #maplist,.mapside[data-state=closed] #mapbar,.mapside:not([data-state=closed]) #listpeek{display:none}
+  #listpeek .row{padding:0 12px 10px;min-height:52px;gap:10px}
+  .grip i{margin-top:-8px}
+  #listpeek{margin-top:-8px}
+  .grip{position:relative}
+  #mapview #listpeek .row.best{background:none}
+  #mapbar .pricebar{position:relative;margin:-12px 10px 2px 14px;font-size:.9375rem;line-height:1.25}
+  #mapbar #map-updated{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  #mapbar .pricebar .chip{min-width:44px;min-height:44px}
+  #maplist{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 8px 12px}
+  #maplist .sec{margin:0 6px 2px}
+  #maplist .sec:not(:first-child){margin-top:10px}
+  #maplist .sec h2{font-size:1.0625rem}
+  #maplist .sec button{min-height:44px;font-size:.9375rem}
+  #mapview .row .t{font-size:1rem}
+  #mapview .row .d,#mapview .row .d.meta,#maplist .footnote,#maplist .note{font-size:.9375rem;line-height:1.35}
+  #mapview .row .d.meta{white-space:nowrap}
+  #mapview .row.place .p small{font-size:.75rem}
+  #mapview .badge{width:34px;height:34px;font-size:18px}
+  #mapview .row.place{gap:10px;padding:7px 12px 7px 10px}
+  #mapview .row .d .src{border:0;padding:0}
+  #mapview .row .d .src::after{content:" ·"}
+  .mineitem .chip.put{min-height:44px;font-size:.9375rem}
+}
+/* a short phone (iPhone SE): every filter on one screen */
+@media (max-width:899px) and (max-height:700px){
+  .filtersheet{max-height:97vh;max-height:97dvh}
+  .filtersheet h2{margin-bottom:6px;font-size:20px}
+  .filtersheet .grab{margin-bottom:6px}
+  .filtersheet .fgroup{margin-bottom:6px}
+  .filtersheet .lbl{margin-bottom:2px}
+  .fseg{padding:2px;gap:2px}
+  .fseg button{min-height:44px}
+  .filtersheet .fbtns{padding-top:6px}
+}
+/* iOS: the controls of the map follow the text size chosen in the phone */
+@supports (-webkit-touch-callout:none){
+  @media (max-width:899px){html{font-size:106.25%}}
+}
+
+/* QR codes of charging stations (qr.js) */
+#arrival{position:fixed;left:50%;transform:translateX(-50%);top:calc(env(safe-area-inset-top) + 8px);z-index:35;width:min(430px,calc(100% - 24px));display:flex;align-items:flex-start;gap:6px;padding:6px;border-radius:22px;border:1px solid var(--gold);box-shadow:0 10px 30px rgba(0,0,0,.35);animation:arrive .35s cubic-bezier(.2,.8,.2,1)}
+#arrival[hidden]{display:none}
+@keyframes arrive{from{opacity:0;transform:translate(-50%,-16px)}}
+#arrival .arrival-go{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px;padding:10px 12px;text-align:left;color:var(--t1);min-height:44px}
+#arrival .arrival-go b{font-size:16px;line-height:1.3}
+#arrival .arrival-go span{font-size:15px;color:var(--pos);font-weight:650}
+#arrival .arrival-x{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:16px;color:var(--t2)}
+#arrival .paybtns{margin-top:8px}
+.paybtns{display:flex;flex-direction:column;gap:8px;margin:12px 0}
+.btn.pay{background:linear-gradient(135deg,#f5b400,#ff7a00);color:#1b1200;font-size:18px;font-weight:750;text-decoration:none;min-height:54px}
+.btn.pay.small{font-size:16px;min-height:44px;padding:11px}
+.paydomain{font-size:13px;color:var(--t2);text-align:center;word-break:break-all}
+.pop .paybtns{margin:8px 0}
+.paycar{margin:10px 0 4px}
+.scanbox{position:relative;margin:12px 0;border-radius:20px;overflow:hidden;background:#000;aspect-ratio:3/4;max-height:52vh;width:100%}
+.scanbox video{width:100%;height:100%;object-fit:cover;display:block}
+.scanframe{position:absolute;inset:18%;border:3px solid rgba(255,255,255,.9);border-radius:18px;box-shadow:0 0 0 999px rgba(0,0,0,.28);pointer-events:none}
+#qr-photo.busy{opacity:.55;pointer-events:none}
+.pasteform{margin-top:10px}
+.pasteform .field{margin-bottom:8px}
+#qr-hint.warn{border-color:var(--gold);color:var(--t1)}
+#qr-torch.on{background:rgba(255,200,0,.35)}
+#qr-photo{cursor:pointer}
+.group h3.sub{padding-top:18px}
+.qrrow{padding:10px 16px;border-top:1px solid var(--stroke)}
+.qrrow .m{display:flex;flex-direction:column;gap:2px}
+.qrrow .t{font-weight:600}
+.qrrow .d{font-size:14px;color:var(--t2);word-break:break-all}
+.qrrow .btns{margin-top:8px}
+.btn.small{padding:10px;font-size:15px;border-radius:14px;min-height:44px}
+.dialog p{white-space:pre-line}
+#arrival.glass{background:var(--sheet);-webkit-backdrop-filter:blur(24px) saturate(1.4);backdrop-filter:blur(24px) saturate(1.4)}
+
+/* The charge points of a station (points.js) */
+.points{display:flex;flex-direction:column;gap:12px;margin:12px 0}
+.points .plast{margin:0;font-size:14px;color:var(--t2)}
+.pgroup{display:flex;flex-direction:column;gap:6px}
+.pgroup>.lbl{padding:0 2px}
+.prow{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;align-items:center;padding:10px 12px;border:1px solid var(--stroke);border-radius:16px;background:var(--glass2)}
+.prow.free{border-color:color-mix(in srgb,var(--pos) 45%,var(--stroke))}
+.prow.unfit{opacity:.55}
+.pcode{font-weight:750;font-size:16px;line-height:1.2;font-variant-numeric:tabular-nums;padding:6px 9px;border-radius:10px;background:var(--sheet);border:1px solid var(--stroke);white-space:nowrap;align-self:start}
+.pinfo{min-width:0;display:flex;flex-direction:column;gap:2px}
+.pinfo .t{font-weight:650}
+.pinfo .d{font-size:14px;color:var(--t2)}
+.pinfo .d.eta{color:var(--t1)}
+.pact{grid-column:1/-1}
+.pact .btn{width:100%}
+.points.compact{gap:8px;margin:8px 0;min-width:280px;max-height:340px;overflow:auto;overscroll-behavior:contain}
+.points.compact .prow{padding:8px 10px;gap:2px 8px}
+.points.compact .pcode{font-size:14px;padding:4px 7px}
+.pickbtns{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.pickbtns .btn{flex:1 1 auto;min-width:0}
+.pickbtns.big{flex-direction:column;margin:12px 0}
+.pickbtns.big .btn{font-weight:700;font-size:17px;font-variant-numeric:tabular-nums}
+/* 0.5 rc 1: the QR on each point, the count, the point just scanned, the screen after a scan */
+.qrbadge{display:inline-block;margin-left:4px;padding:1px 7px;border-radius:999px;font-size:12px;font-weight:650;border:1px solid var(--stroke);color:var(--t2);white-space:nowrap}
+.qrbadge.ok{color:var(--pos);border-color:color-mix(in srgb,var(--pos) 55%,var(--stroke));background:color-mix(in srgb,var(--pos) 12%,transparent)}
+.points .pqrcount{margin:0;font-size:14px;font-weight:650;color:var(--pos)}
+.prow.hl{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 35%,transparent);animation:hlpulse 1.2s ease-out 2}
+@keyframes hlpulse{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--acc) 60%,transparent)}100%{box-shadow:0 0 0 10px transparent}}
+.qrdone{text-align:center;padding:6px 4px 2px}
+.qrdone .tick{width:72px;height:72px;margin:4px auto 10px;border-radius:50%;display:grid;place-items:center;font-size:38px;font-weight:800;color:#fff;background:linear-gradient(135deg,var(--pos),var(--acc))}
+.qrdone.again .tick{background:var(--glass2);color:var(--t1);border:1px solid var(--stroke);font-size:32px}
+.qrdone h2{margin:0 0 6px}
+.qrdone .where{font-size:17px;font-weight:650;margin:0 0 6px}
+.qrdone .btns{margin-top:14px}
+@media (prefers-reduced-motion:reduce){.prow.hl{animation:none}}
+/* 0.5 rc 2: PDF receipts */
+.choice.pdf{background:linear-gradient(135deg,rgba(126,170,250,.30),rgba(200,160,250,.24))}
+.pdfhelp{margin:-2px 6px 12px;font-size:13px;line-height:1.45}
+.scanning .scanbox.pdf{display:grid;place-items:center;font-size:72px}
+.note.pdfread{margin:8px 0}
+/* 0.5 rc 2: the "⋯" of a point with its QR */
+.pact:has(.pmore){display:flex;gap:8px;align-items:stretch}
+.pact .btn.pmore{width:48px;flex:none;font-size:20px;line-height:1;padding:0}
+.pmenu{grid-column:1/-1;display:flex;gap:8px}
+.pmenu .btn{flex:1}
+
+/* 0.5 rc 3: the measured km, electric and petrol */
+.kmsplit, .kmmonth { margin-top: 14px; padding: 16px 18px; border-radius: 22px; }
+.kmsplit p, .kmmonth p { font-size: 13px; line-height: 1.4; color: var(--t2); }
+.kmsplit .splitbar { display: flex; height: 12px; border-radius: 8px; overflow: hidden; background: var(--line, rgba(255,255,255,.08)); margin: 10px 0 8px; }
+.kmsplit .splitbar i { display: block; height: 100%; }
+.kmsplit .splitbar .ev { background: linear-gradient(90deg, #5ef0a0, #7ee8fa); }
+.kmsplit .splitbar .pe { background: #ffb36b; }
+.kmsplit .legend { display: flex; justify-content: space-between; gap: 8px; font-weight: 600; font-size: 14px; font-variant-numeric: tabular-nums; }
+.kmsplit p, .kmmonth p { margin: 6px 0 0; }
+.kmmonth b { display: block; font-size: 1.05rem; margin-top: 4px; }
+.waitbadge.check { background: rgba(255, 179, 107, .18); color: #ffb36b; }
+
+/* 0.5 rc 4: the plug of a point, asked */
+.plugask { margin: 12px 0 4px; display: grid; gap: 8px; }
+.plugask .pickbtns { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.plugask .btn.on { outline: 2px solid var(--acc); background: rgba(126, 232, 250, .16); }
+.pcheck { grid-column: 1 / -1; margin-top: 8px; padding: 8px 10px; border-radius: 12px; background: rgba(255, 179, 107, .14); font-size: 13px; display: grid; gap: 6px; }
+.pcheck .pickbtns { display: flex; gap: 8px; flex-wrap: wrap; }
+.pmenu-t { display: block; font-size: 12px; margin-bottom: 4px; }
+/* 0.5 rc 5: what the QR's own page says: AC against DC, when it was asked, the point the car is at */
+.pcompare{display:flex;flex-direction:column;gap:2px;padding:10px 12px;border-radius:14px;border:1px solid color-mix(in srgb,var(--pos) 45%,var(--stroke));background:color-mix(in srgb,var(--pos) 10%,transparent);font-size:14px}
+.pcompare b{font-weight:650;color:var(--t1)}
+.pcompare span{color:var(--t2)}
+.points .plive{margin:0;font-size:13px;color:var(--t2)}
+#pt-there .btns a{text-align:center}
+
+/* 0.5 rc 6: the bar at the bottom. One set of icons (Lucide, icons.js), a word under each, the page
+ * shown on a soft pill; the "+" in the middle, raised. On a computer: the rail on the left. */
+nav.tabs{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 12px);width:min(420px,calc(100% - 24px));height:64px;box-sizing:border-box;display:flex;align-items:center;gap:2px;padding:0 6px;border-radius:24px;z-index:20;
+  -webkit-backdrop-filter:blur(20px) saturate(1.5);backdrop-filter:blur(20px) saturate(1.5);border:1px solid var(--stroke);box-shadow:0 8px 28px rgba(0,0,0,.18)}
+nav.tabs button{flex:1 1 0;min-width:44px;min-height:52px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0;color:var(--t2);font:inherit;-webkit-tap-highlight-color:transparent}
+nav.tabs .ic{display:grid;place-items:center;width:52px;height:30px;border-radius:15px;transition:background-color .15s ease,transform .15s ease}
+nav.tabs .ico{transition:stroke-width .15s ease}
+nav.tabs i{font-style:normal;font-size:11.5px;font-weight:600;line-height:1.15;white-space:nowrap;max-width:100%;overflow:hidden}
+nav.tabs button.on{color:var(--t1)}
+nav.tabs button.on .ic{background:color-mix(in srgb,var(--acc) 24%,transparent);transform:translateY(-1px)}
+nav.tabs button.on .ico{stroke-width:2.25}
+nav.tabs button:focus-visible{outline:none}
+nav.tabs button:focus-visible .ic,nav.tabs .fab:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+nav.tabs .fab{flex:none;width:56px;height:56px;min-width:56px;min-height:56px;margin:-26px 4px 0;border-radius:50%;display:grid;place-items:center;color:var(--fabtext);background:linear-gradient(135deg,var(--pos),var(--acc));
+  box-shadow:0 10px 22px rgba(0,0,0,.28),0 0 0 5px color-mix(in srgb,var(--bg1) 55%,transparent);transition:transform .15s ease}
+nav.tabs .fab:active{transform:scale(.93)}
+nav.tabs .rail-only{display:none}
+/* little room (iPhone SE, mini): the word only under the page shown, the others still read out */
+@media (max-width:380px){
+  nav.tabs button:not(.on):not(.fab) i{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+}
+/* the gear in each page's header */
+.gear{width:44px;height:44px;min-width:44px;border-radius:50%;display:grid;place-items:center;color:var(--t1);flex:none;padding:0}
+.gear.on{background:color-mix(in srgb,var(--acc) 24%,transparent)}
+.car-acts{display:flex;gap:8px;align-items:center}
+/* Spese: summary and charts */
+.seg{display:flex;gap:4px;padding:4px;border-radius:16px;margin:0 0 14px}
+.seg button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;min-height:44px;border-radius:12px;color:var(--t2);font-weight:600;font-size:15px;transition:background-color .15s ease,color .15s ease}
+.seg button.on{background:color-mix(in srgb,var(--acc) 24%,transparent);color:var(--t1)}
+@media (min-width:860px){
+  nav.tabs{left:16px;top:50%;bottom:auto;transform:translateY(-50%);width:88px;height:auto;max-height:calc(100vh - 20px);flex-direction:column;gap:6px;padding:12px 6px;border-radius:28px}
+  nav.tabs button{flex:none;width:100%;min-height:58px}
+  nav.tabs .fab{order:-1;margin:0 0 8px}
+  nav.tabs .rail-only{display:flex}
+  .gear{display:none}
+  .v-overview>.seg,.v-charts>.seg{column-span:all;max-width:420px}
+}

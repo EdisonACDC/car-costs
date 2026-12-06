@@ -35,6 +35,16 @@
   <img src="docs/images/screenshots.png" alt="Car-Costs-Bildschirme, hell und dunkel: Übersicht, Verlauf, Diagramme, Bon-Formular, Tablet">
 </p>
 
+<p align="center">
+  <img src="docs/images/v050-auto.png" width="150" alt="Reiter Auto">
+  <img src="docs/images/v050-spese.png" width="150" alt="Kosten">
+  <img src="docs/images/v050-mappa.png" width="150" alt="Karte mit den Ladepunkten einer Säule">
+  <img src="docs/images/v050-registro.png" width="150" alt="Protokoll">
+  <img src="docs/images/v050-avvisi.png" width="150" alt="Einstellungen → Hinweise">
+</p>
+
+<p align="center"><sub>0.5.0 auf dem Handy (390×844): Auto · Kosten · Karte mit einer Säule · Protokoll · Einstellungen → Hinweise. Demodaten (Oberfläche auf Italienisch).</sub></p>
+
 ## Funktionen
 
 - **Autokosten im Seitenmenü** von Home Assistant: eine App im „Glas"-Stil für Handy, Tablet und PC, im
@@ -55,6 +65,12 @@
 - Eine **Karte** mit Ladesäulen, Tankstellen und Preisen, dazu **deine bezahlten Preise**.
 - **Echte Kosten der km**, **wie das Auto bezahlt wird** (Anzahlung, Raten, Schlussrate) und **Ladekarten**
   (auch eine Vorlage *ADAC e-Charge*), mit Hinweisen zum Abstecken und vor Beginn der Blockiergebühr.
+- **Der QR-Code der Ladesäule und ⚡ Starten und bezahlen**, Ladepunkte nach Code (DC/AC) mit Stecker, Leistung,
+  Status und Preis, **PDF-Belege** und drei Modi: nur die Ausgaben, das alte Auto oder ein Referenzauto.
+- **Gemessene Elektro- und Benzin-km**, mit Klima und Verlusten im Stand getrennt, aus dem Verlauf neu berechnet.
+- **Hinweis auf günstiges Tanken/Laden** (standardmäßig aus): der günstigste Ort nahe am Auto, wenn Akku oder
+  Tank zur Neige gehen.
+- Eine **untere Leiste** (Auto · Kosten · ＋ · Karte · Protokoll) und eine **Suche auf der Karte**.
 - **EUR, CZK oder GBP.** Deutsch, Englisch, Italienisch und Tschechisch, nach der Sprache von Home Assistant.
 
 ## Voraussetzungen
@@ -64,10 +80,11 @@
   Auto und die echten Kosten der km; ohne kommen die km aus einem Sensor oder aus den Tankungen.
 - **Für Fotos von Kassenbons (optional):** eine **AI-Task**-Entität, die Bilder liest, zum Beispiel Google
   Gemini mit kostenlosem Schlüssel.
-- **Für Spritpreise auf der Karte (optional):** ein kostenloser
-  [Tankerkönig-API-Schlüssel](https://creativecommons.tankerkoenig.de/) oder die Tankerkönig-Integration von
-  Home Assistant (Deutschland). Ladesäulen in Deutschland brauchen keinen Schlüssel; anderswo einen kostenlosen
-  von [Open Charge Map](https://openchargemap.org/).
+- **Für Preise auf der Karte (optional):** in den meisten Ländern ist nichts nötig (siehe
+  [Länder und Quellen](#länder-und-quellen)). Spritpreise in Deutschland brauchen einen kostenlosen
+  [Tankerkönig-API-Schlüssel](https://creativecommons.tankerkoenig.de/) oder die Tankerkönig-Integration von Home
+  Assistant; ohne nationale Ladesäulen-Quelle einen kostenlosen Schlüssel von
+  [Open Charge Map](https://openchargemap.org/).
 - **Optional:** Steckdose oder Wallbox mit kWh-Sensor; Nabu Casa oder eine externe Adresse, um die Handy-App
   unterwegs zu nutzen.
 
@@ -88,21 +105,56 @@
 
 Die Einrichtung hat wenige kurze Schritte; alles lässt sich später unter **Einstellungen → Geräte & Dienste → Car Costs → Konfigurieren** ändern.
 
-1. **Auto**: Name, Art (Benzin/Diesel, Plug-in-Hybrid, Elektro), Währung, Kaufpreis, Zusatzkosten (Wallbox,
+1. **Auto**: zuerst *Was möchtest du wissen?* (siehe unten), dann Name, Art (Benzin/Diesel, Plug-in-Hybrid, Elektro), Währung, Kaufpreis, Zusatzkosten (Wallbox,
    Zulassung …), Lieferdatum, Kilometerstand bei Lieferung, Kilometer-Sensor (optional) und ob **„Autokosten" im Seitenmenü angezeigt** wird.
 2. **Strom und Bons**: Strompreis zu Hause (oder ein Preis-Sensor), der kWh-Sensor der Steckdose oder
    Wallbox, der Ladesäulenpreis pro kWh (optional), der Stromverbrauch (kWh/100 km, optional), die Sensoren
    für elektrische km und Benzin-km (optional) und die **AI-Task**-Entität, die Bons liest.
-3. **Vergleichsauto**: das alte Auto, sein Kraftstoff, Verbrauch, Kraftstoffpreis (oder ein Sensor) und Verkaufspreis.
+3. **Vergleichsauto** (nicht bei *Nur die Kosten*): das alte Auto, sein Kraftstoff, Verbrauch, Kraftstoffpreis (oder
+   ein Sensor) und Verkaufspreis; oder ein Vergleichsauto mit Name, Kraftstoff, Verbrauch und Preis (fest, Sensor oder
+   Tankerkönig).
 4. **Bezahlung** (optional): Anzahlung, Raten und Schlussrate, und was das alte Auto deckt.
-5. **Jahreskosten**: Steuer, Versicherung und Wartung beider Autos; optional die erwarteten Reparaturen des
-   alten Autos und der Wertverlust des neuen.
+5. **Jahreskosten**: Steuer, Versicherung und Wartung (optional mit Fälligkeitstag); die des anderen Autos nur beim
+   Vergleich; optional die erwarteten Reparaturen des alten Autos, der Wertverlust des neuen und die
+   **Gesamtkosten des Besitzes**.
 6. **Mein Auto** (optional): das Gerät des Autos, die nutzbare Batteriekapazität und die zwei optionalen
    Schlüssel für die Karte. Mit einem Gerät zeigt ein siebter Schritt die gefundenen Entitäten zum Prüfen.
 
 Bei mehreren Autos fügst du die Integration einmal pro Auto hinzu; Panel und App bieten eine Auto-Auswahl.
 
+### Was möchtest du wissen? Drei Modi
+
+<p align="center">
+  <img src="docs/images/modes.png" width="820" alt="Die Übersicht in den drei Modi: nur die Kosten, Vergleich mit dem alten Auto, Vergleich mit einem Vergleichsauto (erfundene Daten)">
+</p>
+
+- **Nur die Kosten** (links): was das Auto kostet, ohne ein anderes Auto. Ausgegeben (gesamt und diesen Monat),
+  echte Kosten der gefahrenen km, €/100 km (Benzin, elektrisch, gemischt), gefahrene km und % elektrisch, Tank und
+  Batterie, die **nächsten Fixkosten** (Steuer, Versicherung oder Wartung, ab dem Fälligkeitstag) und die Karte der
+  Bezahlung. Die Diagramme zeigen die Ausgaben pro Monat nach Art, €/100 km im Zeitverlauf und die bezahlten Preise
+  pro L und kWh. Optional die **Gesamtkosten des Besitzes**: Energie + Fixkosten + Kauf (die bezahlten Raten oder der
+  Preis verteilt auf die Jahre, die du das Auto behalten willst), pro Monat und pro km. Kein *Gespart*, keine
+  Amortisation, kein Break-even: die Sensoren für Vergleich und Amortisation werden nicht angelegt.
+- **Vergleich mit meinem alten Auto** (Mitte): wie bisher. Installationen von vor 0.5.0b10 bleiben in diesem Modus.
+- **Vergleich mit einem Vergleichsauto** (rechts): ein Auto, das du nicht hattest, z. B. ein durchschnittlicher Diesel.
+  Die Übersicht sagt *Damit hättest du X € ausgegeben (±Y)*. Nichts zu amortisieren, außer du gibst einen Kaufpreis an.
+
+Der Modus lässt sich jederzeit unter **Konfigurieren** ändern: nichts geht verloren, ausgeblendete Felder bleiben gespeichert.
+
+**Startseite.** App und Panel öffnen sich auf dem Tab **Auto** (der erste in der unteren Leiste), ohne verbundenes
+Auto auf der Übersicht. Unter **Einstellungen → Startseite** wählt jedes Handy Auto, Übersicht, Karte oder *Zuletzt
+geöffnet*. Benachrichtigungen und direkte Links öffnen weiterhin ihre eigene Seite.
+
 ## Fahrzeugart, elektrische km, Währung
+
+- **Gemessene km.** Bei einem Plug-in-Hybrid mit Akku- und Tankstand des Autos (MySkoda u. ä.) und einem
+  km-Sensor wird jede Zunahme der km danach geteilt, was gesunken ist: nur Akku → elektrische km, nur Tank →
+  Benzin-km, beides → nach Energie. Ein Tankverlust zählt ab 3 % und wenn die nächste Ablesung ihn bestätigt
+  (1–2 % Sensorrauschen sind keine Liter). Ein Akkuverlust bei gleichen km wartet zwei Stunden: kommen die km
+  verspätet, war es Fahren, sonst *Klima im Stand* oder *Verluste im Stand* (höchstens 1,5 kWh pro Tag plus
+  Klima). Die km vor dem ersten Messwert sind eine Schätzung, getrennt gezeigt (*4,5 L geschätzt (Bordcomputer)
+  vor dem 02.12. · 0 L danach gemessen*). Ändern sich die Regeln, wird alles aus dem von Home Assistant
+  aufgezeichneten Verlauf neu berechnet; *Einstellungen → Erweitert → Aus dem Verlauf neu berechnen* tut es von Hand.
 
 - **Elektrischer Anteil.** Mit den optionalen Sensoren *elektrische km* und/oder *Benzin-km* (zum Beispiel aus
   MySkoda) zählen echte Kilometer. Der erste gelesene Wert ist der Ausgangspunkt (nötig ist der
@@ -149,37 +201,104 @@ Bei mehreren Autos fügst du die Integration einmal pro Auto hinzu; Panel und Ap
   Ladeverluste.
 - **Reiter Karte:** Ladesäulen und Tankstellen im Umkreis von 5, 10 oder 25 km um Auto oder Zuhause, die
   günstigste hervorgehoben, *Navigieren* (Apple oder Google Maps) und *Hier erfassen*.
-  - Ladesäulen: in Deutschland die AFIR-Daten, weitergegeben von [MobiData BW](https://www.mobidata-bw.de/) (ohne
-    Schlüssel); anderswo, oder wenn nichts gefunden wird, [Open Charge Map](https://openchargemap.org/) mit deinem
-    kostenlosen API-Schlüssel. Ein Preis erscheint nur, wenn er veröffentlicht ist. Die Mobilithek wird nicht
-    direkt abgefragt: Sie verlangt Registrierung und ein Maschinenzertifikat.
-  - Tankstellen: die der Home-Assistant-Integration **Tankerkönig**, und/oder die im Umkreis mit deinem
-    Tankerkönig-API-Schlüssel.
+  - **Ladesäulen und Tankstellen** kommen aus offiziellen offenen Quellen, gewählt nach dem Land von Auto oder
+    Zuhause (nahe einer Grenze beide Seiten): siehe [Länder und Quellen](#länder-und-quellen). Jede Station
+    zeigt Land, Quelle, Währung und Zeit des Preises. Ein Preis erscheint nur, wenn er veröffentlicht ist.
   - **Selbst gesehene Preise:** was du an einer Ladesäule bezahlt hast, mit Datum.
   - **Auf Tablet oder PC** nimmt die Karte die volle Höhe ein, die Liste steht daneben, beide folgen einander;
     auf dem Handy öffnet ⛶ das Vollbild. Nahe Punkte werden zu einem mit Anzahl; grün am günstigsten, rot am teuersten.
   - **Preise:** Uhrzeit der letzten Aktualisierung und ↻; bei offenem Reiter von selbst (Ladesäulen 15 Minuten,
-    Kraftstoff 5). Sortierung nach Preis oder Entfernung, *nur freie*, *nur AC*. Ein bezahlter Preis ohne bekannte
+    Kraftstoff 5). Sortierung nach Preis oder Entfernung, *nur freie*, *passend für mein Auto*. Ein bezahlter Preis ohne bekannte
     Position wird über den Stationsnamen zugeordnet, oder du setzt ihn mit einem Tipp auf die Karte. Kraftstoff:
     Daten: Tankerkönig / MTS-K, CC BY 4.0.
 - **Belegfoto** in den Formularen für Tanken und Laden (füllt nur leere Felder); Foto eines gespeicherten Eintrags
   hinzufügen, ändern oder entfernen.
 - **Ladungen zu Hause zurücksetzen** (Einstellungen im Panel, Administratoren): löscht die vom Hauszähler
   gezählten kWh und Kosten, alle oder ab einem Datum. Von Hand erfasste Einträge bleiben.
+- **Wo das Auto ist:** Auto-Integrationen senden die Position meist erst nach dem Parken. Die Karte sagt
+  *Hier geparkt um HH:MM*; innerhalb von 150 m ums Zuhause ist es *Zu Hause* (auch bei kleinerer Zone). Fährt das
+  Auto (Bewegungssensor) oder endete später eine Fahrt, steht da *Unterwegs – letzte Parkposition um HH:MM*; steigen
+  die km oder ändert sich das Schloss, die Position aber nicht, ist sie noch nicht aktualisiert. **↻ Position
+  aktualisieren** ist derselbe Befehl (höchstens alle 10 Minuten); **In Karten öffnen** öffnet Apple oder Google
+  Maps. Die **ungefähre Adresse** wird im Schritt *Mein Auto* eingeschaltet (anfangs aus).
 - **Orte der Einträge:** Tanken oder Laden von heute unterwegs übernimmt die Position des Autos (sonst die des
   Handys, wenn du es erlaubst). Im Eintrag **📍 Auf der Karte setzen**: Stelle antippen, *Meinen Standort nehmen*
   oder eine Station der Liste wählen. Eine Station ohne Position wird über ihren Namen in OpenStreetMap
   (Nominatim) gesucht; der Eintrag fragt dann *Ist das der Ort?* In der Karte listet **Meine Preise**, was du
   bezahlt hast, mit oder ohne Position.
 - **Was dein Zuhause verlässt**, wenn du diese Reiter öffnest: die auf etwa 1 km gerundeten Koordinaten des
-  Gebiets und der Radius (an die Dienste für Ladesäulen und Kraftstoff) und die betrachteten Kartenkacheln (an
+  Gebiets und der Radius (an die Dienste für Ladesäulen und Kraftstoff, die nach Gebiet fragen; die meisten nationalen Quellen erhalten nichts, siehe Datenschutz) und die betrachteten Kartenkacheln (an
   OpenStreetMap, geholt von Home Assistant, nicht vom Handy). Bei einem Eintrag, dessen Station keine Position
   hat, gehen **Name und Ort der Station, wie dort geschrieben**, an Nominatim (einmal, höchstens eine Anfrage pro
-  Sekunde). Keine Fahrzeugdaten, Positionen oder Beträge. *Navigieren* öffnet Apple oder Google Maps.
+  Sekunde). Keine Fahrzeugdaten, Positionen oder Beträge
+  (außer der *ungefähren Adresse*, falls eingeschaltet). *Navigieren* öffnet Apple oder Google Maps.
 
 - **Wie alt der Stand ist:** Die Karte Sicherheit nennt die Zeit der Fahrzeugdaten (Sensor *letzte
   Aktualisierung*). Älter als 15 Minuten warnt sie und bietet **↻ Status aktualisieren**, das das Auto höchstens
   einmal in 10 Minuten weckt. Offener Kofferraum, Motorhaube, Tür oder Fenster stehen rot da.
+
+### Einen Ort suchen, bevor du losfährst
+
+Über der Karte schlägt **Ort oder Adresse suchen** beim Tippen Orte vor. Wähle einen, und die Karte springt dorthin: eine 📍 *Ziel*-Markierung, Ladesäulen und Tankstellen im Umkreis von 5, 10 oder 25 km aus den Quellen **dieses** Landes
+(siehe unten: außerhalb Deutschlands braucht es für die meisten Ladesäulen den kostenlosen Open-Charge-Map-Schlüssel), Entfernungen vom Ziel, dieselbe Sortierung und dieselben Filter. 🚙 *Auto* · 🏠 *Zuhause* · 📍 *Ziel* wechseln dazwischen.
+**Dorthin führen** öffnet Apple oder Google Maps mit Navigation; **Als Favorit speichern** merkt sich eine Station. Die letzten 5 Ziele und deine Favoriten bleiben nur auf diesem Handy oder Browser und lassen sich löschen.
+
+### Der QR-Code der Ladesäule und ⚡ Starten und bezahlen
+
+Viele Säulen zahlt man ohne Karte über den QR-Code an der Säule (Apple Pay, PayPal, Karte auf der Seite des Betreibers). Steht das Auto bis 50 m von einer Säule der Karte, oder ist das Handy dort, und ist kein QR-Code gespeichert, schlägt die App das Scannen vor: ein Tipp öffnet die Kamera in der App, der gelesene QR-Code wird bei dieser Säule gespeichert (je Ladepunkt einer). Danach öffnet **⚡ Starten und bezahlen** — auf der Karte, in der Karte *Auto* und im Ankunftshinweis — den Link im Browser des Handys. Car Costs bezahlt nie und sieht keine Kartendaten.
+Gefälschte QR-Aufkleber sind eine bekannte Masche: nur https-Links, die Domain wird immer gezeigt, eine unbekannte Domain oder ein Link ohne die ID der Säule wird nur nach einer Warnung gespeichert, und ein QR-Code mit anderer Domain ersetzt den gespeicherten nie ohne Rückfrage. Die Links bleiben in deinem Home Assistant; *Einstellungen → QR-Codes der Ladesäulen* zeigt sie (Entfernen, Neu scannen) mit Optionen und Umkreis. Die Kamera braucht https (Nabu Casa oder externe Adresse); sonst ein Foto des QR-Codes wählen. Ein Foto aus der Galerie wird in mehreren Größen und in Teilen durchsucht (auch ein kleiner Aufkleber in einem 12-MP-Foto); findet sich kein QR-Code, nimmt *Link einfügen* den Link als Text, mit denselben Prüfungen. Was passiert ist (gelesen, kein QR, Bild nicht lesbar), steht im Protokoll von Home Assistant, nie das Bild.
+
+### AC- und DC-Ladepunkte
+
+**Daten von der Seite des QR-Codes (m8mit / has·to·be).** Für gescannte QR-Codes von Betreibern auf dieser Plattform liest Home Assistant aus derselben öffentlichen API wie die Seite des Betreibers Stecker, Leistung, AC/DC, Preis pro kWh und Status des Punkts. Nur beim Scannen, beim Öffnen der Ladesäule oder vor *Starten und bezahlen*, höchstens alle 5 Minuten pro Säule; gesendet wird nur die ID des Punkts. Das Blatt vergleicht AC und DC mit der Zeit bis 80 %, und bei einem freien Punkt, während das Auto an einem anderen Punkt der Säule steckt, fragt die App *Dein Auto scheint an Punkt CS0002 · 1 (CCS) angesteckt zu sein. Den öffnen?* Abschaltbar unter *Einstellungen → QR-Codes der Ladesäulen*.
+
+Der Steckertyp kommt nur aus sicheren Daten: eine Quelle mit der ID des Punkts, deine Antwort oder eine Ladung dort, die schneller war, als dein Auto mit AC lädt. Die Nummer des Punkts (`*1`, `*2`) sagt ihn nicht: nach dem Scannen fragt die App einmal *Dieser Punkt ist: CCS (DC) · Typ 2 (AC)*, und das **⋯** jedes Punkts hat *Steckertyp ändern*. *Zahlungen öffnen mit* (Chrome, Safari, Firefox, Edge) und *In Karten öffnen mit* (Apple Maps, Google Maps, Waze) stehen unter *Einstellungen → QR-Codes der Ladesäulen* und gelten pro Handy.
+
+Eine Säule hat meist mehrere Ladepunkte, jeder mit seinem Code (EVSE-ID, zum Beispiel `DE*ABC*E1234CS0002*01`) auf dem Aufkleber und im QR-Code: ein CCS-Kabel (DC) und eine Type-2-Dose (AC). Tippt man eine Säule auf der Karte an, zeigen Blase und Blatt die Punkte in zwei Gruppen, **⚡ DC schnell** und **🔌 AC**: kurzer Code wie auf dem Aufkleber (`CS0002 · 01`), Stecker, Leistung und wie viel davon dein Auto nimmt (*für dich 11 kW*), Zustand (frei, belegt, unbekannt), Preis (öffentlich, was du an diesem Punkt bezahlt hast, deine Karten), Zustand des QR-Codes und sein Knopf: **⚡ Starten und bezahlen** oder **📷 QR scannen**. Passende und freie Punkte zuerst, DC oben, wenn das Auto es kann, mit der Schätzung *≈ 25 Min. bis 80 %* (aktueller Stand, nutzbare Kapazität, tatsächliche Leistung). Die AC- und DC-Leistung des Autos stellst du unter *Mein Auto* ein (11 kW AC und 50 kW DC, wenn nicht geändert; 0 = kein DC). Ein Plug-in-Hybrid lädt nicht unbedingt nur AC: der Filter heißt *Passend für mein Auto* (Type 2 und CCS).
+
+Ein QR-Code mit dem Code des Punktes kommt von selbst zu diesem Punkt; ein QR-Code für die ganze Säule, ohne Nummer des Punktes, bleibt bei der Säule und gilt für alle ihre Punkte: während du lädst, fragt die App *welcher Punkt?*. Der benutzte Punkt wird mit der Ladung gespeichert (auch aus der PDF des Belegs), und die Säule zeigt *Zuletzt: CS0002 · 01 am 14.11., 0,52 €/kWh*. Der Ankunftshinweis schlägt den Punkt vor, den du meist nimmst, und die anderen freien. Derselbe Code in verschiedenen Quellen (MobiData BW/AFIR, Ladesäulenregister, Belege) ist derselbe Punkt. Auf der Karte bietet das **⋯** eines Punktes mit **QR ✓** *📷 Neu scannen* und *QR-Code entfernen*; geht *Starten und bezahlen* nicht (sofort zurück oder 404), fragt die App *Hat sich der QR-Code geändert?*.
+
+Nach dem Scannen bleibt ein Bildschirm offen, bis du OK tippst: **✓ QR-Code gespeichert – Station · CS0002 · 01 · CCS
+50 kW**, mit **⚡ Jetzt starten und bezahlen**; danach öffnet sich das Blatt der Station mit diesem Punkt hervorgehoben
+und seinem **QR ✓**. Ein schon gespeicherter QR-Code wird als solcher gemeldet (*Dieser QR-Code war schon gespeichert
+(CS0002 · 01, seit 05/12)*). Oben im Blatt: *3 von 4 Ladepunkten mit QR-Code*. Kennt die Quelle die Punkte einer
+Station, aber nicht ihre Codes, benennen die Codes deiner QR-Codes und Belege sie (und den fehlenden aus den
+anderen); QR-Codes werden über den Code des Punktes (`*1` = `*01`), den Code der Station oder die Nähe gefunden
+(30 m, mit demselben Betreiber 50 m).
+
+### Erkannte Ladungen und Belege
+
+Mit verknüpftem Auto erscheint eine Ladung unterwegs von selbst, **zu bestätigen**. Die kWh werden aus der Batterie geschätzt: (Ende − Anfang) × nutzbare Kapazität ÷ Ladewirkungsgrad (90 %, einstellbar). Ein Preis wird nur verwendet, wenn er bekannt ist; sonst hat der Eintrag keinen Betrag und zählt erst, wenn du ihn einträgst. Beim Speichern des Belegs am selben Tag wird angeboten, diesen Eintrag zu aktualisieren. Der Beleg kann ein Foto oder eine **PDF** sein; eine PDF wird vom AI Task gelesen und nicht aufbewahrt. Im **+**-Blatt nimmt *📄 PDF-Beleg hochladen* den Beleg aus der E-Mail (iPhone: E-Mail öffnen → PDF antippen → Teilen → In Dateien sichern, dann die Datei wählen); auf Android schickt *Teilen → Autokosten* ihn direkt an die App. Ein Eintrag hat *📄 PDF anhängen*; ein schon erfasster Beleg wird gemeldet, nie doppelt hinzugefügt.
+
+### Die Karte auf dem Handy
+
+Eine Zeile: die Suche, rechts darin die **Filter** (⚙︎, mit der Zahl der abweichenden Einstellungen), darunter eine schmale Zeile mit dem, was gezeigt wird. In den **Filtern**: Umkreis, Ladesäulen und Tankstellen, Kraftstoff, *Alle / Nur mit Preis / Nur freie / Passend für mein Auto*, Reihenfolge; *Anwenden* übernimmt sie, und sie bleiben auf diesem Handy gespeichert.
+Die Karte hat den Bildschirm; Auto, Zuhause und Ziel sind runde Knöpfe darauf. Die Liste ist ein Blatt am unteren Rand: geschlossen zeigt sie die günstigste Station, halb hochgezogen einige, ganz hochgezogen alle. Nahe Preise werden zu einer Gruppe mit dem kleinsten Preis (*21 · ab 0,34 €*). Auf PC oder Tablet bleibt die Liste neben der Karte.
+
+### Länder und Quellen
+
+| Land | Spritpreise | Ladesäulen | Schlüssel | Lizenz / Bedingungen |
+|---|---|---|---|---|
+| Deutschland | [Tankerkönig](https://creativecommons.tankerkoenig.de/) und/oder die Home-Assistant-Integration | [MobiData BW](https://www.mobidata-bw.de/): AFIR-Daten und Register, Live-Status, Ad-hoc-Preise wo veröffentlicht + das [Ladesäulenregister](https://www.bundesnetzagentur.de/DE/Fachthemen/ElektrizitaetundGas/E-Mobilitaet/Ladesaeulenkarte/start.html) der Bundesnetzagentur (statisch: ohne Preise und Belegung) + Open Charge Map mit deinem Schlüssel | Tankerkönig: kostenlos; Ladesäulen: keiner (Open Charge Map: kostenlos) | CC BY 4.0; je Datensatz |
+| Italien | [MIMIT Osservaprezzi](https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti): Preise von 8:00 Uhr, einmal täglich | Open Charge Map | Ladesäulen: kostenlos | IODL 2.0 |
+| Frankreich | [Prix des carburants](https://www.data.gouv.fr/datasets/prix-des-carburants-en-france-flux-instantane-v2-amelioree), etwa alle 10 Minuten | [IRVE-Register](https://www.data.gouv.fr/datasets/beta-bases-nationales-des-points-de-recharge-pour-vehicules-electriques-en-france-irve): statisch, Preis nur als Text des Betreibers, ohne Belegung | keiner | Licence Ouverte 2.0 |
+| Spanien | [Dienst des Ministeriums](https://datos.gob.es/es/catalogo/e05068001-precio-de-carburantes-en-las-gasolineras-espanolas), alle 30 Minuten | Open Charge Map | Ladesäulen: kostenlos | Weiterverwendung mit Quellenangabe |
+| Portugal (Festland) | [DGEG](https://precoscombustiveis.dgeg.gov.pt/), wie die Tankstellen melden | Open Charge Map | Ladesäulen: kostenlos | freie Nutzung mit DGEG und Zeitangabe |
+| Niederlande | – | [NDW](https://opendata.ndw.nu/): Belegung und Ad-hoc-Preise | keiner | CC0 1.0 |
+| Finnland | – | [Fintraffic Digitraffic](https://www.digitraffic.fi/en/road-traffic/afir/): Preise wo veröffentlicht, ohne Belegung | keiner | CC BY 4.0 |
+| Anderswo | – (deine bezahlten Preise) | [Open Charge Map](https://openchargemap.org/) | kostenlos | je Datenanbieter, an jedem Punkt genannt |
+
+- **Nicht genutzt:** der Spritpreisrechner der E-Control (Österreich): Laut Betreiber dürfen Apps Dritter ihn
+  nicht verwenden. Zugangspunkte mit Registrierung werden nicht abgefragt (etwa
+  [ladestellen.at](https://www.ladestellen.at/) und die Mobilithek).
+- **Quellen abschalten** in den Optionen, Schritt *Mein Auto*; daneben steht ihr Zustand. Die *Einstellungen*
+  der App listen sie mit Quellenangaben.
+- **Dateien eines ganzen Landes** (Italien, Niederlande, Finnland, französische Ladesäulen, Portugal, die
+  spanische Provinzliste und das deutsche Ladesäulenregister: etwa 55 MB, einmal täglich geprüft und nur geladen, wenn neu) werden im Hintergrund in den Ordner `car_costs_cache` der Konfiguration geladen, nie
+  öfter als nötig; beim ersten Mal kann es eine Minute dauern. Fällt eine Quelle aus, sieht man die letzten
+  guten Daten mit ihrer Zeit. Die französischen und niederländischen Dateien brauchen je etwa 30 MB (beim Lesen
+  bis 200 MB).
+- Preise stehen in der Währung der Quelle; nichts wird umgerechnet.
 
 ### Ladekarten
 
@@ -191,6 +310,10 @@ Bei mehreren Autos fügst du die Integration einmal pro Auto hinzu; Panel und Ap
   Minuten angesteckt. Kosten = kWh × dieser Preis, plus Blockiergebühr, falls gesetzt. Ein von Hand geänderter
   Betrag bleibt; der Betrag des Belegs gewinnt. Die Grundgebühr zählt zu den Monatskosten und mindert das
   Ersparte; die Diagramme zeigen je Karte kWh, Kosten, Preis je kWh und je 100 elektrische km.
+- Jede Karte hat den Schalter **Aktiv** (aus: nicht auf der Karte, in Berechnungen und Hinweisen). Erkannte
+  Ladungen beginnen mit *Keine Karte*, ein bezahlter Betrag wird nicht ersetzt, und die Ladung zeigt, was eine
+  Karte gekostet hätte. Wo keine Quelle eine Säule kennt, wird die Ladung ein eigener Punkt, dessen Namen die
+  App erfragt.
 - **Auf der Karte** zeigt jede Säule den Preis jeder Ladekarte neben dem öffentlichen, die Liste ist nach dem
   günstigsten Weg sortiert. Ohne öffentlichen Preis erscheint dein bezahlter. Dort lässt sich auch die
   Blockiergebühr dieser Säule setzen.
@@ -199,6 +322,20 @@ Bei mehreren Autos fügst du die Integration einmal pro Auto hinzu; Panel und Ap
   zehn Minuten vorher und einer zum Beginn.
 - Antwortet eine Quelle für Ladesäulen nicht, wird erneut gefragt (dreimal, dann nach einer Minute) und die letzte
   gute Antwort mit Uhrzeit gezeigt.
+
+### Hinweis auf günstiges Tanken/Laden
+
+*Einstellungen → Hinweise* (im Panel von Home Assistant, für Administratoren; standardmäßig aus). Wähle die Art
+(Akku, Benzin, Akku + Benzin, Diesel; die zum Auto passende wird vorgeschlagen), die Schwellen (Akku 20 %, Tank
+25 %), den Umkreis vom Auto (1–10 km, standardmäßig 3) und die Handys (`notify.mobile_app_…`). Fällt ein Stand
+unter seine Schwelle und liegt ein Ort im Umkreis, nennt **eine** Benachrichtigung den günstigsten: für Strom
+den echten Preis für dein Auto (AC bis zu seiner AC-Leistung, DC bis zu seiner DC-Leistung, aktive Ladekarten und
+Blockiergebühren inklusive, und zu Hause, wenn es günstiger ist), für Benzin oder Diesel den aktuellen Preis; bei
+einem Plug-in-Hybrid beide Zeilen. Schaltflächen: *Hinführen*, *In Car Costs öffnen*, *Starten und bezahlen*,
+wenn der Punkt einen gespeicherten QR-Code hat. Nie während des Ladens, höchstens alle 3 Stunden pro Art, erneut
+erst 10 Punkte tiefer oder mehr als 5 km weiter, und optionale Ruhezeiten (22–7). Die Position des Autos kommt
+von seiner Integration (MySkoda: nach dem Öffnen oder Schließen), der Hinweis kommt also im Stand, nicht während
+der Fahrt.
 
 ## Was in die Amortisation eingeht
 
@@ -252,10 +389,15 @@ und keine Statistik.
 
 | An | Was | Wann |
 |---|---|---|
-| [MobiData BW](https://www.mobidata-bw.de/) / Open Charge Map | die auf etwa 1 km gerundeten Koordinaten der Gegend und der Umkreis (an Open Charge Map auch dein Schlüssel) | Reiter Karte, Ladesäulen |
-| [Tankerkönig](https://creativecommons.tankerkoenig.de/) | dieselbe gerundete Gegend, der Umkreis und dein Schlüssel | Reiter Karte, Tankstellen mit deinem Schlüssel |
+| [MobiData BW](https://www.mobidata-bw.de/) / [Open Charge Map](https://openchargemap.org/) | die auf etwa 1 km gerundeten Koordinaten der Gegend und der Umkreis (an Open Charge Map auch dein Schlüssel) | Reiter Karte, Ladesäulen in Deutschland / ohne nationale Quelle (Open Charge Map in beiden Fällen) |
+| [Tankerkönig](https://creativecommons.tankerkoenig.de/) / [data.economie.gouv.fr](https://data.economie.gouv.fr/) | dieselbe gerundete Gegend und der Umkreis (an Tankerkönig auch dein Schlüssel) | Reiter Karte, Tankstellen in Deutschland mit deinem Schlüssel / in Frankreich |
+| Spanisches Ministerium | die Nummern der umliegenden Provinzen, keine Koordinaten | Reiter Karte, Tankstellen in Spanien |
+| MIMIT, DGEG, NDW, data.gouv.fr, Digitraffic, Bundesnetzagentur | nichts über dich oder deinen Standort: die Datei des ganzen Landes wird geladen | Reiter Karte, in oder nahe diesem Land |
 | [OpenStreetMap](https://www.openstreetmap.org/)-Kacheln | die angesehenen Kartenausschnitte (von Home Assistant geholt, nicht vom Handy) | Reiter Auto und Karte |
 | [Nominatim](https://nominatim.openstreetmap.org/) | Name und Ort der Tankstelle, wie im Eintrag geschrieben | von selbst, für eine Station im Eintrag ohne Position; zuerst wird sie unter den Säulen oder Tankstellen um das Zuhause gesucht (Zeilen oben) |
+| [Nominatim](https://nominatim.openstreetmap.org/) | die Position des geparkten Autos (etwa 10 m) und die Sprache | nur mit eingeschalteter *ungefährer Adresse* (anfangs aus), für einen Parkplatz fern von zu Hause; jeder Ort wird einmal gefragt |
+| [Photon](https://photon.komoot.io/) (komoot) | was du ins Suchfeld tippst (mindestens 3 Buchstaben) und eine Sprache; keine Position und keine Adresse von zu Hause | nur während du dort tippst; höchstens eine Anfrage pro Sekunde, Antworten einen Tag im Speicher, nichts auf der Platte |
+| Die Betreiberseite der Ladesäule (m8mit / has·to·be) | nur die ID des Punkts (z. B. `CS0002` und seine Nummer) aus einem gescannten QR-Code | beim Scannen, beim Öffnen dieser Säule, vor *Starten und bezahlen* und mit *Ladepunktdaten jetzt aktualisieren*; höchstens alle 5 Minuten |
 | Die gewählte KI | das Bonfoto und die Anweisung, es zu lesen | beim Scannen eines Bons |
 
 *Navigieren* öffnet Apple Karten oder Google Maps mit der Position der Station. IBAN, Vertragsnummern oder
@@ -263,11 +405,13 @@ Kennzeichen werden nicht abgefragt.
 
 ## Quellenangaben
 
-- Karte: © [OpenStreetMap](https://www.openstreetmap.org/copyright)-Mitwirkende; Suche mit Nominatim.
-- Ladesäulen in Deutschland: AFIR-Daten, weiterverbreitet von [MobiData BW](https://www.mobidata-bw.de/);
-  anderswo [Open Charge Map](https://openchargemap.org/).
-- Spritpreise: Daten: [Tankerkönig](https://creativecommons.tankerkoenig.de/) / MTS-K,
-  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- Karte: © [OpenStreetMap](https://www.openstreetmap.org/copyright)-Mitwirkende; Suche mit Nominatim; Vorschläge beim Tippen von [Photon](https://photon.komoot.io/) (komoot) über dieselben Daten (die [Nutzungsregeln von Nominatim](https://operations.osmfoundation.org/policies/nominatim/) verbieten Autovervollständigung).
+- Ladesäulen und Kraftstoff: die Quellen unter [Länder und Quellen](#länder-und-quellen), genannt auf der Karte
+  und in den Einstellungen der App. Spritpreise in Deutschland: Daten:
+  [Tankerkönig](https://creativecommons.tankerkoenig.de/) / MTS-K,
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Italien: Fonte: MIMIT, IODL 2.0. Deutsches Ladesäulenregister: Bundesnetzagentur.de,
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Frankreich: Licence
+  Ouverte 2.0. Finnland: Source: Fintraffic / digitraffic.fi, license CC 4.0 BY (bearbeitet).
 
 ## Sprache
 
@@ -288,8 +432,12 @@ Felder sind rot, und drückst **Speichern**.
 - Auch **OpenAI**, **Anthropic** oder **Ollama** mit einem Vision-Modell.
 - **Was gesendet wird**: nur das Foto des Bons und die Anweisung, ihn zu lesen. Sonst nichts aus deinem
   Zuhause. Das Foto bleibt in `/media/car_costs` und wird mit dem Eintrag gelöscht; Fotos, die in
-  keinem Eintrag landen, werden nach 24 Stunden gelöscht.
+  keinem Eintrag landen, werden nach 24 Stunden gelöscht (nicht die, die noch aufs Lesen warten).
 - Ohne KI bittet dich die App, das Formular von Hand auszufüllen.
+- **Ist der Dienst ausgelastet** (503, 429, Zeitüberschreitung), versucht es die App nach 2, 5 und 12 Sekunden
+  erneut; du kannst eine **Ersatz-AI-Task** wählen. Klappt es nicht: **Erneut versuchen** mit demselben Foto oder
+  **von Hand eingeben**. Ein noch nicht gelesenes Foto bleibt im Menü **＋**, bis du es speicherst oder verwirfst
+  (die letzten 5).
 
 ## App auf dem Handy
 
@@ -326,6 +474,8 @@ Neustart, lädt dann die neue Version und zeigt einmal die Neuerungen. Bei offen
 | `car_costs.set_station_penalty` | Blockiergebühr einer Säule: `station`, `penalty_per_min`, `grace_min` |
 | `car_costs.update_entry` | `entry_id` + die zu ändernden Felder |
 | `car_costs.delete_entry` | `entry_id` (löscht auch das Foto) |
+| `car_costs.set_charge_point` | der benutzte Ladepunkt (`evse`, sein EVSE-Code), für die folgende Ladung |
+| `car_costs.report_qr_read` | wie die App einen QR-Code gesucht hat (`result`: read, no_qr, unreadable, no_decoder; Größe, Versuche, Zeit), ins Protokoll |
 
 `add_charge` und `update_entry` nehmen auch `card`, `card_network` (own/roaming), `current` (ac/dc), `duration_min`, `penalty_per_min`, `grace_min`.
 
@@ -369,7 +519,11 @@ Home Assistant; andere sehen Englisch.
 - Auf einer echten Installation mit einem Škoda über MySkoda geprüft: echte Kosten und Vergleich, Zahlungsplan,
   Reiter Auto mit Schließzustand und Uhrzeit der Daten, Karte mit MobiData BW und Tankerkönig, Zuordnung der
   Stationsnamen, Ladekarte, automatische Aktualisierung der Handy-App.
-- Im Alltag weniger erprobt: Lade- und Blockiergebühr-Hinweise, Open Charge Map, andere Automarken. Bitte
+- 0.5.0 wurde an einem echten Plug-in-Hybrid geprüft: gemessene km aus dem Verlauf neu berechnet, Benzin vor den
+  Ablesungen geschätzt und danach gemessen, Elektro- und Benzin-km des Monats, Punkte einer Säule mit Stecker,
+  Leistung, Preis und Status von der Seite des QR-Codes, *Starten und bezahlen*, die untere Leiste.
+- Im Alltag weniger erprobt: die neuen Quellen außerhalb Deutschlands (in der Entwicklung von den echten
+  Diensten geladen und gelesen, noch nicht auf einer Installation im Ausland benutzt), Lade- und Blockiergebühr-Hinweise, Open Charge Map, andere Automarken. Bitte
   [melde](https://github.com/EdisonACDC/car-costs/issues), was nicht passt.
 - Erkannte Ladungen sind Schätzungen (Ladeverluste fehlen).
 - In den ersten Wochen schwanken die Zahlen: Das Benzin des neuen Autos wird beim Tanken gezählt, die

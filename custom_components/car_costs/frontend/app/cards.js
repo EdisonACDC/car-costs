@@ -37,7 +37,7 @@ function terms(ov, card, current, station) {
 
 // ------------------------------------------------- the fields of the charge form
 export function cardFields(ov, f) {
-  const v = f.values, cards = [...(ov.cards || [])];
+  const v = f.values, cards = (ov.cards || []).filter((c) => !c.off || c.id === v.card);   // a card switched off is not offered
   if (v.card && !cards.some((c) => c.id === v.card)) cards.push({ id: v.card, name: t("card_ended") });
   if (!cards.length) return "";
   const seg = (name, options) => `<div class="seg" data-seg="${name}">${options.map(([id, label]) => `<button type="button" data-v="${id}">${esc(label)}</button>`).join("")}</div>`;
@@ -105,12 +105,20 @@ export function cardData(f, home) {
   return Object.fromEntries(Object.entries(now).filter(([k]) => !same(k)));
 }
 
+/** "with this card you would have paid 12,56 € (+5,66 €)": what Home Assistant worked out. */
+export function compareText(c) {
+  const key = c.diff > 0.004 ? "compare_dearer" : c.diff < -0.004 ? "compare_cheaper" : "compare_same";
+  return t(key, { name: c.name, total: eur(c.total, 2), diff: eur(Math.abs(c.diff), 2) });
+}
+
 export function cardRows(e) {
-  if (!e.card) return [];
+  const compare = e.compare && [t("compare_title"), compareText(e.compare)];
+  if (!e.card) return compare ? [[t("card_used"), t("card_nocard")], compare] : [];
   return [
     [t("card_used"), [e.card_name || t("card_ended"), e.card_network && netName(e.card_network), (e.current || "").toUpperCase()].filter(Boolean).join(" · ")],
     e.duration_min != null && [t("card_minutes"), num(e.duration_min, 0)],
     e.penalty > 0 && [t("card_blocked_row"), eur(e.penalty, 2)],
+    compare,
   ].filter(Boolean);
 }
 
@@ -130,15 +138,17 @@ const summary = (c) => {
 
 export function cardsBox() {
   const write = ctx.state.perm === "edit";
-  const rows = all().map((c) => `<button class="row dev" ${write ? `data-card="${esc(c.id)}"` : "disabled"}><div class="m"><div class="t">💳 ${esc(c.name)}${c.default ? ` <small>★ ${esc(t("card_usual"))}</small>` : ""}</div><small>${esc(summary(c))}</small></div>${write ? "<span>›</span>" : ""}</button>`).join("");
+  const rows = all().map((c) => `<div class="cardrow ${c.off ? "off" : ""}"><button class="row dev" ${write ? `data-card="${esc(c.id)}"` : "disabled"}><div class="m"><div class="t">💳 ${esc(c.name)}${c.default ? ` <small>★ ${esc(t("card_usual"))}</small>` : ""}${c.off ? ` <small>· ${esc(t("card_off"))}</small>` : ""}</div><small>${esc(summary(c))}</small></div>${write ? "<span>›</span>" : ""}</button>${write ? `<label class="switch" title="${esc(t("card_active"))}"><input type="checkbox" data-cardon="${esc(c.id)}" ${c.off ? "" : "checked"} aria-label="${esc(`${t("card_active")}: ${c.name}`)}"></label>` : ""}</div>`).join("");
   const preset = !all().some((c) => c.name === PRESET.name);
   return `<section class="group glass" id="cards"><h3>${esc(t("cards_title"))}</h3>
-    ${rows || `<div class="footnote">${esc(t("cards_none"))}</div>`}
+    ${rows ? `${rows}<div class="footnote">${esc(t("card_off_hint"))}</div>` : `<div class="footnote">${esc(t("cards_none"))}</div>`}
     ${write ? `<div class="cardbtns"><button class="chip" id="card-add">＋ ${esc(t("card_add"))}</button>${preset ? `<button class="chip" id="card-preset">${esc(t("card_preset", { name: PRESET.name }))}</button>` : ""}</div>` : ""}</section>`;
 }
 
 /** A tap in the settings. True when it was one of the cards'. */
 export function tapCards(el) {
+  if (el.matches("[data-cardon]")) { switchCard(el); return true; }
+  if (el.closest(".switch")) return true;   // the label: the click on its box follows
   const row = el.closest("[data-card]");
   if (row) { openCard(all().find((c) => c.id === row.dataset.card)); return true; }
   if (el.closest("#card-add")) { openCard(null); return true; }
@@ -157,6 +167,16 @@ async function service(name, data) {
     return false;
   }
   return true;
+}
+
+async function switchCard(input) {
+  buzz(5);
+  input.disabled = true;
+  const on = input.checked;
+  if (await service("set_charge_card", { card_id: input.dataset.cardon, active: on })) toast(t("saved_toast"));
+  else input.checked = !on;
+  input.disabled = false;
+  await ctx.refresh();
 }
 
 function openCard(card, preset = null) {
@@ -178,6 +198,7 @@ function openCard(card, preset = null) {
         <div class="two">${money("penalty_ac", `AC: ${symbol()} ${t("card_penalty_min")}`)}${money("grace_ac", `AC: ${t("card_grace")}`)}</div>
         <div class="two">${money("penalty_dc", `DC: ${symbol()} ${t("card_penalty_min")}`)}${money("grace_dc", `DC: ${t("card_grace")}`)}</div>
         <div class="hint">${esc(t("card_penalty_hint"))}</div></details>
+      <label class="check"><input type="checkbox" id="c_active" ${card?.off ? "" : "checked"}><span>${esc(t("card_active"))}</span></label>
       <label class="check"><input type="checkbox" id="c_default" ${card?.default || (!card && !all().length) ? "checked" : ""}><span>${esc(t("card_default"))}</span></label>
       <div class="btns"><button class="btn" type="submit" id="card-save">${esc(t("save"))}</button></div>
       ${card ? `<div class="btns"><button class="btn danger" type="button" id="card-delete">🗑️ ${esc(t("delete"))}</button></div>` : ""}
@@ -190,7 +211,7 @@ function openCard(card, preset = null) {
     if (!value("name")) bad.push("name");
     sheet.el.querySelectorAll(".field").forEach((el) => el.classList.toggle("bad", bad.includes(el.dataset.f.slice(2))));
     if (bad.length) { buzz([20, 30, 20]); toast(t("err_required")); return; }
-    const data = { name: value("name"), network: value("network"), default: $("#c_default", sheet.el).checked };
+    const data = { name: value("name"), network: value("network"), default: $("#c_default", sheet.el).checked, active: $("#c_active", sheet.el).checked };
     for (const k of NUMBERS) data[k] = value(k) ? parseNum(value(k)) : null;
     if (value("since")) data.since = value("since");
     if (card) data.card_id = card.id;

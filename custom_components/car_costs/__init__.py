@@ -13,7 +13,11 @@ from aiohttp import BodyPartReader, web
 from homeassistant.components import frontend, websocket_api
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.components.websocket_api.connection import ActiveConnection
-from homeassistant.components.websocket_api.decorators import require_admin, websocket_command
+from homeassistant.components.websocket_api.decorators import (
+    async_response,
+    require_admin,
+    websocket_command,
+)
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import EVENT_CORE_CONFIG_UPDATE, Platform
 from homeassistant.core import (
@@ -31,7 +35,18 @@ from homeassistant.helpers.typing import ConfigType
 from homeassistant.util import dt as dt_util
 from homeassistant.util.location import distance
 
-from . import cards, geocode, payment, vehicle
+from . import (
+    cards,
+    charge_qr,
+    geocode,
+    kmmeter,
+    ownership,
+    payment,
+    points,
+    refuel_alert,
+    sources,
+    vehicle,
+)
 from .const import (
     ATTR_AUTO_ADD,
     ATTR_CARD,
@@ -54,10 +69,13 @@ from .const import (
     ATTR_PENALTY_PER_MIN,
     ATTR_PHONE_LATITUDE,
     ATTR_PHONE_LONGITUDE,
+    ATTR_REPLACE,
+    ATTR_SEPARATE,
     ATTR_STATION,
     ATTR_TOTAL_COST,
     CARD_FIELDS,
     CARD_FILENAME,
+    CONF_AI_TASK_BACKUP,
     CONF_AI_TASK_ENTITY,
     CONF_EV_CONSUMPTION,
     CONF_NEW_DEPRECIATION,
@@ -81,10 +99,17 @@ from .const import (
     SERVICE_ADD_REFUEL,
     SERVICE_DELETE_CARD,
     SERVICE_DELETE_ENTRY,
+    SERVICE_REMOVE_CHARGE_QR,
+    SERVICE_REPORT_QR_READ,
+    SERVICE_SAVE_CHARGE_QR,
     SERVICE_SCAN_RECEIPT,
     SERVICE_SET_CARD,
+    SERVICE_SET_CHARGE_POINT,
+    SERVICE_SET_CHARGE_QR_OPTIONS,
     SERVICE_SET_PAYMENT,
+    SERVICE_SET_POINT_PLUG,
     SERVICE_SET_STATION_PENALTY,
+    SERVICE_SETTLE_DOUBLE,
     SERVICE_UPDATE_ENTRY,
     SOURCE_RECEIPT,
     STORAGE_VERSION,
@@ -96,10 +121,16 @@ from .network import app_link
 from .panel import async_sync_panel
 from .receipt import (
     MIME_BY_SUFFIX,
-    AiMissing,
+    PDF,
+    AiError,
+    async_delete_file,
+    async_discard_pending,
+    async_keep_pending,
     async_read_receipt,
     async_save_image,
     image_path,
+    pending_receipt,
+    pending_receipts,
 )
 from .tracker import CarCostTracker, parse_day
 
@@ -112,6 +143,24 @@ MAX_UPLOAD = 15 * 1024 * 1024
 type CarCostsConfigEntry = ConfigEntry[CarCostTracker]
 
 _BASE: dict[Any, Any] = {vol.Optional(ATTR_CONFIG_ENTRY_ID): cv.string}
+# what a receipt says about a charge; "receipt_read": "pdf", read from a PDF that was not kept
+SESSION = ("time_start", "time_end", "evse_id", "receipt_no", "receipt_read")
+_CLOCK = vol.Match(r"^([01]\d|2[0-3]):[0-5]\d$")
+_SESSION: dict[Any, Any] = {
+    vol.Optional("time_start"): _CLOCK,
+    vol.Optional("time_end"): _CLOCK,
+    vol.Optional("evse_id"): vol.All(cv.string, vol.Length(max=48)),
+    vol.Optional("receipt_no"): vol.Any(None, vol.All(cv.string, vol.Length(max=32))),
+    vol.Optional("receipt_read"): vol.Any(None, vol.In(["pdf", "photo"])),
+}
+SETTLE_SCHEMA = vol.Schema(
+    {
+        **_BASE,
+        vol.Required(ATTR_ENTRY_ID): cv.string,
+        vol.Required("other_id"): cv.string,
+        vol.Required("merge"): cv.boolean,
+    }
+)
 _COMMON: dict[Any, Any] = {
     vol.Optional(ATTR_ODOMETER): vol.Coerce(float),
     vol.Optional(ATTR_DATE): cv.string,
@@ -142,6 +191,7 @@ CARD_SCHEMA = vol.Schema(
         **{vol.Optional(k): _ZERO_UP for k in cards.NUMBERS},
         vol.Optional("since"): vol.All(cv.date, lambda d: d.isoformat()),
         vol.Optional("default"): cv.boolean,
+        vol.Optional("active"): cv.boolean,
     }
 )
 DELETE_CARD_SCHEMA = vol.Schema({**_BASE, vol.Required("card_id"): cv.string})
@@ -153,6 +203,68 @@ STATION_PENALTY_SCHEMA = vol.Schema(
         vol.Optional("grace_min"): _ZERO_UP,
     }
 )
+_TEXT = vol.All(cv.string, vol.Length(max=200))
+SAVE_QR_SCHEMA = vol.Schema(
+    {
+        **_BASE,
+        vol.Required("url"): vol.All(cv.string, vol.Length(max=charge_qr.MAX_URL)),
+        vol.Required("station_id"): _TEXT,
+        vol.Optional("station_name"): vol.Any(None, _TEXT),
+        vol.Optional("operator"): vol.Any(None, _TEXT),
+        vol.Optional("address"): vol.Any(None, _TEXT),
+        vol.Optional("latitude"): vol.Any(None, cv.latitude),
+        vol.Optional("longitude"): vol.Any(None, cv.longitude),
+        vol.Optional("evse"): vol.All(
+            cv.ensure_list, [vol.All(cv.string, vol.Length(max=48))], vol.Length(max=40)
+        ),
+        vol.Optional("confirm", default=False): cv.boolean,
+    }
+)
+_COUNT = vol.All(vol.Coerce(int), vol.Range(min=0, max=10_000_000))
+QR_READ_SCHEMA = vol.Schema(
+    {
+        **_BASE,
+        vol.Required("result"): vol.In(charge_qr.READ_RESULTS),
+        vol.Optional("source", default="photo"): vol.In(("photo", "camera")),
+        vol.Optional("type"): vol.All(cv.string, vol.Length(max=40)),
+        vol.Optional("size_kb"): _COUNT,
+        vol.Optional("width"): _COUNT,
+        vol.Optional("height"): _COUNT,
+        vol.Optional("tries"): _COUNT,
+        vol.Optional("ms"): _COUNT,
+        vol.Optional("time_up"): cv.boolean,
+        vol.Optional("error"): vol.All(cv.string, vol.Length(max=200)),
+    }
+)
+REMOVE_QR_SCHEMA = vol.Schema({**_BASE, vol.Required("qr_id"): _TEXT})
+QR_OPTIONS_SCHEMA = vol.Schema(
+    {
+        **_BASE,
+        vol.Optional("propose_scan"): cv.boolean,
+        vol.Optional("notify_arrival"): cv.boolean,
+        vol.Optional("radius_m"): vol.All(
+            vol.Coerce(float), vol.Range(min=charge_qr.MIN_RADIUS, max=charge_qr.MAX_RADIUS)
+        ),
+        vol.Optional("operator_data"): cv.boolean,
+    }
+)
+CHARGE_POINT_SCHEMA = vol.Schema(
+    {
+        **_BASE,
+        vol.Required("evse"): vol.All(cv.string, vol.Length(max=48)),
+        vol.Optional("station_id"): vol.Any(None, _TEXT),
+        vol.Optional("latitude"): vol.Any(None, cv.latitude),
+        vol.Optional("longitude"): vol.Any(None, cv.longitude),
+    }
+)
+POINT_PLUG_SCHEMA = vol.Schema(
+    {
+        **_BASE,
+        vol.Required("evse"): vol.All(cv.string, vol.Length(max=48)),
+        vol.Required("plug"): vol.In(points.PLUG_CHOICES),
+        vol.Optional("seen"): vol.Any(None, vol.All(cv.string, vol.Length(max=40))),
+    }
+)
 REFUEL_SCHEMA = vol.Schema(
     {
         **_BASE,
@@ -160,6 +272,7 @@ REFUEL_SCHEMA = vol.Schema(
         vol.Required(ATTR_LITERS): vol.All(vol.Coerce(float), vol.Range(min=0.1)),
         vol.Required(ATTR_TOTAL_COST): vol.All(vol.Coerce(float), vol.Range(min=0)),
         vol.Optional(ATTR_LEVEL_AFTER): _LEVEL,
+        vol.Optional(ATTR_REPLACE): cv.string,
     }
 )
 CHARGE_SCHEMA = vol.Schema(
@@ -172,6 +285,9 @@ CHARGE_SCHEMA = vol.Schema(
             [LOCATION_HOME, LOCATION_PUBLIC]
         ),
         **_ON_A_CARD,
+        **_SESSION,
+        vol.Optional(ATTR_REPLACE): cv.string,
+        vol.Optional(ATTR_SEPARATE): cv.boolean,
     }
 )
 DELETE_SCHEMA = vol.Schema({**_BASE, vol.Required(ATTR_ENTRY_ID): cv.string})
@@ -194,6 +310,7 @@ UPDATE_SCHEMA = vol.Schema(
         vol.Inclusive(ATTR_LONGITUDE, "place"): vol.Any(None, cv.longitude),
         vol.Optional(ATTR_LEVEL_AFTER): vol.Any(None, _LEVEL),
         **_ON_A_CARD,
+        **_SESSION,
     }
 )
 _MONEY = vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0, max=5_000_000)))
@@ -238,6 +355,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     car_api.register(hass)
     autocharge.listen_for_answers(hass)
     websocket_api.async_register_command(hass, ws_reset_home)
+    websocket_api.async_register_command(hass, ws_rebuild_meter)
+    websocket_api.async_register_command(hass, ws_refresh_points)
+    websocket_api.async_register_command(hass, ws_refuel_alert)
     for command in COMMANDS:
         websocket_api.async_register_command(hass, command)
     websocket_api.async_register_command(hass, ws_entries)
@@ -263,9 +383,12 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 async def async_setup_entry(hass: HomeAssistant, entry: CarCostsConfigEntry) -> bool:
     tracker = CarCostTracker(hass, entry)
     await tracker.async_load()
+    if charge_qr.migrate(tracker.data):  # the QR codes saved before 0.5.0rc1: their codes
+        tracker.save()
     entry.runtime_data = tracker
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     from .autocharge import ChargeWatcher  # noqa: PLC0415
+    from .parking import ParkingWatcher  # noqa: PLC0415
     from .plugged import PluggedWatcher  # noqa: PLC0415
 
     watcher = ChargeWatcher(tracker)
@@ -274,11 +397,21 @@ async def async_setup_entry(hass: HomeAssistant, entry: CarCostsConfigEntry) -> 
     plugged = PluggedWatcher(tracker)
     plugged.async_start()
     entry.async_on_unload(plugged.async_stop)
+    parked = ParkingWatcher(tracker)
+    parked.async_start()
+    entry.async_on_unload(parked.async_stop)
+    arriving = charge_qr.ArrivalWatcher(tracker)
+    arriving.async_start()
+    entry.async_on_unload(arriving.async_stop)
+    refuel = refuel_alert.RefuelWatcher(tracker)  # 0.5.0rc9: off unless turned on
+    refuel.async_start()
+    entry.async_on_unload(refuel.async_stop)
     entry.async_on_unload(entry.add_update_listener(_async_options_updated))
     await async_sync_panel(hass)
     if HUB_KEY in hass.data:
         await hub_of(hass).async_adopt()  # phones of a car that was created again
     geocode.locate_later(tracker)  # stations entered without a position
+    charge_qr.fix_later(tracker)  # 0.5.0rc5: the QR codes saved before, their plug and price
     tracker.read_history_later()
     return True
 
@@ -367,14 +500,28 @@ async def async_scan(
     media_id: str,
     mime: str,
     auto_add: bool,
+    waits: tuple[float, ...] | None = None,
 ) -> dict[str, Any]:
     result = await async_read_receipt(
-        hass, media_id, mime, tracker.opt(CONF_AI_TASK_ENTITY) or None, tracker.currency
+        hass,
+        media_id,
+        mime,
+        tracker.opt(CONF_AI_TASK_ENTITY) or None,
+        tracker.currency,
+        backup=tracker.opt(CONF_AI_TASK_BACKUP) or None,
+        waits=waits,
     )
     added = None
+    if mime == PDF:
+        result["image"] = None  # the file itself is not kept: payment data
+        if result["kind"] == KIND_CHARGE:
+            result["receipt_read"] = "pdf"
+    if known := tracker.known_receipt(result):
+        # "This receipt is already registered": never a second entry
+        result["duplicate"] = {k: known.get(k) for k in ("id", "date", "station", "time_start")}
     # A public charge without an amount is complete enough when its price per kWh is set.
     priced = result["kind"] == KIND_CHARGE and bool(result.get("kwh")) and tracker.away_price > 0
-    if auto_add and (result["complete"] or priced):
+    if auto_add and not result.get("duplicate") and (result["complete"] or priced):
         if result["kind"] == KIND_REFUEL:
             added = tracker.add_refuel(
                 result["liters"],
@@ -383,7 +530,7 @@ async def async_scan(
                 station=result["station"],
                 note=result["fuel"],
                 source=SOURCE_RECEIPT,
-                image=media_id,
+                image=result["image"],
                 **_place_now(hass, tracker, result["date"]),
             )
         else:
@@ -394,7 +541,8 @@ async def async_scan(
                 day=result["date"],
                 station=result["station"],
                 source=SOURCE_RECEIPT,
-                image=media_id,
+                image=result["image"],
+                session={k: str(result[k]) for k in SESSION if result.get(k)},
                 **_place_now(hass, tracker, result["date"]),
             )
     if added:
@@ -420,6 +568,7 @@ def _register_services(hass: HomeAssistant) -> None:
             note=d.get(ATTR_NOTE),
             image=d.get(ATTR_IMAGE),
             level_after=d.get(ATTR_LEVEL_AFTER),
+            replace=d.get(ATTR_REPLACE),
             **_place_of(hass, tracker, d),
         )
         geocode.locate_later(tracker)
@@ -429,6 +578,10 @@ def _register_services(hass: HomeAssistant) -> None:
         d = call.data
         tracker = get_tracker(hass, d.get(ATTR_CONFIG_ENTRY_ID))
         _check_card(tracker, d)
+        if d.get("receipt_no") and tracker.known_receipt(
+            {"kind": KIND_CHARGE, "receipt_no": d["receipt_no"]}
+        ):
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="receipt_known")
         item = tracker.add_charge(
             d[ATTR_KWH],
             d.get(ATTR_TOTAL_COST),
@@ -439,6 +592,9 @@ def _register_services(hass: HomeAssistant) -> None:
             note=d.get(ATTR_NOTE),
             image=d.get(ATTR_IMAGE),
             card={k: d[k] for k in CARD_FIELDS if k in d},
+            session={k: d[k] for k in SESSION if k in d},
+            replace=d.get(ATTR_REPLACE),
+            separate=bool(d.get(ATTR_SEPARATE)),
             **_place_of(hass, tracker, d),
         )
         geocode.locate_later(tracker)
@@ -457,6 +613,14 @@ def _register_services(hass: HomeAssistant) -> None:
             )
         geocode.locate_later(tracker)
         return {"entry": item}
+
+    async def settle_double(call: ServiceCall) -> None:
+        tracker = get_tracker(hass, call.data.get(ATTR_CONFIG_ENTRY_ID))
+        d = call.data
+        if not tracker.settle_double(d[ATTR_ENTRY_ID], d["other_id"], d["merge"]):
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="log_entry_not_found"
+            )
 
     async def delete_entry(call: ServiceCall) -> None:
         tracker = get_tracker(hass, call.data.get(ATTR_CONFIG_ENTRY_ID))
@@ -526,6 +690,95 @@ def _register_services(hass: HomeAssistant) -> None:
         cards.set_station(tracker.data, d["station"], d.get("penalty_per_min"), d.get("grace_min"))
         tracker.changed()
 
+    async def save_charge_qr(call: ServiceCall) -> ServiceResponse:
+        d = call.data
+        tracker = get_tracker(hass, d.get(ATTR_CONFIG_ENTRY_ID))
+        station = {
+            "id": d["station_id"],
+            "name": d.get("station_name"),
+            "operator": d.get("operator"),
+            "address": d.get("address"),
+            "lat": d.get("latitude"),
+            "lon": d.get("longitude"),
+            "evse": d.get("evse") or [],
+        }
+        result = charge_qr.save(tracker.data, station, d["url"], d["confirm"])
+        if result["status"] == "saved":
+            # 0.5.0rc5: the point's plug, power and price from its own page, at once
+            result["live"] = await charge_qr.learn(tracker, result["qr"]["id"])
+            tracker.changed()
+        return result
+
+    async def remove_charge_qr(call: ServiceCall) -> None:
+        tracker = get_tracker(hass, call.data.get(ATTR_CONFIG_ENTRY_ID))
+        if charge_qr.remove(tracker.data, call.data["qr_id"]):
+            tracker.changed()
+
+    async def set_charge_qr_options(call: ServiceCall) -> ServiceResponse:
+        d = call.data
+        tracker = get_tracker(hass, d.get(ATTR_CONFIG_ENTRY_ID))
+        chosen = charge_qr.set_options(
+            tracker.data,
+            d.get("propose_scan"),
+            d.get("notify_arrival"),
+            d.get("radius_m"),
+            d.get("operator_data"),
+        )
+        tracker.changed()
+        return {"options": chosen}
+
+    async def report_qr_read(call: ServiceCall) -> None:
+        """How the app looked for a QR, in the log: "no QR" is not "a picture it could not open"."""
+        get_tracker(hass, call.data.get(ATTR_CONFIG_ENTRY_ID))
+        level, line = charge_qr.read_note(dict(call.data))
+        _LOGGER.log(level, line)
+
+    async def set_charge_point(call: ServiceCall) -> ServiceResponse:
+        """The charge point used ("CS0002 · 01"): for the charge that follows."""
+        d = call.data
+        tracker = get_tracker(hass, d.get(ATTR_CONFIG_ENTRY_ID))
+        used = points.record_used(
+            tracker, d["evse"], d.get("station_id"), d.get("latitude"), d.get("longitude")
+        )
+        if used is None:
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_evse")
+        tracker.changed()
+        return {"point": used}
+
+    async def set_point_plug(call: ServiceCall) -> ServiceResponse:
+        """The plug of a charge point, as the user says (0.5.0rc4)."""
+        d = call.data
+        tracker = get_tracker(hass, d.get(ATTR_CONFIG_ENTRY_ID))
+        kept = points.set_plug(tracker.data, d["evse"], d["plug"], d.get("seen"))
+        if kept is None:
+            raise ServiceValidationError(translation_domain=DOMAIN, translation_key="no_evse")
+        tracker.changed()
+        return {"point": kept}
+
+    hass.services.async_register(
+        DOMAIN, SERVICE_SAVE_CHARGE_QR, save_charge_qr, SAVE_QR_SCHEMA, SupportsResponse.OPTIONAL
+    )
+    hass.services.async_register(
+        DOMAIN, SERVICE_SET_POINT_PLUG, set_point_plug, POINT_PLUG_SCHEMA, SupportsResponse.OPTIONAL
+    )
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_SET_CHARGE_POINT,
+        set_charge_point,
+        CHARGE_POINT_SCHEMA,
+        SupportsResponse.OPTIONAL,
+    )
+    hass.services.async_register(
+        DOMAIN, SERVICE_REMOVE_CHARGE_QR, remove_charge_qr, REMOVE_QR_SCHEMA
+    )
+    hass.services.async_register(DOMAIN, SERVICE_REPORT_QR_READ, report_qr_read, QR_READ_SCHEMA)
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_SET_CHARGE_QR_OPTIONS,
+        set_charge_qr_options,
+        QR_OPTIONS_SCHEMA,
+        SupportsResponse.OPTIONAL,
+    )
     hass.services.async_register(
         DOMAIN, SERVICE_SET_CARD, set_card, CARD_SCHEMA, SupportsResponse.OPTIONAL
     )
@@ -543,6 +796,7 @@ def _register_services(hass: HomeAssistant) -> None:
         DOMAIN, SERVICE_ADD_CHARGE, add_charge, CHARGE_SCHEMA, SupportsResponse.OPTIONAL
     )
     hass.services.async_register(DOMAIN, SERVICE_DELETE_ENTRY, delete_entry, DELETE_SCHEMA)
+    hass.services.async_register(DOMAIN, SERVICE_SETTLE_DOUBLE, settle_double, SETTLE_SCHEMA)
     hass.services.async_register(
         DOMAIN, SERVICE_UPDATE_ENTRY, update_entry, UPDATE_SCHEMA, SupportsResponse.OPTIONAL
     )
@@ -552,6 +806,73 @@ def _register_services(hass: HomeAssistant) -> None:
 
 
 # ------------------------------------------------------------------ websocket
+@websocket_command(
+    {
+        vol.Required("type"): "car_costs/refuel_alert",
+        vol.Required("config_entry_id"): str,
+        vol.Optional("changes"): dict,
+    }
+)
+@require_admin
+@callback
+def ws_refuel_alert(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
+    """The notice of a cheap refuel near the car: its settings, changed if "changes" is sent."""
+    try:
+        tracker = get_tracker(hass, msg["config_entry_id"])
+    except ServiceValidationError:
+        connection.send_error(msg["id"], "not_found", text(hass, "car_not_found"))
+        return
+    if msg.get("changes"):
+        chosen = refuel_alert.set_options(tracker, msg["changes"])
+        tracker.save()
+    else:
+        chosen = refuel_alert.options(tracker)
+    connection.send_result(
+        msg["id"],
+        {
+            **chosen,
+            "proposed": refuel_alert.proposed(tracker),
+            "services": refuel_alert.notify_services(hass),
+            "has_location": "location" in vehicle.roles_of(tracker),
+        },
+    )
+
+
+@websocket_command(
+    {vol.Required("type"): "car_costs/refresh_points", vol.Required("config_entry_id"): str}
+)
+@require_admin
+@async_response
+async def ws_refresh_points(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """The saved charge points asked again now: state and price (administrators)."""
+    try:
+        tracker = get_tracker(hass, msg["config_entry_id"])
+    except ServiceValidationError:
+        connection.send_error(msg["id"], "not_found", text(hass, "car_not_found"))
+        return
+    connection.send_result(msg["id"], await charge_qr.refresh_all(tracker))
+
+
+@websocket_command(
+    {vol.Required("type"): "car_costs/rebuild_meter", vol.Required("config_entry_id"): str}
+)
+@require_admin
+@async_response
+async def ws_rebuild_meter(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """Measured km, petrol and standby again from the recorder's history (administrators)."""
+    try:
+        tracker = get_tracker(hass, msg["config_entry_id"])
+    except ServiceValidationError:
+        connection.send_error(msg["id"], "not_found", text(hass, "car_not_found"))
+        return
+    done = await tracker.async_rebuild_from_history(connection.user.name or "?")
+    connection.send_result(msg["id"], done)
+
+
 @websocket_command(
     {
         vol.Required("type"): "car_costs/reset_home",
@@ -594,16 +915,24 @@ def ws_entries(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str,
     connection.send_result(msg["id"], overview(tracker, msg["limit"]))
 
 
+def _small_charge(e: dict[str, Any]) -> bool:
+    return e.get("kind") == KIND_CHARGE and 0 <= float(e.get("kwh") or 0) < kmmeter.CHECK_KWH
+
+
 def overview(tracker: CarCostTracker, limit: int = 50) -> dict[str, Any]:
     """Everything the card and the web app show."""
     s = tracker.summary()
     summary = {k: (v.isoformat() if hasattr(v, "isoformat") else v) for k, v in vars(s).items()}
+    plan = payment.plan(tracker)
     entries = [
         {
             **e,
             "has_image": bool(e.get("image")),
+            # 0.5.0rc3: less than 1 kWh is a wrong reading or a top-up: to be checked
+            **({"check": "small"} if _small_charge(e) else {}),
             # also of a card that is not used any more
             **({"card_name": c["name"]} if (c := cards.by_id(tracker.data, e.get("card"))) else {}),
+            **({"compare": v} if (v := cards.compare(tracker.data, e)) else {}),
         }
         for e in tracker.recent(limit)
     ]
@@ -619,8 +948,10 @@ def overview(tracker: CarCostTracker, limit: int = 50) -> dict[str, Any]:
         "config_entry_id": tracker.entry.entry_id,
         "title": tracker.entry.title,
         "version": VERSION,
+        "sources": sources.status(tracker),
         "app": app_link(tracker.hass),
         "start_date": tracker.start_date.isoformat(),
+        "compare": tracker.compare,  # none | old_car | reference
         "ref_name": tracker.opt("ref_name"),
         "ref_fuel": tracker.opt("ref_fuel"),
         "ref_consumption": tracker.opt("ref_consumption"),
@@ -637,13 +968,21 @@ def overview(tracker: CarCostTracker, limit: int = 50) -> dict[str, Any]:
         "has_car": vehicle.has_car(tracker),
         "car_position": "lat" in (vehicle.position(tracker.hass, vehicle.roles_of(tracker)) or {}),
         "ai_task_available": tracker.hass.services.has_service("ai_task", "generate_data"),
+        "pending_receipts": [
+            {"image": p["image"], "at": p["at"]} for p in pending_receipts(tracker)
+        ],
         "last_station": last_station,
         "summary": summary,
-        "payment": payment.plan(tracker),
-        "cards": cards.active(tracker.data),
+        "payment": plan,
+        **ownership.of(tracker, s, plan),  # next_fixed, tco
+        "cards": cards.held(tracker.data),  # also those switched off, marked "off"
         "station_penalties": tracker.data.get("station_penalties", {}),
         "usual_card": (cards.usual(tracker.data) or {}).get("id"),
         "entries": entries,
+        "doubles": tracker.doubles(),
+        "charge_qr": charge_qr.saved(tracker.data),  # stays in this Home Assistant
+        "charge_qr_options": charge_qr.options(tracker.data),
+        "car_kw": points.car_power(tracker),
     }
 
 
@@ -755,27 +1094,67 @@ class AppRedirectView(HomeAssistantView):
 async def read_receipt_upload(
     hass: HomeAssistant, request: web.Request, tracker: CarCostTracker
 ) -> tuple[dict[str, Any], int]:
-    """Save the photo of an upload and let the AI read it. Returns (body, status)."""
-    reader = await request.multipart()
-    field = await reader.next()
-    if not isinstance(field, BodyPartReader) or field.name != "file":
-        return {"message": text(hass, "missing_file")}, 400
-    content = bytearray()
-    while chunk := await field.read_chunk():
-        content.extend(chunk)
-        if len(content) > MAX_UPLOAD:
-            return {"message": text(hass, "file_too_large")}, 413
+    """Save the photo of an upload and let the AI read it. Returns (body, status).
+
+    ``?again=<photo>`` reads a photo that could not be read before, ``?discard=<photo>`` throws
+    it away; both only for a photo that is waiting. With ``?once=1`` a busy service is not asked
+    again here: the app does that itself and shows how far it is.
+    """
+    if image := request.query.get("discard"):
+        if not await async_discard_pending(tracker, image):
+            return {"message": text(hass, "photo_gone"), "code": "photo_gone"}, 404
+        return {"status": "ok"}, 200
+    if image := request.query.get("again"):
+        waiting = pending_receipt(tracker, image)
+        if waiting is None:
+            return {"message": text(hass, "photo_gone"), "code": "photo_gone"}, 404
+        media_id, mime = waiting["image"], waiting["mime"]
+    else:
+        reader = await request.multipart()
+        field = await reader.next()
+        if not isinstance(field, BodyPartReader) or field.name != "file":
+            return {"message": text(hass, "missing_file")}, 400
+        content = bytearray()
+        while chunk := await field.read_chunk():
+            content.extend(chunk)
+            if len(content) > MAX_UPLOAD:
+                return {"message": text(hass, "file_too_large")}, 413
+        pdf = bytes(content[:5]) == b"%PDF-"
+        if pdf and request.query.get("read") == "0":
+            return {"message": text(hass, "pdf_not_kept"), "code": "pdf_not_kept"}, 422
+        media_id, mime = await async_save_image(
+            hass,
+            bytes(content),
+            "receipt.pdf" if pdf else field.filename or "receipt.jpg",
+            tracker.entry.entry_id,
+        )
+        if request.query.get("read") == "0":  # only attach it to an entry
+            return {"image": media_id}, 200
     auto_add = request.query.get("auto_add") == "1"
-    media_id, mime = await async_save_image(
-        hass, bytes(content), field.filename or "receipt.jpg", tracker.entry.entry_id
-    )
-    if request.query.get("read") == "0":  # only attach it to an entry
-        return {"image": media_id}, 200
+    waits = () if request.query.get("once") == "1" else None
+    if mime == PDF:  # read once and thrown away, also when it could not be read
+        try:
+            return await async_scan(hass, tracker, media_id, mime, auto_add, waits), 200
+        except HomeAssistantError as err:
+            code = err.code if isinstance(err, AiError) else "ai_failed"
+            said = f"{err} {text(hass, 'pdf_hint')}"
+            return {"error": said, "code": code, "retry": False}, 422
+        finally:
+            await async_delete_file(hass, media_id)
     try:
-        result = await async_scan(hass, tracker, media_id, mime, auto_add)
+        result = await async_scan(hass, tracker, media_id, mime, auto_add, waits)
+    except AiError as err:
+        await async_keep_pending(tracker, media_id, mime)
+        return {
+            "error": str(err),
+            "code": err.code,
+            "retry": err.retry,
+            "provider": err.provider,
+            "image": media_id,
+        }, 422
     except HomeAssistantError as err:
-        code = "no_ai" if isinstance(err, AiMissing) else "ai_failed"
-        return {"error": str(err), "code": code, "image": media_id}, 422
+        await async_keep_pending(tracker, media_id, mime)
+        return {"error": str(err), "code": "ai_failed", "image": media_id}, 422
     return result, 200
 
 

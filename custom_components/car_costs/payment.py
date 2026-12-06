@@ -16,6 +16,7 @@ from typing import Any
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    COMPARE_OLD,
     CONF_EXTRA_INVESTMENT,
     CONF_OLD_CAR_SALE_PRICE,
     CONF_PAY_AMOUNT,
@@ -44,6 +45,16 @@ def _number(values: dict[str, Any], key: str) -> float:
         return float(values.get(key) or 0)
     except (TypeError, ValueError):
         return 0.0
+
+
+OLD_CAR_KEYS = (CONF_PAY_DOWN_OLD, CONF_PAY_BALLOON_OLD, CONF_OLD_CAR_SALE_PRICE)
+
+
+def for_mode(values: dict[str, Any], mode: str) -> dict[str, Any]:
+    """Without an old car its share counts for nothing (it stays saved, for a change of mind)."""
+    if mode == COMPARE_OLD:
+        return values
+    return {**values, **dict.fromkeys(OLD_CAR_KEYS, 0.0)}
 
 
 def has_plan(values: dict[str, Any]) -> bool:
@@ -130,5 +141,5 @@ def plan(tracker: CarCostTracker, today: date | None = None) -> dict[str, Any] |
         CONF_EXTRA_INVESTMENT,
         CONF_OLD_CAR_SALE_PRICE,
     )
-    values = {k: tracker.opt(k) for k in keys}
+    values = for_mode({k: tracker.opt(k) for k in keys}, tracker.compare)
     return plan_of(values, tracker.start_date, today or dt_util.now().date())

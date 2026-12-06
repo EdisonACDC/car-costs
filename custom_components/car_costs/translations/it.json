@@ -2,9 +2,10 @@
   "config": {
     "step": {
       "user": {
-        "title": "La nuova auto",
-        "description": "Dati d'acquisto. L'investimento da recuperare è prezzo + spese extra − quanto ricavi dalla vecchia auto.",
+        "title": "La tua auto",
+        "description": "Cosa vuoi sapere? Solo quanto costa la tua auto, oppure anche il confronto con la tua vecchia auto (risparmio, ammortamento, pareggio) o con un'auto di riferimento (\"una diesel da 6 L/100 km\"). Si può cambiare quando vuoi nelle opzioni: non si perde niente. Con la vecchia auto, l'investimento da recuperare è prezzo + spese extra − quanto ricavi dalla vecchia auto.",
         "data": {
+          "compare": "Cosa vuoi sapere?",
           "name": "Nome della nuova auto",
           "vehicle_type": "Tipo della nuova auto",
           "currency": "Valuta (solo unità ed etichette: gli importi salvati non vengono convertiti)",
@@ -27,7 +28,8 @@
           "ev_consumption": "Consumo elettrico (kWh/100 km) – per stimare i km in elettrico, facoltativo",
           "ev_km_entity": "Sensore km elettrici (facoltativo, es. MySkoda)",
           "petrol_km_entity": "Sensore km a benzina/diesel (facoltativo)",
-          "ai_task_entity": "AI Task per le foto degli scontrini"
+          "ai_task_entity": "AI Task per le foto degli scontrini",
+          "ai_task_backup": "AI Task di riserva, usato quando il primo è occupato (facoltativo)"
         }
       },
       "payment": {
@@ -55,29 +57,51 @@
           "old_car_sale_price": "Prezzo di vendita della vecchia auto"
         }
       },
+      "reference_car": {
+        "title": "Auto di riferimento",
+        "description": "Un'auto con cui confrontarti, ad esempio \"Diesel media\" da 6 L/100 km. Per ogni km che fai, Costi Auto calcola quanto avresti speso di carburante con lei. Non c'è niente da ripagare, a meno che tu inserisca un prezzo d'acquisto da recuperare.",
+        "data": {
+          "ref_name": "Nome (es. Diesel media)",
+          "ref_fuel": "Carburante",
+          "ref_consumption": "Consumo",
+          "ref_fuel_price": "Prezzo carburante",
+          "ref_fuel_price_entity": "Sensore prezzo carburante (es. Tankerkönig, facoltativo)",
+          "ref_purchase_price": "Prezzo d'acquisto da recuperare (facoltativo)"
+        }
+      },
       "fixed": {
         "title": "Costi fissi annuali",
-        "description": "Bollo, assicurazione e manutenzione all'anno per entrambe le auto. Lascia 0 se non vuoi confrontarli.",
+        "description": "Bollo, assicurazione e manutenzione all'anno, con la data di scadenza (per la prossima spesa), e quelli dell'auto di confronto, se c'è. Lascia 0 se non vuoi contarli.",
         "data": {
-          "new_tax": "Nuova auto: bollo / anno",
-          "new_insurance": "Nuova auto: assicurazione / anno",
-          "new_maintenance": "Nuova auto: manutenzione / anno",
-          "ref_tax": "Vecchia auto: bollo / anno",
-          "ref_insurance": "Vecchia auto: assicurazione / anno",
-          "ref_maintenance": "Vecchia auto: manutenzione / anno",
-          "ref_repairs": "Riparazioni previste della vecchia auto all'anno (facoltativo)",
-          "new_depreciation": "Perdita di valore della nuova auto all'anno (facoltativo)"
+          "new_tax": "La mia auto: bollo / anno",
+          "new_tax_due": "Bollo: prossima scadenza (facoltativo)",
+          "new_insurance": "La mia auto: assicurazione / anno",
+          "new_insurance_due": "Assicurazione: prossima scadenza (facoltativo)",
+          "new_maintenance": "La mia auto: manutenzione / anno",
+          "new_maintenance_due": "Tagliando: prossima scadenza (facoltativo)",
+          "ref_tax": "Auto di confronto: bollo / anno",
+          "ref_insurance": "Auto di confronto: assicurazione / anno",
+          "ref_maintenance": "Auto di confronto: manutenzione / anno",
+          "ref_repairs": "Riparazioni previste dell'auto di confronto all'anno (facoltativo)",
+          "new_depreciation": "Perdita di valore della mia auto all'anno (facoltativo)",
+          "show_tco": "Mostra il costo totale di possesso (energia + costi fissi + acquisto)",
+          "own_years": "Anni su cui ripartire l'acquisto (senza rate)"
         }
       },
       "vehicle": {
         "title": "La mia auto",
-        "description": "Facoltativo. Scegli il dispositivo della tua auto (di qualsiasi integrazione auto): Costi Auto trova le sue entità, mostra la scheda «Auto» e riconosce le ricariche. La capacità è quella utile della batteria, serve a stimare l'energia di una ricarica riconosciuta. Le chiavi servono solo per i dati della mappa.",
+        "description": "Facoltativo. Scegli il dispositivo della tua auto (di qualsiasi integrazione auto): Costi Auto trova le sue entità, mostra la scheda «Auto» e riconosce le ricariche. La capacità è quella utile della batteria, serve a stimare l'energia di una ricarica riconosciuta. Chiavi e fonti riguardano solo la mappa: ogni fonte di prezzi si può spegnere; accanto c'è il suo stato.",
         "data": {
           "car_device": "Dispositivo dell'auto",
           "battery_capacity": "Capacità utile della batteria",
+          "charge_efficiency": "Efficienza di carica",
+          "car_ac_kw": "Auto: potenza AC massima (Type 2)",
+          "car_dc_kw": "Auto: potenza DC massima (CCS, 0 = niente DC)",
           "tank_capacity": "Capacità del serbatoio (per il costo reale dei km)",
-          "ocm_key": "Chiave API Open Charge Map (facoltativa, colonnine fuori dalla Germania)",
-          "tankerkoenig_key": "Chiave API Tankerkönig (facoltativa, prezzi carburante senza l'integrazione Tankerkönig)"
+          "ocm_key": "Chiave API Open Charge Map (facoltativa, colonnine dove manca una fonte nazionale)",
+          "tankerkoenig_key": "Chiave API Tankerkönig (facoltativa, prezzi carburante in Germania senza l'integrazione Tankerkönig)",
+          "sources_on": "Fonti dei prezzi sulla mappa",
+          "car_address": "Mostra l'indirizzo approssimato dell'auto parcheggiata (invia la sua posizione a OpenStreetMap/Nominatim)"
         }
       },
       "roles": {
@@ -91,6 +115,8 @@
           "charge_state": "Stato di carica",
           "charge_power": "Potenza di carica",
           "charge_time": "Tempo di ricarica rimanente",
+          "motion": "Auto in movimento",
+          "last_trip": "Fine dell'ultimo viaggio (orario)",
           "range_electric": "Autonomia elettrica",
           "range_fuel": "Autonomia a carburante",
           "range_total": "Autonomia totale",
@@ -122,9 +148,10 @@
   "options": {
     "step": {
       "init": {
-        "title": "La nuova auto",
-        "description": "Dati d'acquisto. L'investimento da recuperare è prezzo + spese extra − quanto ricavi dalla vecchia auto.",
+        "title": "La tua auto",
+        "description": "Cosa vuoi sapere? Solo quanto costa la tua auto, oppure anche il confronto con la tua vecchia auto (risparmio, ammortamento, pareggio) o con un'auto di riferimento (\"una diesel da 6 L/100 km\"). Si può cambiare quando vuoi nelle opzioni: non si perde niente. Con la vecchia auto, l'investimento da recuperare è prezzo + spese extra − quanto ricavi dalla vecchia auto.",
         "data": {
+          "compare": "Cosa vuoi sapere?",
           "name": "Nome della nuova auto",
           "vehicle_type": "Tipo della nuova auto",
           "currency": "Valuta (solo unità ed etichette: gli importi salvati non vengono convertiti)",
@@ -147,7 +174,8 @@
           "ev_consumption": "Consumo elettrico (kWh/100 km) – per stimare i km in elettrico, facoltativo",
           "ev_km_entity": "Sensore km elettrici (facoltativo, es. MySkoda)",
           "petrol_km_entity": "Sensore km a benzina/diesel (facoltativo)",
-          "ai_task_entity": "AI Task per le foto degli scontrini"
+          "ai_task_entity": "AI Task per le foto degli scontrini",
+          "ai_task_backup": "AI Task di riserva, usato quando il primo è occupato (facoltativo)"
         }
       },
       "payment": {
@@ -175,29 +203,51 @@
           "old_car_sale_price": "Prezzo di vendita della vecchia auto"
         }
       },
+      "reference_car": {
+        "title": "Auto di riferimento",
+        "description": "Un'auto con cui confrontarti, ad esempio \"Diesel media\" da 6 L/100 km. Per ogni km che fai, Costi Auto calcola quanto avresti speso di carburante con lei. Non c'è niente da ripagare, a meno che tu inserisca un prezzo d'acquisto da recuperare.",
+        "data": {
+          "ref_name": "Nome (es. Diesel media)",
+          "ref_fuel": "Carburante",
+          "ref_consumption": "Consumo",
+          "ref_fuel_price": "Prezzo carburante",
+          "ref_fuel_price_entity": "Sensore prezzo carburante (es. Tankerkönig, facoltativo)",
+          "ref_purchase_price": "Prezzo d'acquisto da recuperare (facoltativo)"
+        }
+      },
       "fixed": {
         "title": "Costi fissi annuali",
-        "description": "Bollo, assicurazione e manutenzione all'anno per entrambe le auto. Lascia 0 se non vuoi confrontarli.",
+        "description": "Bollo, assicurazione e manutenzione all'anno, con la data di scadenza (per la prossima spesa), e quelli dell'auto di confronto, se c'è. Lascia 0 se non vuoi contarli.",
         "data": {
-          "new_tax": "Nuova auto: bollo / anno",
-          "new_insurance": "Nuova auto: assicurazione / anno",
-          "new_maintenance": "Nuova auto: manutenzione / anno",
-          "ref_tax": "Vecchia auto: bollo / anno",
-          "ref_insurance": "Vecchia auto: assicurazione / anno",
-          "ref_maintenance": "Vecchia auto: manutenzione / anno",
-          "ref_repairs": "Riparazioni previste della vecchia auto all'anno (facoltativo)",
-          "new_depreciation": "Perdita di valore della nuova auto all'anno (facoltativo)"
+          "new_tax": "La mia auto: bollo / anno",
+          "new_tax_due": "Bollo: prossima scadenza (facoltativo)",
+          "new_insurance": "La mia auto: assicurazione / anno",
+          "new_insurance_due": "Assicurazione: prossima scadenza (facoltativo)",
+          "new_maintenance": "La mia auto: manutenzione / anno",
+          "new_maintenance_due": "Tagliando: prossima scadenza (facoltativo)",
+          "ref_tax": "Auto di confronto: bollo / anno",
+          "ref_insurance": "Auto di confronto: assicurazione / anno",
+          "ref_maintenance": "Auto di confronto: manutenzione / anno",
+          "ref_repairs": "Riparazioni previste dell'auto di confronto all'anno (facoltativo)",
+          "new_depreciation": "Perdita di valore della mia auto all'anno (facoltativo)",
+          "show_tco": "Mostra il costo totale di possesso (energia + costi fissi + acquisto)",
+          "own_years": "Anni su cui ripartire l'acquisto (senza rate)"
         }
       },
       "vehicle": {
         "title": "La mia auto",
-        "description": "Facoltativo. Scegli il dispositivo della tua auto (di qualsiasi integrazione auto): Costi Auto trova le sue entità, mostra la scheda «Auto» e riconosce le ricariche. La capacità è quella utile della batteria, serve a stimare l'energia di una ricarica riconosciuta. Le chiavi servono solo per i dati della mappa.",
+        "description": "Facoltativo. Scegli il dispositivo della tua auto (di qualsiasi integrazione auto): Costi Auto trova le sue entità, mostra la scheda «Auto» e riconosce le ricariche. La capacità è quella utile della batteria, serve a stimare l'energia di una ricarica riconosciuta. Chiavi e fonti riguardano solo la mappa: ogni fonte di prezzi si può spegnere; accanto c'è il suo stato.",
         "data": {
           "car_device": "Dispositivo dell'auto",
           "battery_capacity": "Capacità utile della batteria",
+          "charge_efficiency": "Efficienza di carica",
+          "car_ac_kw": "Auto: potenza AC massima (Type 2)",
+          "car_dc_kw": "Auto: potenza DC massima (CCS, 0 = niente DC)",
           "tank_capacity": "Capacità del serbatoio (per il costo reale dei km)",
-          "ocm_key": "Chiave API Open Charge Map (facoltativa, colonnine fuori dalla Germania)",
-          "tankerkoenig_key": "Chiave API Tankerkönig (facoltativa, prezzi carburante senza l'integrazione Tankerkönig)"
+          "ocm_key": "Chiave API Open Charge Map (facoltativa, colonnine dove manca una fonte nazionale)",
+          "tankerkoenig_key": "Chiave API Tankerkönig (facoltativa, prezzi carburante in Germania senza l'integrazione Tankerkönig)",
+          "sources_on": "Fonti dei prezzi sulla mappa",
+          "car_address": "Mostra l'indirizzo approssimato dell'auto parcheggiata (invia la sua posizione a OpenStreetMap/Nominatim)"
         }
       },
       "roles": {
@@ -211,6 +261,8 @@
           "charge_state": "Stato di carica",
           "charge_power": "Potenza di carica",
           "charge_time": "Tempo di ricarica rimanente",
+          "motion": "Auto in movimento",
+          "last_trip": "Fine dell'ultimo viaggio (orario)",
           "range_electric": "Autonomia elettrica",
           "range_fuel": "Autonomia a carburante",
           "range_total": "Autonomia totale",
@@ -259,6 +311,13 @@
       "options": {
         "home": "Casa",
         "public": "Colonnina / scontrino"
+      }
+    },
+    "compare": {
+      "options": {
+        "none": "Solo le spese della mia auto (nessun confronto)",
+        "old_car": "Confronto con la mia vecchia auto (risparmio, ammortamento, pareggio)",
+        "reference": "Confronto con un'auto di riferimento (quanto avrei speso con lei)"
       }
     }
   },
@@ -435,6 +494,10 @@
         "level_after": {
           "name": "Serbatoio dopo",
           "description": "Livello del serbatoio subito dopo il rifornimento, in % (facoltativo)."
+        },
+        "replace": {
+          "name": "Sostituisce",
+          "description": "ID della voce rilevata che in realtà è questa."
         }
       }
     },
@@ -517,6 +580,26 @@
         "grace_min": {
           "name": "Minuti di tolleranza",
           "description": "Minuti di tolleranza"
+        },
+        "time_start": {
+          "name": "Inizio ricarica",
+          "description": "HH:MM"
+        },
+        "time_end": {
+          "name": "Fine ricarica",
+          "description": "HH:MM"
+        },
+        "evse_id": {
+          "name": "ID colonnina",
+          "description": "EVSE ID come stampato sulla ricevuta."
+        },
+        "replace": {
+          "name": "Sostituisce",
+          "description": "ID della voce rilevata che in realtà è questa."
+        },
+        "separate": {
+          "name": "Un'altra",
+          "description": "Non unirla a una ricarica rilevata."
         }
       }
     },
@@ -617,6 +700,18 @@
         "grace_min": {
           "name": "Minuti di tolleranza",
           "description": "Minuti di tolleranza"
+        },
+        "time_start": {
+          "name": "Inizio ricarica",
+          "description": "HH:MM"
+        },
+        "time_end": {
+          "name": "Fine ricarica",
+          "description": "HH:MM"
+        },
+        "evse_id": {
+          "name": "ID colonnina",
+          "description": "EVSE ID come stampato sulla ricevuta."
         }
       }
     },
@@ -701,6 +796,10 @@
         "default": {
           "name": "La tessera che uso di solito",
           "description": "La tessera che uso di solito"
+        },
+        "active": {
+          "name": "Attiva",
+          "description": "Una tessera spenta non compare nella mappa, nei calcoli e negli avvisi."
         }
       }
     },
@@ -739,6 +838,212 @@
           "description": "Minuti di tolleranza"
         }
       }
+    },
+    "settle_double": {
+      "name": "Possibile voce doppia",
+      "description": "Unisce una voce rilevata con una inserita, oppure le tiene entrambe.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Serve solo se segui più di un'auto."
+        },
+        "entry_id": {
+          "name": "Voce rilevata",
+          "description": "ID della voce rilevata."
+        },
+        "other_id": {
+          "name": "Altra voce",
+          "description": "ID della voce inserita."
+        },
+        "merge": {
+          "name": "Unisci",
+          "description": "Unirle (restano i numeri inseriti) o tenerle entrambe."
+        }
+      }
+    },
+    "save_charge_qr": {
+      "name": "Salva il QR di una colonnina",
+      "description": "Tiene il link della pagina di pagamento dell'operatore, solo in questo Home Assistant. Solo https; chiede prima se qualcosa non torna.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Serve solo se segui più di un'auto."
+        },
+        "url": {
+          "name": "Link (https)",
+          "description": "Il contenuto del QR sulla colonnina."
+        },
+        "station_id": {
+          "name": "Id della colonnina",
+          "description": "La colonnina come la conosce la mappa."
+        },
+        "station_name": {
+          "name": "Nome della colonnina",
+          "description": "Nome della colonnina"
+        },
+        "operator": {
+          "name": "Operatore",
+          "description": "Operatore"
+        },
+        "address": {
+          "name": "Indirizzo",
+          "description": "Indirizzo"
+        },
+        "latitude": {
+          "name": "Latitudine",
+          "description": "Dove è avvenuto (facoltativo, per la mappa)."
+        },
+        "longitude": {
+          "name": "Longitudine",
+          "description": "Dove è avvenuto (facoltativo, per la mappa)."
+        },
+        "evse": {
+          "name": "ID dei punti di ricarica",
+          "description": "EVSE ID della colonnina, se noti."
+        },
+        "confirm": {
+          "name": "Salva comunque",
+          "description": "Salva anche con un avviso o un dominio diverso da quello salvato."
+        }
+      }
+    },
+    "remove_charge_qr": {
+      "name": "Rimuovi un QR salvato",
+      "description": "Dimentica il link del QR di una colonnina.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Serve solo se segui più di un'auto."
+        },
+        "qr_id": {
+          "name": "Id del QR",
+          "description": "Id del QR"
+        }
+      }
+    },
+    "set_charge_qr_options": {
+      "name": "QR delle colonnine",
+      "description": "Quando proporre la scansione del QR e quando mandare la notifica d'arrivo.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Serve solo se segui più di un'auto."
+        },
+        "propose_scan": {
+          "name": "Proponi la scansione del QR all'arrivo",
+          "description": "Proponi la scansione del QR all'arrivo"
+        },
+        "notify_arrival": {
+          "name": "Notifica d'arrivo con Avvia e paga",
+          "description": "Notifica d'arrivo con Avvia e paga"
+        },
+        "operator_data": {
+          "name": "Dati del punto dalla pagina del QR",
+          "description": "Dati del punto dalla pagina del QR"
+        },
+        "radius_m": {
+          "name": "Raggio (m)",
+          "description": "Quanto vicini devono essere l'auto o il telefono."
+        }
+      }
+    },
+    "set_point_plug": {
+      "name": "Presa di un punto di ricarica",
+      "description": "La presa di un punto di ricarica (CCS, Type 2, CHAdeMO), come l'hai vista: il numero del punto non la dice.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Serve solo se segui più di un'auto."
+        },
+        "evse": {
+          "name": "ID del punto",
+          "description": "L'EVSE ID del punto, come sull'adesivo (es. DE*ABC*E1234*01)."
+        },
+        "plug": {
+          "name": "Presa",
+          "description": "CCS (DC), Type 2 (AC) o CHAdeMO (DC)."
+        },
+        "seen": {
+          "name": "Ricarica chiesta",
+          "description": "L'ID della ricarica che non tornava con la presa salvata, così non viene chiesta di nuovo."
+        }
+      }
+    },
+    "set_charge_point": {
+      "name": "Punto di ricarica usato",
+      "description": "Il punto di ricarica (codice EVSE) usato a una colonnina, per la ricarica che segue.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Serve solo se segui più di un'auto."
+        },
+        "evse": {
+          "name": "Codice del punto",
+          "description": "Il codice EVSE del punto, come sull'adesivo (es. DE*ABC*E1234*01)."
+        },
+        "station_id": {
+          "name": "Stazione",
+          "description": "L'ID della stazione sulla mappa."
+        },
+        "latitude": {
+          "name": "Latitudine",
+          "description": "Dove si trova la stazione."
+        },
+        "longitude": {
+          "name": "Longitudine",
+          "description": "Dove si trova la stazione."
+        }
+      }
+    },
+    "report_qr_read": {
+      "name": "Segnala la lettura di un QR",
+      "description": "Come la app ha cercato il QR di una colonnina (foto o fotocamera), scritto nel registro di Home Assistant. La foto non viene mai inviata.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Serve solo se segui più di un'auto."
+        },
+        "result": {
+          "name": "Esito",
+          "description": "read, no_qr, unreadable o no_decoder."
+        },
+        "source": {
+          "name": "Origine",
+          "description": "photo o camera."
+        },
+        "type": {
+          "name": "Tipo d'immagine",
+          "description": "Ad esempio image/jpeg o image/heic."
+        },
+        "size_kb": {
+          "name": "Dimensione (kB)",
+          "description": "Dimensione dell'immagine."
+        },
+        "width": {
+          "name": "Larghezza (px)",
+          "description": "Larghezza dell'immagine."
+        },
+        "height": {
+          "name": "Altezza (px)",
+          "description": "Altezza dell'immagine."
+        },
+        "tries": {
+          "name": "Tentativi",
+          "description": "In quanti modi è stata provata l'immagine."
+        },
+        "ms": {
+          "name": "Tempo (ms)",
+          "description": "Quanto è durato."
+        },
+        "time_up": {
+          "name": "Tempo scaduto",
+          "description": "È stato raggiunto il tempo massimo."
+        },
+        "error": {
+          "name": "Errore",
+          "description": "Perché l'immagine non si è aperta."
+        }
+      }
     }
   },
   "exceptions": {
@@ -759,6 +1064,12 @@
     },
     "card_limit": {
       "message": "Troppe tessere."
+    },
+    "no_evse": {
+      "message": "Questo non è il codice di un punto di ricarica."
+    },
+    "receipt_known": {
+      "message": "Questa ricevuta è già registrata."
     }
   }
 }

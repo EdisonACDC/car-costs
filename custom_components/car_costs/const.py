@@ -26,6 +26,8 @@ CONF_HOME_ENERGY_ENTITY = "home_energy_entity"
 CONF_ELECTRICITY_PRICE = "electricity_price"
 CONF_ELECTRICITY_PRICE_ENTITY = "electricity_price_entity"
 CONF_AI_TASK_ENTITY = "ai_task_entity"
+CONF_AI_TASK_BACKUP = "ai_task_backup"
+CONF_CAR_ADDRESS = "car_address"
 CONF_EV_CONSUMPTION = "ev_consumption"
 CONF_VEHICLE_TYPE = "vehicle_type"
 CONF_CURRENCY = "currency"
@@ -37,9 +39,13 @@ CONF_PETROL_KM_ENTITY = "petrol_km_entity"
 CONF_CAR_DEVICE = "car_device"
 CONF_CAR_OVERRIDES = "car_overrides"  # {role: entity} only where it differs from what is found
 CONF_BATTERY_CAPACITY = "battery_capacity"  # usable kWh
+CONF_CHARGE_EFFICIENCY = "charge_efficiency"  # % of the socket's kWh that reach it
 CONF_TANK_CAPACITY = "tank_capacity"  # litres
+CONF_CAR_AC_KW = "car_ac_kw"  # the most the car takes from AC (Type 2)
+CONF_CAR_DC_KW = "car_dc_kw"  # the most it takes from DC (CCS); 0: none
 CONF_OCM_KEY = "ocm_key"
 CONF_TANKERKOENIG_KEY = "tankerkoenig_key"
+CONF_SOURCES_OFF = "sources_off"  # ids of the price sources switched off
 
 # --- reference (old) car -------------------------------------------------
 CONF_REF_NAME = "ref_name"
@@ -48,6 +54,20 @@ CONF_REF_CONSUMPTION = "ref_consumption"
 CONF_REF_FUEL_PRICE = "ref_fuel_price"
 CONF_REF_FUEL_PRICE_ENTITY = "ref_fuel_price_entity"
 CONF_OLD_CAR_SALE_PRICE = "old_car_sale_price"
+
+# What is the car compared with (0.5.0b10). Missing: an installation from before, with its old car.
+CONF_COMPARE = "compare"
+COMPARE_NONE = "none"  # only what my car costs
+COMPARE_OLD = "old_car"  # my old car: sold, amortization, break-even
+COMPARE_REF = "reference"  # a reference car ("a diesel at 6 L/100 km"): what it would have cost
+COMPARE_MODES = [COMPARE_NONE, COMPARE_OLD, COMPARE_REF]
+CONF_REF_PURCHASE = "ref_purchase_price"  # reference car: a purchase to recover, if any
+# the next fixed costs: when each one is due (the amounts are the yearly ones below)
+CONF_NEW_TAX_DUE = "new_tax_due"
+CONF_NEW_INSURANCE_DUE = "new_insurance_due"
+CONF_NEW_MAINTENANCE_DUE = "new_maintenance_due"
+CONF_SHOW_TCO = "show_tco"  # the total cost of owning the car, on the overview
+CONF_OWN_YEARS = "own_years"  # the purchase spread over these years, without instalments
 
 # --- charging cards (cards.py) --------------------------------------------
 ATTR_CARD = "card"
@@ -67,6 +87,12 @@ CARD_FIELDS = (
 SERVICE_SET_CARD = "set_charge_card"
 SERVICE_DELETE_CARD = "delete_charge_card"
 SERVICE_SET_STATION_PENALTY = "set_station_penalty"
+SERVICE_SAVE_CHARGE_QR = "save_charge_qr"
+SERVICE_REMOVE_CHARGE_QR = "remove_charge_qr"
+SERVICE_SET_CHARGE_QR_OPTIONS = "set_charge_qr_options"
+SERVICE_SET_CHARGE_POINT = "set_charge_point"
+SERVICE_SET_POINT_PLUG = "set_point_plug"
+SERVICE_REPORT_QR_READ = "report_qr_read"
 
 # --- how the car is paid (payment.py) --------------------------------------
 CONF_PAY_DOWN = "pay_down"
@@ -124,7 +150,12 @@ DEFAULTS = {
     CONF_VEHICLE_TYPE: TYPE_PHEV,
     CONF_CURRENCY: DEFAULT_CURRENCY,
     CONF_BATTERY_CAPACITY: 19.7,
+    CONF_CHARGE_EFFICIENCY: 90,
     CONF_TANK_CAPACITY: 45.0,
+    CONF_CAR_AC_KW: 11.0,
+    CONF_CAR_DC_KW: 50.0,
+    CONF_COMPARE: COMPARE_OLD,
+    CONF_OWN_YEARS: 8,
 }
 
 # --- log entries ---------------------------------------------------------
@@ -140,6 +171,7 @@ SOURCE_AUTO = "auto"  # recognised from the car's charging state
 SERVICE_ADD_REFUEL = "add_refuel"
 SERVICE_ADD_CHARGE = "add_charge"
 SERVICE_DELETE_ENTRY = "delete_entry"
+SERVICE_SETTLE_DOUBLE = "settle_double"
 SERVICE_SCAN_RECEIPT = "scan_receipt"
 SERVICE_UPDATE_ENTRY = "update_entry"
 
@@ -147,6 +179,8 @@ ATTR_CONFIG_ENTRY_ID = "config_entry_id"
 ATTR_LITERS = "liters"
 ATTR_KWH = "kwh"
 ATTR_TOTAL_COST = "total_cost"
+ATTR_REPLACE = "replace"  # the recognised entry that this one really is
+ATTR_SEPARATE = "separate"  # another one, although it looks like a recognised one
 ATTR_ODOMETER = "odometer"
 ATTR_DATE = "date"
 ATTR_STATION = "station"

@@ -27,6 +27,31 @@ export function barsChart(months, { height = 120, a, b }) {
     ${rects.replaceAll("url(#new)", `url(#${id})`)}</svg>`;
 }
 
+/** Stacked bars: months × kinds of spending. parts: [{key, label, fill}]
+ * (0.5 rc 3: also days or weeks of km and kWh, with their own labels and unit) */
+export function stackChart(months, parts, { height = 120, name = (m) => monthLabel(m.month), tick = (m) => monthLabel(m.month, false), fmt = (v) => eur(v) } = {}) {
+  const pad = 18, h = height;
+  const total = (m) => parts.reduce((a, p) => a + (m[p.key] || 0), 0);
+  const max = Math.max(1, ...months.map(total));
+  const gw = W / Math.max(1, months.length);
+  const bw = Math.min(28, gw * 0.5);
+  const scale = (v) => (h - pad - 6) * (v / max);
+  const bars = months.map((m, i) => {
+    const cx = gw * i + gw / 2;
+    let top = h - 6;
+    const tip = `${name(m)} · ${parts.map((p) => `${p.label} ${fmt(m[p.key] || 0)}`).join(" · ")}`;
+    const rects = parts.map((p) => {
+      const v = scale(m[p.key] || 0);
+      if (v <= 0) return "";
+      top -= v;
+      return `<rect x="${cx - bw / 2}" y="${top}" width="${bw}" height="${Math.max(1, v)}" fill="${p.fill}"/>`;
+    }).join("");
+    return `<g class="tap" data-tip="${tip}"><rect x="${gw * i}" y="0" width="${gw}" height="${h}" fill="transparent"/>${rects}
+      <text x="${cx}" y="${h + 12}" text-anchor="middle" class="axis">${tick(m)}</text></g>`;
+  }).join("");
+  return `<svg viewBox="0 0 ${W} ${h + 18}" role="img" aria-label="${parts.map((p) => p.label).join(" / ")}">${bars}</svg>`;
+}
+
 /** Lines over time. series: [{points:[{t:Date,y}], color, dash?, area?}], goal: {y,label} */
 export function lineChart(series, { height = 150, goal = null, yFmt = (v) => num(v, 0) } = {}) {
   const id = `lc${++uid}`;

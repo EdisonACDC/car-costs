@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
 from typing import Any
 
 import voluptuous as vol
@@ -10,13 +11,23 @@ from homeassistant.core import HomeAssistant, callback
 from homeassistant.helpers import selector
 from homeassistant.util import dt as dt_util
 
-from . import lang, payment, vehicle
+from . import lang, payment, sources, vehicle
 from .const import (
+    COMPARE_MODES,
+    COMPARE_NONE,
+    COMPARE_OLD,
+    COMPARE_REF,
+    CONF_AI_TASK_BACKUP,
     CONF_AI_TASK_ENTITY,
     CONF_AWAY_PRICE,
     CONF_BATTERY_CAPACITY,
+    CONF_CAR_AC_KW,
+    CONF_CAR_ADDRESS,
+    CONF_CAR_DC_KW,
     CONF_CAR_DEVICE,
     CONF_CAR_OVERRIDES,
+    CONF_CHARGE_EFFICIENCY,
+    CONF_COMPARE,
     CONF_CURRENCY,
     CONF_ELECTRICITY_PRICE,
     CONF_ELECTRICITY_PRICE_ENTITY,
@@ -27,11 +38,15 @@ from .const import (
     CONF_NAME,
     CONF_NEW_DEPRECIATION,
     CONF_NEW_INSURANCE,
+    CONF_NEW_INSURANCE_DUE,
     CONF_NEW_MAINTENANCE,
+    CONF_NEW_MAINTENANCE_DUE,
     CONF_NEW_TAX,
+    CONF_NEW_TAX_DUE,
     CONF_OCM_KEY,
     CONF_ODOMETER_ENTITY,
     CONF_OLD_CAR_SALE_PRICE,
+    CONF_OWN_YEARS,
     CONF_PAY_AMOUNT,
     CONF_PAY_BALLOON,
     CONF_PAY_BALLOON_OLD,
@@ -48,9 +63,12 @@ from .const import (
     CONF_REF_INSURANCE,
     CONF_REF_MAINTENANCE,
     CONF_REF_NAME,
+    CONF_REF_PURCHASE,
     CONF_REF_REPAIRS,
     CONF_REF_TAX,
     CONF_SHOW_PANEL,
+    CONF_SHOW_TCO,
+    CONF_SOURCES_OFF,
     CONF_START_DATE,
     CONF_START_ODOMETER,
     CONF_TANK_CAPACITY,
@@ -105,8 +123,21 @@ def _req(key: str, values: dict[str, Any]) -> vol.Required:
     return vol.Required(key, default=default) if default is not None else vol.Required(key)
 
 
+def mode_of(values: dict[str, Any]) -> str:
+    """What the car is compared with; an installation from before has its old car."""
+    mode = values.get(CONF_COMPARE)
+    return mode if mode in COMPARE_MODES else COMPARE_OLD
+
+
 def car_schema(v: dict[str, Any]) -> dict[Any, Any]:
     return {
+        _req(CONF_COMPARE, v): selector.SelectSelector(
+            selector.SelectSelectorConfig(
+                options=COMPARE_MODES,
+                translation_key="compare",
+                mode=selector.SelectSelectorMode.LIST,
+            )
+        ),
         _req(CONF_NAME, v): selector.TextSelector(),
         _req(CONF_VEHICLE_TYPE, v): selector.SelectSelector(
             selector.SelectSelectorConfig(options=VEHICLE_TYPES, translation_key="vehicle_type")
@@ -139,11 +170,15 @@ def energy_schema(v: dict[str, Any]) -> dict[Any, Any]:
         _opt(CONF_AI_TASK_ENTITY, v): selector.EntitySelector(
             selector.EntitySelectorConfig(domain="ai_task")
         ),
+        _opt(CONF_AI_TASK_BACKUP, v): selector.EntitySelector(
+            selector.EntitySelectorConfig(domain="ai_task")
+        ),
     }
 
 
 def reference_schema(v: dict[str, Any]) -> dict[Any, Any]:
-    return {
+    """The old car (sold: what it brought in), or a reference car (a purchase only if given)."""
+    schema: dict[Any, Any] = {
         _req(CONF_REF_NAME, v): selector.TextSelector(),
         _req(CONF_REF_FUEL, v): selector.SelectSelector(
             selector.SelectSelectorConfig(options=FUEL_TYPES, translation_key="fuel")
@@ -151,32 +186,41 @@ def reference_schema(v: dict[str, Any]) -> dict[Any, Any]:
         _req(CONF_REF_CONSUMPTION, v): _number("L/100 km", 30, 0.1),
         _req(CONF_REF_FUEL_PRICE, v): _price(v, "L"),
         _opt(CONF_REF_FUEL_PRICE_ENTITY, v): _sensor(),
-        _req(CONF_OLD_CAR_SALE_PRICE, v): _amount(v),
     }
+    if mode_of(v) == COMPARE_OLD:
+        schema[_req(CONF_OLD_CAR_SALE_PRICE, v)] = _amount(v)
+    else:
+        schema[_opt(CONF_REF_PURCHASE, v)] = _amount(v)
+    return schema
+
+
+def reference_step(v: dict[str, Any]) -> str | None:
+    """The step about the other car: none when the car is not compared."""
+    return {COMPARE_OLD: "reference", COMPARE_REF: "reference_car"}.get(mode_of(v))
 
 
 def payment_schema(v: dict[str, Any]) -> dict[Any, Any]:
-    """How the car is paid; everything may stay empty."""
-    return {
-        _opt(CONF_PAY_DOWN, v): _amount(v, 5_000_000),
-        _opt(CONF_PAY_DOWN_OLD, v): _amount(v, 5_000_000),
-        _opt(CONF_PAY_COUNT, v): selector.NumberSelector(
-            selector.NumberSelectorConfig(
-                min=0, max=240, step=1, mode=selector.NumberSelectorMode.BOX
-            )
-        ),
-        _opt(CONF_PAY_AMOUNT, v): _amount(v, 1_000_000),
-        _opt(CONF_PAY_FIRST, v): selector.DateSelector(),
-        _opt(CONF_PAY_BALLOON, v): _amount(v, 5_000_000),
-        _opt(CONF_PAY_BALLOON_OLD, v): _amount(v, 5_000_000),
-    }
+    """How the car is paid; everything may stay empty. The old car's share only with an old car."""
+    old = mode_of(v) == COMPARE_OLD
+    schema: dict[Any, Any] = {_opt(CONF_PAY_DOWN, v): _amount(v, 5_000_000)}
+    if old:
+        schema[_opt(CONF_PAY_DOWN_OLD, v)] = _amount(v, 5_000_000)
+    schema[_opt(CONF_PAY_COUNT, v)] = selector.NumberSelector(
+        selector.NumberSelectorConfig(min=0, max=240, step=1, mode=selector.NumberSelectorMode.BOX)
+    )
+    schema[_opt(CONF_PAY_AMOUNT, v)] = _amount(v, 1_000_000)
+    schema[_opt(CONF_PAY_FIRST, v)] = selector.DateSelector()
+    schema[_opt(CONF_PAY_BALLOON, v)] = _amount(v, 5_000_000)
+    if old:
+        schema[_opt(CONF_PAY_BALLOON_OLD, v)] = _amount(v, 5_000_000)
+    return schema
 
 
 def _payment_problem(
     values: dict[str, Any], seen: dict[str, Any] | None, user_input: dict[str, Any]
 ) -> tuple[dict[str, str], dict[str, str]]:
     """A warning, once: what does not add up. Sending the same again accepts it."""
-    found = payment.mismatches(values)
+    found = payment.mismatches(payment.for_mode(values, mode_of(values)))
     if not found or seen == user_input:
         return {}, {}
     key = "payment_total" if "total" in found else "payment_old"
@@ -185,17 +229,29 @@ def _payment_problem(
 
 
 def fixed_schema(v: dict[str, Any]) -> dict[Any, Any]:
-    required = (
-        CONF_NEW_TAX,
-        CONF_NEW_INSURANCE,
-        CONF_NEW_MAINTENANCE,
-        CONF_REF_TAX,
-        CONF_REF_INSURANCE,
-        CONF_REF_MAINTENANCE,
-    )
-    schema: dict[Any, Any] = {_req(key, v): _amount(v, 2_000_000) for key in required}
-    schema[_opt(CONF_REF_REPAIRS, v)] = _amount(v, 2_000_000)
+    """The yearly costs of my car (with when each is due), those of the old or reference car,
+    and the total cost of owning it."""
+    mode = mode_of(v)
+    schema: dict[Any, Any] = {}
+    for key, due in (
+        (CONF_NEW_TAX, CONF_NEW_TAX_DUE),
+        (CONF_NEW_INSURANCE, CONF_NEW_INSURANCE_DUE),
+        (CONF_NEW_MAINTENANCE, CONF_NEW_MAINTENANCE_DUE),
+    ):
+        schema[_req(key, v)] = _amount(v, 2_000_000)
+        schema[_opt(due, v)] = selector.DateSelector()
+    ref = (CONF_REF_TAX, CONF_REF_INSURANCE, CONF_REF_MAINTENANCE)
+    if mode == COMPARE_OLD:
+        schema.update({_req(key, v): _amount(v, 2_000_000) for key in ref})
+    elif mode == COMPARE_REF:  # only if wanted: a reference car has no bills of its own
+        schema.update({_opt(key, v): _amount(v, 2_000_000) for key in ref})
+    if mode != COMPARE_NONE:
+        schema[_opt(CONF_REF_REPAIRS, v)] = _amount(v, 2_000_000)
     schema[_opt(CONF_NEW_DEPRECIATION, v)] = _amount(v, 2_000_000)
+    schema[vol.Optional(CONF_SHOW_TCO, default=bool(v.get(CONF_SHOW_TCO, False)))] = (
+        selector.BooleanSelector()
+    )
+    schema[_req(CONF_OWN_YEARS, v)] = _number(None, 40, 1)
     return schema
 
 
@@ -205,8 +261,54 @@ def _secret() -> selector.TextSelector:
     )
 
 
-def vehicle_schema(v: dict[str, Any]) -> dict[Any, Any]:
-    """ "My car": the car's device in Home Assistant, its battery and the optional map keys."""
+SOURCES_ON = "sources_on"  # the form asks which are on; what is saved is which are off
+
+
+def _source_label(hass: HomeAssistant, source: dict[str, Any]) -> str:
+    """ "MIMIT · IT · fuel – ok at 10:05"."""
+    where = ", ".join(source["countries"]) or lang.text(hass, "src_everywhere")
+    label = f"{source['name']} · {where} · {lang.text(hass, 'src_' + source['kind'])}"
+    state = source["state"]
+    if state == "unused":
+        return label
+    at = dt_util.parse_datetime(source["at"]) if source["at"] else None
+    time = dt_util.as_local(at).strftime("%H:%M") if at else ""
+    return f"{label} – {lang.text(hass, 'src_' + state, time=time)}"
+
+
+def _sources_field(hass: HomeAssistant, v: dict[str, Any]) -> dict[Any, Any]:
+    """Every source of prices, to switch on or off, with what is known about it."""
+    known = sources.status(SimpleNamespace(hass=hass, opt=v.get))
+    off = set(v.get(CONF_SOURCES_OFF) or ())
+    options = [
+        selector.SelectOptionDict(value=s["id"], label=_source_label(hass, s)) for s in known
+    ]
+    return {
+        vol.Required(
+            SOURCES_ON, default=[s["id"] for s in known if s["id"] not in off]
+        ): selector.SelectSelector(
+            selector.SelectSelectorConfig(
+                options=options, multiple=True, mode=selector.SelectSelectorMode.LIST
+            )
+        )
+    }
+
+
+def _sources_result(user_input: dict[str, Any]) -> dict[str, Any]:
+    """The step's answer, with the switched-off sources in place of the switched-on ones."""
+    result = dict(user_input)
+    if (on := result.pop(SOURCES_ON, None)) is not None:
+        result[CONF_SOURCES_OFF] = [p.id for p in sources.PROVIDERS if p.id not in on]
+    return result
+
+
+def _kw(v: dict[str, Any], key: str) -> float:
+    value = v.get(key)
+    return float(value) if isinstance(value, int | float) else float(str(DEFAULTS[key]))
+
+
+def vehicle_schema(hass: HomeAssistant, v: dict[str, Any]) -> dict[Any, Any]:
+    """ "My car": the car's device in Home Assistant, its battery and the map's sources."""
     return {
         _opt(CONF_CAR_DEVICE, v): selector.DeviceSelector(),
         _opt(CONF_BATTERY_CAPACITY, v)
@@ -215,6 +317,15 @@ def vehicle_schema(v: dict[str, Any]) -> dict[Any, Any]:
             CONF_BATTERY_CAPACITY,
             description={"suggested_value": DEFAULTS[CONF_BATTERY_CAPACITY]},
         ): _number("kWh", 300, 0.1),
+        _opt(CONF_CHARGE_EFFICIENCY, v)
+        if v.get(CONF_CHARGE_EFFICIENCY)
+        else vol.Optional(
+            CONF_CHARGE_EFFICIENCY,
+            description={"suggested_value": DEFAULTS[CONF_CHARGE_EFFICIENCY]},
+        ): _number("%", 100, 1),
+        # 0 is an answer (no DC): kept, not replaced by the usual value
+        vol.Optional(CONF_CAR_AC_KW, default=_kw(v, CONF_CAR_AC_KW)): _number("kW", 43, 0.1),
+        vol.Optional(CONF_CAR_DC_KW, default=_kw(v, CONF_CAR_DC_KW)): _number("kW", 500, 1),
         _opt(CONF_TANK_CAPACITY, v)
         if v.get(CONF_TANK_CAPACITY)
         else vol.Optional(
@@ -223,6 +334,10 @@ def vehicle_schema(v: dict[str, Any]) -> dict[Any, Any]:
         ): _number("L", 300, 0.5),
         _opt(CONF_OCM_KEY, v): _secret(),
         _opt(CONF_TANKERKOENIG_KEY, v): _secret(),
+        **_sources_field(hass, v),
+        vol.Optional(CONF_CAR_ADDRESS, default=bool(v.get(CONF_CAR_ADDRESS))): (
+            selector.BooleanSelector()
+        ),
     }
 
 
@@ -300,6 +415,8 @@ class CarCostsConfigFlow(ConfigFlow, domain=DOMAIN):
     async def async_step_energy(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
         if user_input is not None:
             self._data.update(user_input)
+            if reference_step(self._data) is None:
+                return await self.async_step_payment()
             return await self.async_step_reference()
         return self.async_show_form(
             step_id="energy", data_schema=vol.Schema(energy_schema(self._data))
@@ -312,8 +429,14 @@ class CarCostsConfigFlow(ConfigFlow, domain=DOMAIN):
             self._data.update(user_input)
             return await self.async_step_payment()
         return self.async_show_form(
-            step_id="reference", data_schema=vol.Schema(reference_schema(self._data))
+            step_id=reference_step(self._data) or "reference",
+            data_schema=vol.Schema(reference_schema(self._data)),
         )
+
+    async def async_step_reference_car(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        return await self.async_step_reference(user_input)
 
     async def async_step_payment(
         self, user_input: dict[str, Any] | None = None
@@ -347,12 +470,12 @@ class CarCostsConfigFlow(ConfigFlow, domain=DOMAIN):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         if user_input is not None:
-            self._data.update(user_input)
+            self._data.update(_sources_result(user_input))
             if self._data.get(CONF_CAR_DEVICE):
                 return await self.async_step_roles()
             return self._create()
         return self.async_show_form(
-            step_id="vehicle", data_schema=vol.Schema(vehicle_schema(self._data))
+            step_id="vehicle", data_schema=vol.Schema(vehicle_schema(self.hass, self._data))
         )
 
     async def async_step_roles(self, user_input: dict[str, Any] | None = None) -> ConfigFlowResult:
@@ -400,17 +523,28 @@ class CarCostsOptionsFlow(OptionsFlow):
         schema = energy_schema(self._current())
         if user_input is not None:
             self._store(user_input, schema)
+            if reference_step(self._current()) is None:
+                return await self.async_step_payment()
             return await self.async_step_reference()
         return self.async_show_form(step_id="energy", data_schema=vol.Schema(schema))
 
     async def async_step_reference(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
+        """Only the fields shown are stored: what belongs to another mode stays as it was."""
         schema = reference_schema(self._current())
         if user_input is not None:
             self._store(user_input, schema)
             return await self.async_step_payment()
-        return self.async_show_form(step_id="reference", data_schema=vol.Schema(schema))
+        return self.async_show_form(
+            step_id=reference_step(self._current()) or "reference",
+            data_schema=vol.Schema(schema),
+        )
+
+    async def async_step_reference_car(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        return await self.async_step_reference(user_input)
 
     async def async_step_payment(
         self, user_input: dict[str, Any] | None = None
@@ -443,10 +577,13 @@ class CarCostsOptionsFlow(OptionsFlow):
     async def async_step_vehicle(
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
-        schema = vehicle_schema(self._current())
+        schema = vehicle_schema(self.hass, self._current())
         if user_input is not None:
             before = self._current().get(CONF_CAR_DEVICE)
-            self._store(user_input, schema)
+            self._store(user_input, {k: v for k, v in schema.items() if str(k) != SOURCES_ON})
+            if SOURCES_ON in user_input:
+                chosen = _sources_result(user_input)
+                self._data[CONF_SOURCES_OFF] = chosen[CONF_SOURCES_OFF]
             if self._data.get(CONF_CAR_DEVICE) != before:
                 self._data[CONF_CAR_OVERRIDES] = {}  # another car: nothing to carry over
             if self._data.get(CONF_CAR_DEVICE):

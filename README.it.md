@@ -35,6 +35,16 @@
   <img src="docs/images/screenshots.png" alt="Schermate di Car Costs, chiaro e scuro: panoramica, registro, grafici, modulo scontrino, tablet">
 </p>
 
+<p align="center">
+  <img src="docs/images/v050-auto.png" width="150" alt="Scheda Auto">
+  <img src="docs/images/v050-spese.png" width="150" alt="Spese">
+  <img src="docs/images/v050-mappa.png" width="150" alt="Mappa con i punti di una colonnina">
+  <img src="docs/images/v050-registro.png" width="150" alt="Registro">
+  <img src="docs/images/v050-avvisi.png" width="150" alt="Impostazioni → Avvisi">
+</p>
+
+<p align="center"><sub>0.5.0 sul telefono (390×844): Auto · Spese · Mappa con una colonnina · Registro · Impostazioni → Avvisi. Dati demo.</sub></p>
+
 ## Cosa fa
 
 - **Costi Auto nel menu laterale** di Home Assistant: un'app in stile "vetro" che si adatta a telefono,
@@ -55,6 +65,12 @@
 - Una **mappa** di colonnine e distributori con i prezzi, insieme ai **tuoi prezzi pagati**.
 - **Costo reale dei km**, **come è pagata l'auto** (anticipo, rate, maxi rata) e **tessere di ricarica**
   (anche un preset *ADAC e-Charge*), con avvisi per staccare e prima che inizi la penale di sosta.
+- **Il QR della colonnina e ⚡ Avvia e paga**, punti di ricarica per codice (DC/AC) con presa, potenza, stato e
+  prezzo, **ricevute PDF** e tre modalità: solo le spese, l'auto vecchia o un'auto di riferimento.
+- **Km elettrici e a benzina misurati**, con clima e perdite da fermo separati, ricalcolati dallo storico.
+- **Avviso rifornimento conveniente** (spento di default): il posto più conveniente vicino all'auto quando
+  batteria o serbatoio sono bassi.
+- Una **barra in basso** (Auto · Spese · ＋ · Mappa · Registro) e la **ricerca sulla mappa**.
 - **EUR, CZK o GBP.** Italiano, tedesco, inglese e ceco, secondo la lingua di Home Assistant.
 
 ## Requisiti
@@ -64,9 +80,10 @@
   reale dei km; senza, i km vengono da un sensore o dai rifornimenti.
 - **Per le foto degli scontrini (facoltativo):** un'entità **AI Task** che legge immagini, per esempio Google
   Gemini con una chiave gratuita.
-- **Per i prezzi dei distributori sulla mappa (facoltativo):** una
-  [chiave API Tankerkönig](https://creativecommons.tankerkoenig.de/) gratuita o l'integrazione Tankerkönig di
-  Home Assistant (Germania). Le colonnine in Germania non chiedono chiavi; altrove una chiave gratuita
+- **Per i prezzi sulla mappa (facoltativo):** nella maggior parte dei paesi non serve nulla (vedi
+  [Paesi e fonti](#paesi-e-fonti)). Il carburante in Germania chiede una
+  [chiave API Tankerkönig](https://creativecommons.tankerkoenig.de/) gratuita o l'integrazione Tankerkönig di Home
+  Assistant; dove non c'è una fonte nazionale di colonnine, una chiave gratuita
   [Open Charge Map](https://openchargemap.org/).
 - **Facoltativi:** una presa o wallbox con sensore kWh; Nabu Casa o un indirizzo esterno per usare l'app del
   telefono fuori casa.
@@ -88,23 +105,61 @@
 
 Il setup ha pochi passi brevi; tutto si può cambiare dopo da **Impostazioni → Dispositivi e servizi → Car Costs → Configura**.
 
-1. **Auto**: nome, tipo (benzina/diesel, ibrida plug-in, elettrica), valuta, prezzo d'acquisto, spese extra
+1. **Auto**: prima *Cosa vuoi sapere?* (vedi sotto), poi nome, tipo (benzina/diesel, ibrida plug-in, elettrica), valuta, prezzo d'acquisto, spese extra
    (wallbox, immatricolazione…), data di consegna, km alla consegna, sensore dei km (facoltativo) e se
    **mostrare "Costi Auto" nel menu laterale**.
 2. **Corrente e scontrini**: prezzo di casa (o un sensore del prezzo), il sensore kWh della presa o della
    wallbox, il prezzo colonnina per kWh (facoltativo), il consumo elettrico (kWh/100 km, facoltativo), i
    sensori km elettrici e km a benzina (facoltativi) e l'entità **AI Task** che legge gli scontrini.
-3. **Auto con cui confrontare**: la vecchia auto, il suo carburante, consumo, prezzo del carburante (o un sensore) e prezzo di vendita.
+3. **Auto con cui confrontare** (non in *Solo le spese*): la vecchia auto, il suo carburante, consumo, prezzo del
+   carburante (o un sensore) e prezzo di vendita; oppure un'auto di riferimento con nome, carburante, consumo e prezzo
+   (fisso, un sensore o Tankerkönig).
 4. **Pagamento** (facoltativo): anticipo, rate e maxi rata, e quanto copre l'auto vecchia.
-5. **Costi annuali**: bollo, assicurazione e manutenzione di entrambe; se vuoi, le riparazioni previste della
-   vecchia auto e la perdita di valore della nuova.
+5. **Costi annuali**: bollo, assicurazione e manutenzione (con il giorno di scadenza, facoltativo); quelli
+   dell'altra auto solo se confronti; se vuoi, le riparazioni previste della vecchia auto, la perdita di valore
+   della nuova e il **costo totale di possesso**.
 6. **La mia auto** (facoltativo): il dispositivo dell'auto, la capacità utile della batteria e le due chiavi
    facoltative per la mappa. Con un dispositivo, un settimo passo mostra le entità trovate, da controllare o
    correggere.
 
 Con più auto aggiungi l'integrazione una volta per auto; il pannello e l'app offrono il selettore dell'auto.
 
+### Cosa vuoi sapere? Tre modalità
+
+<p align="center">
+  <img src="docs/images/modes.png" width="820" alt="La panoramica nelle tre modalità: solo le spese, confronto con la vecchia auto, confronto con un'auto di riferimento (dati inventati)">
+</p>
+
+- **Solo le spese** (a sinistra): quanto costa l'auto, senza un'altra auto. Speso (in tutto e questo mese), costo
+  reale dei km fatti, €/100 km (benzina, elettrico, misto), km fatti e % in elettrico, serbatoio e batteria, la
+  **prossima spesa fissa** (bollo, assicurazione o tagliando, dal giorno di scadenza) e la card del pagamento. I
+  grafici mostrano la spesa al mese per categoria, i €/100 km nel tempo e i prezzi pagati per L e kWh. Se vuoi, il
+  **costo totale di possesso**: energia + costi fissi + acquisto (le rate pagate, oppure il prezzo diviso per gli
+  anni in cui pensi di tenere l'auto), al mese e al km. Niente *Risparmiato*, ammortamento o pareggio: i sensori del
+  confronto e dell'ammortamento non vengono creati.
+- **Confronto con la vecchia auto** (al centro): come prima. Le installazioni precedenti alla 0.5.0b10 restano in
+  questa modalità.
+- **Confronto con un'auto di riferimento** (a destra): un'auto che non hai avuto, per esempio un diesel medio. La
+  panoramica dice *Con quell'auto avresti speso X € (±Y)*. Niente da ripagare, a meno che tu non inserisca un
+  prezzo d'acquisto.
+
+La modalità si cambia quando vuoi da **Configura**: nessuna voce si perde, i campi nascosti restano salvati.
+
+**Pagina iniziale.** L'app e il pannello si aprono sulla scheda **Auto** (la prima nella barra in basso), oppure
+sulla Panoramica se non c'è un'auto collegata. In **Impostazioni → Pagina iniziale** ogni telefono può scegliere
+Auto, Panoramica, Mappa o *Ultima aperta*. Notifiche e link diretti aprono sempre la loro pagina.
+
 ## Tipo di auto, km elettrici, valuta
+
+- **Km misurati.** Per un'ibrida plug-in con batteria e livello del serbatoio dell'auto (MySkoda e simili) e un
+  sensore dei km, ogni aumento dei km viene diviso in base a cosa è sceso: solo la batteria → km elettrici, solo
+  il serbatoio → km a benzina, entrambi → in proporzione all'energia. Un calo del serbatoio conta da 3 % e quando
+  la lettura successiva lo conferma (l'1–2 % di rumore del sensore non sono litri). Un calo di batteria con i km
+  fermi aspetta due ore: se i km arrivano in ritardo era guida, altrimenti è *Clima da fermo* o *Perdite da fermo*
+  (al massimo 1,5 kWh al giorno più il clima). I km prima della prima lettura sono una stima, mostrata a parte
+  (*4,5 L stimati (computer di bordo) prima del 02/12 · 0 L misurati dopo*). Quando cambiano le regole tutto viene
+  ricalcolato dallo storico registrato da Home Assistant; *Impostazioni → Avanzate → Ricalcola dallo storico* lo fa
+  a mano.
 
 - **Quota elettrica.** Con i sensori facoltativi *km elettrici* e/o *km a benzina* (per esempio da MySkoda) la
   quota usa i km reali. Il primo valore letto è il punto di partenza (serve il sensore dei km o i km dai
@@ -152,37 +207,102 @@ Con più auto aggiungi l'integrazione una volta per auto; il pannello e l'app of
   perdite di ricarica non ci sono.
 - **Scheda Mappa:** colonnine e distributori entro 5, 10 o 25 km dall'auto o da casa, il più economico
   evidenziato, *Naviga* (Apple o Google Maps) e *Registra qui*.
-  - Colonnine: in Germania i dati AFIR ridistribuiti da [MobiData BW](https://www.mobidata-bw.de/) (senza
-    chiave); altrove, o se non trova nulla, [Open Charge Map](https://openchargemap.org/) con la tua chiave API
-    gratuita. Il prezzo compare solo se pubblicato. La Mobilithek non è interrogata direttamente: richiede
-    registrazione e un certificato macchina.
-  - Distributori: quelli dell'integrazione **Tankerkönig** di Home Assistant, e/o quelli intorno a te con la tua
-    chiave API Tankerkönig.
+  - **Colonnine e distributori** arrivano da fonti ufficiali aperte, scelte in base al paese dell'auto o di
+    casa (vicino a un confine, entrambi): vedi [Paesi e fonti](#paesi-e-fonti). Ogni stazione mostra paese,
+    fonte, valuta e ora del prezzo. Il prezzo compare solo se pubblicato.
   - **Prezzi visti da me:** quanto hai pagato a una colonnina, con la data.
   - **Su tablet o PC** la mappa è a tutta altezza con l'elenco a fianco, e i due si seguono; sul telefono ⛶ la
     apre a schermo intero. I segnaposti vicini diventano uno con il numero; verde il più economico, rosso il più caro.
   - **Prezzi:** ora dell'ultimo aggiornamento e ↻; si aggiornano da soli mentre la scheda è aperta (colonnine
-    15 minuti, carburante 5). Ordine per prezzo o distanza, *solo libere*, *solo AC*. Un prezzo pagato a una
+    15 minuti, carburante 5). Ordine per prezzo o distanza, *solo libere*, *compatibili con la mia auto*. Un prezzo pagato a una
     stazione senza posizione viene abbinato dal nome, oppure lo metti sulla mappa con un tocco. Carburante:
     Daten: Tankerkönig / MTS-K, CC BY 4.0.
 - **Foto scontrino** nei moduli di rifornimento e ricarica (compila solo i campi vuoti); aggiungi, cambia o togli
   la foto di una voce salvata.
 - **Azzera ricariche di casa** (Impostazioni nel pannello, amministratori): cancella kWh e costo contati dal
   sensore di casa, tutto o da una data. Le voci inserite a mano restano.
+- **Dov'è l'auto:** le integrazioni auto di solito mandano la posizione solo a parcheggio avvenuto. La card dice
+  *Parcheggiata qui alle HH:MM*; entro 150 m da casa è *A casa* (anche se la zona casa è più piccola). Se l'auto
+  si muove (sensore di movimento) o un viaggio è finito dopo, scrive *In viaggio – ultima posizione di parcheggio
+  alle HH:MM*; se i km salgono o la serratura cambia ma la posizione no, avvisa che non è ancora aggiornata.
+  **↻ Aggiorna posizione** è lo stesso comando di aggiornamento (al massimo ogni 10 minuti); **Apri in Mappe** apre
+  Apple o Google Maps. L'**indirizzo approssimato** si accende nel passo *La mia auto* (spento all'inizio).
 - **Posti delle voci:** un rifornimento o una ricarica di oggi fuori casa prende la posizione dell'auto (o, se non
   c'è, quella del telefono, se la permetti). In una voce, **📍 Metti sulla mappa**: tocca il punto, *Usa la mia
   posizione* o scegli una stazione dell'elenco. Una stazione senza posizione viene cercata dal nome in
   OpenStreetMap (Nominatim); la voce poi chiede *È questo il posto?* In mappa, **I miei prezzi** elenca quello che
   hai pagato, con o senza posizione.
 - **Cosa esce da casa** quando apri queste schede: le coordinate dell'area arrotondate a circa 1 km e il raggio
-  (ai servizi di colonnine e carburante) e le tessere di mappa guardate (a OpenStreetMap, scaricate da Home
+  (ai servizi di colonnine e carburante che chiedono per zona; la maggior parte delle fonti nazionali non riceve nulla, vedi Privacy) e le tessere di mappa guardate (a OpenStreetMap, scaricate da Home
   Assistant, non dal telefono). Per una voce la cui stazione non ha posizione, **il nome e la città della stazione
   come scritti nella voce** vanno a Nominatim (una volta, al massimo una richiesta al secondo). Nessun dato
-  dell'auto, posizione o importo. *Naviga* apre Apple o Google Maps.
+  dell'auto, posizione o importo (a parte l'*indirizzo approssimato*, se lo accendi). *Naviga* apre Apple o Google Maps.
 
 - **Quanto è vecchio lo stato:** la card Sicurezza dice l'ora dei dati dell'auto (il sensore *ultimo
   aggiornamento*). Oltre 15 minuti avvisa e offre **↻ Aggiorna stato**, che risveglia l'auto al massimo una volta
   ogni 10 minuti. Bagagliaio, cofano, porta o finestrino aperto sono scritti in rosso.
+
+### Cercare un posto prima di partire
+
+In alto nella mappa, **Cerca un luogo o un indirizzo** propone i posti mentre scrivi. Ne scegli uno e la mappa va lì: segnaposto 📍 *Destinazione*, colonnine e distributori entro 5, 10 o 25 km dalle fonti di **quel** paese
+(vedi sotto: fuori dalla Germania per la maggior parte delle colonnine serve la chiave gratuita di Open Charge Map), distanze dalla destinazione, stessi ordinamenti e filtri. 🚙 *Auto* · 🏠 *Casa* · 📍 *Destinazione* passano dall'uno all'altro.
+**Portami qui** apre con la navigazione l'app scelta in *Impostazioni → QR delle colonnine → Apri in Mappe con* (Apple Maps, Google Maps, Waze; predefinita: Apple sui dispositivi Apple, altrimenti Google); **Salva come preferita** tiene una colonnina. Le ultime 5 destinazioni e le preferite restano solo in quel telefono o browser, e si possono cancellare.
+
+### Il QR della colonnina e ⚡ Avvia e paga
+
+Molte colonnine si pagano senza tessera, dal QR sulla colonnina (Apple Pay, PayPal, carta sulla pagina dell'operatore). Quando l'auto è parcheggiata entro 50 m da una colonnina della mappa, o il telefono è lì, e non c'è un QR salvato, la app propone di scansionarlo: un tocco apre la fotocamera dentro la app e il QR letto viene salvato su quella colonnina (uno per punto di ricarica). Da lì **⚡ Avvia e paga** — sulla mappa, nella card *Auto* e nella notifica d'arrivo — apre quel link nel browser del telefono, oppure in quello scelto in *Apri i pagamenti con* (Chrome, Safari, Firefox, Edge; salvato per telefono). Se quel browser non si apre, la app lo dice una volta e poi usa il link normale. Car Costs non paga e non vede i dati della carta; la ricevuta si unisce alla ricarica come sempre.
+I QR falsi sulle colonnine sono una truffa nota: si salvano solo link https, il dominio è sempre mostrato, un dominio sconosciuto o un link senza l'ID della colonnina si salva solo dopo un avviso, e un QR con un altro dominio non sostituisce mai quello salvato senza chiedere. I link restano nel tuo Home Assistant; *Impostazioni → QR delle colonnine* li elenca (Rimuovi, Scansiona di nuovo) e ha le opzioni e il raggio. La fotocamera vuole https (Nabu Casa o indirizzo esterno); altrimenti scegli una foto del QR. Una foto della galleria viene esaminata a più dimensioni e a pezzi (anche un adesivo piccolo in una foto da 12 MP); se non si trova il QR, *Incolla il link* accetta il link come testo, con gli stessi controlli. Com'è andata (letto, nessun QR, immagine non leggibile) viene scritto nel registro di Home Assistant, mai la foto.
+
+### Punti di ricarica AC e DC
+
+**Dati dalla pagina del QR (m8mit / has·to·be).** Per i QR che hai scansionato di operatori su quella piattaforma, Home Assistant legge dalla stessa API pubblica della pagina dell'operatore presa, potenza, AC o DC, prezzo al kWh e stato del punto (*🟢 libero dalle 11:40*, *🔵 in carica*, *🔴 occupato*, *⚫ fuori servizio*). Lo fa solo alla scansione, quando apri la colonnina o prima di *Avvia e paga*, al massimo ogni 5 minuti per colonnina (i prezzi una volta al giorno), e invia solo l'ID del punto. Se la pagina non risponde si usa quello che era salvato. La scheda confronta AC e DC (*AC 0,35 €/kWh · DC 0,49 €/kWh – in AC risparmi 29 %*) con il tempo fino all'80 %. Se tocchi *Avvia e paga* su un punto libero mentre l'auto è collegata a un altro punto della stessa colonnina, la app chiede *La tua auto sembra collegata al punto CS0002 · 1 (CCS). Aprire quello?* Si spegne in *Impostazioni → QR delle colonnine → Dati del punto dalla pagina del QR*.
+
+Il tipo di presa viene solo da dati certi: una fonte con l'ID del punto, la tua risposta, o una ricarica lì più veloce di quanto l'auto carica in AC. Il numero del punto (`*1`, `*2`) non lo dice: dopo una scansione la app chiede una volta *Questo punto è: CCS (DC) · Type 2 (AC)*, e il **⋯** di ogni punto ha *Cambia tipo presa*. I punti non ancora certi stanno in *Tipo presa da confermare*.
+
+Una colonnina ha di solito più punti, ognuno con il suo codice (EVSE ID, ad esempio `DE*ABC*E1234CS0002*01`) stampato sull'adesivo e nel QR: un cavo CCS (DC) e una presa Type 2 (AC). Toccando la colonnina sulla mappa, il fumetto e il foglio mostrano i punti in due gruppi, **⚡ DC veloce** e **🔌 AC**: codice corto come sull'adesivo (`CS0002 · 01`), presa, potenza e quanto ne prende la tua auto (*per te 11 kW*), stato (libero, occupato, non noto), prezzo (pubblico, quanto hai pagato tu su quel punto, le tue tessere), stato del QR e il suo pulsante: **⚡ Avvia e paga** o **📷 Scansiona QR**. Prima i punti compatibili e liberi, DC in alto se l'auto lo supporta, con la stima *≈ 25 min per arrivare all'80 %* (livello attuale, capacità utile, potenza effettiva). La potenza AC e DC dell'auto si imposta in *La mia auto* (11 kW AC e 50 kW DC se non cambiata; 0 = niente DC). Un'ibrida plug-in non carica per forza solo in AC: il filtro è *Compatibili con la mia auto* (Type 2 e CCS).
+
+Un QR con il codice del punto viene assegnato da solo a quel punto; un QR di tutta la colonnina, senza numero del punto, resta sulla colonnina e serve tutti i suoi punti: mentre carichi la app chiede *quale punto?*. Il punto usato viene salvato con la ricarica (anche dal PDF della ricevuta) e la colonnina mostra *Ultima volta: CS0002 · 01 il 14/11, 0,52 €/kWh*. La notifica d'arrivo propone il punto che usi di solito e gli altri liberi. Lo stesso codice nelle diverse fonti (MobiData BW/AFIR, Ladesäulenregister, ricevute) è lo stesso punto. Sulla mappa, il **⋯** di un punto con **QR ✓** offre *📷 Scansiona di nuovo* e *Rimuovi QR*; se *Avvia e paga* non funziona (torni entro pochi secondi, o un 404), l'app chiede *Il QR è cambiato?*.
+
+Dopo la scansione resta aperta una schermata fino a OK: **✓ QR salvato – stazione · CS0002 · 01 · CCS 50 kW**, con
+**⚡ Avvia e paga ora**; poi si apre il foglio della stazione con quel punto evidenziato e il suo **QR ✓**. Se il QR
+era già salvato lo dice (*Questo QR era già salvato (CS0002 · 01, dal 05/12)*). In cima al foglio, *3 di 4 punti con
+QR*. Se la fonte conosce i punti di una stazione ma non i loro codici, i codici dei tuoi QR e delle tue ricevute li
+nominano (e quello che manca, dagli altri), così ogni punto mostra il suo codice e il suo QR; i QR di una stazione si
+trovano per codice del punto (`*1` = `*01`), per codice della stazione o per vicinanza (entro 30 m, o 50 m con lo
+stesso gestore).
+
+### Ricariche rilevate e scontrini
+
+Con l'auto collegata, una ricarica fuori casa compare da sola, **da confermare**. I kWh sono stimati dalla batteria: (fine − inizio) × capacità utile ÷ efficienza di carica (90% se non impostata). Un prezzo è usato solo se è noto (quanto hai pagato lì, o quello pubblicato dalla colonnina); altrimenti la voce è senza costo e non conta finché non lo inserisci. Salvando lo scontrino lo stesso giorno viene proposto di aggiornare quella voce, così resta una sola. Lo scontrino può essere una foto o un **PDF**; il PDF viene letto dal tuo AI Task e non conservato. Nel foglio **+**, *📄 Carica ricevuta PDF* prende la ricevuta arrivata per email (su iPhone: apri l'email → tocca il PDF → Condividi → Salva su File, poi scegli il file); su Android, *Condividi → Costi Auto* dall'app di posta la manda direttamente all'app. Una voce ha *📄 Allega PDF*; una ricevuta già registrata viene segnalata, mai aggiunta due volte.
+
+### La mappa sul telefono
+
+Una sola riga: la ricerca, con a destra i **Filtri** (⚙︎, con il numero delle scelte diverse dal solito), e sotto una riga sottile che dice cosa è mostrato. Nei **Filtri**: raggio, colonnine e distributori, carburante, *Tutte / Solo con prezzo / Solo libere / Compatibili con la mia auto*, ordine; *Applica* li prende e restano salvati su quel telefono.
+La mappa ha lo schermo; auto, casa e destinazione sono pulsanti rotondi sopra. L'elenco è un foglio sul bordo basso: chiuso mostra la stazione più economica, tirato a metà qualche riga, tirato tutto l'elenco completo. I prezzi vicini diventano un gruppo che dice da quale prezzo (*21 · da 0,34 €*). Su PC o tablet l'elenco resta a fianco della mappa.
+
+### Paesi e fonti
+
+| Paese | Prezzi carburante | Colonnine | Chiave | Licenza / condizioni |
+|---|---|---|---|---|
+| Germania | [Tankerkönig](https://creativecommons.tankerkoenig.de/) e/o l'integrazione di Home Assistant | [MobiData BW](https://www.mobidata-bw.de/): dati AFIR e registro, stato in tempo reale, prezzi ad hoc dove pubblicati + il [Ladesäulenregister](https://www.bundesnetzagentur.de/DE/Fachthemen/ElektrizitaetundGas/E-Mobilitaet/Ladesaeulenkarte/start.html) della Bundesnetzagentur (statico: senza prezzi né disponibilità) + Open Charge Map con la tua chiave | Tankerkönig: gratuita; colonnine: nessuna (Open Charge Map: gratuita) | CC BY 4.0; per ogni insieme di dati |
+| Italia | [MIMIT Osservaprezzi](https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti): prezzi delle 8:00, una volta al giorno | Open Charge Map | colonnine: gratuita | IODL 2.0 |
+| Francia | [Prix des carburants](https://www.data.gouv.fr/datasets/prix-des-carburants-en-france-flux-instantane-v2-amelioree), circa ogni 10 minuti | [Registro IRVE](https://www.data.gouv.fr/datasets/beta-bases-nationales-des-points-de-recharge-pour-vehicules-electriques-en-france-irve): statico, prezzo solo come testo del gestore, senza disponibilità | nessuna | Licence Ouverte 2.0 |
+| Spagna | [Servizio del Ministero](https://datos.gob.es/es/catalogo/e05068001-precio-de-carburantes-en-las-gasolineras-espanolas), ogni 30 minuti | Open Charge Map | colonnine: gratuita | riuso permesso citando la fonte |
+| Portogallo (continente) | [DGEG](https://precoscombustiveis.dgeg.gov.pt/), quando i distributori comunicano | Open Charge Map | colonnine: gratuita | uso libero citando DGEG e l'ora del dato |
+| Paesi Bassi | – | [NDW](https://opendata.ndw.nu/): disponibilità e prezzi ad hoc | nessuna | CC0 1.0 |
+| Finlandia | – | [Fintraffic Digitraffic](https://www.digitraffic.fi/en/road-traffic/afir/): prezzi dove pubblicati, senza disponibilità | nessuna | CC BY 4.0 |
+| Altrove | – (i tuoi prezzi pagati) | [Open Charge Map](https://openchargemap.org/) | gratuita | per fornitore, indicato su ogni punto |
+
+- **Non usata:** la calcolatrice prezzi di E-Control (Austria): il gestore dice che le app di terzi non possono
+  usarla. I punti di accesso che chiedono registrazione non sono interrogati (per esempio
+  [ladestellen.at](https://www.ladestellen.at/) in Austria e la Mobilithek in Germania).
+- **Le fonti si spengono** nelle opzioni, passo *La mia auto*; accanto a ognuna c'è il suo stato. Nelle
+  *Impostazioni* dell'app c'è l'elenco con le attribuzioni.
+- **I file di un intero paese** (Italia, Paesi Bassi, Finlandia, colonnine francesi, Portogallo l'elenco delle
+  province spagnole e il registro tedesco delle colonnine: circa 55 MB, controllato una volta al giorno e scaricato solo se è nuovo) sono scaricati in sottofondo nella cartella `car_costs_cache` della configurazione, mai più
+  spesso del necessario; la prima volta può volerci un minuto. Se una fonte non risponde si vede l'ultimo dato
+  buono con la sua ora. I file francesi e olandesi occupano circa 30 MB l'uno (fino a 200 MB durante la lettura).
+- I prezzi sono nella valuta della fonte; nessuna conversione.
 
 ### Tessere di ricarica
 
@@ -194,6 +314,10 @@ Con più auto aggiungi l'integrazione una volta per auto; il pannello e l'app of
   collegato. Il costo è kWh × quel prezzo, più la penale se impostata. Un totale scritto a mano resta; il totale
   dello scontrino vince. Il canone entra nei costi del mese e scala il risparmio; nei Grafici vedi per tessera
   kWh, costo, prezzo al kWh e per 100 km elettrici.
+- Ogni tessera ha l'interruttore **Attiva** (spenta: non compare in mappa, calcoli e avvisi). Le ricariche
+  riconosciute partono da *Nessuna tessera*, un totale pagato non viene sostituito, e la ricarica dice quanto
+  sarebbe costata con la tessera. Dove nessuna fonte ha una colonnina, la ricarica diventa un punto tuo a cui
+  l'app chiede il nome.
 - **Sulla mappa** ogni colonnina mostra quanto chiede ogni tessera accanto al prezzo pubblico e l'elenco è
   ordinato per il modo più economico. Dove non c'è un prezzo pubblico si vede il tuo. Lì puoi impostare la penale
   di quella colonnina.
@@ -202,6 +326,20 @@ Con più auto aggiungi l'integrazione una volta per auto; il pannello e l'app of
   minuti prima e uno quando inizia.
 - Se una fonte delle colonnine non risponde viene richiesta di nuovo (tre volte, poi dopo un minuto) e si mostra
   l'ultima risposta buona con la sua ora.
+
+### Avviso rifornimento conveniente
+
+*Impostazioni → Avvisi* (nel pannello di Home Assistant, per gli amministratori; spento di default). Scegli il
+tipo (batteria, benzina, batteria + benzina, diesel; viene proposto quello adatto alla tua auto), le soglie
+(batteria 20 %, serbatoio 25 %), il raggio dall'auto (1–10 km, 3 di default) e i telefoni
+(`notify.mobile_app_…`). Quando un livello scende sotto la soglia e c'è un posto entro il raggio, **una sola**
+notifica indica il più conveniente: per la corrente il prezzo reale per la tua auto (AC fino alla sua potenza AC,
+DC fino alla sua potenza DC, tessere attive e penali comprese, e casa se costa meno), per benzina o diesel il
+prezzo di adesso; per un'ibrida plug-in entrambe le righe. Pulsanti: *Portami qui*, *Apri in Car Costs*, *Avvia
+e paga* se il punto ha un QR salvato. Mai durante la ricarica, al massimo una ogni 3 ore per tipo, di nuovo solo
+10 punti più in basso o a più di 5 km, e ore di silenzio facoltative (22–7). La posizione dell'auto arriva dalla
+sua integrazione (MySkoda: dopo l'apertura o la chiusura dell'auto), quindi l'avviso arriva da fermi, non durante
+la guida.
 
 ## Cosa entra nell'ammortamento
 
@@ -253,10 +391,15 @@ server o statistiche di Car Costs.
 
 | Verso | Cosa | Quando |
 |---|---|---|
-| [MobiData BW](https://www.mobidata-bw.de/) / Open Charge Map | le coordinate della zona arrotondate a circa 1 km e il raggio (a Open Charge Map anche la tua chiave) | scheda Mappa, colonnine |
-| [Tankerkönig](https://creativecommons.tankerkoenig.de/) | la stessa zona arrotondata, il raggio e la tua chiave | scheda Mappa, distributori con la tua chiave |
+| [MobiData BW](https://www.mobidata-bw.de/) / [Open Charge Map](https://openchargemap.org/) | le coordinate della zona arrotondate a circa 1 km e il raggio (a Open Charge Map anche la tua chiave) | scheda Mappa, colonnine in Germania / dove manca una fonte nazionale (Open Charge Map in entrambi i casi) |
+| [Tankerkönig](https://creativecommons.tankerkoenig.de/) / [data.economie.gouv.fr](https://data.economie.gouv.fr/) | la stessa zona arrotondata e il raggio (a Tankerkönig anche la tua chiave) | scheda Mappa, distributori in Germania con la tua chiave / in Francia |
+| Ministero spagnolo | i numeri delle province vicine, nessuna coordinata | scheda Mappa, distributori in Spagna |
+| MIMIT, DGEG, NDW, data.gouv.fr, Digitraffic, Bundesnetzagentur | nulla su di te o sulla posizione: si scarica il file dell'intero paese | scheda Mappa, in quel paese o vicino |
 | Tasselli [OpenStreetMap](https://www.openstreetmap.org/) | i riquadri di mappa guardati (scaricati da Home Assistant, non dal telefono) | schede Auto e Mappa |
 | [Nominatim](https://nominatim.openstreetmap.org/) | nome e città del distributore come scritti in una voce | da solo, per un distributore scritto in una voce senza posizione; prima lo cerca tra le colonnine o pompe intorno a casa (righe sopra) |
+| [Nominatim](https://nominatim.openstreetmap.org/) | la posizione dell'auto parcheggiata (circa 10 m) e la lingua | solo se accendi *indirizzo approssimato* (spento all'inizio), per un parcheggio lontano da casa; ogni posto è chiesto una volta |
+| [Photon](https://photon.komoot.io/) (komoot) | quello che scrivi nella ricerca (almeno 3 lettere) e una lingua; nessuna posizione e nessun indirizzo di casa | solo mentre scrivi lì; al massimo una richiesta al secondo, risposte tenute in memoria un giorno, niente scritto su disco |
+| La pagina del gestore della colonnina (m8mit / has·to·be) | solo l'ID del punto (ad es. `CS0002` e il suo numero) di un QR che hai scansionato | alla scansione, quando apri quella colonnina, prima di *Avvia e paga* e con *Aggiorna dati colonnine adesso*; al massimo ogni 5 minuti |
 | L'AI che hai scelto | la foto dello scontrino e l'istruzione per leggerla | quando fai la foto di uno scontrino |
 
 *Naviga* apre Mappe di Apple o Google Maps con la posizione del distributore. Non vengono chiesti IBAN, numeri
@@ -264,11 +407,11 @@ di contratto o targhe.
 
 ## Attribuzioni
 
-- Mappa: © contributori [OpenStreetMap](https://www.openstreetmap.org/copyright); ricerca con Nominatim.
-- Colonnine in Germania: dati AFIR ridistribuiti da [MobiData BW](https://www.mobidata-bw.de/); altrove
-  [Open Charge Map](https://openchargemap.org/).
-- Prezzi carburante: Daten: [Tankerkönig](https://creativecommons.tankerkoenig.de/) / MTS-K,
-  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- Mappa: © contributori [OpenStreetMap](https://www.openstreetmap.org/copyright); ricerca con Nominatim; suggerimenti mentre scrivi con [Photon](https://photon.komoot.io/) (komoot) sugli stessi dati (le [regole di Nominatim](https://operations.osmfoundation.org/policies/nominatim/) vietano il completamento automatico).
+- Colonnine e carburante: le fonti di [Paesi e fonti](#paesi-e-fonti), citate sulla mappa e nelle impostazioni
+  dell'app. Carburante in Germania: Daten: [Tankerkönig](https://creativecommons.tankerkoenig.de/) / MTS-K,
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Italia: Fonte: MIMIT, IODL 2.0. Francia: Licence
+  Ouverte 2.0. Registro tedesco delle colonnine: Bundesnetzagentur.de, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Finlandia: Source: Fintraffic / digitraffic.fi, license CC 4.0 BY (adattato).
 
 ## Lingua
 
@@ -289,8 +432,11 @@ mancanti in rosso, e premi **Salva**.
 - Anche **OpenAI**, **Anthropic** oppure **Ollama** con un modello vision.
 - **Cosa si manda**: solo la foto dello scontrino e l'istruzione di leggerlo. Nient'altro della tua casa.
   La foto resta in `/media/car_costs` e si cancella con la voce; le foto che non finiscono in nessuna
-  voce si cancellano dopo 24 ore.
+  voce si cancellano dopo 24 ore (non quelle in attesa di essere lette).
 - Senza AI l'app ti chiede di compilare il modulo a mano.
+- **Se il servizio è occupato** (503, 429, timeout) l'app riprova dopo 2, 5 e 12 secondi; puoi scegliere un
+  **AI Task di riserva**. Se non riesce ancora: **Riprova** con la stessa foto o **Inserisci a mano**. Una foto non
+  ancora letta resta nel menu **＋** finché la salvi o la scarti (le ultime 5).
 
 ## App sul telefono
 
@@ -327,6 +473,8 @@ compilando un modulo. Venendo dalla 0.4.0b1 o precedenti, chiudi e riapri l'app 
 | `car_costs.set_station_penalty` | penale di una colonnina: `station`, `penalty_per_min`, `grace_min` |
 | `car_costs.update_entry` | `entry_id` + i campi da cambiare |
 | `car_costs.delete_entry` | `entry_id` (cancella anche la foto) |
+| `car_costs.set_charge_point` | il punto di ricarica usato (`evse`, il codice EVSE), per la ricarica che segue |
+| `car_costs.report_qr_read` | come la app ha cercato un QR (`result`: read, no_qr, unreadable, no_decoder; dimensione, tentativi, tempo), nel registro |
 
 `add_charge` e `update_entry` accettano anche `card`, `card_network` (own/roaming), `current` (ac/dc), `duration_min`, `penalty_per_min`, `grace_min`.
 
@@ -369,7 +517,11 @@ altre vedono l'inglese.
 - Verificato su un'installazione vera con una Škoda tramite MySkoda: costo reale e confronto, piano di
   pagamento, scheda Auto con lo stato della serratura e l'ora dei dati, mappa con MobiData BW e Tankerkönig,
   abbinamento dei nomi dei distributori, tessera di ricarica, aggiornamento automatico dell'app del telefono.
-- Meno provati dal vivo: le notifiche di ricarica e penale, Open Charge Map, le altre marche d'auto.
+- La 0.5.0 è stata verificata su un'ibrida plug-in vera: km misurati ricalcolati dallo storico, benzina stimata
+  prima e misurata dopo le letture, km elettrici e a benzina del mese, punti di una colonnina con presa,
+  potenza, prezzo e stato dalla pagina del QR, *Avvia e paga*, la barra in basso.
+- Meno provati dal vivo: le nuove fonti fuori dalla Germania (scaricate e lette dai servizi veri durante lo
+  sviluppo, non ancora usate su un'installazione all'estero), le notifiche di ricarica e penale, Open Charge Map, le altre marche d'auto.
   [Segnala](https://github.com/EdisonACDC/car-costs/issues) ciò che non torna.
 - Le ricariche riconosciute sono stime (le perdite di ricarica non ci sono).
 - Nelle prime settimane i numeri oscillano: la benzina della nuova auto è contata quando fai il pieno, il

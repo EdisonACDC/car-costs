@@ -252,7 +252,7 @@ NEW = {
  "en": [
   [
    "My car",
-   "Optional. Choose your car's device (from any car integration): Car Costs finds its entities, shows the “Car” tab and recognises charges. The battery capacity is the usable one, used to estimate the energy of a recognised charge. The keys are only needed for map data."
+   "Optional. Choose your car's device (from any car integration): Car Costs finds its entities, shows the “Car” tab and recognises charges. The battery capacity is the usable one, used to estimate the energy of a recognised charge. The keys and sources only concern the map: each source of prices can be switched off; its state is shown beside it."
   ],
   [
    "What was found on the car",
@@ -262,8 +262,8 @@ NEW = {
    "Car device",
    "Usable battery capacity",
    "Fuel tank capacity (for the real cost of the km)",
-   "Open Charge Map API key (optional, chargers outside Germany)",
-   "Tankerkönig API key (optional, fuel prices without the Tankerkönig integration)"
+   "Open Charge Map API key (optional, chargers where there is no national source)",
+   "Tankerkönig API key (optional, fuel prices in Germany without the Tankerkönig integration)"
   ],
   [
    [
@@ -279,7 +279,7 @@ NEW = {
  "it": [
   [
    "La mia auto",
-   "Facoltativo. Scegli il dispositivo della tua auto (di qualsiasi integrazione auto): Costi Auto trova le sue entità, mostra la scheda «Auto» e riconosce le ricariche. La capacità è quella utile della batteria, serve a stimare l'energia di una ricarica riconosciuta. Le chiavi servono solo per i dati della mappa."
+   "Facoltativo. Scegli il dispositivo della tua auto (di qualsiasi integrazione auto): Costi Auto trova le sue entità, mostra la scheda «Auto» e riconosce le ricariche. La capacità è quella utile della batteria, serve a stimare l'energia di una ricarica riconosciuta. Chiavi e fonti riguardano solo la mappa: ogni fonte di prezzi si può spegnere; accanto c'è il suo stato."
   ],
   [
    "Cosa è stato trovato sull'auto",
@@ -289,8 +289,8 @@ NEW = {
    "Dispositivo dell'auto",
    "Capacità utile della batteria",
    "Capacità del serbatoio (per il costo reale dei km)",
-   "Chiave API Open Charge Map (facoltativa, colonnine fuori dalla Germania)",
-   "Chiave API Tankerkönig (facoltativa, prezzi carburante senza l'integrazione Tankerkönig)"
+   "Chiave API Open Charge Map (facoltativa, colonnine dove manca una fonte nazionale)",
+   "Chiave API Tankerkönig (facoltativa, prezzi carburante in Germania senza l'integrazione Tankerkönig)"
   ],
   [
    [
@@ -306,7 +306,7 @@ NEW = {
  "de": [
   [
    "Mein Auto",
-   "Optional. Wähle das Gerät deines Autos (aus einer beliebigen Auto-Integration): Car Costs findet seine Entitäten, zeigt den Reiter „Auto“ und erkennt Ladevorgänge. Die Kapazität ist die nutzbare, damit wird die Energie eines erkannten Ladevorgangs geschätzt. Die Schlüssel braucht nur die Karte."
+   "Optional. Wähle das Gerät deines Autos (aus einer beliebigen Auto-Integration): Car Costs findet seine Entitäten, zeigt den Reiter „Auto“ und erkennt Ladevorgänge. Die Kapazität ist die nutzbare, damit wird die Energie eines erkannten Ladevorgangs geschätzt. Schlüssel und Quellen betreffen nur die Karte: Jede Preisquelle lässt sich abschalten; daneben steht ihr Zustand."
   ],
   [
    "Was am Auto gefunden wurde",
@@ -316,8 +316,8 @@ NEW = {
    "Gerät des Autos",
    "Nutzbare Batteriekapazität",
    "Tankinhalt (für die echten Kosten der km)",
-   "API-Schlüssel Open Charge Map (optional, Ladesäulen außerhalb Deutschlands)",
-   "API-Schlüssel Tankerkönig (optional, Spritpreise ohne Tankerkönig-Integration)"
+   "API-Schlüssel Open Charge Map (optional, Ladesäulen ohne nationale Quelle)",
+   "API-Schlüssel Tankerkönig (optional, Spritpreise in Deutschland ohne Tankerkönig-Integration)"
   ],
   [
    [
@@ -333,7 +333,7 @@ NEW = {
  "cs": [
   [
    "Moje auto",
-   "Volitelné. Vyberte zařízení svého auta (z libovolné integrace): Car Costs najde jeho entity, zobrazí kartu „Auto“ a rozpozná nabíjení. Kapacita je využitelná kapacita baterie pro odhad energie rozpoznaného nabíjení. Klíče jsou potřeba jen pro mapu."
+   "Volitelné. Vyberte zařízení svého auta (z libovolné integrace): Car Costs najde jeho entity, zobrazí kartu „Auto“ a rozpozná nabíjení. Kapacita je využitelná kapacita baterie pro odhad energie rozpoznaného nabíjení. Klíče a zdroje se týkají jen mapy: každý zdroj cen lze vypnout; vedle je jeho stav."
   ],
   [
    "Co bylo na autě nalezeno",
@@ -343,8 +343,8 @@ NEW = {
    "Zařízení auta",
    "Využitelná kapacita baterie",
    "Objem nádrže (pro skutečné náklady na km)",
-   "Klíč API Open Charge Map (volitelný, nabíječky mimo Německo)",
-   "Klíč API Tankerkönig (volitelný, ceny paliv bez integrace Tankerkönig)"
+   "Klíč API Open Charge Map (volitelný, nabíječky tam, kde není národní zdroj)",
+   "Klíč API Tankerkönig (volitelný, ceny paliv v Německu bez integrace Tankerkönig)"
   ],
   [
    [
@@ -358,14 +358,29 @@ NEW = {
   ]
  ]
 }
-VEHICLE_FIELDS = ["car_device", "battery_capacity", "tank_capacity", "ocm_key", "tankerkoenig_key"]
+VEHICLE_FIELDS = ["car_device", "battery_capacity", "tank_capacity", "ocm_key", "tankerkoenig_key", "sources_on", "car_address"]
 ROLE_FIELDS = [
-    "odometer_entity", "image", "location", "battery", "charge_state", "charge_power", "charge_time",
+    "odometer_entity", "image", "location", "battery", "charge_state", "charge_power", "charge_time", "motion", "last_trip",
     "range_electric", "range_fuel", "range_total", "fuel_level", "fuel_average", "trip_fuel_average", "electric_average", "outside_temperature", "climate",
     "charge_switch", "window_heating", "charge_limit", "lock", "honk_flash", "flash", "refresh",
     "plug", "locked", "last_update", "openings",
 ]
+SOURCES_LABEL = {"en": "Sources of the map's prices", "it": "Fonti dei prezzi sulla mappa", "de": "Preisquellen der Karte", "cs": "Zdroje cen na mapě"}
+ADDRESS_LABEL = {
+    "en": "Show the approximate address of the parked car (sends its position to OpenStreetMap/Nominatim)",
+    "it": "Mostra l'indirizzo approssimato dell'auto parcheggiata (invia la sua posizione a OpenStreetMap/Nominatim)",
+    "de": "Ungefähre Adresse des geparkten Autos zeigen (sendet seine Position an OpenStreetMap/Nominatim)",
+    "cs": "Zobrazit přibližnou adresu zaparkovaného auta (odešle jeho polohu do OpenStreetMap/Nominatim)",
+}
+BACKUP_LABEL = {
+    "en": "Backup AI Task, asked while the first one is busy (optional)",
+    "it": "AI Task di riserva, usato quando il primo è occupato (facoltativo)",
+    "de": "Ersatz-AI-Task, wenn die erste ausgelastet ist (optional)",
+    "cs": "Záložní AI Task, když je první vytížený (volitelné)",
+}
 for _code, (_vehicle, _roles, _fields, _places) in NEW.items():
+    _fields.extend((SOURCES_LABEL[_code], ADDRESS_LABEL[_code]))
+    T[_code]["fields"]["ai_task_backup"] = BACKUP_LABEL[_code]
     T[_code]["steps"]["vehicle"] = tuple(_vehicle)
     T[_code]["steps"]["roles"] = tuple(_roles)
     T[_code]["fields"].update(zip(VEHICLE_FIELDS, _fields))
@@ -420,7 +435,7 @@ for _code, _p in PAYMENT.items():
 # charging cards (cards.py)
 CARDS = {'en': {'card': 'Charging card (its id)', 'card_network': 'Own network or another operator', 'current': 'AC or DC', 'duration_min': 'Plugged in (minutes)', 'penalty_per_min': 'Blocking fee per minute', 'grace_min': 'Minutes before the blocking fee', 'card_id': 'Card id (empty: a new card)', 'name': 'Name', 'network': 'Own network (names, comma separated)', 'monthly_fee': 'Monthly fee', 'price_ac': 'AC per kWh, own network', 'price_dc': 'DC per kWh, own network', 'roaming_ac': 'AC per kWh, other operators', 'roaming_dc': 'DC per kWh, other operators', 'penalty_ac': 'AC blocking fee per minute', 'grace_ac': 'AC minutes before it', 'penalty_dc': 'DC blocking fee per minute', 'grace_dc': 'DC minutes before it', 'since': 'Since (the fee counts from here)', 'default': 'The card I usually use', 'station': 'Charging station (name)', 'svc': {'set_charge_card': ('Add or change a charging card', 'Prices and fees of a card; only what is given changes.'), 'delete_charge_card': ('Delete a charging card', 'Charges made with it and past fees stay.'), 'set_station_penalty': ('Blocking fee of a station', 'Where a station asks its own blocking fee. Both empty: forget it.')}, 'err': {'card_not_found': 'This charging card does not exist.', 'card_name': 'The card needs a name.', 'card_limit': 'Too many cards.'}}, 'it': {'card': 'Tessera di ricarica (id)', 'card_network': 'Rete propria o altro gestore', 'current': 'AC o DC', 'duration_min': 'Collegata (minuti)', 'penalty_per_min': 'Penale di sosta al minuto', 'grace_min': 'Minuti di tolleranza', 'card_id': 'Id tessera (vuoto: nuova)', 'name': 'Nome', 'network': 'Rete propria (nomi separati da virgola)', 'monthly_fee': 'Canone mensile', 'price_ac': 'AC al kWh, rete propria', 'price_dc': 'DC al kWh, rete propria', 'roaming_ac': 'AC al kWh, altri gestori', 'roaming_dc': 'DC al kWh, altri gestori', 'penalty_ac': 'Penale AC al minuto', 'grace_ac': 'Tolleranza AC (minuti)', 'penalty_dc': 'Penale DC al minuto', 'grace_dc': 'Tolleranza DC (minuti)', 'since': 'Dal (il canone conta da qui)', 'default': 'La tessera che uso di solito', 'station': 'Colonnina (nome)', 'svc': {'set_charge_card': ('Aggiungi o modifica una tessera', 'Prezzi e canone di una tessera; cambia solo ciò che indichi.'), 'delete_charge_card': ('Elimina una tessera', 'Le ricariche fatte e i canoni passati restano.'), 'set_station_penalty': ('Penale di una colonnina', 'Dove una colonnina ha la sua penale. Entrambi vuoti: dimenticala.')}, 'err': {'card_not_found': 'Questa tessera non esiste.', 'card_name': 'La tessera deve avere un nome.', 'card_limit': 'Troppe tessere.'}}, 'de': {'card': 'Ladekarte (ID)', 'card_network': 'Eigenes Netz oder anderer Betreiber', 'current': 'AC oder DC', 'duration_min': 'Angesteckt (Minuten)', 'penalty_per_min': 'Blockiergebühr pro Minute', 'grace_min': 'Minuten vor der Gebühr', 'card_id': 'Karten-ID (leer: neue Karte)', 'name': 'Name', 'network': 'Eigenes Netz (Namen, mit Komma)', 'monthly_fee': 'Grundgebühr pro Monat', 'price_ac': 'AC je kWh, eigenes Netz', 'price_dc': 'DC je kWh, eigenes Netz', 'roaming_ac': 'AC je kWh, andere Betreiber', 'roaming_dc': 'DC je kWh, andere Betreiber', 'penalty_ac': 'AC-Blockiergebühr pro Minute', 'grace_ac': 'AC Minuten davor', 'penalty_dc': 'DC-Blockiergebühr pro Minute', 'grace_dc': 'DC Minuten davor', 'since': 'Seit (ab hier zählt die Grundgebühr)', 'default': 'Meine übliche Karte', 'station': 'Ladestation (Name)', 'svc': {'set_charge_card': ('Ladekarte anlegen oder ändern', 'Preise und Gebühr einer Karte; nur Angegebenes ändert sich.'), 'delete_charge_card': ('Ladekarte löschen', 'Ladungen und frühere Gebühren bleiben.'), 'set_station_penalty': ('Blockiergebühr einer Station', 'Wo eine Station ihre eigene Gebühr hat. Beides leer: vergessen.')}, 'err': {'card_not_found': 'Diese Ladekarte gibt es nicht.', 'card_name': 'Die Karte braucht einen Namen.', 'card_limit': 'Zu viele Karten.'}}, 'cs': {'card': 'Nabíjecí karta (ID)', 'card_network': 'Vlastní síť nebo jiný provozovatel', 'current': 'AC nebo DC', 'duration_min': 'Připojeno (minuty)', 'penalty_per_min': 'Poplatek za blokování za minutu', 'grace_min': 'Minuty před poplatkem', 'card_id': 'ID karty (prázdné: nová)', 'name': 'Název', 'network': 'Vlastní síť (názvy oddělené čárkou)', 'monthly_fee': 'Měsíční poplatek', 'price_ac': 'AC za kWh, vlastní síť', 'price_dc': 'DC za kWh, vlastní síť', 'roaming_ac': 'AC za kWh, jiní provozovatelé', 'roaming_dc': 'DC za kWh, jiní provozovatelé', 'penalty_ac': 'AC poplatek za minutu', 'grace_ac': 'AC minuty před ním', 'penalty_dc': 'DC poplatek za minutu', 'grace_dc': 'DC minuty před ním', 'since': 'Od (od tohoto data běží poplatek)', 'default': 'Karta, kterou obvykle používám', 'station': 'Nabíjecí stanice (název)', 'svc': {'set_charge_card': ('Přidat nebo upravit kartu', 'Ceny a poplatek karty; mění se jen uvedené.'), 'delete_charge_card': ('Smazat kartu', 'Nabíjení a minulé poplatky zůstávají.'), 'set_station_penalty': ('Poplatek za blokování stanice', 'Pro stanici s vlastním poplatkem. Obojí prázdné: zapomenout.')}, 'err': {'card_not_found': 'Tato karta neexistuje.', 'card_name': 'Karta potřebuje název.', 'card_limit': 'Příliš mnoho karet.'}}}
 CARD_FIELDS = ['card', 'card_network', 'current', 'duration_min', 'penalty_per_min', 'grace_min']
-CARD_SERVICE_FIELDS = ['card_id', 'name', 'network', 'monthly_fee', 'price_ac', 'price_dc', 'roaming_ac', 'roaming_dc', 'penalty_ac', 'grace_ac', 'penalty_dc', 'grace_dc', 'since', 'default']
+CARD_SERVICE_FIELDS = ['card_id', 'name', 'network', 'monthly_fee', 'price_ac', 'price_dc', 'roaming_ac', 'roaming_dc', 'penalty_ac', 'grace_ac', 'penalty_dc', 'grace_dc', 'since', 'default', 'active']
 for _code, _c in CARDS.items():
     T[_code]["sfields"].update({k: (v, v) for k, v in _c.items() if k not in ("svc", "err")})
     T[_code]["services"].update(_c["svc"])
@@ -428,7 +443,7 @@ for _code, _c in CARDS.items():
 
 FIELDS_BY_STEP = {
     "user": ["name", "vehicle_type", "currency", "purchase_price", "extra_investment", "start_date", "start_odometer", "odometer_entity", "show_panel"],
-    "energy": ["electricity_price", "electricity_price_entity", "home_energy_entity", "away_price", "ev_consumption", "ev_km_entity", "petrol_km_entity", "ai_task_entity"],
+    "energy": ["electricity_price", "electricity_price_entity", "home_energy_entity", "away_price", "ev_consumption", "ev_km_entity", "petrol_km_entity", "ai_task_entity", "ai_task_backup"],
     "payment": PAY_FIELDS,
     "reference": ["ref_name", "ref_fuel", "ref_consumption", "ref_fuel_price", "ref_fuel_price_entity", "old_car_sale_price"],
     "fixed": ["new_tax", "new_insurance", "new_maintenance", "ref_tax", "ref_insurance", "ref_maintenance", "ref_repairs", "new_depreciation"],
@@ -449,6 +464,14 @@ EXTRA_SFIELDS = {
            ("Šířka telefonu", "Použije se jen, když poloha auta není známa (dnes, mimo domov)."),
            ("Délka telefonu", "Použije se jen, když poloha auta není známa (dnes, mimo domov).")),
 }
+ACTIVE_CARD = {
+    "en": ("Active", "A card switched off is left out of the map, the calculations and the notices."),
+    "it": ("Attiva", "Una tessera spenta non compare nella mappa, nei calcoli e negli avvisi."),
+    "de": ("Aktiv", "Eine ausgeschaltete Karte fehlt auf der Karte, in Berechnungen und Hinweisen."),
+    "cs": ("Aktivní", "Vypnutá karta se nezobrazuje na mapě, ve výpočtech ani v upozorněních."),
+}
+for _code, _active in ACTIVE_CARD.items():
+    T[_code]["sfields"]["active"] = _active
 for _code, _extra in EXTRA_SFIELDS.items():
     T[_code]["sfields"].update(zip(("level_after", "phone_latitude", "phone_longitude"), _extra))
 

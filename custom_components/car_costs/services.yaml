@@ -42,6 +42,9 @@ add_refuel:
     level_after:
       selector:
         number: {min: 0, max: 100, step: 0.1, unit_of_measurement: "%", mode: box}
+    replace:
+      selector:
+        text:
 
 add_charge:
   fields:
@@ -109,6 +112,21 @@ add_charge:
     grace_min:
       selector:
         number: {min: 0, max: 100000, step: 1, mode: box}
+    time_start:
+      selector:
+        text:
+    time_end:
+      selector:
+        text:
+    evse_id:
+      selector:
+        text:
+    replace:
+      selector:
+        text:
+    separate:
+      selector:
+        boolean:
 
 delete_entry:
   fields:
@@ -189,6 +207,15 @@ update_entry:
     grace_min:
       selector:
         number: {min: 0, max: 100000, step: 1, mode: box}
+    time_start:
+      selector:
+        text:
+    time_end:
+      selector:
+        text:
+    evse_id:
+      selector:
+        text:
 
 scan_receipt:
   fields:
@@ -282,6 +309,9 @@ set_charge_card:
     default:
       selector:
         boolean:
+    active:
+      selector:
+        boolean:
 
 delete_charge_card:
   fields:
@@ -310,3 +340,172 @@ set_station_penalty:
     grace_min:
       selector:
         number: {min: 0, max: 100000, step: 1, mode: box}
+
+settle_double:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: car_costs
+    entry_id:
+      required: true
+      selector:
+        text:
+    other_id:
+      required: true
+      selector:
+        text:
+    merge:
+      required: true
+      selector:
+        boolean:
+
+save_charge_qr:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: car_costs
+    url:
+      required: true
+      selector:
+        text:
+          type: url
+    station_id:
+      required: true
+      selector:
+        text:
+    station_name:
+      selector:
+        text:
+    operator:
+      selector:
+        text:
+    address:
+      selector:
+        text:
+    latitude:
+      selector:
+        number: {min: -90, max: 90, step: any, mode: box}
+    longitude:
+      selector:
+        number: {min: -180, max: 180, step: any, mode: box}
+    evse:
+      selector:
+        text:
+          multiple: true
+    confirm:
+      selector:
+        boolean:
+
+remove_charge_qr:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: car_costs
+    qr_id:
+      required: true
+      selector:
+        text:
+
+set_charge_qr_options:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: car_costs
+    propose_scan:
+      selector:
+        boolean:
+    notify_arrival:
+      selector:
+        boolean:
+    radius_m:
+      selector:
+        number: {min: 20, max: 300, step: 5, mode: box, unit_of_measurement: m}
+    operator_data:
+      selector:
+        boolean:
+set_point_plug:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: car_costs
+    evse:
+      required: true
+      example: "DE*ABC*E1234*01"
+      selector:
+        text:
+    plug:
+      required: true
+      selector:
+        select:
+          options:
+            - "CCS"
+            - "Type 2"
+            - "CHAdeMO"
+    seen:
+      selector:
+        text:
+set_charge_point:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: car_costs
+    evse:
+      required: true
+      example: "DE*ABC*E1234*01"
+      selector:
+        text:
+    station_id:
+      selector:
+        text:
+    latitude:
+      selector:
+        number: {min: -90, max: 90, step: any, mode: box}
+    longitude:
+      selector:
+        number: {min: -180, max: 180, step: any, mode: box}
+report_qr_read:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: car_costs
+    result:
+      required: true
+      example: "no_qr"
+      selector:
+        select:
+          options: ["read", "no_qr", "unreadable", "no_decoder"]
+    source:
+      selector:
+        select:
+          options: ["photo", "camera"]
+    type:
+      selector:
+        text:
+    size_kb:
+      selector:
+        number: {min: 0, max: 10000000, mode: box}
+    width:
+      selector:
+        number: {min: 0, max: 10000000, mode: box}
+    height:
+      selector:
+        number: {min: 0, max: 10000000, mode: box}
+    tries:
+      selector:
+        number: {min: 0, max: 10000000, mode: box}
+    ms:
+      selector:
+        number: {min: 0, max: 10000000, mode: box}
+    time_up:
+      selector:
+        boolean:
+    error:
+      selector:
+        text:

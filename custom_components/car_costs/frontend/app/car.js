@@ -5,11 +5,14 @@
  * the car's entity changes, or for 60 seconds. The lock's code is only held in this field: it is
  * sent with the command and forgotten. */
 
+import { gearButton } from "./icons.js?v=__VERSION__";
+import { mapsUrl as openMaps } from "./open.js?v=__VERSION__";
 import * as auth from "./auth.js?v=__VERSION__";
 import { LoginRequired, ApiError } from "./auth.js?v=__VERSION__";
 import { t, num, relativeDay, isoDay, clockLabel } from "./i18n.js?v=__VERSION__";
 import { $, esc, buzz, toast, confirmDialog, errorText, shrinkImage } from "./ui.js?v=__VERSION__";
 import { miniMap } from "./map.js?v=__VERSION__";
+import { offerButtons, stationLabel } from "./qr.js?v=__VERSION__";
 
 let ctx; // { state, relogin, go }
 export function initCar(c) { ctx = c; }
@@ -88,6 +91,7 @@ export function mountCar() {
   if (!active) { active = true; run++; watch(); }
 }
 document.addEventListener("visibilitychange", () => { if (!document.hidden && active) load(); });
+document.addEventListener("cc-arrival", () => { if (active) draw(); });
 
 export const carHtml = () => `<div id="carview" class="carview"></div>`;
 
@@ -123,7 +127,7 @@ function headHtml() {
   return `<section class="car-head glass">
     <div class="car-picture" id="car-picture">${car.has_image && picture.url ? `<img alt="" src="${picture.url}">` : "<span>🚙</span>"}</div>
     <div class="car-title"><div><h1>${esc(car.name)}</h1><div class="muted">${esc([car.device !== car.name ? car.device : "", ago(car.updated)].filter(Boolean).join(" · "))}</div></div>
-      ${has("refresh") ? `<button class="avatar glass ${pending.has("refresh") ? "turning" : ""}" data-cmd="refresh" aria-label="${esc(t("car_refresh"))}" title="${esc(t("car_refresh"))}"><span>↻</span></button>` : ""}</div>
+      <div class="car-acts">${has("refresh") ? `<button class="avatar glass ${pending.has("refresh") ? "turning" : ""}" data-cmd="refresh" aria-label="${esc(t("car_refresh"))}" title="${esc(t("car_refresh"))}"><span>↻</span></button>` : ""}${gearButton(esc(t("nav_settings")))}</div></div>
     ${edit ? `<div class="chips">${edit}</div>` : ""}</section>`;
 }
 
@@ -220,13 +224,31 @@ function securityHtml() {
     ${buttons(button("honk_flash", t("car_honk")), button("flash", t("car_flash")))}</section>`;
 }
 
+/** The maps app chosen on this phone (0.5 rc 4; else Apple's on Apple's devices, Google's on the
+ * others). Only the coordinates go along. */
+const mapsUrl = (l) => openMaps(l.lat, l.lon, { nav: false });
+
+/** Where the car is, and of when that is: the car usually tells only where it was parked. */
 function positionHtml() {
   const l = car.location;
   if (!l) return "";
-  const where = l.home ? t("car_at_home") : l.km_home != null ? t("car_from_home", { km: num(l.km_home, 1) }) : l.state;
-  return `<section class="card glass" id="card-position"><div class="lbl">📍 ${esc(t("car_position"))}</div>
+  const away = !l.home && l.km_home != null ? t("car_from_home", { km: num(l.km_home, 1) }) : "";
+  const place = l.home ? t("car_at_home") : l.address || away || l.state;
+  const driving = l.status === "driving";
+  const when = l.at ? t(driving ? "car_driving" : l.status === "last" ? "car_last_park" : "car_parked", { time: timeOf(l.at) }) : "";
+  const title = driving && when ? when : place;
+  const sub = (driving && when ? [place] : [when, l.address ? away : ""]).filter(Boolean).join(" · ");
+  const stale = !l.stale ? "" : `<div class="note warn" id="position-stale">${esc(l.brand ? t("car_pos_stale", { brand: l.brand }) : t("car_pos_stale_car"))}</div>`;
+  const wait = waitMinutes(car.security.refresh_at), p = pending.get("refresh");
+  const ask = has("refresh") ? `<button class="btn ghost" id="position-refresh" data-cmd="refresh" ${wait || p ? "disabled" : ""}>${esc(p ? t("car_busy") : wait ? t("car_pos_in", { n: wait }) : t("car_pos_refresh"))}</button>` : "";
+  const out = l.lat == null ? "" : `<a class="btn ghost" id="position-maps" target="_blank" rel="noopener" href="${mapsUrl(l)}">🗺️ ${esc(t("car_pos_maps"))}</a>`;
+  const a = ctx.state.arrival;
+  const pay = a && a.via === "car" && a.qr?.length && !l.home
+    ? `<div class="paycar" id="car-pay"><div class="lbl">${esc(t("qr_at_station", { station: stationLabel(a.station) }))}</div>${offerButtons(a)}</div>` : "";
+  return `<section class="card glass" id="card-position"><div class="lbl">📍 ${esc(t("car_position"))}</div>${pay}
     ${l.lat == null ? "" : '<div class="minimap" id="minimap"></div>'}
-    <button class="row wherebtn" data-where><span class="m"><span class="t">${esc(where)}</span><span class="d">${esc(t("car_open_map"))}</span></span><span>›</span></button></section>`;
+    <button class="row wherebtn" data-where><span class="m"><span class="t" id="where">${esc(title)}</span>${sub ? `<span class="d" id="where-when">${esc(sub)}</span>` : ""}<span class="d">${esc(t("car_open_map"))}</span></span><span>›</span></button>
+    ${stale}${ask || out ? `<div class="btns ${ask && out ? "two" : ""}">${ask}${out}</div>` : ""}</section>`;
 }
 
 function activityHtml() {

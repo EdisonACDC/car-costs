@@ -8,6 +8,9 @@ All prices are what the person entered (the app only offers presets to start fro
   charge, AC and DC. Elsewhere it often depends on the single station, so it can also be set per
   station or per charge.
 
+A card can be switched off: it is then left out of the map, of what is worked out for new
+charges and of the notices, and its fee does not count while it is off.
+
 A deleted card is only ended: the fees of the past and the charges made with it stay.
 """
 
@@ -42,8 +45,14 @@ def _number(value: Any) -> float | None:
     return number if number >= 0 else None
 
 
-def active(data: dict[str, Any]) -> list[dict[str, Any]]:
+def held(data: dict[str, Any]) -> list[dict[str, Any]]:
+    """The cards I have, switched on or off."""
     return [c for c in data.get("cards", []) if not c.get("ended")]
+
+
+def active(data: dict[str, Any]) -> list[dict[str, Any]]:
+    """The cards that count: for the map, for new charges and for the notices."""
+    return [c for c in held(data) if not c.get("off")]
 
 
 def by_id(data: dict[str, Any], card_id: Any) -> dict[str, Any] | None:
@@ -63,7 +72,7 @@ def save(data: dict[str, Any], fields: dict[str, Any], today: date) -> dict[str,
     cards: list[dict[str, Any]] = data.setdefault("cards", [])
     card = by_id(data, fields.get("card_id"))
     if card is None:
-        if len(active(data)) >= MAX_CARDS:
+        if len(held(data)) >= MAX_CARDS:
             raise ValueError("too many cards")
         card = {"id": uuid.uuid4().hex[:10], "name": "", "network": "", "since": today.isoformat()}
         cards.append(card)
@@ -85,7 +94,18 @@ def save(data: dict[str, Any], fields: dict[str, Any], today: date) -> dict[str,
                 other.pop("default", None)
         if fields["default"]:
             card["default"] = True
+    if "active" in fields:
+        switch(card, bool(fields["active"]), today)
+    if card.get("off"):
+        card.pop("default", None)
     return card
+
+
+def switch(card: dict[str, Any], on: bool, today: date) -> None:
+    if on and (off := card.pop("off", None)):
+        card.setdefault("pauses", []).append([off, today.isoformat()])
+    elif not on and not card.get("off"):
+        card["off"] = today.isoformat()
 
 
 def delete(data: dict[str, Any], card_id: str, today: date) -> bool:
@@ -185,18 +205,48 @@ def charge_cost(data: dict[str, Any], entry: dict[str, Any]) -> tuple[float | No
     return round(entry["kwh"] * per_kwh + blocked, 2), blocked
 
 
+def compare(data: dict[str, Any], entry: dict[str, Any]) -> dict[str, Any] | None:
+    """What a charge paid away from home would have cost with the cheapest of my other cards:
+    {"name", "total", "diff"}; diff above zero: dearer than what was paid. Only for amounts
+    really paid, never against our own estimates."""
+    paid = entry.get("priced", entry.get("source") != "auto")
+    if not paid or entry.get("card_cost") or entry.get("location") == "home":
+        return None
+    if not entry.get("kwh") or entry.get("total_cost") is None:
+        return None
+    offers = []
+    for card in active(data):
+        if card["id"] == entry.get("card"):
+            continue
+        network = OWN if is_own(card, entry.get("station")) else ROAMING
+        trial = {
+            "card": card["id"],
+            "card_network": network,
+            **{k: entry.get(k) for k in ("current", "kwh", "station", "duration_min")},
+        }
+        cost, _blocked = charge_cost(data, trial)
+        if cost is not None:
+            offers.append((cost, card["name"]))
+    if not offers:
+        return None
+    cost, name = min(offers)
+    return {"name": name, "total": cost, "diff": round(cost - entry["total_cost"], 2)}
+
+
 def fees_by_month(card: dict[str, Any], today: date) -> dict[str, float]:
     """{"2026-12": fee}: one for each month started since the card was added."""
     fee = card.get("monthly_fee") or 0.0
     since = dt_util.parse_date(str(card.get("since") or ""))
     if fee <= 0 or since is None:
         return {}
-    ended = dt_util.parse_date(str(card.get("ended") or ""))
-    until = min(today, ended) if ended else today
+    stops = [dt_util.parse_date(str(card.get(k) or "")) for k in ("ended", "off")]
+    until = min([today, *(d for d in stops if d)])
+    pauses = card.get("pauses", [])
     result: dict[str, float] = {}
     count = 0
     while (day := add_months(since, count)) <= until:
-        result[day.isoformat()[:7]] = float(fee)
+        if not any(off < day.isoformat() <= on for off, on in pauses):
+            result[day.isoformat()[:7]] = float(fee)
         count += 1
     return result
 

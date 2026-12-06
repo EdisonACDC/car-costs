@@ -21,8 +21,8 @@ from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.http import HomeAssistantView
 
-from . import places, vehicle
-from .car_api import TILE_HEADERS, car_picture, map_query, parse_command
+from . import charge_qr, places, search, vehicle
+from .car_api import TILE_HEADERS, car_picture, map_query, parse_command, phone_spot
 from .const import DOMAIN, VERSION
 from .devices import ADD, EDIT, REQUEST_MINUTES, VIEW, DeviceHub, PhoneError, allows, hub_of
 from .lang import language
@@ -63,9 +63,16 @@ SERVICES = {
     "add_charge": ADD,
     "update_entry": EDIT,
     "delete_entry": EDIT,
+    "settle_double": EDIT,
     "set_charge_card": EDIT,
     "delete_charge_card": EDIT,
     "set_station_penalty": EDIT,
+    "save_charge_qr": EDIT,
+    "remove_charge_qr": EDIT,
+    "set_charge_qr_options": EDIT,
+    "set_charge_point": EDIT,
+    "set_point_plug": EDIT,
+    "report_qr_read": EDIT,
 }
 
 
@@ -367,7 +374,16 @@ class ServiceView(_PhoneView):
                 data,
                 blocking=True,
                 return_response=service
-                in ("add_refuel", "add_charge", "update_entry", "set_charge_card"),
+                in (
+                    "add_refuel",
+                    "add_charge",
+                    "update_entry",
+                    "set_charge_card",
+                    "save_charge_qr",
+                    "set_charge_qr_options",
+                    "set_charge_point",
+                    "set_point_plug",
+                ),
             )
         except vol.Invalid:
             return _fail(PhoneError("invalid", 422))
@@ -456,6 +472,74 @@ class MapView(_PhoneView):
         except PhoneError as err:
             return _fail(err)
         return _json(await places.map_data(tracker, *map_query(request)))
+
+
+class ArrivalView(_PhoneView):
+    """GET the charging station the car is parked at (or the phone, if it sent where it is)."""
+
+    url = f"{BASE}/arrival"
+    name = "api:car_costs:app:arrival"
+
+    async def get(self, request: web.Request) -> web.Response:
+        hass: HomeAssistant = request.app["hass"]
+        try:
+            _hub, device = self._device(request)
+            tracker = self._tracker(hass, device, request.query.get("config_entry_id"))
+        except PhoneError as err:
+            return _fail(err)
+        return _json({"arrival": await charge_qr.arrival(tracker, phone_spot(request))})
+
+
+class QrCheckView(_PhoneView):
+    """GET whether the operator's page of a saved QR still answers (?qr=<id>)."""
+
+    url = f"{BASE}/qr_check"
+    name = "api:car_costs:app:qr_check"
+
+    async def get(self, request: web.Request) -> web.Response:
+        hass: HomeAssistant = request.app["hass"]
+        try:
+            _hub, device = self._device(request)
+            tracker = self._tracker(hass, device, request.query.get("config_entry_id"))
+        except PhoneError as err:
+            return _fail(err)
+        qr = request.query.get("qr", "")
+        found = await charge_qr.probe(hass, tracker.data, qr)
+        found["suggest"] = (await charge_qr.live_points(tracker, [qr]))["suggest"].get(qr)
+        return _json(found)
+
+
+class PointLiveView(_PhoneView):
+    """GET what the QR's own page says now of the points of some QR codes (?qr=<id>,<id>)."""
+
+    url = f"{BASE}/point_live"
+    name = "api:car_costs:app:point_live"
+
+    async def get(self, request: web.Request) -> web.Response:
+        hass: HomeAssistant = request.app["hass"]
+        try:
+            _hub, device = self._device(request)
+            tracker = self._tracker(hass, device, request.query.get("config_entry_id"))
+        except PhoneError as err:
+            return _fail(err)
+        ids = [i for i in request.query.get("qr", "").split(",") if i][:12]
+        return _json(await charge_qr.live_points(tracker, ids))
+
+
+class PlacesView(_PhoneView):
+    """POST {q}: places that fit what is being typed."""
+
+    url = f"{BASE}/places"
+    name = "api:car_costs:app:places"
+
+    async def post(self, request: web.Request) -> web.Response:
+        hass: HomeAssistant = request.app["hass"]
+        try:
+            self._device(request)
+            body = await _body(request)
+        except PhoneError as err:
+            return _fail(err)
+        return _json(await search.answer(hass, body))
 
 
 class TileView(_PhoneView):
@@ -560,6 +644,10 @@ def register_views(hass: HomeAssistant) -> None:
         VehicleCommandView,
         VehicleImageView,
         MapView,
+        ArrivalView,
+        PlacesView,
         TileView,
+        QrCheckView,
+        PointLiveView,
     ):
         hass.http.register_view(view())

@@ -1,8 +1,10 @@
 """Where a station is, from its name and town: Nominatim, the search of OpenStreetMap.
 
-Only the station's name as written in the entry is sent, never home's or the car's position and
-never amounts or dates. As Nominatim's usage policy asks: the request names this integration, at
-most one per second, and every answer (also "nothing found") is kept so it is asked once.
+For a station only its name as written in the entry is sent, never amounts or dates. The car's
+position is sent only if "approximate address" is switched on in the options (it is not by
+default), to name the street it is parked in; never home's. As Nominatim's usage policy asks:
+the request names this integration, at most one per second, and every answer (also "nothing
+found") is kept so it is asked once.
 What is found is only a proposal: the entry is marked and the app asks "is this the place?".
 """
 
@@ -17,17 +19,21 @@ from homeassistant.core import HomeAssistant, callback
 
 from . import places
 from .const import DOMAIN, KIND_CHARGE, LOCATION_HOME, SOURCE_AUTO
+from .sources.base import evse_key
 from .tracker import CarCostTracker
 
 _LOGGER = logging.getLogger(__name__)
 
 NOMINATIM = "https://nominatim.openstreetmap.org/search"
+REVERSE = "https://nominatim.openstreetmap.org/reverse"
+ADDRESSES_KEPT = 50
 SPACING = 1.1  # seconds between two requests, for all cars together
 PER_RUN = 10  # entries looked up in one go; the rest the next time
 NO_TOWN_KM = 150  # a name alone is only believed this close to home
 
 _LOCK = f"{DOMAIN}_geocode_lock"
 _LAST = f"{DOMAIN}_geocode_last"
+_ASKED = f"{DOMAIN}_addresses_asked"
 
 
 def queries(station: str) -> list[str]:
@@ -63,18 +69,78 @@ def pick(
     return None
 
 
-async def _ask(hass: HomeAssistant, query: str) -> list[dict[str, Any]]:
+async def _request(hass: HomeAssistant, url: str, params: dict[str, Any]) -> Any:
+    """One request, never closer to the last one than Nominatim allows."""
+    from . import places  # noqa: PLC0415
+
     lock: asyncio.Lock = hass.data.setdefault(_LOCK, asyncio.Lock())
     async with lock:
         wait = hass.data.get(_LAST, 0.0) + SPACING - time.monotonic()
         if wait > 0:
             await asyncio.sleep(wait)
         try:
-            data = await places._get_json(
-                hass, NOMINATIM, {"q": query, "format": "jsonv2", "limit": 5}
-            )
+            return await places._get_json(hass, url, params)
         finally:
             hass.data[_LAST] = time.monotonic()
+
+
+def short_address(data: Any) -> str:
+    """Street and town of a reverse search, without the house number: about where it is."""
+    found = data.get("address") if isinstance(data, dict) else None
+    if not isinstance(found, dict):
+        return ""
+    street = next(
+        (found[k] for k in ("road", "pedestrian", "square", "neighbourhood") if found.get(k)), ""
+    )
+    town = next(
+        (found[k] for k in ("city", "town", "village", "municipality", "county") if found.get(k)),
+        "",
+    )
+    return ", ".join(str(p) for p in (street, town) if p)[:120]
+
+
+@callback
+def address(tracker: CarCostTracker, lat: float, lon: float) -> str | None:
+    """The street near a position, if known; else it is asked for in the background."""
+    key = f"{lat:.4f},{lon:.4f}"  # about ten metres
+    cache: dict[str, str] = tracker.data.get("addresses", {})
+    if key in cache:
+        return cache[key] or None
+    asked: set[str] = tracker.hass.data.setdefault(_ASKED, set())
+    if key not in asked:
+        asked.add(key)
+        tracker.entry.async_create_background_task(
+            tracker.hass, _look_up(tracker, key), f"{DOMAIN}_address"
+        )
+    return None
+
+
+async def _look_up(tracker: CarCostTracker, key: str) -> None:
+    from . import places  # noqa: PLC0415
+
+    hass = tracker.hass
+    lat, lon = key.split(",")
+    params = {"lat": lat, "lon": lon, "format": "jsonv2", "zoom": 17, "addressdetails": 1}
+    params["accept-language"] = hass.config.language
+    try:
+        found = short_address(await _request(hass, REVERSE, params))
+    except places.SourceError as err:
+        _LOGGER.info("The address of the car's position could not be looked up: %s", err)
+        loop = hass.loop  # asked again in a while, not at every look
+        loop.call_later(600, hass.data[_ASKED].discard, key)
+        return
+    cache = {**tracker.data.get("addresses", {}), key: found}
+    tracker.data["addresses"] = dict(list(cache.items())[-ADDRESSES_KEPT:])
+    hass.data[_ASKED].discard(key)
+    tracker.save()
+    if found:
+        tracker.tell_watchers()
+
+
+async def _ask(hass: HomeAssistant, query: str) -> list[dict[str, Any]]:
+    from . import places  # noqa: PLC0415
+
+    data = await _request(hass, NOMINATIM, {"q": query, "format": "jsonv2", "limit": 5})
     if not isinstance(data, list):
         raise places.SourceError("unexpected answer")
     return [item for item in data if isinstance(item, dict)]
@@ -138,9 +204,40 @@ async def known_station(
     return (item["lat"], item["lon"]) if item else None
 
 
+def _by_id(tracker: CarCostTracker) -> list[dict[str, Any]]:
+    """Entries whose charge point's ID is known and was not yet found on the map."""
+    return [
+        e
+        for e in tracker.data["log"]
+        if e["kind"] == KIND_CHARGE and e.get("evse_id") and not e.get("evse_placed")
+    ]
+
+
+async def locate_by_id(tracker: CarCostTracker) -> int:
+    """Put a charge exactly where the station with that charge point's ID is: looked for around
+    home and around the position the entry has."""
+    done = 0
+    home = (tracker.hass.config.latitude, tracker.hass.config.longitude)
+    for entry in _by_id(tracker)[:PER_RUN]:
+        key = evse_key(entry["evse_id"])
+        spots = [(home, max(places.RADII))]
+        if entry.get("latitude") is not None:
+            spots.insert(0, ((entry["latitude"], entry["longitude"]), min(places.RADII)))
+        for spot, radius in spots:
+            found = (
+                await places.chargers_around(tracker, round(spot[0], 2), round(spot[1], 2), radius)
+            )[0]
+            station = places.station_of_evse(key, found) if key else None
+            if station and entry in tracker.data["log"]:
+                tracker.set_exact_place(entry, station["lat"], station["lon"])
+                done += 1
+                break
+    return done
+
+
 async def locate(tracker: CarCostTracker) -> int:
     """Look up the places that are missing. Returns how many entries got one."""
-    done = 0
+    done = await locate_by_id(tracker)
     for entry in _wanting(tracker)[:PER_RUN]:
         name = str(entry["station"]).strip()
         try:
@@ -158,7 +255,7 @@ async def locate(tracker: CarCostTracker) -> int:
 @callback
 def locate_later(tracker: CarCostTracker) -> None:
     """In the background: nobody waits for Nominatim."""
-    if tracker.locating or not _wanting(tracker):
+    if tracker.locating or not (_wanting(tracker) or _by_id(tracker)):
         return
     tracker.locating = True
 

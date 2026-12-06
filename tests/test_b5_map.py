@@ -59,6 +59,7 @@ async def test_three_attempts_then_one_message_and_nothing_empty_is_kept(
     assert _asked(aioclient_mock, "/locations") == 3
 
     aioclient_mock.clear_requests()
+    aioclient_mock.get(re.compile(r".*openchargemap.*"), json=[])  # in Germany a third source
     _mock(aioclient_mock)
     _age(hass, 61)  # the automatic attempt after a minute
     data = await _map(hass, hass_client, 5)

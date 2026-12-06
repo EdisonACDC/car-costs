@@ -2,9 +2,10 @@
   "config": {
     "step": {
       "user": {
-        "title": "Your new car",
-        "description": "Purchase data. The investment to pay back is purchase price + extra costs − what you get for the old car.",
+        "title": "Your car",
+        "description": "What do you want to know? Only what your car costs, or also how it compares with your old car (savings, payback, break-even) or with a reference car (\"a diesel at 6 L/100 km\"). You can change it any time in the options: nothing entered is lost. With the old car, the investment to recover is price + extra costs − what the old car brings in.",
         "data": {
+          "compare": "What do you want to know?",
           "name": "Name of the new car",
           "vehicle_type": "Type of the new car",
           "currency": "Currency (units and labels only: saved amounts are not converted)",
@@ -27,7 +28,8 @@
           "ev_consumption": "Electric consumption (kWh/100 km) – for the estimate of electric km, optional",
           "ev_km_entity": "Electric km sensor (optional, e.g. MySkoda)",
           "petrol_km_entity": "Petrol/diesel km sensor (optional)",
-          "ai_task_entity": "AI Task for receipt photos"
+          "ai_task_entity": "AI Task for receipt photos",
+          "ai_task_backup": "Backup AI Task, asked while the first one is busy (optional)"
         }
       },
       "payment": {
@@ -55,29 +57,51 @@
           "old_car_sale_price": "Sale price of the old car"
         }
       },
+      "reference_car": {
+        "title": "Reference car",
+        "description": "A car to compare with, for example \"Average diesel\" at 6 L/100 km. For every km you drive, Car Costs works out what its fuel would have cost. There is nothing to pay back, unless you enter a purchase price to recover.",
+        "data": {
+          "ref_name": "Name (e.g. Average diesel)",
+          "ref_fuel": "Fuel",
+          "ref_consumption": "Consumption",
+          "ref_fuel_price": "Fuel price",
+          "ref_fuel_price_entity": "Fuel price sensor (e.g. Tankerkönig, optional)",
+          "ref_purchase_price": "Purchase price to recover (optional)"
+        }
+      },
       "fixed": {
         "title": "Yearly fixed costs",
-        "description": "Tax, insurance and maintenance per year, for both cars. Leave 0 if you do not want to compare them.",
+        "description": "Road tax, insurance and service per year, with the day each is due (for the next expense), and those of the car you compare with, if any. Leave 0 to skip them.",
         "data": {
-          "new_tax": "New car: road tax / year",
-          "new_insurance": "New car: insurance / year",
-          "new_maintenance": "New car: maintenance / year",
-          "ref_tax": "Old car: road tax / year",
-          "ref_insurance": "Old car: insurance / year",
-          "ref_maintenance": "Old car: maintenance / year",
-          "ref_repairs": "Expected repairs of the old car per year (optional)",
-          "new_depreciation": "Value loss of the new car per year (optional)"
+          "new_tax": "My car: road tax / year",
+          "new_tax_due": "Road tax: next due date (optional)",
+          "new_insurance": "My car: insurance / year",
+          "new_insurance_due": "Insurance: next due date (optional)",
+          "new_maintenance": "My car: maintenance / year",
+          "new_maintenance_due": "Service: next due date (optional)",
+          "ref_tax": "Car compared with: road tax / year",
+          "ref_insurance": "Car compared with: insurance / year",
+          "ref_maintenance": "Car compared with: maintenance / year",
+          "ref_repairs": "Expected repairs of the car compared with, per year (optional)",
+          "new_depreciation": "Value loss of my car per year (optional)",
+          "show_tco": "Show the total cost of ownership (energy + fixed costs + purchase)",
+          "own_years": "Years to spread the purchase over (without instalments)"
         }
       },
       "vehicle": {
         "title": "My car",
-        "description": "Optional. Choose your car's device (from any car integration): Car Costs finds its entities, shows the “Car” tab and recognises charges. The battery capacity is the usable one, used to estimate the energy of a recognised charge. The keys are only needed for map data.",
+        "description": "Optional. Choose your car's device (from any car integration): Car Costs finds its entities, shows the “Car” tab and recognises charges. The battery capacity is the usable one, used to estimate the energy of a recognised charge. The keys and sources only concern the map: each source of prices can be switched off; its state is shown beside it.",
         "data": {
           "car_device": "Car device",
           "battery_capacity": "Usable battery capacity",
+          "charge_efficiency": "Charging efficiency",
+          "car_ac_kw": "Car: most AC power (Type 2)",
+          "car_dc_kw": "Car: most DC power (CCS, 0 = no DC)",
           "tank_capacity": "Fuel tank capacity (for the real cost of the km)",
-          "ocm_key": "Open Charge Map API key (optional, chargers outside Germany)",
-          "tankerkoenig_key": "Tankerkönig API key (optional, fuel prices without the Tankerkönig integration)"
+          "ocm_key": "Open Charge Map API key (optional, chargers where there is no national source)",
+          "tankerkoenig_key": "Tankerkönig API key (optional, fuel prices in Germany without the Tankerkönig integration)",
+          "sources_on": "Sources of the map's prices",
+          "car_address": "Show the approximate address of the parked car (sends its position to OpenStreetMap/Nominatim)"
         }
       },
       "roles": {
@@ -91,6 +115,8 @@
           "charge_state": "Charging state",
           "charge_power": "Charging power",
           "charge_time": "Time left to charge",
+          "motion": "Car in motion (driving)",
+          "last_trip": "End of the last trip (time)",
           "range_electric": "Electric range",
           "range_fuel": "Fuel range",
           "range_total": "Total range",
@@ -122,9 +148,10 @@
   "options": {
     "step": {
       "init": {
-        "title": "Your new car",
-        "description": "Purchase data. The investment to pay back is purchase price + extra costs − what you get for the old car.",
+        "title": "Your car",
+        "description": "What do you want to know? Only what your car costs, or also how it compares with your old car (savings, payback, break-even) or with a reference car (\"a diesel at 6 L/100 km\"). You can change it any time in the options: nothing entered is lost. With the old car, the investment to recover is price + extra costs − what the old car brings in.",
         "data": {
+          "compare": "What do you want to know?",
           "name": "Name of the new car",
           "vehicle_type": "Type of the new car",
           "currency": "Currency (units and labels only: saved amounts are not converted)",
@@ -147,7 +174,8 @@
           "ev_consumption": "Electric consumption (kWh/100 km) – for the estimate of electric km, optional",
           "ev_km_entity": "Electric km sensor (optional, e.g. MySkoda)",
           "petrol_km_entity": "Petrol/diesel km sensor (optional)",
-          "ai_task_entity": "AI Task for receipt photos"
+          "ai_task_entity": "AI Task for receipt photos",
+          "ai_task_backup": "Backup AI Task, asked while the first one is busy (optional)"
         }
       },
       "payment": {
@@ -175,29 +203,51 @@
           "old_car_sale_price": "Sale price of the old car"
         }
       },
+      "reference_car": {
+        "title": "Reference car",
+        "description": "A car to compare with, for example \"Average diesel\" at 6 L/100 km. For every km you drive, Car Costs works out what its fuel would have cost. There is nothing to pay back, unless you enter a purchase price to recover.",
+        "data": {
+          "ref_name": "Name (e.g. Average diesel)",
+          "ref_fuel": "Fuel",
+          "ref_consumption": "Consumption",
+          "ref_fuel_price": "Fuel price",
+          "ref_fuel_price_entity": "Fuel price sensor (e.g. Tankerkönig, optional)",
+          "ref_purchase_price": "Purchase price to recover (optional)"
+        }
+      },
       "fixed": {
         "title": "Yearly fixed costs",
-        "description": "Tax, insurance and maintenance per year, for both cars. Leave 0 if you do not want to compare them.",
+        "description": "Road tax, insurance and service per year, with the day each is due (for the next expense), and those of the car you compare with, if any. Leave 0 to skip them.",
         "data": {
-          "new_tax": "New car: road tax / year",
-          "new_insurance": "New car: insurance / year",
-          "new_maintenance": "New car: maintenance / year",
-          "ref_tax": "Old car: road tax / year",
-          "ref_insurance": "Old car: insurance / year",
-          "ref_maintenance": "Old car: maintenance / year",
-          "ref_repairs": "Expected repairs of the old car per year (optional)",
-          "new_depreciation": "Value loss of the new car per year (optional)"
+          "new_tax": "My car: road tax / year",
+          "new_tax_due": "Road tax: next due date (optional)",
+          "new_insurance": "My car: insurance / year",
+          "new_insurance_due": "Insurance: next due date (optional)",
+          "new_maintenance": "My car: maintenance / year",
+          "new_maintenance_due": "Service: next due date (optional)",
+          "ref_tax": "Car compared with: road tax / year",
+          "ref_insurance": "Car compared with: insurance / year",
+          "ref_maintenance": "Car compared with: maintenance / year",
+          "ref_repairs": "Expected repairs of the car compared with, per year (optional)",
+          "new_depreciation": "Value loss of my car per year (optional)",
+          "show_tco": "Show the total cost of ownership (energy + fixed costs + purchase)",
+          "own_years": "Years to spread the purchase over (without instalments)"
         }
       },
       "vehicle": {
         "title": "My car",
-        "description": "Optional. Choose your car's device (from any car integration): Car Costs finds its entities, shows the “Car” tab and recognises charges. The battery capacity is the usable one, used to estimate the energy of a recognised charge. The keys are only needed for map data.",
+        "description": "Optional. Choose your car's device (from any car integration): Car Costs finds its entities, shows the “Car” tab and recognises charges. The battery capacity is the usable one, used to estimate the energy of a recognised charge. The keys and sources only concern the map: each source of prices can be switched off; its state is shown beside it.",
         "data": {
           "car_device": "Car device",
           "battery_capacity": "Usable battery capacity",
+          "charge_efficiency": "Charging efficiency",
+          "car_ac_kw": "Car: most AC power (Type 2)",
+          "car_dc_kw": "Car: most DC power (CCS, 0 = no DC)",
           "tank_capacity": "Fuel tank capacity (for the real cost of the km)",
-          "ocm_key": "Open Charge Map API key (optional, chargers outside Germany)",
-          "tankerkoenig_key": "Tankerkönig API key (optional, fuel prices without the Tankerkönig integration)"
+          "ocm_key": "Open Charge Map API key (optional, chargers where there is no national source)",
+          "tankerkoenig_key": "Tankerkönig API key (optional, fuel prices in Germany without the Tankerkönig integration)",
+          "sources_on": "Sources of the map's prices",
+          "car_address": "Show the approximate address of the parked car (sends its position to OpenStreetMap/Nominatim)"
         }
       },
       "roles": {
@@ -211,6 +261,8 @@
           "charge_state": "Charging state",
           "charge_power": "Charging power",
           "charge_time": "Time left to charge",
+          "motion": "Car in motion (driving)",
+          "last_trip": "End of the last trip (time)",
           "range_electric": "Electric range",
           "range_fuel": "Fuel range",
           "range_total": "Total range",
@@ -259,6 +311,13 @@
       "options": {
         "home": "Home",
         "public": "Public / receipt"
+      }
+    },
+    "compare": {
+      "options": {
+        "none": "Only what my car costs (no comparison)",
+        "old_car": "Compared with my old car (savings, payback, break-even)",
+        "reference": "Compared with a reference car (what I would have spent with it)"
       }
     }
   },
@@ -435,6 +494,10 @@
         "level_after": {
           "name": "Tank level after",
           "description": "Tank level right after this refuel, in % (optional)."
+        },
+        "replace": {
+          "name": "Replaces",
+          "description": "ID of the recognised entry that this one really is."
         }
       }
     },
@@ -517,6 +580,26 @@
         "grace_min": {
           "name": "Minutes before the blocking fee",
           "description": "Minutes before the blocking fee"
+        },
+        "time_start": {
+          "name": "Charging began",
+          "description": "HH:MM"
+        },
+        "time_end": {
+          "name": "Charging ended",
+          "description": "HH:MM"
+        },
+        "evse_id": {
+          "name": "Charge point ID",
+          "description": "EVSE ID as printed on the receipt."
+        },
+        "replace": {
+          "name": "Replaces",
+          "description": "ID of the recognised entry that this one really is."
+        },
+        "separate": {
+          "name": "Another one",
+          "description": "Do not merge it with a recognised charge."
         }
       }
     },
@@ -617,6 +700,18 @@
         "grace_min": {
           "name": "Minutes before the blocking fee",
           "description": "Minutes before the blocking fee"
+        },
+        "time_start": {
+          "name": "Charging began",
+          "description": "HH:MM"
+        },
+        "time_end": {
+          "name": "Charging ended",
+          "description": "HH:MM"
+        },
+        "evse_id": {
+          "name": "Charge point ID",
+          "description": "EVSE ID as printed on the receipt."
         }
       }
     },
@@ -701,6 +796,10 @@
         "default": {
           "name": "The card I usually use",
           "description": "The card I usually use"
+        },
+        "active": {
+          "name": "Active",
+          "description": "A card switched off is left out of the map, the calculations and the notices."
         }
       }
     },
@@ -739,6 +838,212 @@
           "description": "Minutes before the blocking fee"
         }
       }
+    },
+    "settle_double": {
+      "name": "Possible double entry",
+      "description": "Merge a recognised entry with one entered, or keep both.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Car",
+          "description": "Only needed with more than one car."
+        },
+        "entry_id": {
+          "name": "Recognised entry",
+          "description": "ID of the recognised entry."
+        },
+        "other_id": {
+          "name": "Other entry",
+          "description": "ID of the entry entered."
+        },
+        "merge": {
+          "name": "Merge",
+          "description": "Merge them (the numbers entered stay), or keep both."
+        }
+      }
+    },
+    "save_charge_qr": {
+      "name": "Save a charging station's QR",
+      "description": "Keeps the link of the operator's payment page, in this Home Assistant only. Only https; asks first when something looks odd.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Car",
+          "description": "Needed only if you track more than one car."
+        },
+        "url": {
+          "name": "Link (https)",
+          "description": "What the QR on the station contains."
+        },
+        "station_id": {
+          "name": "Station id",
+          "description": "The station as the map knows it."
+        },
+        "station_name": {
+          "name": "Station name",
+          "description": "Station name"
+        },
+        "operator": {
+          "name": "Operator",
+          "description": "Operator"
+        },
+        "address": {
+          "name": "Address",
+          "description": "Address"
+        },
+        "latitude": {
+          "name": "Latitude",
+          "description": "Where it happened (optional, for the map)."
+        },
+        "longitude": {
+          "name": "Longitude",
+          "description": "Where it happened (optional, for the map)."
+        },
+        "evse": {
+          "name": "Charge point IDs",
+          "description": "EVSE IDs of the station, if known."
+        },
+        "confirm": {
+          "name": "Save anyway",
+          "description": "Save even with a warning or another domain than the one saved."
+        }
+      }
+    },
+    "remove_charge_qr": {
+      "name": "Remove a saved QR",
+      "description": "Forgets the link of one charging station's QR.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Car",
+          "description": "Needed only if you track more than one car."
+        },
+        "qr_id": {
+          "name": "QR id",
+          "description": "QR id"
+        }
+      }
+    },
+    "set_charge_qr_options": {
+      "name": "QR codes at charging stations",
+      "description": "When to propose scanning the QR and when to send the arrival notice.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Car",
+          "description": "Needed only if you track more than one car."
+        },
+        "propose_scan": {
+          "name": "Propose scanning the QR on arrival",
+          "description": "Propose scanning the QR on arrival"
+        },
+        "notify_arrival": {
+          "name": "Arrival notice with Start and pay",
+          "description": "Arrival notice with Start and pay"
+        },
+        "operator_data": {
+          "name": "Point data from the QR's page",
+          "description": "Point data from the QR's page"
+        },
+        "radius_m": {
+          "name": "Radius (m)",
+          "description": "How near the car or the phone must be."
+        }
+      }
+    },
+    "set_point_plug": {
+      "name": "Plug of a charge point",
+      "description": "The plug a charge point has (CCS, Type 2, CHAdeMO), as you saw it: the numbers of the points do not say it.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Car",
+          "description": "Needed only if you track more than one car."
+        },
+        "evse": {
+          "name": "Charge point ID",
+          "description": "The point's EVSE ID, as on its sticker (e.g. DE*ABC*E1234*01)."
+        },
+        "plug": {
+          "name": "Plug",
+          "description": "CCS (DC), Type 2 (AC) or CHAdeMO (DC)."
+        },
+        "seen": {
+          "name": "Charge asked about",
+          "description": "The ID of the charge that did not fit the plug saved, so it is not asked again."
+        }
+      }
+    },
+    "set_charge_point": {
+      "name": "Charge point used",
+      "description": "The charge point (EVSE ID) used at a station, for the charge that follows.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Car",
+          "description": "Needed only if you track more than one car."
+        },
+        "evse": {
+          "name": "Charge point ID",
+          "description": "The point's EVSE ID, as on its sticker (e.g. DE*ABC*E1234*01)."
+        },
+        "station_id": {
+          "name": "Station",
+          "description": "The station's ID on the map."
+        },
+        "latitude": {
+          "name": "Latitude",
+          "description": "Where the station is."
+        },
+        "longitude": {
+          "name": "Longitude",
+          "description": "Where the station is."
+        }
+      }
+    },
+    "report_qr_read": {
+      "name": "Report a QR read",
+      "description": "How the app looked for a station's QR (photo or camera), written to the Home Assistant log. The picture is never sent.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Car",
+          "description": "Needed only if you track more than one car."
+        },
+        "result": {
+          "name": "Result",
+          "description": "read, no_qr, unreadable or no_decoder."
+        },
+        "source": {
+          "name": "Source",
+          "description": "photo or camera."
+        },
+        "type": {
+          "name": "Picture type",
+          "description": "For example image/jpeg or image/heic."
+        },
+        "size_kb": {
+          "name": "Size (kB)",
+          "description": "Size of the picture."
+        },
+        "width": {
+          "name": "Width (px)",
+          "description": "Width of the picture."
+        },
+        "height": {
+          "name": "Height (px)",
+          "description": "Height of the picture."
+        },
+        "tries": {
+          "name": "Tries",
+          "description": "How many ways the picture was tried."
+        },
+        "ms": {
+          "name": "Time (ms)",
+          "description": "How long it took."
+        },
+        "time_up": {
+          "name": "Time up",
+          "description": "The time limit was reached."
+        },
+        "error": {
+          "name": "Error",
+          "description": "Why the picture could not be opened."
+        }
+      }
     }
   },
   "exceptions": {
@@ -759,6 +1064,12 @@
     },
     "card_limit": {
       "message": "Too many cards."
+    },
+    "no_evse": {
+      "message": "That is not the ID of a charge point."
+    },
+    "receipt_known": {
+      "message": "This receipt is already registered."
     }
   }
 }

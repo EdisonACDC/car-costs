@@ -156,19 +156,11 @@ class CarCostsCard extends HTMLElement {
     const today = new Date().toISOString().slice(0, 10);
     let be = t.never;
     if (s.break_even_date) be = s.break_even_date <= today ? t.reached : this._date(s.break_even_date);
-
-    root.innerHTML = `${this._style()}
-    <ha-card>
-      <div class="head">
-        <div>
-          <div class="title">${esc(this._config.title || d.title)}</div>
-          <div class="sub">${esc(t.vs)} ${esc(d.ref_name)} · ${this._num(s.days)} ${esc(t.days)}</div>
-        </div>
-        <ha-icon icon="mdi:car-electric"></ha-icon>
-      </div>
-
-      <div class="hero">
-        <div class="ring" style="--p:${ring}">
+    // beta 10: only my car (no other car), or a reference car with nothing to pay back
+    const mode = d.compare || "old_car";
+    const recover = mode === "old_car" || s.investment > 0;
+    const diff = s.reference_cost - s.real_cost;
+    const hero = recover ? `<div class="ring" style="--p:${ring}">
           <div class="ring-in"><b>${this._num(pct, 1)}%</b><span>${esc(t.paid_back)}</span></div>
         </div>
         <div class="hero-txt">
@@ -177,16 +169,38 @@ class CarCostsCard extends HTMLElement {
           <div class="muted">${esc(t.of)} ${this._eur(s.investment, 0)}</div>
           <div class="muted">${this._eur(s.savings_per_month)} ${esc(t.month)}</div>
           <div class="be"><ha-icon icon="mdi:flag-checkered"></ha-icon>${esc(t.break_even)}: <b>${esc(be)}</b></div>
+        </div>` : mode === "none" ? `<div class="hero-txt">
+          <div class="lbl">${esc(t.spent)}</div>
+          <div class="big">${this._eur(s.energy_cost)}</div>
+          <div class="muted">${this._num(s.km_driven)} ${esc(t.km)}</div>
+        </div>` : `<div class="hero-txt">
+          <div class="lbl">${esc(t.ref_would.replace("{ref}", d.ref_name))}</div>
+          <div class="big">${this._eur(s.reference_cost)}</div>
+          <div class="muted ${diff >= 0 ? "pos" : "neg"}">${diff >= 0 ? "+" : "−"}${this._eur(Math.abs(diff))}</div>
+        </div>`;
+    const compared = mode !== "none";
+
+    root.innerHTML = `${this._style()}
+    <ha-card>
+      <div class="head">
+        <div>
+          <div class="title">${esc(this._config.title || d.title)}</div>
+          <div class="sub">${compared ? `${esc(t.vs)} ${esc(d.ref_name)} · ` : ""}${this._num(s.days)} ${esc(t.days)}</div>
         </div>
+        <ha-icon icon="mdi:car-electric"></ha-icon>
+      </div>
+
+      <div class="hero">
+        ${hero}
       </div>
 
       <div class="grid">
         ${this._tile("mdi:cash", t.spent, this._eur(s.energy_cost), `${this._eur(s.fuel_cost)} ${t.fuel} · ${this._eur(s.electricity_cost)} ${t.electricity}`)}
         ${this._tile("mdi:car-clock", t.real, this._eur(s.real_cost), [s.tank_liters != null ? `${t.tank}: ${this._num(s.tank_liters, 0)} L${s.tank_value != null ? ` · ${this._eur(s.tank_value)}` : ""}` : "", s.battery_kwh != null ? `${t.battery}: ${this._num(s.battery_kwh, 1)} kWh` : ""].filter(Boolean).map(esc).join("<br>"))}
-        ${this._tile("mdi:car-side", t.ref_would.replace("{ref}", d.ref_name), this._eur(s.reference_cost), `${this._num(d.ref_fuel_price, 3)} ${SYMBOLS[this._currency]}/L`)}
-        ${this._tile("mdi:piggy-bank-outline", t.energy_sav, this._eur(s.energy_savings), "", s.energy_savings >= 0 ? "pos" : "neg")}
-        ${this._tile("mdi:file-document-outline", t.fixed_sav, this._eur(s.fixed_cost_savings), "", s.fixed_cost_savings >= 0 ? "pos" : "neg")}
-        ${this._tile("mdi:speedometer", t.per100, `${this._eur(s.cost_per_100km)}`, `${esc(d.ref_name)}: ${this._eur(s.reference_cost_per_100km)}`)}
+        ${compared ? this._tile("mdi:car-side", t.ref_would.replace("{ref}", d.ref_name), this._eur(s.reference_cost), `${this._num(d.ref_fuel_price, 3)} ${SYMBOLS[this._currency]}/L`) : ""}
+        ${compared ? this._tile("mdi:piggy-bank-outline", t.energy_sav, this._eur(s.energy_savings), "", s.energy_savings >= 0 ? "pos" : "neg") : ""}
+        ${mode === "old_car" ? this._tile("mdi:file-document-outline", t.fixed_sav, this._eur(s.fixed_cost_savings), "", s.fixed_cost_savings >= 0 ? "pos" : "neg") : ""}
+        ${this._tile("mdi:speedometer", t.per100, `${this._eur(s.cost_per_100km)}`, compared ? `${esc(d.ref_name)}: ${this._eur(s.reference_cost_per_100km)}` : "")}
         ${this._tile("mdi:counter", t.km, this._num(s.km_driven), `${this._num(s.fuel_liters, 1)} L · ${this._num(s.electricity_kwh, 1)} kWh`)}
       </div>
 
@@ -216,11 +230,11 @@ class CarCostsCard extends HTMLElement {
     const refuel = e.kind === "refuel";
     const icon = refuel ? "mdi:gas-station" : e.location === "home" ? "mdi:home-lightning-bolt" : "mdi:ev-station";
     const qty = refuel ? `${this._num(e.liters, 2)} L` : `${this._num(e.kwh, 2)} kWh`;
-    const unit = refuel ? (e.liters ? e.total_cost / e.liters : null) : (e.kwh ? e.total_cost / e.kwh : null);
+    const unit = e.unpriced ? null : refuel ? (e.liters ? e.total_cost / e.liters : null) : (e.kwh ? e.total_cost / e.kwh : null);
     const extra = [e.station, e.note].filter(Boolean).join(" · ");
     return `<div class="row">
       <ha-icon icon="${icon}"></ha-icon>
-      <div class="rm"><div>${qty} · <b>${this._eur(e.total_cost)}</b>${unit ? ` <span class="muted">(${this._num(unit, 3)} ${SYMBOLS[this._currency]}/${refuel ? "L" : "kWh"})</span>` : ""}</div>
+      <div class="rm"><div>${qty} · <b>${e.unpriced ? "—" : this._eur(e.total_cost)}</b>${unit ? ` <span class="muted">(${this._num(unit, 3)} ${SYMBOLS[this._currency]}/${refuel ? "L" : "kWh"})</span>` : ""}</div>
       <div class="muted">${this._date(e.date)}${extra ? " · " + esc(extra) : ""}${e.source === "receipt" ? ' · <ha-icon class="mini" icon="mdi:receipt-text-check"></ha-icon>' : ""}</div></div>
       <button class="x" data-del="${esc(e.id)}" title="${esc(t.del_confirm)}"><ha-icon icon="mdi:delete-outline"></ha-icon></button>
     </div>`;

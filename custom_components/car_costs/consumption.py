@@ -7,7 +7,8 @@ assumed to be full: a fill whose level afterwards nobody knows is just litres pu
   written by hand in a refuel). From there on:
   used = bought since + (level then - level now) x capacity. No full tank is ever needed.
 * The km before the starting point are an estimate: the board computer's average consumption,
-  else the average measured since, else (and said so) what was bought before.
+  else the average measured since, else (and said so) what was bought before. Made once and
+  kept (``Source.frozen``): it does not move with the board's average of today.
 * A plug-in hybrid's average fuel consumption is already that of all its km, electric ones
   included: no electricity is added for the same km. An electric car never used more before
   the starting point than it charged before it.
@@ -19,7 +20,7 @@ Used energy is valued at the average price paid.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import datetime
 from typing import Any
 
@@ -53,6 +54,7 @@ class Energy:
     before: float | None = None  # of `used`: estimated for the km before the starting point
     before_km: float | None = None
     before_basis: str | None = None
+    before_rate: float | None = None  # per 100 km, of the estimate for the km before
     stored: float | None = None  # in the tank / battery now
     stored_value: float | None = None
 
@@ -71,6 +73,12 @@ class Source:
     extra: float = 0.0  # home charging counted by the meter: kWh ...
     extra_cost: float = 0.0  # ... and what it cost
     extra_by_day: dict[str, dict[str, float]] = field(default_factory=dict)
+    # for the km before the starting point, the average used the first time, kept (0.5.0rc3):
+    # {"board": L or kWh/100 km} or {"per_100": the average since}; the board's changes daily
+    frozen: dict[str, Any] | None = None
+    # %: a drop since the starting point below this, with nothing bought since, is the sensor's
+    # noise and not litres (0.5.0rc9: the tank's 64 → 65 → 64 is 0 L, as in kmmeter.FUEL_STEP)
+    noise: float = 0.0
 
 
 def _hand_level(fills: list[dict[str, Any]], start: str) -> int | None:
@@ -140,7 +148,10 @@ def energy(
         return result  # the sensor has not given a reading yet
     home = min(max(0.0, home), source.extra)
     added = sum(e[amount] for e in later if _in_reading(e, source.rises, today)) + home
-    after = max(0.0, added + (from_level - level) / 100 * capacity)
+    drop = from_level - level
+    if added <= 0 and drop < source.noise:
+        drop = 0.0
+    after = max(0.0, added + drop / 100 * capacity)
 
     km_after = odometer - from_odometer if odometer and from_odometer else None
     km_before = max(0.0, from_odometer - start_odometer) if from_odometer else 0.0
@@ -149,6 +160,13 @@ def energy(
     if km_before >= 1:
         bought_before = sum(e[amount] for e in earlier) + source.extra - home
         average = after / km_after * km_before if km_after and km_after >= AVERAGE_KM else 0.0
+        kept = source.frozen or {}
+        if kept.get("board"):  # the board's average as it was the first time: kept
+            source = replace(source, board=float(kept["board"]))
+        elif kept.get("per_100"):  # the average since, as it was the first time
+            source = replace(source, board=None)
+            average = float(kept["per_100"]) * km_before / 100
+        result.before_rate = source.board or (average / km_before * 100 if average else None)
         if kind == KIND_CHARGE:
             before, result.before_basis = _electricity_before(
                 source, km_before, average, bought_before
@@ -261,3 +279,26 @@ async def recorded(
             continue
         result.append((state.last_updated, value))
     return result
+
+
+async def recorded_states(
+    hass: HomeAssistant, entity_id: str, start: datetime, end: datetime
+) -> list[tuple[datetime, str]]:
+    """The states (as text) the recorder has for an entity in that time, oldest first."""
+    if "recorder" not in hass.config.components or start >= end:
+        return []
+    from homeassistant.components.recorder import history  # noqa: PLC0415
+    from homeassistant.helpers.recorder import get_instance  # noqa: PLC0415
+
+    states = await get_instance(hass).async_add_executor_job(
+        history.state_changes_during_period,
+        hass,
+        dt_util.as_utc(start),
+        dt_util.as_utc(end),
+        entity_id,
+        True,
+        False,
+        None,
+        True,
+    )
+    return [(s.last_updated, s.state) for s in states.get(entity_id.lower(), [])]
