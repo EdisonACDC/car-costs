@@ -98,7 +98,7 @@
           "car_ac_kw": "Auto: nejvyšší výkon AC (Type 2)",
           "car_dc_kw": "Auto: nejvyšší výkon DC (CCS, 0 = bez DC)",
           "tank_capacity": "Objem nádrže (pro skutečné náklady na km)",
-          "ocm_key": "Klíč API Open Charge Map (volitelný, nabíječky tam, kde není národní zdroj)",
+          "ocm_key": "Klíč API Open Charge Map (volitelný: více podrobností; mapa funguje i bez něj, s OpenStreetMap)",
           "tankerkoenig_key": "Klíč API Tankerkönig (volitelný, ceny paliv v Německu bez integrace Tankerkönig)",
           "sources_on": "Zdroje cen na mapě",
           "car_address": "Zobrazit přibližnou adresu zaparkovaného auta (odešle jeho polohu do OpenStreetMap/Nominatim)"
@@ -244,7 +244,7 @@
           "car_ac_kw": "Auto: nejvyšší výkon AC (Type 2)",
           "car_dc_kw": "Auto: nejvyšší výkon DC (CCS, 0 = bez DC)",
           "tank_capacity": "Objem nádrže (pro skutečné náklady na km)",
-          "ocm_key": "Klíč API Open Charge Map (volitelný, nabíječky tam, kde není národní zdroj)",
+          "ocm_key": "Klíč API Open Charge Map (volitelný: více podrobností; mapa funguje i bez něj, s OpenStreetMap)",
           "tankerkoenig_key": "Klíč API Tankerkönig (volitelný, ceny paliv v Německu bez integrace Tankerkönig)",
           "sources_on": "Zdroje cen na mapě",
           "car_address": "Zobrazit přibližnou adresu zaparkovaného auta (odešle jeho polohu do OpenStreetMap/Nominatim)"

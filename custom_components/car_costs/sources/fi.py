@@ -125,5 +125,6 @@ PROVIDERS = (
         attribution="Source: Fintraffic / digitraffic.fi, license CC 4.0 BY (adapted)",
         around=digitraffic,
         updates="kept for 6 hours",
+        prices=True,
     ),
 )

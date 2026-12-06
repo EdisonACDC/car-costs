@@ -38,3 +38,14 @@ def without_the_german_register(monkeypatch):
     """The register is a download of the whole country: only its own tests ask for it."""
     others = tuple(p for p in sources.PROVIDERS if p.id != "ladesaeulenregister")
     monkeypatch.setattr(sources, "PROVIDERS", others)
+
+
+ALL_PROVIDERS = sources.PROVIDERS
+
+
+@pytest.fixture(autouse=True)
+def without_openstreetmap(monkeypatch):
+    """Overpass is asked by every map: only the tests about it (test_osm.py) let it in."""
+    monkeypatch.setattr(
+        sources, "PROVIDERS", tuple(p for p in sources.PROVIDERS if p.id not in sources.OSM)
+    )

@@ -1,5 +1,45 @@
 # Changelog
 
+## 0.5.1b1
+
+Beta: charging and petrol stations everywhere in Europe without registering anywhere. Prompted by a user in Vercelli (Italy), whose map showed the petrol stations but no charging station. Checked with recorded OpenStreetMap answers and the simulator; to verify on real systems.
+
+### English
+
+- **OpenStreetMap as the base of the map, always on, no key:** the charging stations (operator, network, plugs Type 2 / CCS / CHAdeMO with their power, number of points, opening hours, *customers only*) and the petrol stations (brand, fuels, hours) of every country come from OpenStreetMap through Overpass. Where there is no price it says *Position from OpenStreetMap · price not available (in this country)*. *Suitable for my car* uses OpenStreetMap's plugs.
+- **No station twice:** a station that a national source also has (40 m, same operator or network) is shown once, with the national price and state and OpenStreetMap's plugs where the other has none. A petrol station only OpenStreetMap knows is added without a price.
+- **Overpass, politely:** one query per area (at most 25 km, both kinds at once), kept 7 days in squares of 0.1° in Home Assistant's storage for every phone, at most about 30 queries an hour; when an instance is busy (429, 504, an error page) the other one is tried, then what is kept. Credit: © OpenStreetMap contributors, ODbL.
+- **Settings → What each country has:** for each country, petrol stations (price yes/no) and charging stations (position, price, status) with their sources and *no sign-up needed* where that is so. The keys are in *Optional: more details*.
+- **Keys stay optional:** Germany without a Tankerkönig key shows OpenStreetMap's petrol stations without prices and a line to add the free key. A refused Open Charge Map key is said with a link to make a new one; the map is full anyway.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Italiano
+
+- **OpenStreetMap come base della mappa, sempre attivo, senza chiave:** colonnine (gestore, rete, prese Type 2 / CCS / CHAdeMO con la loro potenza, numero di punti, orari, *solo per clienti*) e distributori (marchio, carburanti, orari) di ogni paese arrivano da OpenStreetMap tramite Overpass. Dove non c'è un prezzo si legge *Posizione da OpenStreetMap · prezzo non disponibile (in questo paese)*. *Compatibili con la mia auto* usa le prese di OpenStreetMap.
+- **Nessun doppione:** una colonnina che ha anche una fonte nazionale (40 m, stesso gestore o rete) compare una volta sola, con prezzo e stato della fonte nazionale e le prese di OpenStreetMap dove l'altra non le ha. Un distributore che conosce solo OpenStreetMap si aggiunge senza prezzo.
+- **Overpass, con rispetto:** una richiesta per zona (al massimo 25 km, colonnine e distributori insieme), conservata 7 giorni in quadrati di 0,1° nella memoria di Home Assistant per tutti i telefoni, al massimo circa 30 richieste l'ora; se un'istanza è occupata (429, 504, una pagina d'errore) si prova l'altra, poi quanto conservato. Attribuzione: © OpenStreetMap contributors, ODbL.
+- **Impostazioni → Cosa c'è in ogni paese:** per ogni paese distributori (prezzo sì/no) e colonnine (posizione, prezzo, stato) con le loro fonti e *nessuna registrazione necessaria* dove vale. Le chiavi sono in *Facoltativo: più dettagli*.
+- **Le chiavi restano facoltative:** la Germania senza chiave Tankerkönig mostra i distributori di OpenStreetMap senza prezzo e una riga per aggiungere la chiave gratuita. Una chiave Open Charge Map rifiutata è segnalata con il link per crearne una nuova; la mappa è piena lo stesso.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Deutsch
+
+- **OpenStreetMap als Grundlage der Karte, immer an, ohne Schlüssel:** Ladesäulen (Betreiber, Netz, Stecker Typ 2 / CCS / CHAdeMO mit Leistung, Zahl der Punkte, Öffnungszeiten, *nur für Kunden*) und Tankstellen (Marke, Kraftstoffe, Zeiten) jedes Landes kommen von OpenStreetMap über Overpass. Ohne Preis steht dort *Position von OpenStreetMap · Preis (in diesem Land) nicht verfügbar*. *Passend für mein Auto* nutzt die Stecker von OpenStreetMap.
+- **Nichts doppelt:** eine Ladesäule, die auch eine nationale Quelle hat (40 m, gleicher Betreiber oder gleiches Netz), erscheint einmal, mit Preis und Status der nationalen Quelle und den Steckern von OpenStreetMap, wo die andere keine hat. Eine Tankstelle, die nur OpenStreetMap kennt, kommt ohne Preis dazu.
+- **Overpass, rücksichtsvoll:** eine Anfrage je Gegend (höchstens 25 km, beide Arten zugleich), 7 Tage in Quadraten von 0,1° im Speicher von Home Assistant für alle Handys, höchstens etwa 30 Anfragen pro Stunde; ist eine Instanz ausgelastet (429, 504, eine Fehlerseite), wird die andere versucht, dann das Gespeicherte. Quellenangabe: © OpenStreetMap contributors, ODbL.
+- **Einstellungen → Was es in jedem Land gibt:** je Land Tankstellen (Preis ja/nein) und Ladesäulen (Position, Preis, Status) mit ihren Quellen und *keine Registrierung nötig*, wo das gilt. Die Schlüssel stehen unter *Freiwillig: mehr Details*.
+- **Schlüssel bleiben freiwillig:** Deutschland ohne Tankerkönig-Schlüssel zeigt die Tankstellen von OpenStreetMap ohne Preis und eine Zeile, um den kostenlosen Schlüssel hinzuzufügen. Ein abgelehnter Open-Charge-Map-Schlüssel wird mit einem Link für einen neuen gemeldet; die Karte ist trotzdem voll.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Čeština
+
+- **OpenStreetMap jako základ mapy, vždy zapnutý, bez klíče:** nabíječky (provozovatel, síť, konektory Type 2 / CCS / CHAdeMO s výkonem, počet bodů, otevírací doba, *jen pro zákazníky*) a čerpací stanice (značka, paliva, doba) každé země přicházejí z OpenStreetMap přes Overpass. Kde není cena, píše se *Poloha z OpenStreetMap · cena (v této zemi) není k dispozici*. *Vhodné pro moje auto* používá konektory z OpenStreetMap.
+- **Nic dvakrát:** nabíječka, kterou má i národní zdroj (40 m, stejný provozovatel nebo síť), se zobrazí jednou, s cenou a stavem národního zdroje a konektory z OpenStreetMap, kde druhý žádné nemá. Čerpací stanice, kterou zná jen OpenStreetMap, se přidá bez ceny.
+- **Overpass, ohleduplně:** jeden dotaz na oblast (nejvýše 25 km, oba druhy najednou), uložený 7 dní ve čtvercích 0,1° v úložišti Home Assistant pro všechny telefony, nejvýše asi 30 dotazů za hodinu; když je instance přetížená (429, 504, chybová stránka), zkusí se druhá, pak uložená data. Uvedení zdroje: © OpenStreetMap contributors, ODbL.
+- **Nastavení → Co je v které zemi:** pro každou zemi čerpací stanice (cena ano/ne) a nabíječky (poloha, cena, stav) s jejich zdroji a *bez registrace*, kde to platí. Klíče jsou v *Volitelné: více podrobností*.
+- **Klíče zůstávají volitelné:** Německo bez klíče Tankerkönig ukazuje čerpací stanice z OpenStreetMap bez cen a řádek pro přidání bezplatného klíče. Odmítnutý klíč Open Charge Map se oznámí s odkazem na vytvoření nového; mapa je i tak plná.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
 ## 0.5.0
 
 The stable release of everything tried in the betas and release candidates 0.5.0b1 – 0.5.0rc9. Updating from 0.4.0 or from a release candidate: restart Home Assistant afterwards; your data stays.

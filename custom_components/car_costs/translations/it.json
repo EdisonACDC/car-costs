@@ -98,7 +98,7 @@
           "car_ac_kw": "Auto: potenza AC massima (Type 2)",
           "car_dc_kw": "Auto: potenza DC massima (CCS, 0 = niente DC)",
           "tank_capacity": "Capacità del serbatoio (per il costo reale dei km)",
-          "ocm_key": "Chiave API Open Charge Map (facoltativa, colonnine dove manca una fonte nazionale)",
+          "ocm_key": "Chiave API Open Charge Map (facoltativa: più dettagli; la mappa funziona anche senza, con OpenStreetMap)",
           "tankerkoenig_key": "Chiave API Tankerkönig (facoltativa, prezzi carburante in Germania senza l'integrazione Tankerkönig)",
           "sources_on": "Fonti dei prezzi sulla mappa",
           "car_address": "Mostra l'indirizzo approssimato dell'auto parcheggiata (invia la sua posizione a OpenStreetMap/Nominatim)"
@@ -244,7 +244,7 @@
           "car_ac_kw": "Auto: potenza AC massima (Type 2)",
           "car_dc_kw": "Auto: potenza DC massima (CCS, 0 = niente DC)",
           "tank_capacity": "Capacità del serbatoio (per il costo reale dei km)",
-          "ocm_key": "Chiave API Open Charge Map (facoltativa, colonnine dove manca una fonte nazionale)",
+          "ocm_key": "Chiave API Open Charge Map (facoltativa: più dettagli; la mappa funziona anche senza, con OpenStreetMap)",
           "tankerkoenig_key": "Chiave API Tankerkönig (facoltativa, prezzi carburante in Germania senza l'integrazione Tankerkönig)",
           "sources_on": "Fonti dei prezzi sulla mappa",
           "car_address": "Mostra l'indirizzo approssimato dell'auto parcheggiata (invia la sua posizione a OpenStreetMap/Nominatim)"

@@ -98,7 +98,7 @@
           "car_ac_kw": "Auto: höchste AC-Leistung (Typ 2)",
           "car_dc_kw": "Auto: höchste DC-Leistung (CCS, 0 = kein DC)",
           "tank_capacity": "Tankinhalt (für die echten Kosten der km)",
-          "ocm_key": "API-Schlüssel Open Charge Map (optional, Ladesäulen ohne nationale Quelle)",
+          "ocm_key": "API-Schlüssel Open Charge Map (freiwillig: mehr Details; die Karte funktioniert auch ohne, mit OpenStreetMap)",
           "tankerkoenig_key": "API-Schlüssel Tankerkönig (optional, Spritpreise in Deutschland ohne Tankerkönig-Integration)",
           "sources_on": "Preisquellen der Karte",
           "car_address": "Ungefähre Adresse des geparkten Autos zeigen (sendet seine Position an OpenStreetMap/Nominatim)"
@@ -244,7 +244,7 @@
           "car_ac_kw": "Auto: höchste AC-Leistung (Typ 2)",
           "car_dc_kw": "Auto: höchste DC-Leistung (CCS, 0 = kein DC)",
           "tank_capacity": "Tankinhalt (für die echten Kosten der km)",
-          "ocm_key": "API-Schlüssel Open Charge Map (optional, Ladesäulen ohne nationale Quelle)",
+          "ocm_key": "API-Schlüssel Open Charge Map (freiwillig: mehr Details; die Karte funktioniert auch ohne, mit OpenStreetMap)",
           "tankerkoenig_key": "API-Schlüssel Tankerkönig (optional, Spritpreise in Deutschland ohne Tankerkönig-Integration)",
           "sources_on": "Preisquellen der Karte",
           "car_address": "Ungefähre Adresse des geparkten Autos zeigen (sendet seine Position an OpenStreetMap/Nominatim)"

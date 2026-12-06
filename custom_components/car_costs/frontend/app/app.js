@@ -762,7 +762,7 @@ function settingsHtml() {
     <section class="group glass"><div class="row"><span class="k">${esc(t("s_language"))}</span>
       <select id="lang"><option value="auto" ${pref === "auto" ? "selected" : ""}>${esc(t("s_auto_lang"))}</option>
       ${LANGS.map((l) => `<option value="${l}" ${pref === l ? "selected" : ""}>${LANG_NAMES[l]}</option>`).join("")}</select></div></section>
-    ${sourcesHtml(ov.sources)}
+    ${sourcesHtml(ov.sources, ov.coverage)}
     <section class="group glass"><a class="row" id="coffee" href="https://ko-fi.com/edisonacdc" target="_blank" rel="noopener"><span>${esc(t("s_coffee"))}</span><span>↗</span></a></section>
     <section class="group glass">${auth.EMBEDDED ? "" : `<button class="row" id="logout"><span class="neg">${esc(t("s_logout"))}</span></button>`}
       <div class="row"><span class="k">${esc(t("s_version"))}</span><span class="vv">${esc(ov.version)}</span></div></section>`;

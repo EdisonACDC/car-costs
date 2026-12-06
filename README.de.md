@@ -62,7 +62,7 @@
 - **Handy-App** (mit QR-Code verbunden, ohne Home-Assistant-Konto; installierbar, offline mit der letzten Übersicht) und die Lovelace-Karte `car-costs-card`.
 - **Dein Auto:** Batterie, Laden, Klima, Schloss und Position aus deiner Auto-Integration, mit Befehlen, und
   automatisch erkannte Ladungen.
-- Eine **Karte** mit Ladesäulen, Tankstellen und Preisen, dazu **deine bezahlten Preise**.
+- Eine **Karte** mit Ladesäulen und Tankstellen in jedem Land, **ohne Registrierung** (OpenStreetMap), mit Preisen, wo es eine nationale Quelle gibt, dazu **deine bezahlten Preise**.
 - **Echte Kosten der km**, **wie das Auto bezahlt wird** (Anzahlung, Raten, Schlussrate) und **Ladekarten**
   (auch eine Vorlage *ADAC e-Charge*), mit Hinweisen zum Abstecken und vor Beginn der Blockiergebühr.
 - **Der QR-Code der Ladesäule und ⚡ Starten und bezahlen**, Ladepunkte nach Code (DC/AC) mit Stecker, Leistung,
@@ -83,8 +83,8 @@
 - **Für Preise auf der Karte (optional):** in den meisten Ländern ist nichts nötig (siehe
   [Länder und Quellen](#länder-und-quellen)). Spritpreise in Deutschland brauchen einen kostenlosen
   [Tankerkönig-API-Schlüssel](https://creativecommons.tankerkoenig.de/) oder die Tankerkönig-Integration von Home
-  Assistant; ohne nationale Ladesäulen-Quelle einen kostenlosen Schlüssel von
-  [Open Charge Map](https://openchargemap.org/).
+  Assistant. Die Karte selbst braucht keinen Schlüssel: Positionen von Ladesäulen und Tankstellen kommen überall
+  von OpenStreetMap; ein kostenloser [Open-Charge-Map](https://openchargemap.org/)-Schlüssel ergänzt nur Details.
 - **Optional:** Steckdose oder Wallbox mit kWh-Sensor; Nabu Casa oder eine externe Adresse, um die Handy-App
   unterwegs zu nutzen.
 
@@ -240,7 +240,7 @@ geöffnet*. Benachrichtigungen und direkte Links öffnen weiterhin ihre eigene S
 ### Einen Ort suchen, bevor du losfährst
 
 Über der Karte schlägt **Ort oder Adresse suchen** beim Tippen Orte vor. Wähle einen, und die Karte springt dorthin: eine 📍 *Ziel*-Markierung, Ladesäulen und Tankstellen im Umkreis von 5, 10 oder 25 km aus den Quellen **dieses** Landes
-(siehe unten: außerhalb Deutschlands braucht es für die meisten Ladesäulen den kostenlosen Open-Charge-Map-Schlüssel), Entfernungen vom Ziel, dieselbe Sortierung und dieselben Filter. 🚙 *Auto* · 🏠 *Zuhause* · 📍 *Ziel* wechseln dazwischen.
+(OpenStreetMap überall, Preise wo es eine nationale Quelle gibt, siehe unten), Entfernungen vom Ziel, dieselbe Sortierung und dieselben Filter. 🚙 *Auto* · 🏠 *Zuhause* · 📍 *Ziel* wechseln dazwischen.
 **Dorthin führen** öffnet Apple oder Google Maps mit Navigation; **Als Favorit speichern** merkt sich eine Station. Die letzten 5 Ziele und deine Favoriten bleiben nur auf diesem Handy oder Browser und lassen sich löschen.
 
 ### Der QR-Code der Ladesäule und ⚡ Starten und bezahlen
@@ -277,16 +277,40 @@ Die Karte hat den Bildschirm; Auto, Zuhause und Ziel sind runde Knöpfe darauf. 
 
 ### Länder und Quellen
 
-| Land | Spritpreise | Ladesäulen | Schlüssel | Lizenz / Bedingungen |
-|---|---|---|---|---|
-| Deutschland | [Tankerkönig](https://creativecommons.tankerkoenig.de/) und/oder die Home-Assistant-Integration | [MobiData BW](https://www.mobidata-bw.de/): AFIR-Daten und Register, Live-Status, Ad-hoc-Preise wo veröffentlicht + das [Ladesäulenregister](https://www.bundesnetzagentur.de/DE/Fachthemen/ElektrizitaetundGas/E-Mobilitaet/Ladesaeulenkarte/start.html) der Bundesnetzagentur (statisch: ohne Preise und Belegung) + Open Charge Map mit deinem Schlüssel | Tankerkönig: kostenlos; Ladesäulen: keiner (Open Charge Map: kostenlos) | CC BY 4.0; je Datensatz |
-| Italien | [MIMIT Osservaprezzi](https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti): Preise von 8:00 Uhr, einmal täglich | Open Charge Map | Ladesäulen: kostenlos | IODL 2.0 |
-| Frankreich | [Prix des carburants](https://www.data.gouv.fr/datasets/prix-des-carburants-en-france-flux-instantane-v2-amelioree), etwa alle 10 Minuten | [IRVE-Register](https://www.data.gouv.fr/datasets/beta-bases-nationales-des-points-de-recharge-pour-vehicules-electriques-en-france-irve): statisch, Preis nur als Text des Betreibers, ohne Belegung | keiner | Licence Ouverte 2.0 |
-| Spanien | [Dienst des Ministeriums](https://datos.gob.es/es/catalogo/e05068001-precio-de-carburantes-en-las-gasolineras-espanolas), alle 30 Minuten | Open Charge Map | Ladesäulen: kostenlos | Weiterverwendung mit Quellenangabe |
-| Portugal (Festland) | [DGEG](https://precoscombustiveis.dgeg.gov.pt/), wie die Tankstellen melden | Open Charge Map | Ladesäulen: kostenlos | freie Nutzung mit DGEG und Zeitangabe |
-| Niederlande | – | [NDW](https://opendata.ndw.nu/): Belegung und Ad-hoc-Preise | keiner | CC0 1.0 |
-| Finnland | – | [Fintraffic Digitraffic](https://www.digitraffic.fi/en/road-traffic/afir/): Preise wo veröffentlicht, ohne Belegung | keiner | CC BY 4.0 |
-| Anderswo | – (deine bezahlten Preise) | [Open Charge Map](https://openchargemap.org/) | kostenlos | je Datenanbieter, an jedem Punkt genannt |
+Die Karte funktioniert sofort, **ohne Registrierung irgendwo**: [OpenStreetMap](https://www.openstreetmap.org/)
+(über Overpass) liefert Ladesäulen und Tankstellen in jedem Land, mit Steckern und Leistung, wo sie kartiert
+sind. Nationale Quellen ergänzen Preise und freie Punkte, wo sie sie veröffentlichen. Schlüssel sind freiwillig
+und ergänzen nur Preise oder Details.
+
+<p align="center">
+  <img src="docs/images/v051-vercelli.png" width="200" alt="Die Karte in Vercelli: Ladesäulen von OpenStreetMap, Spritpreise von MIMIT (Demodaten)">
+  <img src="docs/images/v051-fonti.png" width="200" alt="Einstellungen: was es in jedem Land gibt (Demodaten)">
+</p>
+
+| Land | Tankstellen | Ladesäulen | Registrierung |
+|---|---|---|---|
+| Deutschland | Preis ✓ [Tankerkönig](https://creativecommons.tankerkoenig.de/) mit deinem kostenlosen Schlüssel oder der Home-Assistant-Integration; ohne: Position ✓ (OpenStreetMap), kein Preis | Position ✓ (OpenStreetMap, [MobiData BW](https://www.mobidata-bw.de/), [Ladesäulenregister](https://www.bundesnetzagentur.de/DE/Fachthemen/ElektrizitaetundGas/E-Mobilitaet/Ladesaeulenkarte/start.html) der Bundesnetzagentur) · Preis ✓ wo veröffentlicht · Status ✓ (MobiData BW) | nur der kostenlose Tankerkönig-Schlüssel, für Spritpreise |
+| Italien | Preis ✓ [MIMIT Osservaprezzi](https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti) (Preise von 8:00 Uhr, einmal täglich) | Position ✓ (OpenStreetMap) · Preis – · Status – | keine |
+| Frankreich | Preis ✓ [Prix des carburants](https://www.data.gouv.fr/datasets/prix-des-carburants-en-france-flux-instantane-v2-amelioree) (etwa alle 10 Minuten) | Position ✓ (OpenStreetMap, [IRVE-Register](https://www.data.gouv.fr/datasets/beta-bases-nationales-des-points-de-recharge-pour-vehicules-electriques-en-france-irve)) · Preis nur als Text des Betreibers · Status – | keine |
+| Spanien | Preis ✓ [Dienst des Ministeriums](https://datos.gob.es/es/catalogo/e05068001-precio-de-carburantes-en-las-gasolineras-espanolas) (alle 30 Minuten) | Position ✓ (OpenStreetMap) · Preis – · Status – | keine |
+| Portugal (Festland) | Preis ✓ [DGEG](https://precoscombustiveis.dgeg.gov.pt/) | Position ✓ (OpenStreetMap) · Preis – · Status – | keine |
+| Niederlande | Position ✓ (OpenStreetMap) · Preis – | Position ✓ (OpenStreetMap, [NDW](https://opendata.ndw.nu/)) · Preis ✓ · Status ✓ (NDW) | keine |
+| Finnland | Position ✓ (OpenStreetMap) · Preis – | Position ✓ (OpenStreetMap, [Digitraffic](https://www.digitraffic.fi/en/road-traffic/afir/)) · Preis ✓ wo veröffentlicht · Status – | keine |
+| Österreich, Belgien, Tschechien, Dänemark, Luxemburg, Polen, Slowenien, Schweiz und anderswo | Position ✓ (OpenStreetMap) · Preis – (deine bezahlten Preise) | Position ✓ (OpenStreetMap) · Preis – · Status – | keine |
+
+- **Freiwillig, mehr Details:** [Open Charge Map](https://openchargemap.org/) mit deinem kostenlosen Schlüssel
+  ergänzt überall Ladesäulen und Details. Lehnt es den Schlüssel ab, sagt die App das mit einem Link für einen
+  neuen; die Karte funktioniert trotzdem.
+- **OpenStreetMap über Overpass** (ein kostenloser öffentlicher Dienst, rücksichtsvoll genutzt): eine Anfrage für
+  den ganzen Kreis (höchstens 25 km, beide Arten zugleich), nur beim Öffnen der Karte oder wenn sich ihre Mitte
+  ändert, nie beim Verschieben; die Antwort bleibt 7 Tage in Quadraten von 0,1° im Speicher von Home Assistant
+  und dient allen Handys; höchstens etwa 30 Anfragen pro Stunde. Ist eine Instanz ausgelastet, wird die andere
+  versucht (`overpass-api.de`, `overpass.private.coffee`), dann das Gespeicherte. Eine Ladesäule, die auch eine
+  nationale Quelle hat (40 m, gleicher Betreiber), erscheint einmal, mit Preis und Status der nationalen Quelle
+  und den Steckern von OpenStreetMap, wo die andere keine hat.
+- **Lizenzen:** Tankerkönig CC BY 4.0; MIMIT IODL 2.0; Frankreich Licence Ouverte 2.0; Spanien Weiterverwendung
+  mit Quellenangabe; DGEG freie Nutzung mit Quelle und Zeit; NDW CC0 1.0; Digitraffic CC BY 4.0; MobiData BW je
+  Datensatz; OpenStreetMap ODbL; Open Charge Map je Datenanbieter.
 
 - **Nicht genutzt:** der Spritpreisrechner der E-Control (Österreich): Laut Betreiber dürfen Apps Dritter ihn
   nicht verwenden. Zugangspunkte mit Registrierung werden nicht abgefragt (etwa
@@ -394,6 +418,7 @@ und keine Statistik.
 | Spanisches Ministerium | die Nummern der umliegenden Provinzen, keine Koordinaten | Reiter Karte, Tankstellen in Spanien |
 | MIMIT, DGEG, NDW, data.gouv.fr, Digitraffic, Bundesnetzagentur | nichts über dich oder deinen Standort: die Datei des ganzen Landes wird geladen | Reiter Karte, in oder nahe diesem Land |
 | [OpenStreetMap](https://www.openstreetmap.org/)-Kacheln | die angesehenen Kartenausschnitte (von Home Assistant geholt, nicht vom Handy) | Reiter Auto und Karte |
+| [Overpass API](https://overpass-api.de/) (OpenStreetMap; `overpass.private.coffee`, wenn ausgelastet) | ein Rechteck um die Gegend, in Quadraten von 0,1° (etwa 11 km), und die Abfrage nach Ladesäulen und Tankstellen | Karte, höchstens einmal pro Woche je Gegend |
 | [Nominatim](https://nominatim.openstreetmap.org/) | Name und Ort der Tankstelle, wie im Eintrag geschrieben | von selbst, für eine Station im Eintrag ohne Position; zuerst wird sie unter den Säulen oder Tankstellen um das Zuhause gesucht (Zeilen oben) |
 | [Nominatim](https://nominatim.openstreetmap.org/) | die Position des geparkten Autos (etwa 10 m) und die Sprache | nur mit eingeschalteter *ungefährer Adresse* (anfangs aus), für einen Parkplatz fern von zu Hause; jeder Ort wird einmal gefragt |
 | [Photon](https://photon.komoot.io/) (komoot) | was du ins Suchfeld tippst (mindestens 3 Buchstaben) und eine Sprache; keine Position und keine Adresse von zu Hause | nur während du dort tippst; höchstens eine Anfrage pro Sekunde, Antworten einen Tag im Speicher, nichts auf der Platte |
@@ -406,6 +431,7 @@ Kennzeichen werden nicht abgefragt.
 ## Quellenangaben
 
 - Karte: © [OpenStreetMap](https://www.openstreetmap.org/copyright)-Mitwirkende; Suche mit Nominatim; Vorschläge beim Tippen von [Photon](https://photon.komoot.io/) (komoot) über dieselben Daten (die [Nutzungsregeln von Nominatim](https://operations.osmfoundation.org/policies/nominatim/) verbieten Autovervollständigung).
+- Ladesäulen und Tankstellen in jedem Land: © [OpenStreetMap](https://www.openstreetmap.org/copyright)-Mitwirkende, [ODbL](https://opendatacommons.org/licenses/odbl/), über die [Overpass API](https://overpass-api.de/).
 - Ladesäulen und Kraftstoff: die Quellen unter [Länder und Quellen](#länder-und-quellen), genannt auf der Karte
   und in den Einstellungen der App. Spritpreise in Deutschland: Daten:
   [Tankerkönig](https://creativecommons.tankerkoenig.de/) / MTS-K,

@@ -1,0 +1,460 @@
+{
+ "version": 0.6,
+ "generator": "Overpass API",
+ "osm3s": {
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+ },
+ "note": "Vercelli (IT), centre: recorded answer of overpass-api.de, cut to the tags Car Costs reads (the petrol stations' managers left out). © OpenStreetMap contributors, ODbL.",
+ "elements": [
+  {
+   "type": "node",
+   "id": 227531415,
+   "lat": 45.3251552,
+   "lon": 8.4338965,
+   "tags": {
+    "amenity": "fuel",
+    "brand": "IP",
+    "fuel:diesel": "yes",
+    "fuel:octane_95": "yes",
+    "name": "IP"
+   }
+  },
+  {
+   "type": "node",
+   "id": 505872243,
+   "lat": 45.3213232,
+   "lon": 8.4257467,
+   "tags": {
+    "amenity": "fuel",
+    "brand": "Eni",
+    "fuel:diesel": "yes",
+    "fuel:octane_95": "yes",
+    "name": "Eni"
+   }
+  },
+  {
+   "type": "node",
+   "id": 508424835,
+   "lat": 45.3178471,
+   "lon": 8.4309156,
+   "tags": {
+    "amenity": "fuel",
+    "brand": "IP",
+    "fuel:diesel": "yes",
+    "fuel:octane_95": "yes",
+    "name": "TotalErg"
+   }
+  },
+  {
+   "type": "node",
+   "id": 534922069,
+   "lat": 45.3146001,
+   "lon": 8.4268781,
+   "tags": {
+    "addr:city": "Vercelli",
+    "addr:street": "Piazza Sardegna",
+    "amenity": "fuel",
+    "brand": "Q8",
+    "fuel:diesel": "yes",
+    "fuel:octane_95": "yes",
+    "name": "Q8"
+   }
+  },
+  {
+   "type": "node",
+   "id": 582754281,
+   "lat": 45.312038,
+   "lon": 8.4387852,
+   "tags": {
+    "addr:city": "Vercelli",
+    "addr:housenumber": "42",
+    "addr:street": "Corso Giovanni Paolo Secondo",
+    "amenity": "fuel",
+    "brand": "IP",
+    "fuel:diesel": "yes",
+    "fuel:octane_95": "yes",
+    "name": "IP"
+   }
+  },
+  {
+   "type": "node",
+   "id": 638990680,
+   "lat": 45.3211704,
+   "lon": 8.3902806,
+   "tags": {
+    "addr:city": "Vercelli",
+    "addr:street": "Tangenziale Sud",
+    "amenity": "fuel",
+    "brand": "Tamoil",
+    "fuel:diesel": "yes",
+    "fuel:lpg": "yes",
+    "fuel:octane_95": "yes",
+    "name": "Tamoil"
+   }
+  },
+  {
+   "type": "node",
+   "id": 1952392424,
+   "lat": 45.3236459,
+   "lon": 8.4154039,
+   "tags": {
+    "addr:city": "Vercelli",
+    "addr:housenumber": "2",
+    "addr:street": "Piazza Baldo Mazzucchelli",
+    "amenity": "fuel",
+    "brand": "Tamoil",
+    "fuel:diesel": "yes",
+    "fuel:octane_95": "yes",
+    "name": "Tamoil"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2249465966,
+   "lat": 45.3273611,
+   "lon": 8.4232833,
+   "tags": {
+    "access": "yes",
+    "amenity": "charging_station",
+    "bicycle": "yes",
+    "name": "DINAclub - Stazione di Ricarica e-Bike",
+    "network": "DINAclub",
+    "operator": "Repower"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5939376887,
+   "lat": 45.313438,
+   "lon": 8.4235529,
+   "tags": {
+    "amenity": "charging_station",
+    "opening_hours": "24/7",
+    "operator": "IrenGo",
+    "socket:type2": "2"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5939380760,
+   "lat": 45.321693,
+   "lon": 8.4266423,
+   "tags": {
+    "amenity": "charging_station",
+    "brand": "IrenGo",
+    "capacity": "2",
+    "operator": "Iren"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6030283638,
+   "lat": 45.3289924,
+   "lon": 8.4164913,
+   "tags": {
+    "amenity": "charging_station",
+    "capacity": "2",
+    "operator": "IrenGo"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6030293325,
+   "lat": 45.3232033,
+   "lon": 8.4152584,
+   "tags": {
+    "amenity": "charging_station",
+    "capacity": "2",
+    "operator": "IrenGo"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6839482954,
+   "lat": 45.3248122,
+   "lon": 8.3952317,
+   "tags": {
+    "amenity": "charging_station",
+    "bicycle": "no",
+    "brand": "IrenGo",
+    "capacity": "4",
+    "operator": "Iren"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6919646120,
+   "lat": 45.3228479,
+   "lon": 8.3918553,
+   "tags": {
+    "amenity": "charging_station",
+    "brand": "Euronics",
+    "capacity": "2",
+    "operator": "Iren"
+   }
+  },
+  {
+   "type": "node",
+   "id": 7533883132,
+   "lat": 45.3337667,
+   "lon": 8.4168911,
+   "tags": {
+    "access": "yes",
+    "amenity": "charging_station",
+    "brand": "Enel",
+    "capacity": "2",
+    "name": "Enel",
+    "operator": "Enel"
+   }
+  },
+  {
+   "type": "node",
+   "id": 8715368250,
+   "lat": 45.3248115,
+   "lon": 8.392188,
+   "tags": {
+    "amenity": "charging_station",
+    "capacity": "2",
+    "operator": "JOINON"
+   }
+  },
+  {
+   "type": "node",
+   "id": 8715368251,
+   "lat": 45.324794,
+   "lon": 8.3921873,
+   "tags": {
+    "amenity": "charging_station",
+    "capacity": "2",
+    "operator": "JOINON"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9382903940,
+   "lat": 45.3205732,
+   "lon": 8.3926994,
+   "tags": {
+    "amenity": "charging_station",
+    "capacity": "4",
+    "operator": "Be Charge plenitude",
+    "socket:type2_cable": "2",
+    "socket:type2_cable:output": "22"
+   }
+  },
+  {
+   "type": "node",
+   "id": 10059101112,
+   "lat": 45.3337521,
+   "lon": 8.4168212,
+   "tags": {
+    "access": "yes",
+    "amenity": "charging_station",
+    "brand": "Enel",
+    "capacity": "2",
+    "name": "Enel",
+    "operator": "Enel"
+   }
+  },
+  {
+   "type": "node",
+   "id": 12784578709,
+   "lat": 45.3134014,
+   "lon": 8.4092023,
+   "tags": {
+    "amenity": "charging_station",
+    "bicycle": "no",
+    "brand": "Powy Energy",
+    "capacity": "2"
+   }
+  },
+  {
+   "type": "way",
+   "id": 198491005,
+   "center": {
+    "lat": 45.3002865,
+    "lon": 8.3919054
+   },
+   "tags": {
+    "amenity": "fuel",
+    "brand": "IP",
+    "fuel:diesel": "yes",
+    "fuel:lpg": "yes",
+    "fuel:octane_95": "yes",
+    "name": "IP",
+    "opening_hours": "24/7"
+   }
+  },
+  {
+   "type": "way",
+   "id": 935843752,
+   "center": {
+    "lat": 45.3391481,
+    "lon": 8.3929597
+   },
+   "tags": {
+    "addr:city": "Vercelli",
+    "addr:street": "Tangenziale Ovest di Vercelli",
+    "amenity": "fuel",
+    "fuel:diesel": "yes",
+    "fuel:lpg": "yes",
+    "fuel:octane_95": "yes",
+    "name": "Getoil"
+   }
+  },
+  {
+   "type": "way",
+   "id": 959545276,
+   "center": {
+    "lat": 45.3384266,
+    "lon": 8.4053169
+   },
+   "tags": {
+    "amenity": "fuel",
+    "brand": "IP",
+    "fuel:diesel": "yes",
+    "fuel:octane_95": "yes",
+    "name": "IP"
+   }
+  },
+  {
+   "type": "way",
+   "id": 984728784,
+   "center": {
+    "lat": 45.3158533,
+    "lon": 8.4093001
+   },
+   "tags": {
+    "amenity": "fuel",
+    "brand": "Tamoil",
+    "fuel:diesel": "yes",
+    "fuel:octane_95": "yes",
+    "name": "Tamoil"
+   }
+  },
+  {
+   "type": "way",
+   "id": 985798654,
+   "center": {
+    "lat": 45.3150609,
+    "lon": 8.4157763
+   },
+   "tags": {
+    "addr:city": "Vercelli",
+    "addr:street": "Corso Amedeo Avogadro di Quaregna",
+    "amenity": "fuel",
+    "brand": "Esso",
+    "fuel:diesel": "yes",
+    "fuel:octane_95": "yes",
+    "name": "Esso"
+   }
+  },
+  {
+   "type": "way",
+   "id": 985999102,
+   "center": {
+    "lat": 45.3242293,
+    "lon": 8.4033928
+   },
+   "tags": {
+    "amenity": "fuel",
+    "brand": "Eni",
+    "fuel:diesel": "yes",
+    "fuel:octane_95": "yes",
+    "name": "Eni"
+   }
+  },
+  {
+   "type": "way",
+   "id": 992795748,
+   "center": {
+    "lat": 45.3239888,
+    "lon": 8.4056968
+   },
+   "tags": {
+    "amenity": "fuel",
+    "brand": "Q8",
+    "fuel:diesel": "yes",
+    "fuel:octane_95": "yes",
+    "name": "Q8"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1013461239,
+   "center": {
+    "lat": 45.3234051,
+    "lon": 8.3940115
+   },
+   "tags": {
+    "amenity": "fuel",
+    "brand": "IP",
+    "fuel:diesel": "yes",
+    "fuel:octane_95": "yes",
+    "name": "IP",
+    "opening_hours": "24/7"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1020617574,
+   "center": {
+    "lat": 45.3020895,
+    "lon": 8.4200635
+   },
+   "tags": {
+    "amenity": "fuel",
+    "brand": "Agip Eni",
+    "fuel:diesel": "yes",
+    "fuel:octane_95": "yes",
+    "name": "Eni"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1101586024,
+   "center": {
+    "lat": 45.324791,
+    "lon": 8.4312244
+   },
+   "tags": {
+    "amenity": "fuel",
+    "brand": "Esso",
+    "fuel:diesel": "yes",
+    "fuel:octane_95": "yes",
+    "name": "Esso"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1102570360,
+   "center": {
+    "lat": 45.3252224,
+    "lon": 8.4310891
+   },
+   "tags": {
+    "amenity": "fuel",
+    "brand": "IP",
+    "fuel:diesel": "yes",
+    "fuel:octane_95": "yes",
+    "name": "IP"
+   }
+  },
+  {
+   "type": "way",
+   "id": 1326302623,
+   "center": {
+    "lat": 45.3235874,
+    "lon": 8.4077858
+   },
+   "tags": {
+    "amenity": "fuel",
+    "brand": "Q8 Easy",
+    "fuel:diesel": "yes",
+    "fuel:octane_95": "yes",
+    "name": "Q8 easy",
+    "opening_hours": "24/7"
+   }
+  }
+ ]
+}

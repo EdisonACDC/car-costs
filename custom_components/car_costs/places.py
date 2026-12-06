@@ -515,6 +515,7 @@ async def map_data(
         "stale": {"chargers": c_at if old else None, "fuel": f_at if f_old else None},
         "country": country_of(lat, lon),
         "providers": sources.status(tracker),
+        "coverage": sources.coverage(tracker),
         "car_kw": car_kw,
     }
 

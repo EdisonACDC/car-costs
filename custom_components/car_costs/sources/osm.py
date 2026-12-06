@@ -1,0 +1,431 @@
+"""OpenStreetMap through Overpass: where the charging and petrol stations are, everywhere, with
+no key and no account.
+
+The base layer of the map: positions, plugs and opening hours, never prices. Overpass is a free
+public service, so it is asked politely: one query for the whole circle (both kinds at once),
+never more than about 30 an hour, and what it said is kept for a week in squares of 0.1° in Home
+Assistant's storage, for every phone. When an instance is busy (429, 50x, or a page instead of
+the data) the other one is tried once; then what is kept stands in, however old.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import logging
+import math
+import re
+import time
+from collections import deque
+from typing import Any
+
+import aiohttp
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.storage import Store
+from homeassistant.util import dt as dt_util
+
+from ..const import DOMAIN
+from .base import USER_AGENT, Answer, Provider, SourceError, charger, km, number, text
+from .countries import country_of
+
+_LOGGER = logging.getLogger(__name__)
+
+INSTANCES = (
+    "https://overpass-api.de/api/interpreter",
+    "https://overpass.private.coffee/api/interpreter",
+)
+QUERY_TIMEOUT = 25  # seconds, for the server and for the wait here
+CELL = 0.1  # degrees: the squares answers are kept in
+KEEP = 7 * 24 * 3600
+MAX_RADIUS = 25  # km: one query covers at most this circle
+PER_HOUR = 30
+AFTER_FAILURE = 60  # seconds before Overpass is asked again after it failed
+BUSY_WAIT = 2.0  # seconds before the other instance is tried
+MAX_CELLS = 2000
+SAVE_DELAY = 10
+STORE_VERSION = 1
+STORE_KEY = f"{DOMAIN}.osm"
+CREDIT = "© OpenStreetMap contributors, ODbL"
+SOURCE = "openstreetmap"
+_STATE = f"{DOMAIN}_osm"
+
+# the sockets of OpenStreetMap, as the rest of the app names them: (name, DC)
+SOCKETS = {
+    "type2": ("Type 2", False),
+    "type2_cable": ("Type 2", False),
+    "type2_combo": ("CCS", True),
+    "tesla_supercharger_ccs": ("CCS", True),
+    "chademo": ("CHAdeMO", True),
+    "type1": ("Type 1", False),
+    "type1_combo": ("CCS 1", True),
+    "tesla_supercharger": ("Tesla", True),
+    "tesla_destination": ("Tesla", False),
+    "schuko": ("Schuko", False),
+    "cee_blue": ("CEE", False),
+    "cee_red_16a": ("CEE", False),
+    "cee_red_32a": ("CEE", False),
+    "type3c": ("Type 3", False),
+}
+# fuel:* -> the grades of the filters (premium products are left out, as for the prices)
+GRADES = {
+    "fuel:e10": "e10",
+    "fuel:octane_95": "e5",
+    "fuel:octane_98": "p98",
+    "fuel:diesel": "diesel",
+    "fuel:lpg": "lpg",
+    "fuel:cng": "cng",
+}
+CLOSED = frozenset({"private", "no", "employees", "delivery", "agricultural", "forestry"})
+OPEN_ACCESS = frozenset({"", "yes", "public", "permissive", "destination"})
+LIMITED = "customers"
+CAR_PLUGS = frozenset({"Type 2", "CCS", "CHAdeMO", "Type 1", "CCS 1", "Tesla"})
+
+
+# ----------------------------------------------------------------- reading the answer
+def _kw(value: Any) -> float:
+    """ "22 kW", "22", "50kW;150 kW", "11000 W" -> the largest, in kW; 0: not said."""
+    best = 0.0
+    for amount, unit in re.findall(r"(\d+(?:[.,]\d+)?)\s*(kw|w|mw)?", str(value or "").lower()):
+        found = float(amount.replace(",", "."))
+        if unit == "w" or (not unit and found > 1000):
+            found /= 1000
+        elif unit == "mw":
+            found *= 1000
+        best = max(best, found)
+    return round(best, 1) if best < 1000 else 0.0
+
+
+def _count(value: Any) -> int:
+    """socket:type2=2 -> 2; "yes" -> 1; "no" or nonsense -> 0."""
+    said = str(value or "").strip().lower()
+    if said == "yes":
+        return 1
+    found = number(said.split(";")[0])
+    return max(0, min(40, int(found))) if found else 0
+
+
+def _where(element: dict[str, Any]) -> tuple[float | None, float | None]:
+    centre = element.get("center") or {}
+    return number(element.get("lat", centre.get("lat"))), number(
+        element.get("lon", centre.get("lon"))
+    )
+
+
+def _address(tags: dict[str, str]) -> str:
+    street = " ".join(p for p in (tags.get("addr:street"), tags.get("addr:housenumber")) if p)
+    return text(street, tags.get("addr:city") or tags.get("addr:place"))
+
+
+def _for_cars(tags: dict[str, str], connectors: list[tuple[str, float, bool]]) -> bool:
+    """Not a station for e-bikes or lorries only."""
+    if tags.get("motorcar") == "no":
+        return False
+    if any(t in CAR_PLUGS for t, _kw, _dc in connectors):
+        return True
+    if tags.get("motorcar") == "yes":
+        return True
+    bike = tags.get("bicycle") == "yes" or re.search(
+        r"e-?bike|bici|fahrrad|vélo|velo", str(tags.get("name") or ""), re.I
+    )
+    return not bike and tags.get("hgv") != "designated"
+
+
+def parse_charger(element: dict[str, Any]) -> dict[str, Any] | None:
+    tags = element.get("tags") or {}
+    lat, lon = _where(element)
+    access = str(tags.get("access") or "").strip().lower()
+    if lat is None or lon is None or access in CLOSED:
+        return None
+    connectors: list[tuple[str, float, bool]] = []
+    for key, (name, dc) in SOCKETS.items():
+        count = _count(tags.get(f"socket:{key}"))
+        connectors += [(name, _kw(tags.get(f"socket:{key}:output")), dc)] * count
+    if not _for_cars(tags, connectors):
+        return None
+    operator = tags.get("operator") or tags.get("network") or tags.get("brand")
+    capacity = _count(tags.get("capacity"))
+    fee = str(tags.get("fee") or "").strip().lower()
+    return charger(
+        connectors,
+        id=f"osm{element.get('type', 'n')[:1]}{element.get('id')}",
+        name=str(tags.get("name") or tags.get("brand") or tags.get("network") or operator or "")[
+            :80
+        ]
+        or None,
+        operator=operator,
+        network=tags.get("network"),
+        brand=tags.get("brand"),
+        address=_address(tags),
+        lat=lat,
+        lon=lon,
+        total=capacity or len(connectors) or None,
+        free=None,
+        price=None,
+        extra_fees=False,
+        # what the mapper wrote about the price, as it was written
+        price_text=str(tags.get("charge") or "")[:80] or None,
+        fee=False if fee == "no" else True if fee == "yes" else None,
+        customers=access == LIMITED,
+        hours=str(tags.get("opening_hours") or "")[:80] or None,
+        source=SOURCE,
+        country=country_of(lat, lon),
+        credit=CREDIT,
+    )
+
+
+def parse_fuel(element: dict[str, Any]) -> dict[str, Any] | None:
+    tags = element.get("tags") or {}
+    lat, lon = _where(element)
+    access = str(tags.get("access") or "").strip().lower()
+    if lat is None or lon is None or access in CLOSED:
+        return None
+    grades = [g for key, g in GRADES.items() if tags.get(key) == "yes"]
+    return {
+        "id": f"osm{element.get('type', 'n')[:1]}{element.get('id')}",
+        "name": str(tags.get("brand") or tags.get("name") or tags.get("operator") or "?")[:80],
+        "address": _address(tags),
+        "lat": lat,
+        "lon": lon,
+        "open": None,
+        "prices": {},
+        "grades": grades,
+        "hours": str(tags.get("opening_hours") or "")[:80] or None,
+        "source": SOURCE,
+        "country": country_of(lat, lon),
+        "credit": CREDIT,
+    }
+
+
+def parse(elements: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """(charging stations, petrol stations) of an Overpass answer."""
+    chargers: list[dict[str, Any]] = []
+    fuel: list[dict[str, Any]] = []
+    for element in elements:
+        amenity = (element.get("tags") or {}).get("amenity")
+        if amenity == "charging_station" and (found := parse_charger(element)):
+            chargers.append(found)
+        elif amenity == "fuel" and (found := parse_fuel(element)):
+            fuel.append(found)
+    return chargers, fuel
+
+
+# ------------------------------------------------------------------------ the squares
+def _cell(lat: float, lon: float) -> tuple[int, int]:
+    return math.floor(lat / CELL + 1e-9), math.floor(lon / CELL + 1e-9)
+
+
+def _key(cell: tuple[int, int]) -> str:
+    return f"{cell[0]},{cell[1]}"
+
+
+def cells_around(lat: float, lon: float, radius: float) -> list[tuple[int, int]]:
+    """The squares the circle touches."""
+    radius = min(radius, MAX_RADIUS)
+    dlat = radius / 110.57
+    dlon = radius / (111.32 * max(0.1, math.cos(math.radians(lat))))
+    south, west = _cell(lat - dlat, lon - dlon)
+    north, east = _cell(lat + dlat, lon + dlon)
+    return [(r, c) for r in range(south, north + 1) for c in range(west, east + 1)]
+
+
+def query(cells: list[tuple[int, int]]) -> tuple[str, list[tuple[int, int]]]:
+    """One Overpass query for the box around those squares; the squares it covers."""
+    rows = [r for r, _c in cells]
+    columns = [c for _r, c in cells]
+    box = (
+        f"{min(rows) * CELL:.1f},{min(columns) * CELL:.1f},"
+        f"{(max(rows) + 1) * CELL:.1f},{(max(columns) + 1) * CELL:.1f}"
+    )
+    covered = [
+        (r, c)
+        for r in range(min(rows), max(rows) + 1)
+        for c in range(min(columns), max(columns) + 1)
+    ]
+    found = (
+        f"[out:json][timeout:{QUERY_TIMEOUT}];"
+        f'(nwr["amenity"="charging_station"]({box});nwr["amenity"="fuel"]({box}););'
+        "out center tags;"
+    )
+    return found, covered
+
+
+class Busy(SourceError):
+    """This instance is overloaded or answered with something that is not the data."""
+
+
+class _Osm:
+    """What Overpass said, by square, kept in Home Assistant's storage."""
+
+    def __init__(self, hass: HomeAssistant) -> None:
+        self.hass = hass
+        self.store: Store[dict[str, Any]] = Store(hass, STORE_VERSION, STORE_KEY)
+        self.cells: dict[str, dict[str, Any]] = {}
+        self.loaded = False
+        self.lock = asyncio.Lock()
+        self.asked: deque[float] = deque()  # when Overpass was asked, the last hour
+        self.failed_at = 0.0
+        self.preferred = 0  # the instance that answered last
+
+    async def load(self) -> None:
+        if self.loaded:
+            return
+        saved = await self.store.async_load() or {}
+        self.cells = dict(saved.get("cells") or {})
+        self.loaded = True
+
+    def save(self) -> None:
+        if len(self.cells) > MAX_CELLS:
+            oldest = sorted(self.cells, key=lambda k: self.cells[k]["at"])
+            for key in oldest[: len(self.cells) - MAX_CELLS]:
+                del self.cells[key]
+        self.store.async_delay_save(lambda: {"cells": self.cells}, SAVE_DELAY)
+
+    def may_ask(self, now: float) -> bool:
+        while self.asked and now - self.asked[0] >= 3600:
+            self.asked.popleft()
+        return len(self.asked) < PER_HOUR and now - self.failed_at >= AFTER_FAILURE
+
+    async def _post(self, url: str, body: str) -> list[dict[str, Any]]:
+        self.asked.append(time.time())
+        session = async_get_clientsession(self.hass)
+        try:
+            async with session.post(
+                url,
+                data={"data": body},
+                headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
+                timeout=aiohttp.ClientTimeout(total=QUERY_TIMEOUT),
+            ) as response:
+                if response.status in (429, 502, 503, 504):
+                    raise Busy(f"HTTP {response.status}")
+                if response.status != 200:
+                    raise SourceError(f"HTTP {response.status}")
+                try:
+                    data = await response.json(content_type=None)
+                except ValueError:
+                    raise Busy("not the data") from None  # an error page with status 200
+        except (aiohttp.ClientError, TimeoutError):
+            raise Busy("no answer") from None
+        remark = str(data.get("remark") or "") if isinstance(data, dict) else ""
+        if not isinstance(data, dict) or not isinstance(data.get("elements"), list):
+            raise Busy("not the data")
+        if "error" in remark.lower():  # cut short: what came is not all there is
+            raise Busy("incomplete answer")
+        elements: list[dict[str, Any]] = data["elements"]
+        return elements
+
+    async def fetch(self, body: str) -> list[dict[str, Any]]:
+        """The answer of one instance, the other one if the first is busy."""
+        order = [self.preferred, 1 - self.preferred]
+        for attempt, index in enumerate(order):
+            if attempt and not self.may_ask(time.time()):
+                break
+            try:
+                elements = await self._post(INSTANCES[index], body)
+            except Busy as err:
+                _LOGGER.debug("Overpass %s: %s", INSTANCES[index], err)
+                if attempt == 0:
+                    await asyncio.sleep(BUSY_WAIT)
+                continue
+            self.preferred = index
+            return elements
+        raise SourceError("Overpass busy")
+
+    async def around(
+        self, lat: float, lon: float, radius: int
+    ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], float | None, bool]:
+        """(chargers, petrol stations, when the oldest square was asked, old because asking
+        failed)."""
+        async with self.lock:
+            await self.load()
+            wanted = cells_around(lat, lon, radius)
+            now = time.time()
+            missing = [c for c in wanted if now - self.cells.get(_key(c), {}).get("at", 0) >= KEEP]
+            stale = False
+            if missing:
+                if self.may_ask(now):
+                    body, covered = query(missing)
+                    try:
+                        elements = await self.fetch(body)
+                    except SourceError:
+                        self.failed_at = time.time()
+                        stale = True
+                    else:
+                        self.failed_at = 0.0
+                        self._keep(elements, covered)
+                else:
+                    stale = True
+                if stale and not any(_key(c) in self.cells for c in wanted):
+                    raise SourceError("Overpass not available, nothing kept")
+            kept = [self.cells[_key(c)] for c in wanted if _key(c) in self.cells]
+            chargers = [i for square in kept for i in square["chargers"]]
+            fuel = [i for square in kept for i in square["fuel"]]
+            at = min((square["at"] for square in kept), default=None)
+            return chargers, fuel, at, stale
+
+    def _keep(self, elements: list[dict[str, Any]], covered: list[tuple[int, int]]) -> None:
+        chargers, fuel = parse(elements)
+        now = time.time()
+        fresh: dict[str, dict[str, Any]] = {
+            _key(c): {"at": now, "chargers": [], "fuel": []} for c in covered
+        }
+        for kind, items in (("chargers", chargers), ("fuel", fuel)):
+            for item in items:
+                square = fresh.get(_key(_cell(item["lat"], item["lon"])))
+                if square is not None:
+                    square[kind].append(item)
+        self.cells.update(fresh)
+        self.save()
+
+
+def state(hass: HomeAssistant) -> _Osm:
+    found = hass.data.get(_STATE)
+    if found is None:
+        found = hass.data[_STATE] = _Osm(hass)
+    return found
+
+
+def _iso(at: float | None) -> str | None:
+    if at is None:
+        return None
+    return dt_util.utc_from_timestamp(at).isoformat(timespec="seconds")
+
+
+async def _around(tracker: Any, kind: str, lat: float, lon: float, radius: int) -> Answer:
+    chargers, fuel, at, stale = await state(tracker.hass).around(lat, lon, radius)
+    items = chargers if kind == "chargers" else fuel
+    near = [i for i in items if km((lat, lon), i["lat"], i["lon"]) <= radius]
+    return Answer([dict(i) for i in near], _iso(at), stale)
+
+
+async def osm_chargers(tracker: Any, lat: float, lon: float, radius: int, force: bool) -> Answer:
+    return await _around(tracker, "chargers", lat, lon, radius)
+
+
+async def osm_fuel(tracker: Any, lat: float, lon: float, radius: int, force: bool) -> Answer:
+    return await _around(tracker, "fuel", lat, lon, radius)
+
+
+PROVIDERS = (
+    Provider(
+        id="openstreetmap",
+        kind="charger",
+        countries=(),
+        name="OpenStreetMap",
+        url="https://www.openstreetmap.org/copyright",
+        license="ODbL 1.0",
+        attribution=CREDIT,
+        around=osm_chargers,
+        updates="weekly",
+    ),
+    Provider(
+        id="openstreetmap_fuel",
+        kind="fuel",
+        countries=(),
+        name="OpenStreetMap",
+        url="https://www.openstreetmap.org/copyright",
+        license="ODbL 1.0",
+        attribution=CREDIT,
+        around=osm_fuel,
+        updates="weekly",
+    ),
+)
