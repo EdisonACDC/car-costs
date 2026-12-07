@@ -42,7 +42,8 @@ INSTANCES = (
     "https://overpass-api.de/api/interpreter",
     "https://overpass.private.coffee/api/interpreter",
 )
-QUERY_TIMEOUT = 25  # seconds, for the server and for the wait here
+QUERY_TIMEOUT = 8  # seconds, for the server and for the wait here (0.5.1b5: was 25)
+OVERPASS_BUDGET = 8.0  # seconds for all the tries together: then the squares kept, or nothing
 CELL = 0.1  # degrees: the squares answers are kept in
 KEEP = 7 * 24 * 3600
 MAX_RADIUS = 25  # km: one query covers at most this circle
@@ -65,7 +66,8 @@ TILE = 2  # degrees: one file
 TILE_KEEP = 7 * 24 * 3600  # a square is checked against the index after a week
 INDEX_EVERY = 6 * 3600  # the index is read again at most this often
 INDEX_AFTER_FAILURE = 15 * 60  # seconds before GitHub is asked again after it failed
-DOWNLOAD_TIMEOUT = 60
+DOWNLOAD_TIMEOUT = 60  # a square, in the background of the map
+INDEX_TIMEOUT = 8  # the index: GitHub that does not answer is not waited for long
 MAX_TILES = 8
 TILES_STORE_KEY = f"{DOMAIN}.osm_tiles"
 FORMAT = 1
@@ -336,13 +338,13 @@ class _Tiles:
                 del self.tiles[key]
         self.store.async_delay_save(lambda: {"tiles": self.tiles}, SAVE_DELAY)
 
-    async def _get(self, path: str) -> bytes:
+    async def _get(self, path: str, patience: float = DOWNLOAD_TIMEOUT) -> bytes:
         session = async_get_clientsession(self.hass)
         try:
             async with session.get(
                 DATA_URL + path,
                 headers={"User-Agent": USER_AGENT},
-                timeout=aiohttp.ClientTimeout(total=DOWNLOAD_TIMEOUT),
+                timeout=aiohttp.ClientTimeout(total=patience),
             ) as response:
                 if response.status != 200:
                     raise SourceError(f"HTTP {response.status}")
@@ -359,7 +361,7 @@ class _Tiles:
         if now - self.failed_at < INDEX_AFTER_FAILURE:
             return self.index
         try:
-            data = json.loads(await self._get("index.json"))
+            data = json.loads(await self._get("index.json", INDEX_TIMEOUT))
             if not isinstance(data, dict) or not isinstance(data.get("tiles"), dict):
                 raise SourceError("not the index")
             if data.get("format") != FORMAT:
@@ -474,7 +476,9 @@ class _Osm:
             self.asked.popleft()
         return len(self.asked) < PER_HOUR and now - self.failed_at >= AFTER_FAILURE
 
-    async def _post(self, url: str, body: str) -> tuple[list[dict[str, Any]], bool]:
+    async def _post(
+        self, url: str, body: str, patience: float = QUERY_TIMEOUT
+    ) -> tuple[list[dict[str, Any]], bool]:
         """(what one instance answered, cut short). Any failure is a Busy with the reason."""
         self.asked.append(time.time())
         session = async_get_clientsession(self.hass)
@@ -483,7 +487,7 @@ class _Osm:
                 url,
                 data={"data": body},
                 headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
-                timeout=aiohttp.ClientTimeout(total=QUERY_TIMEOUT),
+                timeout=aiohttp.ClientTimeout(total=patience),
             ) as response:
                 if response.status != 200:
                     raise Busy(f"HTTP {response.status}")
@@ -503,6 +507,7 @@ class _Osm:
         """(the answer, cut short): the instances in turn, the last good one first, with a
         short wait between tries. Raises SourceError with what each one said."""
         order = [(self.preferred + i) % len(INSTANCES) for i in range(TRIES)]
+        until = time.monotonic() + OVERPASS_BUDGET  # 0.5.1b5: all the tries, not each one
         said: list[str] = []
         partial: tuple[list[dict[str, Any]], int] | None = None
         for attempt, index in enumerate(order):
@@ -511,9 +516,13 @@ class _Osm:
                     said.append("30 questions an hour reached")
                     break
                 await asyncio.sleep(BUSY_WAIT * attempt)
+            left = until - time.monotonic()
+            if left <= 0.5:
+                said.append(f"no answer within {OVERPASS_BUDGET:g} s")
+                break
             url = INSTANCES[index]
             try:
-                elements, cut = await self._post(url, body)
+                elements, cut = await self._post(url, body, min(QUERY_TIMEOUT, left))
             except Busy as err:
                 said.append(f"{_host(url)}: {err}")
                 continue

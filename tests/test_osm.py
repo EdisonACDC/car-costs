@@ -126,7 +126,7 @@ def test_private_stations_are_left_out() -> None:
 def test_one_query_at_most_25_km() -> None:
     assert osm.cells_around(*VERCELLI, 50) == osm.cells_around(*VERCELLI, 25)
     body, covered = osm.query(osm.cells_around(*VERCELLI, 25))
-    assert body.startswith("[out:json][timeout:25];")
+    assert body.startswith("[out:json][timeout:8];")
     assert '"amenity"="charging_station"' in body and '"amenity"="fuel"' in body
     assert body.count("(45.0,8.1,45.6,8.8)") == 2 and len(covered) == 6 * 7
 
@@ -191,7 +191,7 @@ async def test_politely(hass: HomeAssistant, aioclient_mock, with_osm) -> None:
         headers["User-Agent"].startswith("CarCosts/")
         and "github.com/EdisonACDC" in (headers["User-Agent"])
     )
-    assert "[timeout:25]" in data["data"]
+    assert "[timeout:8]" in data["data"]
 
 
 # ---------------------------------------------------------- the same station twice

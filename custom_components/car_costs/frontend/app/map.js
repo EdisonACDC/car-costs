@@ -29,6 +29,10 @@ const OCM_KEYS = "https://openchargemap.org/site/profile/applications";
 const CHARGERS_EVERY = 15 * 60000;
 const FUEL_EVERY = 5 * 60000;
 const AGAIN_AFTER = 61000;   // chargers that could not be asked: once more, by itself
+// 0.5.1 b5: Home Assistant answers after a few seconds with what came; the slower sources
+// (Overpass) go on there and are asked for again this often, while they are still coming
+const PENDING_AFTER = 2500;
+const PENDING_TRIES = 24;
 const SHOWN = 12;
 const MINE_SHOWN = 4;
 const FUEL_CREDIT = "Daten: Tankerkönig / MTS-K, CC BY 4.0";
@@ -52,6 +56,7 @@ const view = {
 };
 let dest = null;          // the place searched for: {name, detail, lat, lon}, while the app is open
 let data = null, dataKey = "", fetched = 0, failed = "", job = 0, busy = false, signature = "";
+let followups = 0;        // asks made for the sources still coming (0.5.1 b5)
 let box = null, map = null, layer = null, popup = null, fitted = "";
 let sheet = null;         // the list's sheet over the map (phone)
 let selected = null;      // {kind, id}: the place whose bubble is open
@@ -167,6 +172,7 @@ async function load({ force = false, quiet = false } = {}) {
     if (mine !== job) return;
     body.mine.forEach((m, i) => { m.id ??= `m${i}`; });
     data = body; dataKey = wanted; fetched = Date.now();
+    followUp(mine, quiet);
   } catch (e) {
     if (mine !== job) return;
     busy = false;
@@ -178,6 +184,16 @@ async function load({ force = false, quiet = false } = {}) {
   }
   busy = false;
   draw();
+}
+
+/** The sources Home Assistant is still asking: what came is shown, the rest is asked for again. */
+const pendingIds = (kind) => (kind ? data?.pending?.[kind] || [] : [...(data?.pending?.chargers || []), ...(data?.pending?.fuel || [])]);
+function followUp(mine, quiet) {
+  if (!quiet) followups = 0;
+  if (!pendingIds().length) { followups = 0; return; }
+  if (followups >= PENDING_TRIES) return;   // the five-second check and AGAIN_AFTER go on
+  followups += 1;
+  setTimeout(() => { if (mine === job && !busy && !document.hidden && $("#mapview")) load({ quiet: true }); }, PENDING_AFTER);
 }
 
 export const mapHtml = () => `<header class="top"><div><h1>${esc(t("nav_map"))}</h1></div></header><div id="mapview"></div>`;
@@ -327,7 +343,7 @@ const loading = () => !!data?.errors.some((e) => e.endsWith("_loading"));
 function emptyText(kind) {
   if (data[kind].length) return "map_filtered";
   const has = (e) => data.errors.includes(e);
-  if (has(`${kind}_loading`)) return "map_loading_source";
+  if (has(`${kind}_loading`) || pendingIds(kind).length) return "map_loading_source";
   if (has(`${kind}_failed`)) return "map_again";
   // 0.5.1 b3: OpenStreetMap neither from GitHub nor from Overpass: the note says it, the list
   // says it is asked again in a minute
@@ -534,7 +550,9 @@ function bar() {
   const today = times.length && isoDay(new Date(times[0])) === isoDay(new Date());
   const since = !times.length ? "" : today ? t("map_updated", { time: clockLabel(times[0]) }) : t("map_updated_on", { when: whenLabel(times[0]) });
   const text = [since, ...names].filter(Boolean).join(" · ");
-  return `<div class="pricebar"><span id="map-updated">${esc(text)}</span><button class="chip ${busy ? "turning" : ""}" data-refresh aria-label="${esc(t("map_refresh"))}" title="${esc(t("map_refresh"))}" ${busy ? "disabled" : ""}><span>↻</span></button></div>`;
+  const coming = [...new Set(["chargers", "fuel"].filter((k) => view[k]).flatMap(pendingIds).map((id) => provider(id).name))];
+  const more = coming.length ? `<span class="coming" id="map-coming"><span class="spin small"></span>${esc(t("map_coming", { names: coming.join(", ") }))}</span>` : "";
+  return `<div class="pricebar"><span id="map-updated">${esc(text)}</span>${more}<button class="chip ${busy ? "turning" : ""}" data-refresh aria-label="${esc(t("map_refresh"))}" title="${esc(t("map_refresh"))}" ${busy ? "disabled" : ""}><span>↻</span></button></div>`;
 }
 function drawBar() { const el = $("#mapbar"); if (el) el.innerHTML = bar(); }
 

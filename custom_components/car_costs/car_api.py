@@ -103,7 +103,9 @@ class MapView(HomeAssistantView):
             tracker = _tracker(hass, request.query.get("config_entry_id"))
         except ServiceValidationError:
             return self.json_message(text(hass, "car_not_found"), 404)
-        return self.json(await places.map_data(tracker, *map_query(request)))
+        return self.json(
+            await places.map_data(tracker, *map_query(request), wait=places.QUICK_WAIT)
+        )
 
 
 class QrCheckView(HomeAssistantView):
