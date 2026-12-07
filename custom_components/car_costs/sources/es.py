@@ -151,5 +151,6 @@ PROVIDERS = (
         attribution="Fuente: Ministerio (España), Precios de carburantes en gasolineras",
         around=geoportal,
         updates="every 30 minutes",
+        prices=True,
     ),
 )

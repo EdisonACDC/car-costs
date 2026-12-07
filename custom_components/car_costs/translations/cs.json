@@ -2,106 +2,17 @@
   "config": {
     "step": {
       "user": {
-        "title": "Vaše auto",
-        "description": "Co chcete vědět? Jen kolik stojí vaše auto, nebo i srovnání se starým autem (úspora, návratnost, bod zvratu) či se srovnávacím autem (\"diesel se spotřebou 6 L/100 km\"). Lze kdykoli změnit v nastavení: nic se neztratí. Se starým autem je investice k návratu cena + další náklady − výnos ze starého auta.",
+        "title": "🚗 Moje auto",
+        "description": "Jen to, co je potřeba pro začátek. Cenu, splátky, pevné náklady, elektřinu a klíče doplníte později: Nastavení → Zařízení a služby → Náklady na auto → Konfigurovat.",
         "data": {
-          "compare": "Co chcete vědět?",
           "name": "Název nového auta",
           "vehicle_type": "Typ nového auta",
           "currency": "Měna (jen jednotky a popisky: uložené částky se nepřepočítávají)",
-          "purchase_price": "Kupní cena",
-          "extra_investment": "Vedlejší náklady (wallbox, registrace…)",
-          "start_date": "Datum začátku (převzetí)",
-          "start_odometer": "Stav km při převzetí (0 = první hodnota senzoru)",
-          "odometer_entity": "Senzor stavu kilometrů (např. MySkoda)",
-          "show_panel": "Zobrazit Náklady na auto v bočním menu"
-        }
-      },
-      "energy": {
-        "title": "Elektřina a účtenky",
-        "description": "Volitelné: senzor energie zásuvky/wallboxu, kterým nabíjíte doma, a entita AI Task, která čte fotky účtenek.",
-        "data": {
-          "electricity_price": "Cena elektřiny doma",
-          "electricity_price_entity": "Senzor ceny elektřiny (volitelný, nahrazuje cenu)",
-          "home_energy_entity": "Senzor energie domácího nabíjení (kWh)",
-          "away_price": "Cena veřejného nabíjení za kWh (volitelné, pro nabíjení bez částky)",
-          "ev_consumption": "Spotřeba elektřiny (kWh/100 km) – pro odhad elektrických km, volitelné",
-          "ev_km_entity": "Senzor elektrických km (volitelný, např. MySkoda)",
-          "petrol_km_entity": "Senzor km na benzin/naftu (volitelný)",
-          "ai_task_entity": "AI Task pro fotky účtenek",
-          "ai_task_backup": "Záložní AI Task, když je první vytížený (volitelné)"
-        }
-      },
-      "payment": {
-        "title": "Platba",
-        "description": "Volitelné: jak se auto platí. Splátky se počítají jako zaplacené, když nastane jejich den. Bez data je první měsíc po datu začátku. Akontace + splátky + poslední splátka by měly dát cenu + další náklady (úroky). Žádná čísla účtů ani smluv.",
-        "data": {
-          "pay_down": "Akontace",
-          "pay_down_old": "Z toho zaplaceno starým autem",
-          "pay_count": "Počet splátek",
-          "pay_amount": "Splátka",
-          "pay_first": "Datum první splátky",
-          "pay_balloon": "Závěrečná navýšená splátka",
-          "pay_balloon_old": "Z toho kryto starým autem"
-        }
-      },
-      "reference": {
-        "title": "Auto pro srovnání",
-        "description": "Staré auto: za každý ujetý km Car Costs spočítá, kolik by stálo palivo.",
-        "data": {
-          "ref_name": "Název starého auta",
-          "ref_fuel": "Palivo",
-          "ref_consumption": "Skutečná spotřeba",
-          "ref_fuel_price": "Cena paliva",
-          "ref_fuel_price_entity": "Senzor ceny paliva (volitelný)",
-          "old_car_sale_price": "Prodejní cena starého auta"
-        }
-      },
-      "reference_car": {
-        "title": "Srovnávací auto",
-        "description": "Auto pro srovnání, například \"Průměrný diesel\" se 6 L/100 km. Za každý ujetý km Car Costs spočítá, kolik by stálo jeho palivo. Nic se nesplácí, pokud nezadáte kupní cenu k návratu.",
-        "data": {
-          "ref_name": "Název (např. Průměrný diesel)",
-          "ref_fuel": "Palivo",
-          "ref_consumption": "Spotřeba",
-          "ref_fuel_price": "Cena paliva",
-          "ref_fuel_price_entity": "Senzor ceny paliva (např. Tankerkönig, volitelné)",
-          "ref_purchase_price": "Kupní cena k návratu (volitelné)"
-        }
-      },
-      "fixed": {
-        "title": "Roční pevné náklady",
-        "description": "Daň, pojištění a servis za rok, s datem splatnosti (pro další výdaj), a ty srovnávacího auta, pokud je. Nechte 0, pokud je nechcete počítat.",
-        "data": {
-          "new_tax": "Moje auto: daň / rok",
-          "new_tax_due": "Daň: příští splatnost (volitelné)",
-          "new_insurance": "Moje auto: pojištění / rok",
-          "new_insurance_due": "Pojištění: příští splatnost (volitelné)",
-          "new_maintenance": "Moje auto: údržba / rok",
-          "new_maintenance_due": "Servis: příští termín (volitelné)",
-          "ref_tax": "Srovnávací auto: daň / rok",
-          "ref_insurance": "Srovnávací auto: pojištění / rok",
-          "ref_maintenance": "Srovnávací auto: údržba / rok",
-          "ref_repairs": "Očekávané opravy srovnávacího auta za rok (volitelné)",
-          "new_depreciation": "Ztráta hodnoty mého auta za rok (volitelné)",
-          "show_tco": "Zobrazit celkové náklady vlastnictví (energie + fixní náklady + koupě)",
-          "own_years": "Počet let pro rozložení koupě (bez splátek)"
-        }
-      },
-      "vehicle": {
-        "title": "Moje auto",
-        "description": "Volitelné. Vyberte zařízení svého auta (z libovolné integrace): Car Costs najde jeho entity, zobrazí kartu „Auto“ a rozpozná nabíjení. Kapacita je využitelná kapacita baterie pro odhad energie rozpoznaného nabíjení. Klíče a zdroje se týkají jen mapy: každý zdroj cen lze vypnout; vedle je jeho stav.",
-        "data": {
           "car_device": "Zařízení auta",
-          "battery_capacity": "Využitelná kapacita baterie",
-          "charge_efficiency": "Účinnost nabíjení",
-          "car_ac_kw": "Auto: nejvyšší výkon AC (Type 2)",
-          "car_dc_kw": "Auto: nejvyšší výkon DC (CCS, 0 = bez DC)",
-          "tank_capacity": "Objem nádrže (pro skutečné náklady na km)",
-          "ocm_key": "Klíč API Open Charge Map (volitelný, nabíječky tam, kde není národní zdroj)",
-          "tankerkoenig_key": "Klíč API Tankerkönig (volitelný, ceny paliv v Německu bez integrace Tankerkönig)",
-          "sources_on": "Zdroje cen na mapě",
-          "car_address": "Zobrazit přibližnou adresu zaparkovaného auta (odešle jeho polohu do OpenStreetMap/Nominatim)"
+          "odometer_entity": "Senzor stavu kilometrů (např. MySkoda)",
+          "start_odometer": "Stav km při převzetí (0 = první hodnota senzoru)",
+          "start_date": "Datum začátku (převzetí)",
+          "show_panel": "Zobrazit Náklady na auto v bočním menu"
         }
       },
       "roles": {
@@ -137,6 +48,212 @@
           "locked": "Zamčeno",
           "last_update": "Poslední aktualizace auta (čas)",
           "openings": "Dveře a okna"
+        }
+      },
+      "compare": {
+        "title": "⚖️ Srovnání",
+        "description": "Jen kolik stojí vaše auto, nebo i srovnání se starým autem (úspora, návratnost) či se srovnávacím autem („diesel se 6 L/100 km“). Údaje druhého auta následují. Při změně se nic zadaného neztratí.",
+        "data": {
+          "compare": "Co chcete vědět?"
+        }
+      },
+      "reference": {
+        "title": "Auto pro srovnání",
+        "description": "Staré auto: za každý ujetý km Car Costs spočítá, kolik by stálo palivo.",
+        "data": {
+          "ref_name": "Název starého auta",
+          "ref_fuel": "Palivo",
+          "ref_consumption": "Skutečná spotřeba",
+          "ref_fuel_price": "Cena paliva",
+          "ref_fuel_price_entity": "Senzor ceny paliva (volitelný)",
+          "old_car_sale_price": "Prodejní cena starého auta"
+        }
+      },
+      "reference_car": {
+        "title": "Srovnávací auto",
+        "description": "Auto pro srovnání, například \"Průměrný diesel\" se 6 L/100 km. Za každý ujetý km Car Costs spočítá, kolik by stálo jeho palivo. Nic se nesplácí, pokud nezadáte kupní cenu k návratu.",
+        "data": {
+          "ref_name": "Název (např. Průměrný diesel)",
+          "ref_fuel": "Palivo",
+          "ref_consumption": "Spotřeba",
+          "ref_fuel_price": "Cena paliva",
+          "ref_fuel_price_entity": "Senzor ceny paliva (např. Tankerkönig, volitelné)",
+          "ref_purchase_price": "Kupní cena k návratu (volitelné)"
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Nastavení Náklady na auto",
+        "description": "Vyberte oddíl: každý se otevře samostatně a uloží se tlačítkem „Odeslat“. Zbytek zůstane, jak je.",
+        "menu_options": {
+          "car": "🚗 Moje auto",
+          "roles": "🔧 Co bylo na autě nalezeno",
+          "compare": "⚖️ Srovnání",
+          "purchase": "💶 Nákup a splátky",
+          "fixed": "📅 Pevné náklady",
+          "energy": "⚡ Elektřina doma a účtenky",
+          "keys": "🔑 Klíče a zdroje",
+          "map": "🗺️ Mapa a upozornění",
+          "app": "🖥️ Aplikace a menu"
+        }
+      },
+      "car": {
+        "title": "🚗 Moje auto",
+        "description": "Jaké je to auto, jeho zařízení (MySkoda nebo jiná integrace auta), senzory, baterie, výkon a nádrž. Využitelná kapacita baterie slouží k odhadu energie rozpoznaného nabíjení.",
+        "data": {
+          "name": "Název nového auta",
+          "vehicle_type": "Typ nového auta",
+          "car_device": "Zařízení auta",
+          "battery_capacity": "Využitelná kapacita baterie",
+          "charge_efficiency": "Účinnost nabíjení",
+          "car_ac_kw": "Auto: nejvyšší výkon AC (Type 2)",
+          "car_dc_kw": "Auto: nejvyšší výkon DC (CCS, 0 = bez DC)",
+          "tank_capacity": "Objem nádrže (pro skutečné náklady na km)",
+          "odometer_entity": "Senzor stavu kilometrů (např. MySkoda)",
+          "ev_km_entity": "Senzor elektrických km (volitelný, např. MySkoda)",
+          "petrol_km_entity": "Senzor km na benzin/naftu (volitelný)",
+          "ev_consumption": "Spotřeba elektřiny (kWh/100 km) – pro odhad elektrických km, volitelné",
+          "start_odometer": "Stav km při převzetí (0 = první hodnota senzoru)",
+          "start_date": "Datum začátku (převzetí)"
+        }
+      },
+      "roles": {
+        "title": "🔧 Co bylo na autě nalezeno",
+        "description": "Nalezeno na zařízení:\n\n{found}\n\nZkontrolujte každou roli: změňte ji, nebo ji vyprázdněte pro vypnutí. Pokud nebylo nastaveno počítadlo kilometrů, navrhne se nalezené.",
+        "data": {
+          "odometer_entity": "Senzor stavu kilometrů (např. MySkoda)",
+          "image": "Obrázek",
+          "location": "Poloha",
+          "battery": "Baterie",
+          "charge_state": "Stav nabíjení",
+          "charge_power": "Nabíjecí výkon",
+          "charge_time": "Zbývající čas nabíjení",
+          "motion": "Auto v pohybu (jízda)",
+          "last_trip": "Konec poslední jízdy (čas)",
+          "range_electric": "Elektrický dojezd",
+          "range_fuel": "Dojezd na palivo",
+          "range_total": "Celkový dojezd",
+          "fuel_level": "Stav paliva",
+          "fuel_average": "Průměrná spotřeba paliva (palubní počítač)",
+          "trip_fuel_average": "Průměrná spotřeba poslední jízdy",
+          "electric_average": "Průměrná spotřeba elektřiny (palubní počítač)",
+          "outside_temperature": "Venkovní teplota",
+          "climate": "Klimatizace",
+          "charge_switch": "Spínač nabíjení",
+          "window_heating": "Vyhřívání oken",
+          "charge_limit": "Limit nabití",
+          "lock": "Zámek",
+          "honk_flash": "Klakson a světla",
+          "flash": "Bliknutí světly",
+          "refresh": "Aktualizovat data",
+          "plug": "Nabíjecí kabel",
+          "locked": "Zamčeno",
+          "last_update": "Poslední aktualizace auta (čas)",
+          "openings": "Dveře a okna"
+        }
+      },
+      "compare": {
+        "title": "⚖️ Srovnání",
+        "description": "Jen kolik stojí vaše auto, nebo i srovnání se starým autem (úspora, návratnost) či se srovnávacím autem („diesel se 6 L/100 km“). Údaje druhého auta následují. Při změně se nic zadaného neztratí.",
+        "data": {
+          "compare": "Co chcete vědět?"
+        }
+      },
+      "reference": {
+        "title": "Auto pro srovnání",
+        "description": "Staré auto: za každý ujetý km Car Costs spočítá, kolik by stálo palivo.",
+        "data": {
+          "ref_name": "Název starého auta",
+          "ref_fuel": "Palivo",
+          "ref_consumption": "Skutečná spotřeba",
+          "ref_fuel_price": "Cena paliva",
+          "ref_fuel_price_entity": "Senzor ceny paliva (volitelný)",
+          "old_car_sale_price": "Prodejní cena starého auta"
+        }
+      },
+      "reference_car": {
+        "title": "Srovnávací auto",
+        "description": "Auto pro srovnání, například \"Průměrný diesel\" se 6 L/100 km. Za každý ujetý km Car Costs spočítá, kolik by stálo jeho palivo. Nic se nesplácí, pokud nezadáte kupní cenu k návratu.",
+        "data": {
+          "ref_name": "Název (např. Průměrný diesel)",
+          "ref_fuel": "Palivo",
+          "ref_consumption": "Spotřeba",
+          "ref_fuel_price": "Cena paliva",
+          "ref_fuel_price_entity": "Senzor ceny paliva (např. Tankerkönig, volitelné)",
+          "ref_purchase_price": "Kupní cena k návratu (volitelné)"
+        }
+      },
+      "purchase": {
+        "title": "💶 Nákup a splátky",
+        "description": "Cena a vedlejší náklady, pak jak se auto platí; vše o splátkách může zůstat prázdné. Splátky se počítají jako zaplacené v den splatnosti. Záloha + splátky + závěrečná splátka by měly dát cenu + vedlejší náklady (úroky). Žádná čísla účtů ani smluv.",
+        "data": {
+          "purchase_price": "Kupní cena",
+          "extra_investment": "Vedlejší náklady (wallbox, registrace…)",
+          "pay_down": "Akontace",
+          "pay_down_old": "Z toho zaplaceno starým autem",
+          "pay_count": "Počet splátek",
+          "pay_amount": "Splátka",
+          "pay_first": "Datum první splátky",
+          "pay_balloon": "Závěrečná navýšená splátka",
+          "pay_balloon_old": "Z toho kryto starým autem",
+          "own_years": "Počet let pro rozložení koupě (bez splátek)"
+        }
+      },
+      "fixed": {
+        "title": "📅 Pevné náklady",
+        "description": "Silniční daň, pojištění a údržba za rok, každá se splatností, a ty srovnávacího auta, pokud je. Nechte 0 pro vynechání.",
+        "data": {
+          "new_tax": "Moje auto: daň / rok",
+          "new_tax_due": "Daň: příští splatnost (volitelné)",
+          "new_insurance": "Moje auto: pojištění / rok",
+          "new_insurance_due": "Pojištění: příští splatnost (volitelné)",
+          "new_maintenance": "Moje auto: údržba / rok",
+          "new_maintenance_due": "Servis: příští termín (volitelné)",
+          "ref_tax": "Srovnávací auto: daň / rok",
+          "ref_insurance": "Srovnávací auto: pojištění / rok",
+          "ref_maintenance": "Srovnávací auto: údržba / rok",
+          "ref_repairs": "Očekávané opravy srovnávacího auta za rok (volitelné)",
+          "new_depreciation": "Ztráta hodnoty mého auta za rok (volitelné)"
+        }
+      },
+      "energy": {
+        "title": "⚡ Elektřina doma a účtenky",
+        "description": "Cena elektřiny doma, senzor energie zásuvky/wallboxu, kde nabíjíte, a entity AI Task, které čtou fotky účtenek.",
+        "data": {
+          "electricity_price": "Cena elektřiny doma",
+          "electricity_price_entity": "Senzor ceny elektřiny (volitelný, nahrazuje cenu)",
+          "home_energy_entity": "Senzor energie domácího nabíjení (kWh)",
+          "away_price": "Cena veřejného nabíjení za kWh (volitelné, pro nabíjení bez částky)",
+          "ai_task_entity": "AI Task pro fotky účtenek",
+          "ai_task_backup": "Záložní AI Task, když je první vytížený (volitelné)"
+        }
+      },
+      "keys": {
+        "title": "🔑 Klíče a zdroje",
+        "description": "Volitelné: mapa funguje i bez klíčů (OpenStreetMap). Prázdné = žádný klíč; zadané klíče zůstávají skryté.\n\n• Open Charge Map: více podrobností o nabíječkách – [získat klíč zdarma]({ocm_link})\n• Tankerkönig: ceny paliv v Německu – [získat klíč zdarma]({tk_link})\n\nKaždý zdroj cen lze vypnout; vedle je jeho stav („ok v 06:10“, „neplatný klíč OCM“).",
+        "data": {
+          "ocm_key": "Klíč Open Charge Map",
+          "tankerkoenig_key": "Klíč Tankerkönig",
+          "sources_on": "Zdroje cen na mapě"
+        }
+      },
+      "map": {
+        "title": "🗺️ Mapa a upozornění",
+        "description": "QR kódy nabíjecích bodů a upozornění na levné tankování se nastavují v aplikaci (Nastavení → QR kódy, Upozornění).",
+        "data": {
+          "car_address": "Zobrazit přibližnou adresu zaparkovaného auta (odešle jeho polohu do OpenStreetMap/Nominatim)"
+        }
+      },
+      "app": {
+        "title": "🖥️ Aplikace a menu",
+        "description": "Aplikace se řídí jazykem Home Assistantu; každý telefon si může v Nastavení aplikace zvolit jiný jazyk a úvodní stránku.",
+        "data": {
+          "show_panel": "Zobrazit Náklady na auto v bočním menu",
+          "currency": "Měna (jen jednotky a popisky: uložené částky se nepřepočítávají)",
+          "show_tco": "Zobrazit celkové náklady vlastnictví (energie + fixní náklady + koupě)"
         }
       }
     },
@@ -145,150 +262,10 @@
       "payment_old": "Staré auto zde kryje {covered}, ale jeho prodejní cena je {sale}. Opravte, nebo odešlete znovu a nechte tak."
     }
   },
-  "options": {
-    "step": {
-      "init": {
-        "title": "Vaše auto",
-        "description": "Co chcete vědět? Jen kolik stojí vaše auto, nebo i srovnání se starým autem (úspora, návratnost, bod zvratu) či se srovnávacím autem (\"diesel se spotřebou 6 L/100 km\"). Lze kdykoli změnit v nastavení: nic se neztratí. Se starým autem je investice k návratu cena + další náklady − výnos ze starého auta.",
-        "data": {
-          "compare": "Co chcete vědět?",
-          "name": "Název nového auta",
-          "vehicle_type": "Typ nového auta",
-          "currency": "Měna (jen jednotky a popisky: uložené částky se nepřepočítávají)",
-          "purchase_price": "Kupní cena",
-          "extra_investment": "Vedlejší náklady (wallbox, registrace…)",
-          "start_date": "Datum začátku (převzetí)",
-          "start_odometer": "Stav km při převzetí (0 = první hodnota senzoru)",
-          "odometer_entity": "Senzor stavu kilometrů (např. MySkoda)",
-          "show_panel": "Zobrazit Náklady na auto v bočním menu"
-        }
-      },
-      "energy": {
-        "title": "Elektřina a účtenky",
-        "description": "Volitelné: senzor energie zásuvky/wallboxu, kterým nabíjíte doma, a entita AI Task, která čte fotky účtenek.",
-        "data": {
-          "electricity_price": "Cena elektřiny doma",
-          "electricity_price_entity": "Senzor ceny elektřiny (volitelný, nahrazuje cenu)",
-          "home_energy_entity": "Senzor energie domácího nabíjení (kWh)",
-          "away_price": "Cena veřejného nabíjení za kWh (volitelné, pro nabíjení bez částky)",
-          "ev_consumption": "Spotřeba elektřiny (kWh/100 km) – pro odhad elektrických km, volitelné",
-          "ev_km_entity": "Senzor elektrických km (volitelný, např. MySkoda)",
-          "petrol_km_entity": "Senzor km na benzin/naftu (volitelný)",
-          "ai_task_entity": "AI Task pro fotky účtenek",
-          "ai_task_backup": "Záložní AI Task, když je první vytížený (volitelné)"
-        }
-      },
-      "payment": {
-        "title": "Platba",
-        "description": "Volitelné: jak se auto platí. Splátky se počítají jako zaplacené, když nastane jejich den. Bez data je první měsíc po datu začátku. Akontace + splátky + poslední splátka by měly dát cenu + další náklady (úroky). Žádná čísla účtů ani smluv.",
-        "data": {
-          "pay_down": "Akontace",
-          "pay_down_old": "Z toho zaplaceno starým autem",
-          "pay_count": "Počet splátek",
-          "pay_amount": "Splátka",
-          "pay_first": "Datum první splátky",
-          "pay_balloon": "Závěrečná navýšená splátka",
-          "pay_balloon_old": "Z toho kryto starým autem"
-        }
-      },
-      "reference": {
-        "title": "Auto pro srovnání",
-        "description": "Staré auto: za každý ujetý km Car Costs spočítá, kolik by stálo palivo.",
-        "data": {
-          "ref_name": "Název starého auta",
-          "ref_fuel": "Palivo",
-          "ref_consumption": "Skutečná spotřeba",
-          "ref_fuel_price": "Cena paliva",
-          "ref_fuel_price_entity": "Senzor ceny paliva (volitelný)",
-          "old_car_sale_price": "Prodejní cena starého auta"
-        }
-      },
-      "reference_car": {
-        "title": "Srovnávací auto",
-        "description": "Auto pro srovnání, například \"Průměrný diesel\" se 6 L/100 km. Za každý ujetý km Car Costs spočítá, kolik by stálo jeho palivo. Nic se nesplácí, pokud nezadáte kupní cenu k návratu.",
-        "data": {
-          "ref_name": "Název (např. Průměrný diesel)",
-          "ref_fuel": "Palivo",
-          "ref_consumption": "Spotřeba",
-          "ref_fuel_price": "Cena paliva",
-          "ref_fuel_price_entity": "Senzor ceny paliva (např. Tankerkönig, volitelné)",
-          "ref_purchase_price": "Kupní cena k návratu (volitelné)"
-        }
-      },
-      "fixed": {
-        "title": "Roční pevné náklady",
-        "description": "Daň, pojištění a servis za rok, s datem splatnosti (pro další výdaj), a ty srovnávacího auta, pokud je. Nechte 0, pokud je nechcete počítat.",
-        "data": {
-          "new_tax": "Moje auto: daň / rok",
-          "new_tax_due": "Daň: příští splatnost (volitelné)",
-          "new_insurance": "Moje auto: pojištění / rok",
-          "new_insurance_due": "Pojištění: příští splatnost (volitelné)",
-          "new_maintenance": "Moje auto: údržba / rok",
-          "new_maintenance_due": "Servis: příští termín (volitelné)",
-          "ref_tax": "Srovnávací auto: daň / rok",
-          "ref_insurance": "Srovnávací auto: pojištění / rok",
-          "ref_maintenance": "Srovnávací auto: údržba / rok",
-          "ref_repairs": "Očekávané opravy srovnávacího auta za rok (volitelné)",
-          "new_depreciation": "Ztráta hodnoty mého auta za rok (volitelné)",
-          "show_tco": "Zobrazit celkové náklady vlastnictví (energie + fixní náklady + koupě)",
-          "own_years": "Počet let pro rozložení koupě (bez splátek)"
-        }
-      },
-      "vehicle": {
-        "title": "Moje auto",
-        "description": "Volitelné. Vyberte zařízení svého auta (z libovolné integrace): Car Costs najde jeho entity, zobrazí kartu „Auto“ a rozpozná nabíjení. Kapacita je využitelná kapacita baterie pro odhad energie rozpoznaného nabíjení. Klíče a zdroje se týkají jen mapy: každý zdroj cen lze vypnout; vedle je jeho stav.",
-        "data": {
-          "car_device": "Zařízení auta",
-          "battery_capacity": "Využitelná kapacita baterie",
-          "charge_efficiency": "Účinnost nabíjení",
-          "car_ac_kw": "Auto: nejvyšší výkon AC (Type 2)",
-          "car_dc_kw": "Auto: nejvyšší výkon DC (CCS, 0 = bez DC)",
-          "tank_capacity": "Objem nádrže (pro skutečné náklady na km)",
-          "ocm_key": "Klíč API Open Charge Map (volitelný, nabíječky tam, kde není národní zdroj)",
-          "tankerkoenig_key": "Klíč API Tankerkönig (volitelný, ceny paliv v Německu bez integrace Tankerkönig)",
-          "sources_on": "Zdroje cen na mapě",
-          "car_address": "Zobrazit přibližnou adresu zaparkovaného auta (odešle jeho polohu do OpenStreetMap/Nominatim)"
-        }
-      },
-      "roles": {
-        "title": "Co bylo na autě nalezeno",
-        "description": "Nalezeno na zařízení:\n\n{found}\n\nZkontrolujte každou roli: změňte ji, nebo ji vyprázdněte pro vypnutí. Pokud nebylo nastaveno počítadlo kilometrů, navrhne se nalezené.",
-        "data": {
-          "odometer_entity": "Senzor stavu kilometrů (např. MySkoda)",
-          "image": "Obrázek",
-          "location": "Poloha",
-          "battery": "Baterie",
-          "charge_state": "Stav nabíjení",
-          "charge_power": "Nabíjecí výkon",
-          "charge_time": "Zbývající čas nabíjení",
-          "motion": "Auto v pohybu (jízda)",
-          "last_trip": "Konec poslední jízdy (čas)",
-          "range_electric": "Elektrický dojezd",
-          "range_fuel": "Dojezd na palivo",
-          "range_total": "Celkový dojezd",
-          "fuel_level": "Stav paliva",
-          "fuel_average": "Průměrná spotřeba paliva (palubní počítač)",
-          "trip_fuel_average": "Průměrná spotřeba poslední jízdy",
-          "electric_average": "Průměrná spotřeba elektřiny (palubní počítač)",
-          "outside_temperature": "Venkovní teplota",
-          "climate": "Klimatizace",
-          "charge_switch": "Spínač nabíjení",
-          "window_heating": "Vyhřívání oken",
-          "charge_limit": "Limit nabití",
-          "lock": "Zámek",
-          "honk_flash": "Klakson a světla",
-          "flash": "Bliknutí světly",
-          "refresh": "Aktualizovat data",
-          "plug": "Nabíjecí kabel",
-          "locked": "Zamčeno",
-          "last_update": "Poslední aktualizace auta (čas)",
-          "openings": "Dveře a okna"
-        }
-      }
-    },
-    "error": {
-      "payment_total": "Akontace + splátky + závěrečná splátka = {paid}, ale cena + další náklady = {price}. Opravte, nebo odešlete znovu a nechte tak.",
-      "payment_old": "Staré auto zde kryje {covered}, ale jeho prodejní cena je {sale}. Opravte, nebo odešlete znovu a nechte tak."
+  "issues": {
+    "fixed_costs_missing": {
+      "title": "{name}: doplňte pevné náklady",
+      "description": "Roční náklady auta {name} (daň, pojištění, údržba) ještě nejsou zadány. Otevřete Nastavení → Zařízení a služby → Náklady na auto → Konfigurovat → 📅 Pevné náklady. Nechte 0, co se netýká."
     }
   },
   "selector": {

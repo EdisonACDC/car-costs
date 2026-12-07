@@ -64,6 +64,7 @@ __all__ = [
 ]
 
 RADII = (5, 10, 25)
+QUICK_WAIT = sources.QUICK_WAIT  # 0.5.1b5: what the app's map waits for the sources
 MAX_PRICED = 100  # priced charging stations shown beyond the nearest ones
 MAX_FUEL = 300
 TILES = "https://tile.openstreetmap.org/{z}/{x}/{y}.png"
@@ -432,8 +433,10 @@ async def map_data(
     center_on: str,
     force: bool = False,
     place: tuple[float, float] | None = None,
+    wait: float | None = None,
 ) -> dict[str, Any]:
-    """What is around the car, home or a place looked at (which is not remembered)."""
+    """What is around the car, home or a place looked at (which is not remembered). With
+    `wait` (the app's map) the sources that did not answer by then are in "pending"."""
     hass = tracker.hass
     radius = radius if radius in RADII else 10
     home = {"lat": hass.config.latitude, "lon": hass.config.longitude}
@@ -450,12 +453,14 @@ async def map_data(
     center = (spot["lat"], spot["lon"])
     lat, lon = round(center[0], 2), round(center[1], 2)  # about a kilometre: all that is sent
 
-    charging, petrol = await asyncio.gather(
-        sources.around(tracker, "charger", lat, lon, radius, force),
-        sources.around(tracker, "fuel", lat, lon, radius, force),
-    )
-    chargers, c_sources, c_errors, c_at, old = charging
-    fuel, f_sources, f_errors, f_at, f_old = petrol
+    async def ask(kind: str) -> tuple[Any, ...]:
+        if wait is None:  # every answer (the alerts)
+            return (*await sources.around(tracker, kind, lat, lon, radius, force), [])
+        return await sources.collect(tracker, kind, lat, lon, radius, force, wait)
+
+    charging, petrol = await asyncio.gather(ask("charger"), ask("fuel"))
+    chargers, c_sources, c_errors, c_at, old, c_pending = charging
+    fuel, f_sources, f_errors, f_at, f_old, f_pending = petrol
     own = own_points(tracker, chargers, (lat, lon), radius)
     if _known_enough(c_sources, c_errors):
         tracker.ask_where([p["entry"] for p in own if not p["name"]])
@@ -511,10 +516,12 @@ async def map_data(
         "mine": mine,
         "sources": c_sources + f_sources,
         "errors": c_errors + f_errors,
+        "pending": {"chargers": c_pending, "fuel": f_pending},  # 0.5.1b5: asked again soon
         "updated": {"chargers": c_at, "fuel": f_at},
         "stale": {"chargers": c_at if old else None, "fuel": f_at if f_old else None},
         "country": country_of(lat, lon),
         "providers": sources.status(tracker),
+        "coverage": sources.coverage(tracker),
         "car_kw": car_kw,
     }
 

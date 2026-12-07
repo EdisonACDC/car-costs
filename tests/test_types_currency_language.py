@@ -15,6 +15,7 @@ from custom_components.car_costs.const import DOMAIN
 from custom_components.car_costs.lang import LANGS, TEXTS
 from custom_components.car_costs.receipt import structure
 
+from .flows import fields, saved, section
 from .test_car_costs import BASE, _setup, val
 
 ROOT = Path(__file__).parent.parent / "custom_components" / "car_costs"
@@ -142,28 +143,12 @@ async def test_currency_changes_units_only(hass: HomeAssistant, currency: str) -
 
 async def test_options_flow_offers_the_new_fields(hass: HomeAssistant) -> None:
     entry = await _setup(hass)
-    r = await hass.config_entries.options.async_init(entry.entry_id)
-    assert {"vehicle_type", "currency"} <= {str(k) for k in r["data_schema"].schema}
-    base = {k: BASE[k] for k in ("name", "purchase_price", "extra_investment", "start_date")}
-    r = await hass.config_entries.options.async_configure(
-        r["flow_id"], {**base, "start_odometer": 10, "currency": "CZK"}
-    )
-    fields = {str(k) for k in r["data_schema"].schema}
-    assert {"away_price", "ev_km_entity", "petrol_km_entity"} <= fields
-    r = await hass.config_entries.options.async_configure(r["flow_id"], {"electricity_price": 6.5})
-    r = await hass.config_entries.options.async_configure(
-        r["flow_id"],
-        {
-            "ref_name": "Passat",
-            "ref_fuel": "diesel",
-            "ref_consumption": 6,
-            "ref_fuel_price": 38.9,
-            "old_car_sale_price": 250000,
-        },
-    )
-    assert r["step_id"] == "payment"
-    r = await hass.config_entries.options.async_configure(r["flow_id"], {})
-    assert {"ref_repairs", "new_depreciation"} <= {str(k) for k in r["data_schema"].schema}
+    assert "vehicle_type" in fields(await section(hass, entry, "car"))
+    assert {"away_price"} <= fields(await section(hass, entry, "energy"))
+    assert {"ev_km_entity", "petrol_km_entity"} <= fields(await section(hass, entry, "car"))
+    entry = await saved(hass, entry, "app", {"currency": "CZK"})
+    assert entry.runtime_data.currency == "CZK"
+    assert {"ref_repairs", "new_depreciation"} <= fields(await section(hass, entry, "fixed"))
 
 
 async def test_repairs_and_depreciation(hass: HomeAssistant) -> None:

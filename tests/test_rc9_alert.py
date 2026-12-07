@@ -212,3 +212,20 @@ async def test_home_is_said_when_it_costs_less(hass: HomeAssistant, monkeypatch)
     monkeypatch.setattr(type(tracker), "electricity_price", property(lambda _s: 0.29))
     sent = await ra.check(tracker, NOON)
     assert sent is not None and "0,29" in sent["message"]
+
+
+# 0.5.1b2: only the kinds that suit the car
+async def test_only_the_kinds_that_suit_the_car(hass: HomeAssistant, monkeypatch) -> None:
+    tracker = await _car(hass)
+    kind = ["phev"]
+    monkeypatch.setattr(type(tracker), "vehicle_type", property(lambda _self: kind[0]))
+    assert ra.kinds(tracker) == ("battery", "petrol", "both")
+    assert ra.set_options(tracker, {"kind": "diesel"})["kind"] == "both"  # no diesel hybrid
+    assert ra.set_options(tracker, {"kind": "petrol"})["kind"] == "petrol"
+    kind[0] = "electric"
+    assert ra.kinds(tracker) == ("battery",)
+    assert ra.options(tracker)["kind"] == "battery"  # petrol, chosen before, does not suit it
+    kind[0] = "combustion"
+    assert ra.kinds(tracker) == ("petrol", "diesel")
+    assert ra.options(tracker)["kind"] == "petrol"  # still suits it
+    assert ra.set_options(tracker, {"kind": "battery"})["kind"] == "petrol"

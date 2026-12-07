@@ -131,6 +131,17 @@ function headHtml() {
     ${edit ? `<div class="chips">${edit}</div>` : ""}</section>`;
 }
 
+/** 051: the car's own integration (MySkoda, …) not connected: said, instead of the battery
+ * and the picture going away without a word. */
+function linkHtml() {
+  const l = car.link;
+  if (!l) return "";
+  const text = l.reason === "auth"
+    ? t(l.maker ? "car_link_auth" : "car_link_auth_plain", { name: l.integration, maker: l.maker })
+    : t("car_link_down", { name: l.integration });
+  return `<div class="note warn carlink" id="car-link" role="status">⚠️ ${esc(text)}</div>`;
+}
+
 function batteryHtml() {
   const b = car.battery;
   if (b.level == null && !b.state) return "";
@@ -272,7 +283,7 @@ function draw() {
   aged = aging();
   const focused = document.activeElement?.id === "car-code";
   const activityOpen = $("#activity", el)?.open;
-  el.innerHTML = `${headHtml()}${car.can_control ? "" : `<div class="note readonly">${esc(t("car_readonly"))}</div>`}
+  el.innerHTML = `${headHtml()}${linkHtml()}${car.can_control ? "" : `<div class="note readonly">${esc(t("car_readonly"))}</div>`}
     ${batteryHtml()}${rangeHtml()}${climateHtml()}${securityHtml()}${positionHtml()}${activityHtml()}`;
   if (activityOpen) $("#activity", el).open = true;
   const field = $("#car-code", el);

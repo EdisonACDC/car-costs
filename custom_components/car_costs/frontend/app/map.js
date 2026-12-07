@@ -9,7 +9,7 @@
 import { mapsApp, mapsUrl, NAMES } from "./open.js?v=__VERSION__";
 import * as auth from "./auth.js?v=__VERSION__";
 import { LoginRequired, ApiError } from "./auth.js?v=__VERSION__";
-import { t, num, symbol, shortDate, clockLabel, relativeDay, isoDay } from "./i18n.js?v=__VERSION__";
+import { t, num, symbol, shortDate, clockLabel, relativeDay, isoDay, lang } from "./i18n.js?v=__VERSION__";
 import { $, $$, esc, buzz, openSheet, toast, errorText, parseNum } from "./ui.js?v=__VERSION__";
 import { myPosition } from "./locate.js?v=__VERSION__";
 import { searchBox, focusSearch, filterCount, isSaved, toggleSaved, takeMeUrl } from "./search.js?v=__VERSION__";
@@ -24,9 +24,15 @@ const RADII = [5, 10, 25];
 const FUELS = ["e10", "e5", "p98", "diesel", "lpg", "cng"];
 const USUAL = ["e10", "e5", "diesel"];
 const TANKERKOENIG = ["tankerkoenig", "home_assistant"];
+const OSM = ["openstreetmap", "openstreetmap_fuel"];   // positions everywhere, never prices
+const OCM_KEYS = "https://openchargemap.org/site/profile/applications";
 const CHARGERS_EVERY = 15 * 60000;
 const FUEL_EVERY = 5 * 60000;
 const AGAIN_AFTER = 61000;   // chargers that could not be asked: once more, by itself
+// 051b5: Home Assistant answers after a few seconds with what came; the slower sources
+// (Overpass) go on there and are asked for again this often, while they are still coming
+const PENDING_AFTER = 2500;
+const PENDING_TRIES = 24;
 const SHOWN = 12;
 const MINE_SHOWN = 4;
 const FUEL_CREDIT = "Daten: Tankerkönig / MTS-K, CC BY 4.0";
@@ -50,6 +56,7 @@ const view = {
 };
 let dest = null;          // the place searched for: {name, detail, lat, lon}, while the app is open
 let data = null, dataKey = "", fetched = 0, failed = "", job = 0, busy = false, signature = "";
+let followups = 0;        // asks made for the sources still coming (051b5)
 let box = null, map = null, layer = null, popup = null, fitted = "";
 let sheet = null;         // the list's sheet over the map (phone)
 let selected = null;      // {kind, id}: the place whose bubble is open
@@ -108,7 +115,7 @@ function addTiles(L, to) {
       return img;
     },
   });
-  new Tiles({ maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(to);
+  new Tiles({ maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a> contributors, ODbL' }).addTo(to);
   to.attributionControl.setPrefix(false);
 }
 
@@ -165,6 +172,7 @@ async function load({ force = false, quiet = false } = {}) {
     if (mine !== job) return;
     body.mine.forEach((m, i) => { m.id ??= `m${i}`; });
     data = body; dataKey = wanted; fetched = Date.now();
+    followUp(mine, quiet);
   } catch (e) {
     if (mine !== job) return;
     busy = false;
@@ -176,6 +184,16 @@ async function load({ force = false, quiet = false } = {}) {
   }
   busy = false;
   draw();
+}
+
+/** The sources Home Assistant is still asking: what came is shown, the rest is asked for again. */
+const pendingIds = (kind) => (kind ? data?.pending?.[kind] || [] : [...(data?.pending?.chargers || []), ...(data?.pending?.fuel || [])]);
+function followUp(mine, quiet) {
+  if (!quiet) followups = 0;
+  if (!pendingIds().length) { followups = 0; return; }
+  if (followups >= PENDING_TRIES) return;   // the five-second check and AGAIN_AFTER go on
+  followups += 1;
+  setTimeout(() => { if (mine === job && !busy && !document.hidden && $("#mapview")) load({ quiet: true }); }, PENDING_AFTER);
 }
 
 export const mapHtml = () => `<header class="top"><div><h1>${esc(t("nav_map"))}</h1></div></header><div id="mapview"></div>`;
@@ -201,6 +219,13 @@ const sourceOf = (item) => item.provider || item.source;
 /** "IT · MIMIT"; a place of my own comes from my charges. */
 const origin = (item) => (item.own ? t("map_own_source") : [item.country, provider(sourceOf(item)).name].filter(Boolean).join(" · "));
 const chargerName = (item) => item.name || t("map_unknown_station");
+const fromOsm = (item) => OSM.includes(sourceOf(item));
+/** Does this country have a source of prices of this kind (the settings' table)? */
+const pricedIn = (kind, country) => !!data?.coverage?.find((r) => r.country === country)?.[kind === "fuel" ? "fuel_prices" : "charger_prices"]?.length;
+/** "Position from OpenStreetMap · price not available (in this country)". */
+const osmNote = (kind, item) => t(pricedIn(kind, item.country) ? "map_osm_note" : "map_osm_note_country");
+/** What a charger without a price says instead. */
+const noPrice = (item) => item.price_text || (fromOsm(item) ? osmNote("chargers", item) : t("map_no_price"));
 /** "yesterday at 08:00"; a source that only knows the day gives the day. */
 export function whenLabel(iso) {
   if (!iso) return "";
@@ -267,7 +292,7 @@ function power(c) {
   return [c.dc_kw ? `DC ${num(c.dc_kw, 0)} kW` : "", c.ac_kw ? `AC ${num(c.ac_kw, 0)} kW` : ""].filter(Boolean).join(" · ");
 }
 const availability = (c) => (c.total == null ? "" : c.free == null ? t("map_unknown_free", { n: c.total }) : t("map_free", { free: c.free, n: c.total }));
-const priceText = (c) => (c.price != null ? `${euro(c.price, c.currency)}/kWh${c.extra_fees ? " +" : ""}` : c.price_text || t("map_no_price"));
+const priceText = (c) => (c.price != null ? `${euro(c.price, c.currency)}/kWh${c.extra_fees ? " +" : ""}` : noPrice(c));
 const shownPrice = (kind, item) => {
   const price = priceOf(kind, item);
   if (kind === "fuel") return price != null ? euro(price, item.currency) : "–";
@@ -289,9 +314,11 @@ function row(kind, item, best, peek = false) {
   const unpriced = !fuel && priceOf(kind, item) == null;
   const card = !fuel && byCard(item);
   // without a public price, what I paid there is its price
-  const note = [unpriced ? item.price_text || t("map_no_price")
-    : card ? [card.name, item.price != null ? t("map_public", { price: euro(item.price) }) : ""].filter(Boolean).join(" · ")
-      : !fuel && !item.own && item.price == null ? item.price_text || t("map_no_price") : "",
+  const note = [fuel ? (fromOsm(item) && !hasPrice("fuel", item) ? osmNote("fuel", item) : "")
+    : unpriced ? noPrice(item)
+      : card ? [card.name, item.price != null ? t("map_public", { price: euro(item.price) }) : ""].filter(Boolean).join(" · ")
+        : !item.own && item.price == null ? noPrice(item) : "",
+  item.customers ? t("map_customers") : "",
   !fuel && item.direct_wins ? t("map_direct_wins") : ""].filter(Boolean).join(" · ");
   const mine = !fuel && item.mine ? paid(item.mine) : "";
   const ids = peek ? `data-peek="${esc(item.id)}"` : `data-place="${esc(item.id)}"`;
@@ -309,15 +336,18 @@ function section(kind, title) {
 }
 
 /** The chargers could not be asked: nothing is known, which is not "none here". */
-const missing = () => !!data?.errors.includes("chargers_failed");
+const missing = () => !!data?.errors.some((e) => e === "chargers_failed" || e === "osm_unavailable" || e === "osm_fuel_unavailable");
 const loading = () => !!data?.errors.some((e) => e.endsWith("_loading"));
 
 /** Why a list is empty: it says so instead of just being empty. */
 function emptyText(kind) {
   if (data[kind].length) return "map_filtered";
   const has = (e) => data.errors.includes(e);
-  if (has(`${kind}_loading`)) return "map_loading_source";
+  if (has(`${kind}_loading`) || pendingIds(kind).length) return "map_loading_source";
   if (has(`${kind}_failed`)) return "map_again";
+  // 051b3: OpenStreetMap neither from GitHub nor from Overpass: the note says it, the list
+  // says it is asked again in a minute
+  if (has(kind === "chargers" ? "osm_unavailable" : "osm_fuel_unavailable")) return "map_again";
   if (kind === "fuel" && (has("no_fuel_country") || has("no_fuel_source"))) return "map_no_fuel_here";
   if (kind === "chargers" && has("chargers_need_key")) return "map_no_chargers_here";
   return "map_none";
@@ -362,7 +392,9 @@ function lists() {
   if (!data) return `<div class="empty"><div class="spin"></div>${esc(t("loading"))}</div>`;
   const stale = data.stale?.chargers, staleFuel = data.stale?.fuel;
   const unpriced = view.chargers && data.chargers.length > 0 && data.chargers.every((c) => !hasPrice("chargers", c) && c.best_price == null);
-  const notes = [...new Set(data.errors)].map((e) => `<div class="note warn">${esc(problem(e))}</div>`).join("")
+  const notes = [...new Set(data.errors)].map((e) => (e === "ocm_bad_key"
+    ? `<div class="note warn" id="map-ocm-key">${esc(t("map_ocm_bad_key"))} <a href="${OCM_KEYS}" target="_blank" rel="noopener">${esc(t("map_ocm_new_key"))} ↗</a></div>`
+    : `<div class="note warn">${esc(problem(e))}</div>`)).join("")
     + (view.chargers && stale ? `<div class="note warn" id="map-stale">${esc(t("map_stale", { time: clockLabel(stale) }))}</div>` : "")
     + (view.fuel && staleFuel ? `<div class="note warn" id="map-stale-fuel">${esc(t("map_stale_fuel", { when: whenLabel(staleFuel) }))}</div>` : "")
     + (unpriced ? `<div class="note" id="map-unpriced">${esc(t("map_chargers_unpriced"))}</div>` : "");
@@ -514,11 +546,13 @@ function starred() {
 function bar() {
   if (!data) return "";
   const times = ["chargers", "fuel"].filter((k) => view[k]).map((k) => data.updated?.[k]).filter(Boolean).sort();
-  const names = shownSources().map((p) => p.name);
+  const names = [...new Set(shownSources().map((p) => p.name))];   // OpenStreetMap gives both kinds
   const today = times.length && isoDay(new Date(times[0])) === isoDay(new Date());
   const since = !times.length ? "" : today ? t("map_updated", { time: clockLabel(times[0]) }) : t("map_updated_on", { when: whenLabel(times[0]) });
   const text = [since, ...names].filter(Boolean).join(" · ");
-  return `<div class="pricebar"><span id="map-updated">${esc(text)}</span><button class="chip ${busy ? "turning" : ""}" data-refresh aria-label="${esc(t("map_refresh"))}" title="${esc(t("map_refresh"))}" ${busy ? "disabled" : ""}><span>↻</span></button></div>`;
+  const coming = [...new Set(["chargers", "fuel"].filter((k) => view[k]).flatMap(pendingIds).map((id) => provider(id).name))];
+  const more = coming.length ? `<span class="coming" id="map-coming"><span class="spin small"></span>${esc(t("map_coming", { names: coming.join(", ") }))}</span>` : "";
+  return `<div class="pricebar"><span id="map-updated">${esc(text)}</span>${more}<button class="chip ${busy ? "turning" : ""}" data-refresh aria-label="${esc(t("map_refresh"))}" title="${esc(t("map_refresh"))}" ${busy ? "disabled" : ""}><span>↻</span></button></div>`;
 }
 function drawBar() { const el = $("#mapbar"); if (el) el.innerHTML = bar(); }
 
@@ -703,7 +737,8 @@ function markers(L) {
 
 let credited = new Set();
 function credit() {
-  const wanted = new Set(shownSources().filter((p) => !TANKERKOENIG.includes(p.id)).map((p) => esc(p.attribution)));
+  // OpenStreetMap is named by the tiles already
+  const wanted = new Set(shownSources().filter((p) => !TANKERKOENIG.includes(p.id) && !OSM.includes(p.id)).map((p) => esc(p.attribution)));
   if (fuelPriced()) wanted.add(FUEL_CREDIT);
   for (const text of credited) if (!wanted.has(text)) map.attributionControl.removeAttribution(text);
   for (const text of wanted) if (!credited.has(text)) map.attributionControl.addAttribution(text);
@@ -899,6 +934,12 @@ function details(kind, item, { highlight = null } = {}) {
         item.direct_wins && ["✓", t("map_direct_wins")],
       ]),
     fuel && item.open != null && [t("map_availability"), t(item.open ? "map_open_now" : "map_closed")],
+    fuel && !hasPrice("fuel", item) && item.grades?.length && [t("map_fuels"), item.grades.map((g) => t(`grade_${g}`)).join(", ")],
+    fuel && fromOsm(item) && !hasPrice("fuel", item) && ["ℹ️", osmNote("fuel", item)],
+    item.customers && ["⚠️", t("map_customers")],
+    item.fee === false && item.price == null && ["✓", t("map_fee_free")],
+    item.hours && item.hours !== "24/7" && [t("map_hours"), item.hours],
+    item.hours === "24/7" && [t("map_hours"), "24/7"],
     item.price_sources?.kwh && [t("map_price_from"), provider(item.price_sources.kwh).name],
     hasPrice(kind, item) && item.price_at && [t("map_time"), whenLabel(item.price_at)],
     [t("map_source"), origin(item)],
@@ -951,13 +992,55 @@ function openMine(m) {
 }
 
 // ------------------------------------------------------- the list of sources
-/** Settings: every source of prices, its state, and the words its licence asks for. */
-export function sourcesHtml(list) {
-  if (!list?.length) return "";
+const regionName = (code) => { try { return new Intl.DisplayNames([lang], { type: "region" }).of(code) || code; } catch { return code; } };
+const KEY_PAGES = { tankerkoenig: "https://creativecommons.tankerkoenig.de/", openchargemap: OCM_KEYS };
+
+/** For each country: petrol stations and charging stations, with what is known of them and from
+ * whom; where nothing needs a key it says so. */
+function coverageHtml(rows) {
+  if (!rows?.length) return "";
+  const others = rows.find((r) => r.country === "*");
+  const osm = (others?.everywhere || []).some((s) => s.id === "openstreetmap");
+  const osmFuel = (others?.everywhere || []).some((s) => s.id === "openstreetmap_fuel");
+  const said = (list) => (list.length ? `${t("cov_yes")} (${list.map((s) => s.name).join(", ")})` : t("cov_no"));
+  const line = (label, value) => `<span class="covline"><span class="k">${esc(label)}</span> ${esc(value)}</span>`;
+  const fuel = (r) => {
+    const keyed = r.fuel_prices.filter((s) => s.key);
+    return [line(t("cov_price"), said(r.fuel_prices)),
+      !r.fuel_prices.length || keyed.some((s) => !s.has_key) ? line(t("cov_position"), osmFuel ? `${t("cov_yes")} (OpenStreetMap)` : t("cov_no")) : "",
+      keyed.length ? `<small class="${keyed.some((s) => !s.has_key) ? "warnline" : ""}">${esc(keyed.map((s) => s.name).join(", "))}: ${esc(t(keyed.some((s) => !s.has_key) ? "cov_key_missing" : "cov_with_key"))}</small>` : ""].join("");
+  };
+  const chargers = (r) => {
+    const places = [...(osm ? ["OpenStreetMap"] : []), ...r.charger_places.map((s) => s.name)];
+    return [line(t("cov_position"), places.length ? `${t("cov_yes")} (${places.join(", ")})` : t("cov_no")),
+      line(t("cov_price"), said(r.charger_prices)), line(t("cov_status"), said(r.charger_live))].join("");
+  };
+  const free = (r) => ![...r.fuel_prices, ...r.charger_places].some((s) => s.key);
+  const row = (r) => `<div class="covrow" data-country="${esc(r.country)}"><div class="covname">${esc(r.country === "*" ? t("cov_others") : `${r.country} · ${regionName(r.country)}`)}${free(r) ? `<small>${esc(t("cov_no_signup"))}</small>` : ""}</div>
+    <div class="covcell"><b>${esc(t("cov_fuel"))}</b>${fuel(r)}</div><div class="covcell"><b>${esc(t("cov_chargers"))}</b>${chargers(r)}</div></div>`;
+  // 051b4: in "Keys and sources", closed until asked for
+  return `<details class="group glass" id="coverage"><summary><h3>${esc(t("cov_title"))}</h3></summary>${rows.map(row).join("")}</details>`;
+}
+
+/** The keys: none is needed, each adds prices or details. */
+function keysHtml(list) {
+  const keyed = (list || []).filter((s) => s.key);
+  if (!keyed.length) return "";
+  const state = (s) => (s.state === "bad_key" ? t("src_state_bad_key") : s.state === "needs_key" ? t("cov_key_none") : t("cov_key_ok"));
+  const line = (s) => `<div class="srcrow"><div class="srchead"><span>${esc(s.name)}<small>${esc(s.countries.join(", ") || t("src_everywhere"))} · ${esc(t(s.kind === "fuel" ? "map_fuel" : "map_chargers"))}</small></span><span class="vv ${s.state === "bad_key" ? "neg" : ""}">${esc(state(s))}</span></div>
+    ${KEY_PAGES[s.id] ? `<a href="${esc(KEY_PAGES[s.id])}" target="_blank" rel="noopener">${esc(t("cov_get_key"))} ↗</a>` : ""}</div>`;
+  return `<section class="group glass" id="keys"><h3>${esc(t("cov_optional"))}</h3><div class="footnote">${esc(t("cov_optional_note"))}</div>${keyed.map(line).join("")}</section>`;
+}
+
+/** Settings: which country has what, the optional keys, then every source of prices, its state,
+ * and the words its licence asks for. */
+export function sourcesHtml(list, coverage, keysPart = "") {
+  if (!list?.length) return keysPart;
   const state = (s) => (s.state === "unused" ? t("src_state_unused") : t(`src_state_${s.state}`, { time: s.at ? clockLabel(s.at) : "" }));
   const line = (s) => `<div class="srcrow"><div class="srchead"><span>${esc(s.name)}<small>${esc(s.countries.join(", ") || t("src_everywhere"))} · ${esc(t(s.kind === "fuel" ? "map_fuel" : "map_chargers"))}</small></span><span class="vv ${s.state === "error" ? "neg" : ""}">${esc(state(s))}</span></div>
     <a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.attribution)}</a><small>${esc(s.license)}</small></div>`;
-  return `<section class="group glass" id="sources"><h3>${esc(t("src_title"))}</h3>${list.map(line).join("")}<div class="footnote">${esc(t("src_note"))}</div></section>`;
+  // an administrator types the keys here (keys.js); the others only see whether there is one
+  return `${keysPart || keysHtml(list)}${coverageHtml(coverage)}<section class="group glass" id="sources"><h3>${esc(t("src_title"))}</h3>${list.map(line).join("")}<div class="footnote">${esc(t("src_note"))}</div></section>`;
 }
 
 // ------------------------------------------------- an entry put on the map by hand

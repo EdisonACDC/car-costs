@@ -61,7 +61,7 @@ await frame.locator('[data-tab="settings"].gear').first().click();
 await frame.locator("#alerts h3").waitFor({ state: "attached", timeout: 10000 });
 await frame.locator("#al-on").check();
 await frame.locator('[data-alnotify="mobile_app_demo_anna"]').check();
-await frame.locator("#al-kind").waitFor({ state: "attached" });
+await frame.locator("#alkind").waitFor({ state: "attached" });
 await frame.locator("#alerts").evaluate((el) => el.scrollIntoView({ block: "start" }));
 await shot("avvisi");
 

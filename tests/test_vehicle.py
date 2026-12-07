@@ -10,6 +10,7 @@ from homeassistant.helpers import entity_registry as er
 from custom_components.car_costs import vehicle
 
 from .fake_car import eid, make_car, record_services
+from .flows import section
 from .test_car_costs import BASE, _setup
 from .test_phones import APP, _auth, _link, _send
 
@@ -90,17 +91,8 @@ async def test_options_flow_links_the_car(hass: HomeAssistant) -> None:
     entry = await _setup(hass, {**BASE, "odometer_entity": None})
     device = make_car(hass)
     flow = hass.config_entries.options
-    r = await flow.async_init(entry.entry_id)
-    keys = ("name", "purchase_price", "extra_investment", "start_date", "start_odometer")
-    r = await flow.async_configure(r["flow_id"], {k: BASE[k] for k in keys})
-    r = await flow.async_configure(r["flow_id"], {"electricity_price": 0.3})
-    ref = ("ref_name", "ref_fuel", "ref_consumption", "ref_fuel_price", "old_car_sale_price")
-    r = await flow.async_configure(r["flow_id"], {k: BASE[k] for k in ref})
-    r = await flow.async_configure(r["flow_id"], {})  # payment
-    fixed = ("new_tax", "new_insurance", "new_maintenance", "ref_tax", "ref_insurance")
-    r = await flow.async_configure(r["flow_id"], {k: BASE[k] for k in (*fixed, "ref_maintenance")})
-    assert r["step_id"] == "vehicle"
-    r = await flow.async_configure(r["flow_id"], {"car_device": device, "battery_capacity": 19.7})
+    car = {k: BASE[k] for k in ("name", "start_date", "start_odometer")}
+    r = await section(hass, entry, "car", {**car, "car_device": device, "battery_capacity": 19.7})
     assert r["step_id"] == "roles"
     assert "Battery Percentage" in r["description_placeholders"]["found"]
     # accept what was found, but switch the horn off and pick another battery sensor

@@ -27,7 +27,7 @@ def _set(hass: HomeAssistant, entity_id: str, value) -> None:
 
 
 async def _car(hass: HomeAssistant, board: str | None = "8.83", **options):
-    """A case: the car linked at 153 km with 65 % in the tank; start at 8 km."""
+    """A case: the car linked at 153 km with 65 % in the tank; start at 21 km."""
     device = make_car(hass)
     if board:
         _add_board(hass, device, "overall_average_fuel_consumption", board)
@@ -37,7 +37,7 @@ async def _car(hass: HomeAssistant, board: str | None = "8.83", **options):
     entry = await _setup(
         hass,
         {
-            **BASE, "start_date": "2026-11-28", "start_odometer": 8,
+            **BASE, "start_date": "2026-11-28", "start_odometer": 21,
             "odometer_entity": "sensor.odo", "car_device": device,
             "ref_consumption": 6.5, "ref_fuel_price": 1.9, **options,
         },
@@ -65,10 +65,10 @@ async def test_no_full_tank_is_assumed(hass: HomeAssistant) -> None:
     s = tracker.summary()
     anchor = tracker.data["anchors"]["fuel"]
     assert (anchor["level"], anchor["odometer"]) == (65, 153)
-    assert (s.fuel_basis, s.fuel_before_basis, s.fuel_before_km) == ("level", "board", 145)
-    assert s.fuel_used_l == round(8.83 * 145 / 100, 2)  # 12.8 L, nothing since: the same level
+    assert (s.fuel_basis, s.fuel_before_basis, s.fuel_before_km) == ("level", "board", 132)
+    assert s.fuel_used_l == round(8.83 * 132 / 100, 2)  # 11.7 L, nothing since: the same level
     assert s.avg_fuel_consumption == 8.83
-    assert s.fuel_used_cost == round(8.83 * 1.45 * 45.99 / 24.6, 2)
+    assert s.fuel_used_cost == round(8.83 * 1.32 * 45.99 / 24.6, 2)
     assert (s.energy_cost, s.tank_liters) == (45.99, 29.2)
 
     # from there on it is measured, whatever is put in
@@ -76,10 +76,10 @@ async def test_no_full_tank_is_assumed(hass: HomeAssistant) -> None:
     _set(hass, TANK, 30)
     await hass.async_block_till_done()
     s = tracker.summary()
-    assert s.fuel_used_l == round(8.83 * 1.45 + 0.35 * 45, 2)
+    assert s.fuel_used_l == round(8.83 * 1.32 + 0.35 * 45, 2)
     tracker.data["anchors"]["fuel"]["date"] = "2026-12-01"
     tracker.data["log"].append(_fill("02", "2026-12-02", 10, 19))
-    assert tracker.summary().fuel_used_l == round(8.83 * 1.45 + 0.35 * 45 + 10, 2)
+    assert tracker.summary().fuel_used_l == round(8.83 * 1.32 + 0.35 * 45 + 10, 2)
 
 
 async def test_a_fill_of_today_counts_once_the_car_reports_it(hass: HomeAssistant) -> None:
@@ -108,7 +108,7 @@ async def test_without_the_board_computer(hass: HomeAssistant) -> None:
     _set(hass, TANK, 45)
     await hass.async_block_till_done()
     s = tracker.summary()
-    assert (s.fuel_before_basis, s.fuel_used_l) == ("average", round(9 + 9 * 1.45, 2))
+    assert (s.fuel_before_basis, s.fuel_used_l) == ("average", round(9 + 9 * 1.32, 2))
 
 
 async def test_the_trips_average_stands_in(hass: HomeAssistant) -> None:
@@ -123,7 +123,7 @@ async def test_the_trips_average_stands_in(hass: HomeAssistant) -> None:
 
 async def test_a_level_written_by_hand_starts_earlier(hass: HomeAssistant) -> None:
     tracker = await _car(hass)
-    tracker.data["log"] = [_fill("01", "2026-11-29", level_after=80, odometer=20)]
+    tracker.data["log"] = [_fill("01", "2026-11-29", level_after=80, odometer=33)]
     s = tracker.summary()
     assert (s.fuel_since, s.fuel_before_km, s.fuel_before_basis) == ("2026-11-29", 12, "board")
     assert s.fuel_used_l == round(8.83 * 0.12 + 0.15 * 45, 2)

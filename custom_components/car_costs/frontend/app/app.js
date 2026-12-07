@@ -8,9 +8,10 @@ import {
   lang, LANGS, LANG_NAMES, setLanguage, languagePreference, setHaLanguage, knowsHaLanguage, setCurrency,
 } from "./i18n.js?v=__VERSION__";
 import { barsChart, stackChart, lineChart, donut } from "./charts.js?v=__VERSION__";
-import { $, $$, esc, buzz, toast, loadThumbs, confirmDialog, errorText } from "./ui.js?v=__VERSION__";
+import { $, $$, esc, buzz, toast, loadThumbs, confirmDialog, errorText, watchSettings } from "./ui.js?v=__VERSION__";
 import { phoneBox, mountPhones, maybeWelcome } from "./phones.js?v=__VERSION__";
 import { alertsBox, mountAlerts } from "./alerts.js?v=__VERSION__";
+import { keysBox, mountKeys, typingKey } from "./keys.js?v=__VERSION__";
 import { initForms, openAdd, openDetail, openAt, askWhere, entryAction, settleDouble, openShared } from "./forms.js?v=__VERSION__";
 import { initCar, carHtml, mountCar, leaveCar } from "./car.js?v=__VERSION__";
 import { APP_VERSION, startUpdates, checkVersion, isStarting, showNews } from "./update.js?v=__VERSION__";
@@ -270,6 +271,7 @@ initCards({ state, relogin, refresh });
 initCar({ state, relogin, go: (tab, options) => go(tab, options) });
 initMap({ state, relogin, refresh, record: (entry) => openAt(entry), go: (tab) => go(tab), askWhere });
 initQr({ state, relogin, refresh });
+watchSettings();  // 051b2: the lists and sliders of Settings in glass
 
 /** The "charge finished" notice: show that entry, ready for its receipt. */
 function showReceipt() {
@@ -427,16 +429,25 @@ function tcoHtml(ov) {
     ${per ? `<p class="muted" id="tco-per">${esc(per)}</p>` : ""}</section>`;
 }
 
-/** The km MEASURED from the car's readings (0.5 rc 3): electric and petrol, since when, the
- * estimate for the km before (made once), this month, and what went to the climate standing. */
+/** The km MEASURED from the car's readings (051b2): big, only what was measured since the
+ * first reading; the estimate of the km before apart and small; the total of all the km on one
+ * line; then this week, this month or all, and the last trips. */
 function kmSplitHtml(s) {
   if (!s.ev_share_measured || !s.km_measured_since || state.ov.vehicle_type !== "phev") return "";
-  const ev = s.ev_km ?? 0, petrol = s.petrol_km ?? 0, all = ev + petrol;
-  if (all < 1) return "";
-  const pe = Math.round((ev / all) * 100);
-  const line = (id, text) => `<p class="muted" id="${id}">${esc(text)}</p>`;
+  const periods = s.km_periods || {};
+  const all = periods.all || { ev_km: s.ev_km_measured ?? 0, petrol_km: s.petrol_km_measured ?? 0 };
+  const ev = all.ev_km ?? 0, petrol = all.petrol_km ?? 0, measured = ev + petrol;
+  const est = (s.before_ev_km ?? 0) + (s.before_petrol_km ?? 0);
+  if (measured < 1 && est < 1) return "";
+  const pe = measured >= 1 ? Math.round((ev / measured) * 100) : null;
+  const line = (id, text, cls = "muted") => `<p class="${cls}" id="${id}">${esc(text)}</p>`;
+  const since = `${s.km_measured_since.slice(8, 10)}/${s.km_measured_since.slice(5, 7)}`;
+  const kmPair = (e, p) => `⚡ ${num(e, 0)} km · ⛽ ${num(p, 0)} km`;
+  const head = `${kmPair(ev, petrol)}${pe != null ? ` → ${t("km_pct_ev", { pct: pe })}` : ""}`;
   const before = s.before_km >= 1 && s.before_ev_km != null
-    ? line("km-before", t("km_before", { petrol: num(s.before_petrol_km, 0), ev: num(s.before_ev_km, 0) })) : "";
+    ? line("km-before", t("km_before_est", { km: [s.before_ev_km >= 0.5 ? `⚡ ${num(s.before_ev_km, 0)} km` : "", s.before_petrol_km >= 0.5 ? `⛽ ${num(s.before_petrol_km, 0)} km` : ""].filter(Boolean).join(" · ") || "0 km" }), "est") : "";
+  const total = s.km_driven >= 1 && s.before_km >= 1
+    ? line("km-total", t("km_total_line", { km: num(s.km_driven, 0), pct: num(s.ev_share_pct ?? 0, 0) })) : "";
   const per100 = [
     // one electric consumption (0.5 rc 7): the driving kWh over the electric km, or "not enough data"
     s.ev_kwh_100_measured != null ? t("electric_real", { c: num(s.ev_kwh_100_measured, 1) }) : t("electric_few"),
@@ -448,16 +459,63 @@ function kmSplitHtml(s) {
     climate >= 0.5 ? t("km_climate_week", { kwh: num(climate, 1) }) : "",
     standby >= 0.5 ? t("km_standby_week", { kwh: num(standby, 1) }) : "",
   ].filter(Boolean).join(" · ");
-  const idle = stand ? line("km-idle", stand) : "";
-  const mev = s.month_ev_km ?? 0, mpe = s.month_petrol_km ?? 0;
-  const month = mev + mpe >= 1 ? `<section class="kmmonth glass" id="km-month"><div class="lbl">${esc(t("km_month"))}</div>
-      ${mpe < 0.5 ? `<b id="km-month-ev">${esc(t("km_month_ev"))}</b><p class="muted">⚡ ${esc(num(mev, 0))} km</p>`
-        : `<b>⚡ ${esc(num(mev, 0))} km · ⛽ ${esc(num(mpe, 0))} km</b><p class="muted">${esc(t("ev_share_real", { pct: num((mev / (mev + mpe)) * 100, 0) }))}</p>`}</section>` : "";
-  return `<section class="kmsplit glass" id="km-split"><div class="lbl">${esc(t("km_split", { km: num(all, 0) }))}</div>
-      <div class="splitbar" role="img" aria-label="${esc(`⚡ ${pe} % · ⛽ ${100 - pe} %`)}"><i class="ev" style="width:${pe}%"></i><i class="pe" style="width:${100 - pe}%"></i></div>
-      <div class="legend"><span id="km-ev">⚡ ${esc(num(ev, 0))} km · ${pe} %</span><span id="km-petrol">⛽ ${esc(num(petrol, 0))} km · ${100 - pe} %</span></div>
-      ${line("km-since", t("km_since", { date: `${s.km_measured_since.slice(8, 10)}/${s.km_measured_since.slice(5, 7)}` }))}${before}
-      ${per100 ? line("km-per100", per100) : ""}${idle}</section>${month}`;
+  const bar = pe != null ? `<div class="splitbar" role="img" aria-label="${esc(`⚡ ${pe} % · ⛽ ${100 - pe} %`)}"><i class="ev" style="width:${pe}%"></i><i class="pe" style="width:${100 - pe}%"></i></div>` : "";
+  return `<section class="kmsplit glass" id="km-split"><div class="lbl">${esc(t("km_since_measured", { date: since }))}</div>
+      <b class="kmhead" id="km-head">${esc(head)}</b>${bar}
+      ${before}${total}
+      ${per100 ? line("km-per100", per100) : ""}${stand ? line("km-idle", stand) : ""}
+      ${kmPeriodsHtml(periods)}</section>${tripsHtml(s.trips || [])}`;
+}
+
+/** This week · This month · Since always: measured km, kWh, litres and what they cost. */
+function kmPeriodsHtml(periods) {
+  const keys = ["week", "month", "all"].filter((k) => periods[k]);
+  if (!keys.length) return "";
+  const on = keys.includes(state.kmPeriod) ? state.kmPeriod : keys[0];
+  const p = periods[on];
+  const tab = (k) => `<button type="button" role="tab" aria-selected="${k === on}" class="${k === on ? "on" : ""}" data-kmper="${k}">${esc(t(`km_per_${k}`))}</button>`;
+  const cell = (id, label, value) => `<div id="${id}"><span>${esc(label)}</span><b>${esc(value)}</b></div>`;
+  const estKm = (p.est_ev_km ?? 0) + (p.est_petrol_km ?? 0);
+  const est = estKm >= 0.5 ? `<p class="est" id="km-per-est">${esc(t("km_per_est", { km: [p.est_ev_km >= 0.5 ? `⚡ ${num(p.est_ev_km, 0)} km` : "", p.est_petrol_km >= 0.5 ? `⛽ ${num(p.est_petrol_km, 0)} km` : ""].filter(Boolean).join(" · ") }))}</p>` : "";
+  return `<div class="kmtabs" role="tablist" id="km-tabs">${keys.map(tab).join("")}</div>
+    <div class="kmper" id="km-per" data-per="${on}">
+      ${cell("km-per-ev", t("km_ev"), `${num(p.ev_km, 0)} km`)}${cell("km-per-petrol", t("km_petrol"), `${num(p.petrol_km, 0)} km`)}
+      ${cell("km-per-pct", t("km_per_pct"), p.ev_pct != null ? `${num(p.ev_pct, 0)} %` : "–")}
+      ${cell("km-per-kwh", t("km_per_kwh"), `${num(p.kwh, 1)} kWh`)}${cell("km-per-l", t("km_per_l"), `${num(p.l, 1)} L`)}
+      ${cell("km-per-cost", t("km_per_cost"), p.cost != null ? eur(p.cost, 2) : "–")}
+    </div>${est}`;
+}
+
+/** The last trips, from the km and the car moving: when, how far, on what, what it took. */
+function tripsHtml(trips) {
+  const shown = trips.filter((x) => x.km >= 0.5).slice(0, 10);
+  if (!shown.length) return "";
+  const kinds = { ev: ["⚡", "trip_ev"], petrol: ["⛽", "trip_petrol"], mixed: ["⚡⛽", "trip_mixed"], unknown: ["…", "trip_unknown"] };
+  const row = (x) => {
+    const [mark, key] = kinds[x.kind] || kinds.unknown;
+    const start = new Date(x.start);
+    const used = [x.kwh >= 0.05 ? `${num(x.kwh, 1)} kWh` : "", x.l >= 0.05 ? `${num(x.l, 1)} L` : ""].filter(Boolean).join(" · ");
+    return `<div class="trip" data-kind="${esc(x.kind)}"><div class="badge">${mark}</div>
+      <div class="m"><div class="t">${esc(`${relativeDay(isoDay(start))} · ${clock(start)}`)} · <b>${esc(num(x.km, 1))} km</b></div>
+      <div class="d">${esc([t(key), used].filter(Boolean).join(" · "))}</div></div>
+      <div class="v">${x.cost != null ? eur(x.cost, 2) : "–"}</div></div>`;
+  };
+  return `<div class="sec"><h2>${esc(t("trips_title"))}</h2></div><section class="list glass trips" id="km-trips">${shown.map(row).join("")}</section>`;
+}
+const clock = (d) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+
+/** "since 02/12: 100 % electric" once there are measured km and an estimate before them. */
+function measuredShare(s) {
+  const all = s.km_periods?.all;
+  if (!s.km_measured_since || !all || all.ev_pct == null || !(s.before_km >= 1)) return null;
+  return t("km_pill_since", { date: `${s.km_measured_since.slice(8, 10)}/${s.km_measured_since.slice(5, 7)}`, pct: num(all.ev_pct, 0) });
+}
+
+/** Same km (051b2): how many of them were measured, how many estimated before the readings. */
+function vsKmHtml(s) {
+  if (!s.km_measured_since || !(s.before_km >= 1) || !(s.km_driven >= 1)) return "";
+  const measured = Math.max(0, s.km_driven - s.before_km);
+  return `<div class="muted est" id="vs-km">${esc(t("vs_km_split", { m: num(measured, 0), e: num(s.before_km, 0) }))}</div>`;
 }
 
 /** Only what the car costs, no other car (beta 10): spent, real cost of the km, €/100 km, km. */
@@ -465,7 +523,7 @@ function spendHtml() {
   const { ov, hist } = state, s = ov.summary;
   const now = new Date();
   const month = hist.months.find((m) => m.month === `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`);
-  const share = s.ev_share_pct != null ? t(s.ev_share_measured ? "ev_share_real" : "ev_share", { pct: num(s.ev_share_pct, 0) }) : "";
+  const share = measuredShare(s) ?? (s.ev_share_pct != null ? t(s.ev_share_measured ? "ev_share_real" : "ev_share", { pct: num(s.ev_share_pct, 0) }) : "");
   const per100 = [[s.fuel_cost_per_100km, "per100_fuel"], [s.electricity_cost_per_100km, "per100_el"]]
     .filter(([v]) => v != null).map(([v, k]) => `${t(k)} ${eur(v, 2)}`).join(" · ");
   const months = hist.months.slice(-3);
@@ -514,7 +572,8 @@ function overviewHtml() {
   const ringPct = Math.max(0, Math.min(100, s.amortization ?? 0));
   const max = Math.max(1, s.real_cost, s.reference_cost);
   const w = (v) => (v <= 0 ? 0 : Math.max(3, (v / max) * 100));
-  const ev = s.ev_share_pct != null ? ` · ${t(s.ev_share_measured ? "ev_share_real" : "ev_share", { pct: num(s.ev_share_pct, 0) })}`
+  const measuredPct = measuredShare(s);
+  const ev = measuredPct ? ` · ${measuredPct}` : s.ev_share_pct != null ? ` · ${t(s.ev_share_measured ? "ev_share_real" : "ev_share", { pct: num(s.ev_share_pct, 0) })}`
     : ov.vehicle_type === "phev" && s.km_driven >= 1 ? ` · ${t("ev_share_unknown")}` : "";
   // Consumption on each kind of km, once the km sensors tell them apart.
   const real = s.ev_share_measured ? [
@@ -544,7 +603,7 @@ function overviewHtml() {
     <section class="vs glass"><div class="lbl">${esc(t("same_km", { km: num(s.km_driven, 0) }))}</div>
       <div class="vsrow"><div>🚙 ${esc(shortName(ov.title))}</div><div class="bar"><i data-w="${w(s.real_cost)}" style="background:linear-gradient(90deg,var(--pos),var(--acc))"></i></div><div class="n">${eur(s.real_cost)}</div></div>
       <div class="vsrow"><div>🚗 ${esc(shortName(ov.ref_name))}</div><div class="bar"><i data-w="${w(s.reference_cost)}" style="background:linear-gradient(90deg,#ffb36b,var(--neg))"></i></div><div class="n">${eur(s.reference_cost)}</div></div>
-      <div class="muted">${esc(per100)}${esc(ev)}</div>${real ? `<div class="muted">${esc(real)}</div>` : ""}</section>
+      <div class="muted">${esc(per100)}${esc(ev)}</div>${real ? `<div class="muted">${esc(real)}</div>` : ""}${vsKmHtml(s)}</section>
     ${kmSplitHtml(s)}
     ${realHtml(s)}
     ${paymentHtml(ov)}
@@ -730,42 +789,77 @@ function chartsHtml() {
 }
 
 // ------------------------------------------------------------- settings tab
+// 051b4: one card for each part, opened one at a time; the phone remembers the last one
+const FOLD_KEY = "car_costs_settings_open";
+const FOLDS = [
+  ["auto", "🚗", "set_auto"], ["prices", "💶", "set_prices"], ["cards", "💳", "set_cards"], ["qr", "📷", "set_qr"],
+  ["alerts", "🔔", "set_alerts"], ["keys", "🔑", "set_keys"], ["phones", "📱", "set_phones"], ["adv", "🛠️", "set_adv"],
+];
+const openFold = () => keep(FOLD_KEY) || "auto";
+
 function settingsHtml() {
   const { ov, cars } = state;
   const fuel = t(`fuel_${ov.ref_fuel}`);
   const pref = languagePreference();
-  return `<header class="top"><div><h1>${esc(t("nav_settings"))}${state.offline ? `<span class="offline-badge">${esc(t("offline"))}</span>` : ""}</h1></div></header>
-    ${cars.length > 1 ? `<section class="group glass"><div class="row"><span class="k">${esc(t("s_car"))}</span>
+  const admin = auth.EMBEDDED && auth.isAdmin();
+  const body = {
+    auto: `${cars.length > 1 ? `<section class="group glass"><div class="row"><span class="k">${esc(t("s_car"))}</span>
       <select id="car">${cars.map((c) => `<option value="${esc(c.config_entry_id)}" ${c.config_entry_id === state.entry ? "selected" : ""}>${esc(c.title)}</option>`).join("")}</select></div></section>` : ""}
-    <section class="group glass"><h3>${esc(t("s_prices"))}</h3>
+    <section class="group glass"><div class="row" id="s-mode"><span class="k">${esc(t("s_mode"))}</span><span class="vv">${esc(t(`mode_${mode()}`))}</span></div>
+      <div class="row"><span class="k">${esc(t("s_start"))}</span>
+      <select id="start-tab">${["car", "overview", "map", "last"].map((v) => `<option value="${v}" ${(keep(START_KEY) || "car") === v ? "selected" : ""}>${esc(t(`start_${v}`))}</option>`).join("")}</select></div>
+      <div class="footnote">${esc(t("s_start_note"))}</div>
+      <div class="row"><span class="k">${esc(t("s_language"))}</span>
+      <select id="lang"><option value="auto" ${pref === "auto" ? "selected" : ""}>${esc(t("s_auto_lang"))}</option>
+      ${LANGS.map((l) => `<option value="${l}" ${pref === l ? "selected" : ""}>${LANG_NAMES[l]}</option>`).join("")}</select></div>
+      ${auth.EMBEDDED ? `<a class="row" href="${auth.BASE}/config/integrations/integration/car_costs" target="_blank" rel="noopener"><span>${esc(t("s_edit_ha"))}</span><span>↗</span></a>` : ""}</section>`,
+    prices: `<section class="group glass">
       <div class="row"><span class="k">${esc(t("s_power"))}</span><span class="vv">${num(ov.electricity_price, 3)}</span></div>
       ${mode() !== "none" ? `<div class="row"><span class="k">${esc(t("s_ref_fuel", { fuel }))}</span><span class="vv">${num(ov.ref_fuel_price, 3)}</span></div>` : ""}
-      <div class="row" id="s-mode"><span class="k">${esc(t("s_mode"))}</span><span class="vv">${esc(t(`mode_${mode()}`))}</span></div>
-      ${auth.EMBEDDED ? `<a class="row" href="${auth.BASE}/config/integrations/integration/car_costs" target="_blank" rel="noopener"><span>${esc(t("s_edit_ha"))}</span><span>↗</span></a>` : ""}
-      <div class="footnote">${esc(t("s_prices_note"))}</div></section>
-    ${cardsBox()}
-    ${qrBox()}
-    ${phoneBox()}
-    ${alertsBox()}
-    ${auth.EMBEDDED && auth.isAdmin() ? `<section class="group glass" id="rebuild"><h3>${esc(t("adv_title"))}</h3>
+      <div class="footnote">${esc(t("s_prices_note"))}</div></section>`,
+    cards: cardsBox(),
+    qr: qrBox(),
+    alerts: alertsBox(),
+    keys: sourcesHtml(ov.sources, ov.coverage, keysBox()),
+    phones: phoneBox(),
+    adv: admin ? `<section class="group glass" id="rebuild"><h3>${esc(t("adv_title"))}</h3>
       <div class="footnote">${esc(t("adv_rebuild_text"))}</div>
       <div class="row"><button class="btn" id="rebuild-go">${esc(t("adv_rebuild_btn"))}</button></div>
       <div class="footnote">${esc(t("adv_points_text"))}</div>
-      <div class="row"><button class="btn" id="points-go">${esc(t("adv_points_btn"))}</button></div></section>` : ""}
-    ${auth.EMBEDDED && auth.isAdmin() ? `<section class="group glass reset" id="reset"><h3>${esc(t("reset_title"))}</h3>
+      <div class="row"><button class="btn" id="points-go">${esc(t("adv_points_btn"))}</button></div></section>
+    <section class="group glass reset" id="reset"><h3>${esc(t("reset_title"))}</h3>
       <div class="footnote">${esc(t("reset_text"))}</div>
       <div class="row"><span class="k">${esc(t("reset_from"))}</span><input id="reset-from" type="date"></div>
-      <div class="row"><button class="btn danger" id="reset-go">${esc(t("reset_btn"))}</button></div></section>` : ""}
-    <section class="group glass"><div class="row"><span class="k">${esc(t("s_start"))}</span>
-      <select id="start-tab">${["car", "overview", "map", "last"].map((v) => `<option value="${v}" ${(keep(START_KEY) || "car") === v ? "selected" : ""}>${esc(t(`start_${v}`))}</option>`).join("")}</select></div>
-      <div class="footnote">${esc(t("s_start_note"))}</div></section>
-    <section class="group glass"><div class="row"><span class="k">${esc(t("s_language"))}</span>
-      <select id="lang"><option value="auto" ${pref === "auto" ? "selected" : ""}>${esc(t("s_auto_lang"))}</option>
-      ${LANGS.map((l) => `<option value="${l}" ${pref === l ? "selected" : ""}>${LANG_NAMES[l]}</option>`).join("")}</select></div></section>
-    ${sourcesHtml(ov.sources)}
+      <div class="row"><button class="btn danger" id="reset-go">${esc(t("reset_btn"))}</button></div></section>` : "",
+  };
+  const shown = FOLDS.filter(([id]) => body[id]?.trim());
+  const now = shown.some(([id]) => id === openFold()) ? openFold() : shown[0]?.[0];
+  const fold = ([id, icon, label]) => `<section class="fold glass ${id === now ? "open" : ""}" id="fold-${id}" data-fold="${id}">
+    <button type="button" class="foldhead" aria-expanded="${id === now}" aria-controls="foldb-${id}"><span><span class="fi" aria-hidden="true">${icon}</span>${esc(t(label))}</span><span class="chev" aria-hidden="true">›</span></button>
+    <div class="foldbody" id="foldb-${id}" ${id === now ? "" : "hidden"}>${body[id]}</div></section>`;
+  return `<header class="top"><div><h1>${esc(t("nav_settings"))}${state.offline ? `<span class="offline-badge">${esc(t("offline"))}</span>` : ""}</h1></div></header>
+    <nav class="chips setidx" aria-label="${esc(t("set_index"))}">${shown.map(([id, icon, label]) => `<button type="button" class="chip ${id === now ? "on" : ""}" data-foldgo="${id}">${icon} ${esc(t(label))}</button>`).join("")}</nav>
+    ${shown.map(fold).join("")}
     <section class="group glass"><a class="row" id="coffee" href="https://ko-fi.com/edisonacdc" target="_blank" rel="noopener"><span>${esc(t("s_coffee"))}</span><span>↗</span></a></section>
     <section class="group glass">${auth.EMBEDDED ? "" : `<button class="row" id="logout"><span class="neg">${esc(t("s_logout"))}</span></button>`}
       <div class="row"><span class="k">${esc(t("s_version"))}</span><span class="vv">${esc(ov.version)}</span></div></section>`;
+}
+
+/** One card of Settings opened (the others closed), remembered on this phone. */
+function showFold(id, { scroll = false, toggle = false } = {}) {
+  const target = $(`#fold-${id}`);
+  if (!target) return;
+  const close = toggle && target.classList.contains("open");
+  $$(".fold").forEach((f) => {
+    const on = !close && f === target;
+    f.classList.toggle("open", on);
+    f.querySelector(".foldhead").setAttribute("aria-expanded", String(on));
+    f.querySelector(".foldbody").hidden = !on;
+  });
+  $$(".setidx [data-foldgo]").forEach((b) => b.classList.toggle("on", !close && b.dataset.foldgo === id));
+  if (!close) keep(FOLD_KEY, id);
+  buzz(4);
+  if (scroll) target.scrollIntoView({ block: "start", behavior: "smooth" });
 }
 
 // ------------------------------------------------------------------ render
@@ -798,6 +892,7 @@ function labelTabs() {
 
 function render() {
   if (!state.ov) return;
+  if (state.tab === "settings" && typingKey()) return;  // 051b4: not under the finger
   setCurrency(state.ov.currency || "EUR");
   labelTabs();
   const y = window.scrollY;
@@ -825,7 +920,7 @@ function render() {
   loadThumbs(root);
   const inc = $("#included");
   if (inc) inc.ontoggle = () => { includedOpen = inc.open; };
-  if (state.tab === "settings") { mountPhones(); mountAlerts(state.entry); }
+  if (state.tab === "settings") { mountPhones(); mountAlerts(state.entry); mountKeys(state.entry, () => refresh({ quiet: true })); }
   if (state.tab === "car") mountCar();
   if (state.tab === "map") mountMap();
   $("#fab").style.visibility = state.perm === "view" ? "hidden" : "";
@@ -901,8 +996,14 @@ document.addEventListener("click", (e) => {
   if (range) { state.range = Number(range.dataset.range); buzz(4); return render(); }
   const kmBy = el.closest("[data-kmby]");
   if (kmBy) { state.kmBy = kmBy.dataset.kmby; buzz(4); return render(); }
+  const kmPer = el.closest("[data-kmper]");
+  if (kmPer) { state.kmPeriod = kmPer.dataset.kmper; buzz(4); return render(); }
   const tip = el.closest("[data-tip]");
   if (tip) { const r = tip.closest(".chart")?.querySelector("[data-readout]"); if (r) r.textContent = tip.dataset.tip; return; }
+  const foldGo = el.closest("[data-foldgo]");
+  if (foldGo) return showFold(foldGo.dataset.foldgo, { scroll: true });
+  const foldHead = el.closest(".foldhead");
+  if (foldHead) return showFold(foldHead.closest(".fold").dataset.fold, { toggle: true });
   if (tapCards(el)) return;
   if (tapQr(el)) return;
   const where = el.closest("[data-askwhere]");

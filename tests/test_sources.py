@@ -19,6 +19,7 @@ from custom_components.car_costs.sources import es, fi, fr, it, national, nl, oc
 from custom_components.car_costs.sources.base import SourceError
 from custom_components.car_costs.sources.countries import countries_near, country_of
 
+from .flows import section
 from .test_car_costs import BASE, _setup
 
 MILAN = (45.4642, 9.19)
@@ -530,15 +531,7 @@ async def test_a_source_switched_off_is_not_asked(
 
 async def test_sources_are_switched_in_my_car(hass: HomeAssistant) -> None:
     entry = await _setup(hass)
-    result = await hass.config_entries.options.async_init(entry.entry_id)
-    while result["step_id"] != "vehicle":
-        schema = result["data_schema"].schema
-        answer = {
-            str(k): k.description["suggested_value"]
-            for k in schema
-            if k.description and "suggested_value" in k.description
-        }
-        result = await hass.config_entries.options.async_configure(result["flow_id"], answer)
+    result = await section(hass, entry, "keys")  # 0.5.1 b4: 🔑 Keys and sources
     field = next(v for k, v in result["data_schema"].schema.items() if str(k) == "sources_on")
     labels = {o["value"]: o["label"] for o in field.config["options"]}
     assert "needs a key" in labels["openchargemap"] and "IT · fuel" in labels["mimit"]

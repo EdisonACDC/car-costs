@@ -1,5 +1,261 @@
 # Changelog
 
+## 0.5.1
+
+Stable: everything of the betas 0.5.1b1 → b5, and a few fixes found on a real Home Assistant 2026.12. From 0.5.0 or from 0.5.1b5 the update keeps every setting and every entry.
+
+### English
+
+- **Charging stations from OpenStreetMap and Open Charge Map:** the map shows OpenStreetMap's charging and petrol stations in every European country (plugs, power, operator, hours), with © OpenStreetMap contributors, when the public Overpass servers answer; with a free Open Charge Map key (optional) also Open Charge Map's. No station twice: a station a national source also has is shown once, with the national price.
+- **The sources at once:** Open Charge Map, the national price sources and OpenStreetMap are asked together; after at most 4 seconds the map shows what has arrived and says *still coming: OpenStreetMap* for the rest. Overpass gets 8 seconds in all.
+- **Search:** a town comes before its province (*Vercelli* is the town); each suggestion says what it is.
+- **Km card:** big, the km the car's readings measured; small and apart, the estimate before the first reading; the total on its own line. *This week · This month · Since always* with kWh, litres and cost, and the list of trips (electric, petrol, mixed).
+- **Cheap refuel alert:** the kind as pills (*Battery · Petrol · Battery + petrol*), only the kinds that suit the car; lists open as a sheet from below.
+- **Settings and options by sections:** *Configure* is a menu of sections, each saved alone; the first setup asks only the car and the comparison. In the app one card per section, one open at a time.
+- **Keys from the app:** Tankerkönig and Open Charge Map can be pasted, tested and saved from *Settings → Keys and sources* (administrators only). Over http the *Paste* button is not shown (the browser does not allow it): paste with Ctrl+V or long-press → Paste. The masked key shown (*e82f…3097*) is never saved, and the same key for both services is pointed out.
+- **The car not connected:** when the car's integration (e.g. MySkoda) could not sign in or does not answer, the *Car* tab says so (*MySkoda not connected (Škoda sign-in failed) – the car's data will come back by itself*) instead of losing battery and picture without a word.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Italiano
+
+- **Colonnine da OpenStreetMap e Open Charge Map:** la mappa mostra colonnine e distributori di OpenStreetMap in tutti i paesi europei (prese, potenza, operatore, orari), con © OpenStreetMap contributors, quando i server pubblici Overpass rispondono; con una chiave gratuita di Open Charge Map (facoltativa) anche quelle di Open Charge Map. Nessuna stazione doppia: se una fonte nazionale ha la stessa stazione, compare una volta sola, con il prezzo nazionale.
+- **Fonti in parallelo:** Open Charge Map, le fonti nazionali dei prezzi e OpenStreetMap vengono chieste insieme; dopo al massimo 4 secondi la mappa mostra ciò che è arrivato e per il resto dice *in arrivo: OpenStreetMap*. Overpass ha 8 secondi in tutto.
+- **Ricerca:** la città prima della provincia (*Vercelli* è la città); ogni suggerimento dice che cos'è.
+- **Scheda km:** in grande i km misurati dalle letture dell'auto; in piccolo e a parte la stima prima della prima lettura; il totale in una riga a sé. *Questa settimana · Questo mese · Da sempre* con kWh, litri e costo, e l'elenco dei viaggi (elettrico, benzina, misto).
+- **Avviso rifornimento conveniente:** il tipo a pillole (*Batteria · Benzina · Batteria + benzina*), solo i tipi adatti all'auto; le liste si aprono come foglio dal basso.
+- **Impostazioni e opzioni per sezioni:** *Configura* è un menu di sezioni, ognuna si salva da sola; la prima configurazione chiede solo auto e confronto. Nell'app una scheda per sezione, una aperta alla volta.
+- **Chiavi dall'app:** Tankerkönig e Open Charge Map si incollano, si provano e si salvano da *Impostazioni → Chiavi e fonti* (solo amministratori). In http il pulsante *Incolla* non compare (il browser non lo permette): incolla con Ctrl+V o tieni premuto → Incolla. La chiave mascherata mostrata (*e82f…3097*) non viene mai salvata, e la stessa chiave per i due servizi viene segnalata.
+- **Auto non collegata:** se l'integrazione dell'auto (es. MySkoda) non riesce ad accedere o non risponde, la scheda *Auto* lo dice (*MySkoda non collegata (accesso Škoda non riuscito) – i dati dell'auto torneranno da soli*) invece di perdere batteria e foto senza spiegazione.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Deutsch
+
+- **Ladesäulen von OpenStreetMap und Open Charge Map:** die Karte zeigt Ladesäulen und Tankstellen von OpenStreetMap in allen europäischen Ländern (Stecker, Leistung, Betreiber, Öffnungszeiten), mit © OpenStreetMap contributors, wenn die öffentlichen Overpass-Server antworten; mit einem kostenlosen Open-Charge-Map-Schlüssel (optional) auch die von Open Charge Map. Keine Station doppelt: hat eine nationale Quelle dieselbe Station, erscheint sie einmal, mit dem nationalen Preis.
+- **Quellen gleichzeitig:** Open Charge Map, die nationalen Preisquellen und OpenStreetMap werden zusammen gefragt; nach höchstens 4 Sekunden zeigt die Karte, was da ist, und sagt für den Rest *kommt noch: OpenStreetMap*. Overpass hat insgesamt 8 Sekunden.
+- **Suche:** die Stadt vor der Provinz (*Vercelli* ist die Stadt); jeder Vorschlag sagt, was er ist.
+- **Km-Karte:** groß die km, die die Daten des Autos gemessen haben; klein und getrennt die Schätzung vor den ersten Daten; die Summe in einer eigenen Zeile. *Diese Woche · Dieser Monat · Seit immer* mit kWh, Litern und Kosten, und die Liste der Fahrten (elektrisch, Benzin, gemischt).
+- **Hinweis auf günstiges Tanken/Laden:** die Art als Pillen (*Batterie · Benzin · Batterie + Benzin*), nur die Arten, die zum Auto passen; Listen öffnen sich als Blatt von unten.
+- **Einstellungen und Optionen nach Abschnitten:** *Konfigurieren* ist ein Menü von Abschnitten, jeder wird für sich gespeichert; die Ersteinrichtung fragt nur Auto und Vergleich. In der App eine Karte pro Abschnitt, eine offen.
+- **Schlüssel aus der App:** Tankerkönig und Open Charge Map lassen sich unter *Einstellungen → Schlüssel und Quellen* einfügen, prüfen und speichern (nur Administratoren). Über http erscheint *Einfügen* nicht (der Browser erlaubt es nicht): mit Strg+V oder lange drücken → Einfügen. Der angezeigte verdeckte Schlüssel (*e82f…3097*) wird nie gespeichert, derselbe Schlüssel für beide Dienste wird gemeldet.
+- **Auto nicht verbunden:** kann sich die Integration des Autos (z. B. MySkoda) nicht anmelden oder antwortet sie nicht, sagt es der Tab *Auto* (*MySkoda nicht verbunden (Škoda-Anmeldung fehlgeschlagen) – die Daten des Autos kommen von selbst zurück*), statt Batterie und Bild wortlos zu verlieren.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Čeština
+
+- **Nabíjecí stanice z OpenStreetMap a Open Charge Map:** mapa ukazuje nabíjecí a čerpací stanice z OpenStreetMap ve všech evropských zemích (konektory, výkon, provozovatel, otevírací doba), s © OpenStreetMap contributors, když veřejné servery Overpass odpovídají; s bezplatným klíčem Open Charge Map (nepovinným) i stanice z Open Charge Map. Žádná stanice dvakrát: má-li ji i národní zdroj, ukáže se jednou, s národní cenou.
+- **Zdroje najednou:** Open Charge Map, národní zdroje cen a OpenStreetMap se ptají společně; nejpozději po 4 sekundách mapa ukáže, co dorazilo, a u zbytku říká *ještě se načítá: OpenStreetMap*. Overpass má celkem 8 sekund.
+- **Hledání:** město před krajem (*Vercelli* je město); každý návrh říká, co je zač.
+- **Karta km:** velce km změřené údaji z auta; malým písmem a zvlášť odhad před prvním údajem; součet na vlastním řádku. *Tento týden · Tento měsíc · Od začátku* s kWh, litry a cenou, a seznam jízd (elektřina, benzín, smíšené).
+- **Upozornění na výhodné tankování/nabíjení:** druh jako tlačítka (*Baterie · Benzín · Baterie + benzín*), jen druhy, které se k autu hodí; seznamy se otevírají jako list zdola.
+- **Nastavení a možnosti po oddílech:** *Konfigurovat* je nabídka oddílů, každý se ukládá zvlášť; první nastavení se ptá jen na auto a srovnání. V aplikaci jedna karta na oddíl, otevřená vždy jedna.
+- **Klíče z aplikace:** Tankerkönig a Open Charge Map lze vložit, vyzkoušet a uložit v *Nastavení → Klíče a zdroje* (jen správci). Přes http se tlačítko *Vložit* nezobrazí (prohlížeč to nedovolí): vložte pomocí Ctrl+V nebo podržte prst → Vložit. Zobrazený zamaskovaný klíč (*e82f…3097*) se nikdy neuloží a stejný klíč pro obě služby se ohlásí.
+- **Auto nepřipojeno:** když se integrace auta (např. MySkoda) nemůže přihlásit nebo neodpovídá, karta *Auto* to řekne (*MySkoda není připojena (přihlášení ke Škodě se nezdařilo) – údaje z auta se vrátí samy*), místo aby baterie a obrázek beze slova zmizely.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+## 0.5.1b5
+
+Beta: the map no longer waits for a slow Overpass. With a valid Open Charge Map key the charging stations still came after about a minute where Overpass did not answer (502, "not JSON"): Open Charge Map was asked only after OpenStreetMap, and OpenStreetMap waited for three tries of 25 s each.
+
+### English
+
+- **The sources at once:** Open Charge Map, MIMIT, the GitHub data and Overpass are asked together, no longer one after the other.
+- **What came is shown:** after at most 4 seconds the map shows what has arrived; the bar says *still coming: OpenStreetMap*, and the app asks again by itself every 2.5 s until it has come. The list no longer stays on *Loading…* when a source has already answered.
+- **Overpass 8 s in all:** every try together (it was 25 s for each of three); the GitHub index 8 s. What comes later is kept and shown at the next ask.
+- The alerts and the place of a charge still wait for every source, as before.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Italiano
+
+- **Le fonti tutte insieme:** Open Charge Map, MIMIT, i dati su GitHub e Overpass vengono chiesti insieme, non più uno dopo l'altro.
+- **Si vede ciò che è arrivato:** dopo al massimo 4 secondi la mappa mostra ciò che è arrivato; la barra dice *in arrivo: OpenStreetMap* e l'app richiede da sola ogni 2,5 s finché non arriva. La lista non resta più su *Caricamento…* se una fonte ha già risposto.
+- **Overpass 8 s in tutto:** tutti i tentativi insieme (prima 25 s per ognuno dei tre); l'indice su GitHub 8 s. Ciò che arriva dopo viene tenuto e mostrato alla richiesta successiva.
+- Gli avvisi e il luogo di una ricarica aspettano ancora tutte le fonti, come prima.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Deutsch
+
+- **Die Quellen auf einmal:** Open Charge Map, MIMIT, die Daten auf GitHub und Overpass werden zusammen gefragt, nicht mehr nacheinander.
+- **Was da ist, wird gezeigt:** nach höchstens 4 Sekunden zeigt die Karte, was angekommen ist; die Leiste sagt *kommt noch: OpenStreetMap*, und die App fragt alle 2,5 s von selbst nach, bis es da ist. Die Liste bleibt nicht mehr auf *Wird geladen…*, wenn eine Quelle schon geantwortet hat.
+- **Overpass 8 s insgesamt:** alle Versuche zusammen (vorher 25 s für jeden der drei); der Index auf GitHub 8 s. Was später kommt, wird behalten und beim nächsten Fragen gezeigt.
+- Die Hinweise und der Ort einer Ladung warten weiter auf alle Quellen, wie bisher.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Čeština
+
+- **Zdroje najednou:** Open Charge Map, MIMIT, data na GitHubu a Overpass se ptají společně, už ne jeden po druhém.
+- **Ukáže se, co dorazilo:** nejpozději po 4 sekundách mapa ukáže, co dorazilo; lišta říká *ještě se načítá: OpenStreetMap* a aplikace se sama ptá znovu každých 2,5 s, dokud to nedorazí. Seznam už nezůstane na *Načítání…*, když nějaký zdroj už odpověděl.
+- **Overpass celkem 8 s:** všechny pokusy dohromady (dříve 25 s pro každý ze tří); index na GitHubu 8 s. Co přijde později, se uchová a ukáže při dalším dotazu.
+- Upozornění a místo nabíjení dál čekají na všechny zdroje, jako dosud.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+## 0.5.1b4
+
+Beta: the settings by sections. To change one key (Open Charge Map) you had to press *Submit* on six steps in a row, and the key was at the bottom of the last one, among battery, AC/DC power and sources; in the app the keys could be seen but not entered. All the options keep their values: checked field by field on every section.
+
+### English
+
+- **The options are a menu:** *Configure* opens eight sections, each opens alone and is saved with one *Submit*, the rest stays as it is: 🚗 My car · ⚖️ Comparison · 💶 Purchase and instalments · 📅 Fixed costs · ⚡ Electricity at home and receipts · 🔑 Keys and sources · 🗺️ Map and alerts · 🖥️ App and menu (and 🔧 what was found on the car, with a car device). Changing the Open Charge Map key is one step.
+- **🔑 Keys and sources apart and short:** Tankerkönig and Open Charge Map, hidden while typed, with the link to get a free key (empty = no key), and every source with its state (*ok at 06:10*, *invalid OCM key*).
+- **A short first setup:** only 🚗 My car and ⚖️ Comparison; the rest from the menu. Until the yearly costs are entered, Home Assistant's *Repairs* shows *complete the fixed costs*.
+- **Keys from the app:** *Settings → Keys and sources → Keys (optional)*: *Paste*, *Test* (*✓ valid key* or *✗ refused (403)*), *Save* (written in the options, the source is used at once, also after a refused key, without restarting Home Assistant) and *Remove key*. Administrators of Home Assistant only; a key is only ever shown as `e82f…3097`, never in the log.
+- **Settings in the app by sections:** an index of pills at the top (Car · Prices · Cards · QR codes · Alerts · Keys and sources · Linked phones · Advanced) and one glass card per section, one open at a time; the phone remembers the last one. *What each country has* is inside *Keys and sources*, closed until tapped.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Italiano
+
+- **Le opzioni sono un menu:** *Configura* apre otto sezioni, ognuna si apre da sola e si salva con un solo *Invia*, il resto rimane com'è: 🚗 La mia auto · ⚖️ Confronto · 💶 Acquisto e rate · 📅 Costi fissi · ⚡ Corrente di casa e scontrini · 🔑 Chiavi e fonti · 🗺️ Mappa e avvisi · 🖥️ App e menu (e 🔧 cosa è stato trovato sull'auto, con un dispositivo auto). Cambiare la chiave Open Charge Map è un passo solo.
+- **🔑 Chiavi e fonti a parte e corta:** Tankerkönig e Open Charge Map, nascoste mentre si scrivono, con il link per ottenere una chiave gratuita (vuoto = nessuna chiave), e ogni fonte con il suo stato (*ok alle 06:10*, *chiave OCM non valida*).
+- **Prima installazione corta:** solo 🚗 La mia auto e ⚖️ Confronto; il resto dal menu. Finché mancano i costi annuali, le *Riparazioni* di Home Assistant mostrano *completa i costi fissi*.
+- **Chiavi dall'app:** *Impostazioni → Chiavi e fonti → Chiavi (facoltative)*: *Incolla*, *Prova* (*✓ chiave valida* o *✗ rifiutata (403)*), *Salva* (scritta nelle opzioni, la fonte si usa subito, anche dopo una chiave rifiutata, senza riavviare Home Assistant) e *Rimuovi chiave*. Solo per gli amministratori di Home Assistant; una chiave si vede solo come `e82f…3097`, mai nei log.
+- **Impostazioni dell'app per settori:** un indice di pillole in cima (Auto · Prezzi · Tessere · QR colonnine · Avvisi · Chiavi e fonti · Telefoni collegati · Avanzate) e una scheda vetro per settore, una aperta alla volta; il telefono ricorda l'ultima. *Cosa c'è in ogni paese* sta in *Chiavi e fonti*, chiuso finché non lo tocchi.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Deutsch
+
+- **Die Optionen sind ein Menü:** *Konfigurieren* öffnet acht Bereiche, jeder öffnet sich allein und wird mit einem einzigen *Senden* gespeichert, der Rest bleibt, wie er ist: 🚗 Mein Auto · ⚖️ Vergleich · 💶 Kauf und Raten · 📅 Fixkosten · ⚡ Strom zu Hause und Belege · 🔑 Schlüssel und Quellen · 🗺️ Karte und Hinweise · 🖥️ App und Menü (und 🔧 was am Auto gefunden wurde, mit einem Auto-Gerät). Den Open-Charge-Map-Schlüssel ändern ist ein einziger Schritt.
+- **🔑 Schlüssel und Quellen für sich und kurz:** Tankerkönig und Open Charge Map, beim Tippen verborgen, mit dem Link zu einem kostenlosen Schlüssel (leer = kein Schlüssel), und jede Quelle mit ihrem Zustand (*ok um 06:10*, *OCM-Schlüssel ungültig*).
+- **Kurze erste Einrichtung:** nur 🚗 Mein Auto und ⚖️ Vergleich; der Rest im Menü. Solange die Jahreskosten fehlen, zeigen die *Reparaturen* von Home Assistant *Fixkosten ergänzen*.
+- **Schlüssel aus der App:** *Einstellungen → Schlüssel und Quellen → Schlüssel (freiwillig)*: *Einfügen*, *Prüfen* (*✓ Schlüssel gültig* oder *✗ abgelehnt (403)*), *Speichern* (in die Optionen geschrieben, die Quelle wird sofort genutzt, auch nach einem abgelehnten Schlüssel, ohne Home Assistant neu zu starten) und *Schlüssel entfernen*. Nur für Administratoren von Home Assistant; ein Schlüssel erscheint nur als `e82f…3097`, nie im Log.
+- **Einstellungen der App nach Bereichen:** ein Index aus Pillen oben (Auto · Preise · Karten · QR-Codes · Hinweise · Schlüssel und Quellen · Verbundene Handys · Erweitert) und eine Glaskarte pro Bereich, eine offen zur Zeit; das Handy merkt sich die letzte. *Was es in jedem Land gibt* steht in *Schlüssel und Quellen*, geschlossen, bis man es antippt.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Čeština
+
+- **Možnosti jsou menu:** *Konfigurovat* otevře osm oddílů, každý se otevře samostatně a uloží se jedním *Odeslat*, zbytek zůstane, jak je: 🚗 Moje auto · ⚖️ Srovnání · 💶 Nákup a splátky · 📅 Pevné náklady · ⚡ Elektřina doma a účtenky · 🔑 Klíče a zdroje · 🗺️ Mapa a upozornění · 🖥️ Aplikace a menu (a 🔧 co bylo na autě nalezeno, se zařízením auta). Změna klíče Open Charge Map je jediný krok.
+- **🔑 Klíče a zdroje zvlášť a krátce:** Tankerkönig a Open Charge Map, při psaní skryté, s odkazem na bezplatný klíč (prázdné = žádný klíč), a každý zdroj se svým stavem (*ok v 06:10*, *neplatný klíč OCM*).
+- **Krátké první nastavení:** jen 🚗 Moje auto a ⚖️ Srovnání; zbytek z menu. Dokud chybí roční náklady, *Opravy* Home Assistantu ukazují *doplňte pevné náklady*.
+- **Klíče z aplikace:** *Nastavení → Klíče a zdroje → Klíče (volitelné)*: *Vložit*, *Vyzkoušet* (*✓ platný klíč* nebo *✗ odmítnut (403)*), *Uložit* (zapíše se do možností, zdroj se použije hned, i po odmítnutém klíči, bez restartu Home Assistantu) a *Odebrat klíč*. Jen pro správce Home Assistantu; klíč se ukazuje jen jako `e82f…3097`, nikdy v logu.
+- **Nastavení aplikace po oddílech:** nahoře rejstřík z pilulek (Auto · Ceny · Karty · QR kódy · Upozornění · Klíče a zdroje · Propojené telefony · Pokročilé) a pro každý oddíl jedna skleněná karta, otevřená vždy jen jedna; telefon si pamatuje poslední. *Co je v které zemi* je v *Klíče a zdroje*, zavřené, dokud na něj neklepnete.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+## 0.5.1b3
+
+Beta: OpenStreetMap's charging stations without depending on Overpass at every opening. One evening every public Overpass instance was down at once (502, timeouts, "runtime error: open64"), and the map in Italy had no charging station. Checked with an exported square of Vercelli and made-up failures; the first export runs when this beta is merged and Overpass answers again.
+
+### English
+
+- **OpenStreetMap from GitHub:** once a week a workflow of this repository asks Overpass for all the charging and petrol stations of Europe, in turn on four public instances and again the next nights for what failed, and publishes them as squares of 2° (compressed GeoJSON with only the tags the app reads, an index with the date and checksums, ODbL attribution). A square that could not be asked keeps last week's file.
+- **Only the squares around the map** are downloaded, kept 7 days in Home Assistant's storage for every phone, and checked in the background against the index: a newer square replaces the old one without waiting.
+- **Overpass only as the last resort,** when GitHub has nothing for that square.
+- **Petrol stations without a price** come the same way, for the countries without a price source; with a national source nothing is shown twice.
+- **Nothing to show:** when neither GitHub nor Overpass answers and nothing is kept, the map says *OSM charging stations not available right now, trying again shortly*, and asks again by itself.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Italiano
+
+- **OpenStreetMap da GitHub:** una volta a settimana un workflow di questa repository chiede a Overpass tutte le colonnine e i distributori d'Europa, a turno su quattro istanze pubbliche e di nuovo le notti successive per quello che non è riuscito, e li pubblica come quadrati di 2° (GeoJSON compresso con i soli tag che l'app legge, un indice con data e checksum, attribuzione ODbL). Un quadrato che non si è potuto chiedere resta quello della settimana prima.
+- **Solo i quadrati attorno alla mappa** vengono scaricati, tenuti 7 giorni nella memoria di Home Assistant per tutti i telefoni e confrontati in background con l'indice: un quadrato più nuovo sostituisce il vecchio senza attese.
+- **Overpass solo come ultimo ripiego,** quando GitHub non ha niente per quel quadrato.
+- **Distributori senza prezzo** nello stesso modo, per i paesi senza fonte prezzi; con una fonte nazionale niente compare due volte.
+- **Niente da mostrare:** se né GitHub né Overpass rispondono e non c'è niente in memoria, la mappa scrive *Colonnine OSM non disponibili adesso, riprovo tra poco* e riprova da sola.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Deutsch
+
+- **OpenStreetMap von GitHub:** einmal pro Woche fragt ein Workflow dieses Repositorys Overpass nach allen Ladesäulen und Tankstellen Europas, abwechselnd bei vier öffentlichen Instanzen und in den folgenden Nächten erneut für das, was fehlschlug, und veröffentlicht sie als Quadrate von 2° (komprimiertes GeoJSON nur mit den Tags, die die App liest, ein Index mit Datum und Prüfsummen, ODbL-Quellenangabe). Ein Quadrat, das nicht abgefragt werden konnte, behält die Datei der Vorwoche.
+- **Nur die Quadrate um die Karte** werden geladen, 7 Tage im Speicher von Home Assistant für alle Handys behalten und im Hintergrund mit dem Index verglichen: ein neueres Quadrat ersetzt das alte ohne Wartezeit.
+- **Overpass nur als letzter Ausweg,** wenn GitHub für dieses Quadrat nichts hat.
+- **Tankstellen ohne Preis** kommen genauso, für die Länder ohne Preisquelle; mit einer nationalen Quelle erscheint nichts doppelt.
+- **Nichts anzuzeigen:** antworten weder GitHub noch Overpass und ist nichts gespeichert, steht auf der Karte *OSM-Ladesäulen gerade nicht verfügbar, ich versuche es gleich wieder*, und es wird von selbst erneut gefragt.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Čeština
+
+- **OpenStreetMap z GitHubu:** jednou týdně se workflow tohoto repozitáře zeptá Overpassu na všechny nabíječky a čerpací stanice Evropy, střídavě na čtyřech veřejných instancích a další noci znovu na to, co se nepovedlo, a zveřejní je jako čtverce 2° (komprimovaný GeoJSON jen se značkami, které aplikace čte, index s datem a kontrolními součty, uvedení zdroje ODbL). Čtverec, na který se nepodařilo zeptat, si ponechá soubor z minulého týdne.
+- **Stahují se jen čtverce kolem mapy,** uchovávají se 7 dní v úložišti Home Assistant pro všechny telefony a na pozadí se porovnávají s indexem: novější čtverec nahradí starý bez čekání.
+- **Overpass jen jako poslední možnost,** když GitHub pro daný čtverec nic nemá.
+- **Čerpací stanice bez ceny** stejným způsobem, pro země bez zdroje cen; s národním zdrojem se nic nezobrazí dvakrát.
+- **Nic k zobrazení:** když neodpoví GitHub ani Overpass a nic není uložené, mapa napíše *Nabíječky OSM teď nejsou k dispozici, za chvíli to zkusím znovu* a sama to zkusí znovu.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+## 0.5.1b2
+
+Beta: a clearer km card in *Costs*, and three fixes from a real system (OpenStreetMap down at one instance, the search for a town, the alert's kind). Checked with demo data and recorded or made-up answers; to verify on real systems.
+
+### English
+
+- **Km card, measured apart from estimated:** on top and big, only what the car's readings measured, *Since 02/12 (measured): ⚡ 58 km · ⛽ 0 km → 100 % electric*, with a bar of those km only. Below, small: *Before the readings (estimate): ⛽ 132 km*. The total of all the km (*190 km · 31 % electric*) is on its own line, no longer the share shown in *Costs*.
+- **This week · This month · Since always:** each with electric km, petrol km, % electric, kWh and litres used and their cost (at the average price you paid); the estimate before the readings apart.
+- **Trips:** date, km, electric / petrol / *mixed*, kWh or L and cost, from the km and the car moving. A trip still waiting for the battery's data says so. The stacked chart by day (green electric, orange petrol) is in *Costs → Charts*.
+- **Same km:** how many km were measured and how many estimated before the readings.
+- **OpenStreetMap when an instance is down:** any failure (502, 503, 504, 429, 500, a timeout, an answer that is not data) now goes to the next instance, starting from the one that answered last, with a short wait; the log says which instance answered and what the other said. An answer cut short is kept for an hour.
+- **Search:** *Vercelli* is the town first, not the middle of its province; a province or region gives its chief town of the same name when there is one; each suggestion says what it is (*city*, *province*, *street*…).
+- **Settings → Alerts:** the kind as pills (*Battery · Petrol · Battery + petrol*), only the kinds that suit the car (an electric car has nothing to choose, a combustion car petrol or diesel), the sliders only for the kind chosen. The lists of Settings open as a sheet from below with a ✓ on the chosen entry. Sliders no longer jump when the page is scrolled over them.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Italiano
+
+- **Scheda km, misurati separati dagli stimati:** in cima e in grande solo quanto misurato dalle letture dell'auto, *Dal 02/12 (misurato): ⚡ 58 km · ⛽ 0 km → 100 % elettrico*, con la barra solo di quei km. Sotto, in piccolo: *Prima delle letture (stima): ⛽ 132 km*. Il totale di tutti i km (*190 km · 31 % elettrico*) è in una riga a parte e non è più la percentuale mostrata in *Spese*.
+- **Questa settimana · Questo mese · Da sempre:** ognuna con km elettrici, km a benzina, % elettrico, kWh e litri usati e il loro costo (al prezzo medio pagato); la stima prima delle letture a parte.
+- **Viaggi:** data, km, elettrico / benzina / *misto*, kWh o L e costo, dai km e dall'auto in movimento. Un viaggio in attesa dei dati della batteria lo dice. Il grafico a barre impilate per giorno (verde elettrico, arancione benzina) è in *Spese → Grafici*.
+- **Stessi km:** quanti km sono misurati e quanti stimati prima delle letture.
+- **OpenStreetMap con un'istanza ferma:** qualsiasi errore (502, 503, 504, 429, 500, un timeout, una risposta che non sono dati) passa all'istanza successiva, partendo da quella che ha risposto l'ultima volta, con una breve attesa; il log dice quale istanza ha risposto e cosa ha detto l'altra. Una risposta interrotta si conserva per un'ora.
+- **Ricerca:** *Vercelli* è prima di tutto la città, non il centro della provincia; una provincia o una regione porta al capoluogo con lo stesso nome se esiste; ogni suggerimento dice cos'è (*città*, *provincia*, *via*…).
+- **Impostazioni → Avvisi:** il tipo a pillole (*Batteria · Benzina · Batteria + benzina*), solo i tipi adatti all'auto (un'auto elettrica non ha scelta, una termica benzina o diesel), i cursori solo per il tipo scelto. Le tendine di Impostazioni si aprono come foglio dal basso con ✓ sulla voce scelta. I cursori non saltano più quando si scorre la pagina sopra di loro.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Deutsch
+
+- **Km-Karte, gemessen getrennt von geschätzt:** oben und groß nur, was die Daten des Autos gemessen haben, *Seit 02.12. (gemessen): ⚡ 58 km · ⛽ 0 km → 100 % elektrisch*, mit einem Balken nur dieser km. Darunter klein: *Vor den Daten (Schätzung): ⛽ 132 km*. Die Summe aller km (*190 km · 31 % elektrisch*) steht in einer eigenen Zeile und ist nicht mehr der Anteil in *Kosten*.
+- **Diese Woche · Diesen Monat · Seit Beginn:** jeweils Elektro-km, Benzin-km, % elektrisch, verbrauchte kWh und Liter und ihre Kosten (zum gezahlten Durchschnittspreis); die Schätzung vor den Daten getrennt.
+- **Fahrten:** Datum, km, elektrisch / Benzin / *gemischt*, kWh oder L und Kosten, aus den km und dem fahrenden Auto. Eine Fahrt, die noch auf die Akkudaten wartet, sagt das. Das gestapelte Diagramm pro Tag (grün elektrisch, orange Benzin) ist unter *Kosten → Diagramme*.
+- **Gleiche km:** wie viele km gemessen und wie viele vor den Daten geschätzt sind.
+- **OpenStreetMap, wenn eine Instanz ausfällt:** jeder Fehler (502, 503, 504, 429, 500, Zeitüberschreitung, eine Antwort ohne Daten) geht jetzt an die nächste Instanz, beginnend mit der, die zuletzt geantwortet hat, mit kurzer Wartezeit; das Log nennt die Instanz, die geantwortet hat, und was die andere sagte. Eine abgebrochene Antwort wird eine Stunde behalten.
+- **Suche:** *Vercelli* ist zuerst die Stadt, nicht die Mitte ihrer Provinz; eine Provinz oder Region führt zur gleichnamigen Hauptstadt, wenn es eine gibt; jeder Vorschlag sagt, was er ist (*Stadt*, *Provinz*, *Straße*…).
+- **Einstellungen → Hinweise:** die Art als Pillen (*Akku · Benzin · Akku + Benzin*), nur die Arten, die zum Auto passen (ein Elektroauto hat keine Wahl, ein Verbrenner Benzin oder Diesel), die Regler nur für die gewählte Art. Die Listen der Einstellungen öffnen sich als Blatt von unten mit ✓ am gewählten Eintrag. Regler springen nicht mehr, wenn man die Seite über sie scrollt.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Čeština
+
+- **Karta km, změřené odděleně od odhadnutých:** nahoře a velce jen to, co změřily údaje z auta, *Od 02.12. (změřeno): ⚡ 58 km · ⛽ 0 km → 100 % na elektřinu*, s pruhem jen těchto km. Pod tím malým písmem: *Před údaji z auta (odhad): ⛽ 132 km*. Součet všech km (*190 km · 31 % na elektřinu*) je na vlastním řádku a už to není podíl zobrazený v *Náklady*.
+- **Tento týden · Tento měsíc · Od začátku:** každý s km na elektřinu, km na benzín, % na elektřinu, spotřebovanými kWh a litry a jejich cenou (za průměrnou zaplacenou cenu); odhad před údaji zvlášť.
+- **Jízdy:** datum, km, na elektřinu / na benzín / *smíšená*, kWh nebo L a cena, z km a jedoucího auta. Jízda, která ještě čeká na údaje baterie, to řekne. Skládaný graf po dnech (zeleně elektřina, oranžově benzín) je v *Náklady → Grafy*.
+- **Stejné km:** kolik km je změřeno a kolik odhadnuto před údaji.
+- **OpenStreetMap, když instance nefunguje:** každá chyba (502, 503, 504, 429, 500, vypršení času, odpověď bez dat) teď přejde na další instanci, počínaje tou, která odpověděla naposledy, s krátkým čekáním; log uvádí, která instance odpověděla a co řekla druhá. Přerušená odpověď se uchová hodinu.
+- **Hledání:** *Vercelli* je nejprve město, ne střed jeho provincie; provincie nebo kraj vede na stejnojmenné hlavní město, pokud existuje; každý návrh říká, co je (*město*, *provincie*, *ulice*…).
+- **Nastavení → Upozornění:** druh jako tlačítka (*Baterie · Benzín · Baterie + benzín*), jen druhy vhodné pro auto (elektromobil nemá co volit, spalovací auto benzín nebo naftu), posuvníky jen pro zvolený druh. Seznamy v Nastavení se otevírají jako list zdola s ✓ u zvolené položky. Posuvníky už neposkočí, když se přes ně posouvá stránka.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+## 0.5.1b1
+
+Beta: charging and petrol stations everywhere in Europe without registering anywhere. Prompted by a user in Vercelli (Italy), whose map showed the petrol stations but no charging station. Checked with recorded OpenStreetMap answers and the simulator; to verify on real systems.
+
+### English
+
+- **OpenStreetMap as the base of the map, always on, no key:** the charging stations (operator, network, plugs Type 2 / CCS / CHAdeMO with their power, number of points, opening hours, *customers only*) and the petrol stations (brand, fuels, hours) of every country come from OpenStreetMap through Overpass. Where there is no price it says *Position from OpenStreetMap · price not available (in this country)*. *Suitable for my car* uses OpenStreetMap's plugs.
+- **No station twice:** a station that a national source also has (40 m, same operator or network) is shown once, with the national price and state and OpenStreetMap's plugs where the other has none. A petrol station only OpenStreetMap knows is added without a price.
+- **Overpass, politely:** one query per area (at most 25 km, both kinds at once), kept 7 days in squares of 0.1° in Home Assistant's storage for every phone, at most about 30 queries an hour; when an instance is busy (429, 504, an error page) the other one is tried, then what is kept. Credit: © OpenStreetMap contributors, ODbL.
+- **Settings → What each country has:** for each country, petrol stations (price yes/no) and charging stations (position, price, status) with their sources and *no sign-up needed* where that is so. The keys are in *Optional: more details*.
+- **Keys stay optional:** Germany without a Tankerkönig key shows OpenStreetMap's petrol stations without prices and a line to add the free key. A refused Open Charge Map key is said with a link to make a new one; the map is full anyway.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Italiano
+
+- **OpenStreetMap come base della mappa, sempre attivo, senza chiave:** colonnine (gestore, rete, prese Type 2 / CCS / CHAdeMO con la loro potenza, numero di punti, orari, *solo per clienti*) e distributori (marchio, carburanti, orari) di ogni paese arrivano da OpenStreetMap tramite Overpass. Dove non c'è un prezzo si legge *Posizione da OpenStreetMap · prezzo non disponibile (in questo paese)*. *Compatibili con la mia auto* usa le prese di OpenStreetMap.
+- **Nessun doppione:** una colonnina che ha anche una fonte nazionale (40 m, stesso gestore o rete) compare una volta sola, con prezzo e stato della fonte nazionale e le prese di OpenStreetMap dove l'altra non le ha. Un distributore che conosce solo OpenStreetMap si aggiunge senza prezzo.
+- **Overpass, con rispetto:** una richiesta per zona (al massimo 25 km, colonnine e distributori insieme), conservata 7 giorni in quadrati di 0,1° nella memoria di Home Assistant per tutti i telefoni, al massimo circa 30 richieste l'ora; se un'istanza è occupata (429, 504, una pagina d'errore) si prova l'altra, poi quanto conservato. Attribuzione: © OpenStreetMap contributors, ODbL.
+- **Impostazioni → Cosa c'è in ogni paese:** per ogni paese distributori (prezzo sì/no) e colonnine (posizione, prezzo, stato) con le loro fonti e *nessuna registrazione necessaria* dove vale. Le chiavi sono in *Facoltativo: più dettagli*.
+- **Le chiavi restano facoltative:** la Germania senza chiave Tankerkönig mostra i distributori di OpenStreetMap senza prezzo e una riga per aggiungere la chiave gratuita. Una chiave Open Charge Map rifiutata è segnalata con il link per crearne una nuova; la mappa è piena lo stesso.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Deutsch
+
+- **OpenStreetMap als Grundlage der Karte, immer an, ohne Schlüssel:** Ladesäulen (Betreiber, Netz, Stecker Typ 2 / CCS / CHAdeMO mit Leistung, Zahl der Punkte, Öffnungszeiten, *nur für Kunden*) und Tankstellen (Marke, Kraftstoffe, Zeiten) jedes Landes kommen von OpenStreetMap über Overpass. Ohne Preis steht dort *Position von OpenStreetMap · Preis (in diesem Land) nicht verfügbar*. *Passend für mein Auto* nutzt die Stecker von OpenStreetMap.
+- **Nichts doppelt:** eine Ladesäule, die auch eine nationale Quelle hat (40 m, gleicher Betreiber oder gleiches Netz), erscheint einmal, mit Preis und Status der nationalen Quelle und den Steckern von OpenStreetMap, wo die andere keine hat. Eine Tankstelle, die nur OpenStreetMap kennt, kommt ohne Preis dazu.
+- **Overpass, rücksichtsvoll:** eine Anfrage je Gegend (höchstens 25 km, beide Arten zugleich), 7 Tage in Quadraten von 0,1° im Speicher von Home Assistant für alle Handys, höchstens etwa 30 Anfragen pro Stunde; ist eine Instanz ausgelastet (429, 504, eine Fehlerseite), wird die andere versucht, dann das Gespeicherte. Quellenangabe: © OpenStreetMap contributors, ODbL.
+- **Einstellungen → Was es in jedem Land gibt:** je Land Tankstellen (Preis ja/nein) und Ladesäulen (Position, Preis, Status) mit ihren Quellen und *keine Registrierung nötig*, wo das gilt. Die Schlüssel stehen unter *Freiwillig: mehr Details*.
+- **Schlüssel bleiben freiwillig:** Deutschland ohne Tankerkönig-Schlüssel zeigt die Tankstellen von OpenStreetMap ohne Preis und eine Zeile, um den kostenlosen Schlüssel hinzuzufügen. Ein abgelehnter Open-Charge-Map-Schlüssel wird mit einem Link für einen neuen gemeldet; die Karte ist trotzdem voll.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Čeština
+
+- **OpenStreetMap jako základ mapy, vždy zapnutý, bez klíče:** nabíječky (provozovatel, síť, konektory Type 2 / CCS / CHAdeMO s výkonem, počet bodů, otevírací doba, *jen pro zákazníky*) a čerpací stanice (značka, paliva, doba) každé země přicházejí z OpenStreetMap přes Overpass. Kde není cena, píše se *Poloha z OpenStreetMap · cena (v této zemi) není k dispozici*. *Vhodné pro moje auto* používá konektory z OpenStreetMap.
+- **Nic dvakrát:** nabíječka, kterou má i národní zdroj (40 m, stejný provozovatel nebo síť), se zobrazí jednou, s cenou a stavem národního zdroje a konektory z OpenStreetMap, kde druhý žádné nemá. Čerpací stanice, kterou zná jen OpenStreetMap, se přidá bez ceny.
+- **Overpass, ohleduplně:** jeden dotaz na oblast (nejvýše 25 km, oba druhy najednou), uložený 7 dní ve čtvercích 0,1° v úložišti Home Assistant pro všechny telefony, nejvýše asi 30 dotazů za hodinu; když je instance přetížená (429, 504, chybová stránka), zkusí se druhá, pak uložená data. Uvedení zdroje: © OpenStreetMap contributors, ODbL.
+- **Nastavení → Co je v které zemi:** pro každou zemi čerpací stanice (cena ano/ne) a nabíječky (poloha, cena, stav) s jejich zdroji a *bez registrace*, kde to platí. Klíče jsou v *Volitelné: více podrobností*.
+- **Klíče zůstávají volitelné:** Německo bez klíče Tankerkönig ukazuje čerpací stanice z OpenStreetMap bez cen a řádek pro přidání bezplatného klíče. Odmítnutý klíč Open Charge Map se oznámí s odkazem na vytvoření nového; mapa je i tak plná.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
 ## 0.5.0
 
 The stable release of everything tried in the betas and release candidates 0.5.0b1 – 0.5.0rc9. Updating from 0.4.0 or from a release candidate: restart Home Assistant afterwards; your data stays.

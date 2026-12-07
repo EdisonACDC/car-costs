@@ -15,6 +15,11 @@ import { compareChecks } from "./compare_checks.mjs";
 import { rc1Checks } from "./rc1_checks.mjs";
 import { rc2Checks, rc2QrChecks } from "./rc2_checks.mjs";
 import { rc3Checks } from "./rc3_checks.mjs";
+import { kmB2Checks } from "./km_b2_checks.mjs";
+import { alertsB2Checks } from "./alerts_b2_checks.mjs";
+import { settingsB4Checks } from "./settings_b4_checks.mjs";
+import { mapB5Checks } from "./map_b5_checks.mjs";
+import { keys051Checks, carLink051Checks } from "./keys_051_checks.mjs";
 import { rc4Checks } from "./rc4_checks.mjs";
 import { rc5Checks } from "./rc5_checks.mjs";
 import { rc6Checks } from "./rc6_checks.mjs";
@@ -203,7 +208,7 @@ for (const scheme of ["light", "dark"]) {
   await page.click('#tabs [data-tab="overview"]'); await page.click('[data-tab="settings"]:visible'); // from Spese: the gear (on the map there is none)
   await settle(page, 300);
   await shot(page, S("07-settings"));
-  ok((await page.locator(".group").first().innerText()).includes("0,320"), "electricity price read-only");
+  ok((await page.locator("#fold-prices").innerText()).includes("0,320"), "electricity price read-only");
   ok((await page.locator('a[href$="/config/integrations/integration/car_costs"]').count()) === 0, "the phone has no link into Home Assistant");
   ok(await page.locator("#phones").count() === 0, "the phone has no link-a-phone section");
 
@@ -1247,6 +1252,15 @@ for (const scheme of ["light", "dark"]) {
   await page.locator("#maplist").scrollIntoViewIfNeeded(); await wait(400);
   await shot(page, `${scheme}-66-chargers-down`);
   fake.station.chargersDown = false;
+  // 0.5.1b3: OpenStreetMap not available (GitHub and Overpass down, nothing kept): said, not empty
+  fake.station.osmDown = true;
+  await page.click("#mapbar [data-refresh]");
+  await page.waitForFunction(() => (document.querySelector("#maplist")?.innerText || "").includes("Colonnine OSM"), null, { timeout: 15000 }).catch(() => {});
+  const osmDown = (await page.locator("#maplist").innerText()).replace(/\s+/g, " ");
+  ok(osmDown.split("Colonnine OSM non disponibili adesso, riprovo tra poco").length === 2 && osmDown.includes("Nuovo tentativo") && !osmDown.includes("Niente in questo raggio"), `OSM down: said once (${osmDown.slice(0, 160)})`);
+  await page.locator("#maplist").scrollIntoViewIfNeeded(); await wait(400);
+  await shot(page, `${scheme}-66b-osm-down`);
+  fake.station.osmDown = false;
   const asked = fake.calls.filter((c) => c.action === "map").length;
   if (scheme === "light") {
     await page.locator("#list-chargers .row.place").first().waitFor({ state: "attached", timeout: 80000 });
@@ -1549,6 +1563,7 @@ for (const scheme of ["light", "dark"]) {
   console.log(`\n== the map in Italy, ${scheme} ==`);
   fake.reset();
   fake.station.italy = true;
+  fake.station.ocmBad = scheme === "light";   // 0.5.1b1: a refused Open Charge Map key
   const { context, page, errors } = await newPage(scheme);
   await openApp(page);
   await page.click('#tabs [data-tab="map"]');
@@ -1563,10 +1578,27 @@ for (const scheme of ["light", "dark"]) {
   ok(list.includes("IT · MIMIT") && list.includes("prezzi di ieri alle 08:00") && list.includes("1,719 €"), `country, source, currency and time of each price: ${list.replace(/\n/g, " ")}`);
   ok(/Prezzi di ieri alle 08:00 · MIMIT/.test(await page.locator("#map-updated").innerText()), "the bar says the prices are yesterday's");
   const all = await page.locator("#maplist").innerText();
-  ok(all.includes("Open Charge Map") && (await page.locator("#list-chargers .empty").innerText()).includes("Nessuna fonte"), "no charging source here: said, not just an empty list");
-  ok((await page.locator("#source-credits").innerText()).includes("IODL 2.0") && (await page.locator(".leaflet-control-attribution").innerText()).includes("MIMIT") && await page.locator("#fuel-credit").count() === 0, "the source is credited on the map, Tankerkönig is not");
+  // 0.5.1b1: no national source of chargers and no key: OpenStreetMap's stations, without prices
+  const chargerList = await page.locator("#list-chargers").innerText();
+  ok(await page.locator("#list-chargers .row.place").count() === 4 && chargerList.includes("Ricarica Esempio") && chargerList.includes("AC 22 kW") && chargerList.includes("DC 50 kW"), `OpenStreetMap's charging stations with plugs and power: ${chargerList.replace(/\n/g, " ")}`);
+  ok(chargerList.includes("Posizione da OpenStreetMap · prezzo non disponibile in questo paese") && chargerList.includes("IT · OpenStreetMap") && chargerList.includes("Solo per clienti"), "each says where it comes from and that there is no price in Italy");
+  ok(!all.includes("Nessuna fonte") && !all.includes("Nessuna colonnina"), "no 'no source' note");
+  const osmPump = await page.locator('#list-fuel [data-place="osmn9"]').innerText();
+  ok(osmPump.includes("Benzina Demo") && osmPump.includes("Posizione da OpenStreetMap"), `a petrol station only OpenStreetMap knows: ${osmPump.replace(/\n/g, " ")}`);
+  if (scheme === "light") ok((await page.locator("#map-ocm-key").innerText()).includes("rifiutato la chiave") && (await page.locator("#map-ocm-key a").getAttribute("href")).includes("openchargemap.org"), "a refused OCM key: said, with where to make a new one, and the map is full");
+  else ok(await page.locator("#map-ocm-key").count() === 0, "no key note when nothing was refused");
+  ok((await page.locator("#source-credits").innerText()).includes("IODL 2.0") && (await page.locator("#source-credits").innerText()).includes("ODbL") && (await page.locator(".leaflet-control-attribution").innerText()).includes("MIMIT") && (await page.locator(".leaflet-control-attribution").innerText()).includes("contributors, ODbL") && await page.locator("#fuel-credit").count() === 0, "the sources are credited on the map, OpenStreetMap with ODbL, Tankerkönig is not");
   await page.locator("#maplist").scrollIntoViewIfNeeded(); await wait(900);
   await shot(page, `${scheme}-70-map-italy`);
+  await filters(page, '[data-only="fit"]'); await wait(200);
+  const fitting = await page.locator("#list-chargers .row.place").evaluateAll((all) => all.map((b) => b.dataset.place).sort().join());
+  ok(fitting === "osmn1,osmn2,osmn4", `"fits my car" uses OpenStreetMap's sockets (${fitting})`);
+  await filters(page, '[data-only="fit"]'); await wait(200);
+  await page.locator('#list-chargers [data-place="osmn1"]').click();
+  await page.locator(".sheet.in .kv").waitFor();
+  const osmSheet = await page.locator(".sheet.in .kv").innerText();
+  ok(osmSheet.includes("4× Type 2") && osmSheet.includes("24/7") && osmSheet.includes("prezzo non disponibile in questo paese") && osmSheet.includes("ODbL"), `an OpenStreetMap station: ${osmSheet.replace(/\n/g, " ")}`);
+  await page.click(".sheet .x"); await page.waitForSelector(".sheet", { state: "detached" });
   await filters(page, '[data-fuel="cng"]'); await wait(200);
   ok((await page.locator('#list-fuel [data-place="it2"] .p').innerText()).includes("1,459"), "CNG");
   await page.locator('#list-fuel [data-place="it1"]').click();
@@ -1579,7 +1611,18 @@ for (const scheme of ["light", "dark"]) {
   await page.click('#tabs [data-tab="overview"]'); await page.click('[data-tab="settings"]:visible'); // from Spese: the gear (on the map there is none)
   await page.locator("#sources").scrollIntoViewIfNeeded(); await wait(600);
   const info = await page.locator("#sources").innerText();
-  ok(info.includes("MIMIT") && info.includes("ok alle") && info.includes("serve chiave") && info.includes("IODL 2.0"), "settings list every source with its state and credit");
+  ok(info.includes("MIMIT") && info.includes("ok alle") && info.includes("IODL 2.0") && info.includes("OpenStreetMap") && info.includes("ODbL 1.0") || info.includes("ODbL"), "settings list every source with its state and credit");
+  const table = await page.locator("#coverage").innerText();
+  const italyRow = await page.locator('#coverage [data-country="IT"]').innerText();
+  ok(/IT · Italia/.test(italyRow) && italyRow.includes("MIMIT") && italyRow.includes("nessuna registrazione necessaria") && italyRow.includes("OpenStreetMap"), `Italy: prices of MIMIT, stations of OpenStreetMap, no sign-up: ${italyRow.replace(/\n/g, " ")}`);
+  const germanyRow = await page.locator('#coverage [data-country="DE"]').innerText();
+  ok(germanyRow.includes("Tankerkönig: aggiungi la chiave gratuita per i prezzi") && germanyRow.includes("MobiData BW") && !germanyRow.includes("nessuna registrazione"), `Germany: a free key for fuel prices: ${germanyRow.replace(/\n/g, " ")}`);
+  ok(table.includes("Altri paesi") && (await page.locator('#coverage [data-country="AT"]').innerText()).includes("prezzo no"), "every country, and the others, without promises");
+  const keys = await page.locator("#keys").innerText();
+  ok(keys.toLowerCase().includes("facoltativo: più dettagli") && keys.includes("Tankerkönig") && keys.includes(scheme === "light" ? "chiave OCM non valida" : "nessuna chiave"), `the keys are optional: ${keys.replace(/\n/g, " ")}`);
+  await page.locator("#coverage").scrollIntoViewIfNeeded(); await wait(500);
+  await shot(page, `${scheme}-73-coverage`);
+  await page.locator("#sources").scrollIntoViewIfNeeded(); await wait(400);
   await shot(page, `${scheme}-72-sources`);
   ok(errors.length === 0, `no errors ${errors.join(" | ")}`);
   await context.close();
@@ -2138,6 +2181,12 @@ await compareChecks({ browser, fake, ok, OUT });
 await rc1Checks({ browser, fake, ok, OUT });
 await rc2Checks({ browser, fake, ok, OUT });
 await rc3Checks({ browser, fake, ok, OUT });
+await kmB2Checks({ browser, fake, ok, OUT });
+await alertsB2Checks({ browser, fake, ok, OUT });
+await settingsB4Checks({ browser, fake, ok, OUT });
+await mapB5Checks({ browser, fake, ok, OUT });
+await keys051Checks({ fake, ok, OUT });
+await carLink051Checks({ browser, fake, ok, OUT });
 await rc4Checks({ browser, fake, ok, OUT });
 await rc5Checks({ browser, fake, ok, OUT });
 await rc6Checks({ browser, fake, ok, OUT });

@@ -119,26 +119,60 @@ export const newVehicle = () => ({ car: newCar(), activity: [], version: 0, dela
 export const PICTURE = `<svg xmlns="http://www.w3.org/2000/svg" width="640" height="300" viewBox="0 0 640 300"><path d="M60 210 Q70 160 140 150 L215 90 Q240 72 280 72 L430 72 Q470 74 500 105 L545 150 Q600 158 600 195 L600 215 Q598 228 580 228 L80 228 Q60 228 60 210 Z" fill="#5b7f9e"/><path d="M228 98 L172 150 L320 150 L320 90 L262 90 Q242 90 228 98 Z M340 90 L340 150 L500 150 L468 108 Q452 90 424 90 Z" fill="#cfe6f5"/><g fill="#1c242c"><circle cx="175" cy="228" r="45"/><circle cx="475" cy="228" r="45"/></g><g fill="#c9d1d8"><circle cx="175" cy="228" r="20"/><circle cx="475" cy="228" r="20"/></g></svg>`;
 
 // ------------------------------------------------------------------- the map
-const source = (id, kind, countries, name, attribution, state = "ok") => ({ id, kind, countries, name, url: "https://example.org/", license: "open data", attribution, state, at: state === "ok" ? new Date().toISOString() : null });
+const source = (id, kind, countries, name, attribution, state = "ok", more = {}) => ({ id, kind, countries, name, url: "https://example.org/", license: "open data", attribution, state, at: state === "ok" ? new Date().toISOString() : null, prices: false, live: false, key: false, key_required: false, ...more });
 export const SOURCES = [
-  source("mobidata", "charger", ["DE"], "MobiData BW", "MobiData BW (AFIR, Bundesnetzagentur)"),
-  source("tankerkoenig", "fuel", ["DE"], "Tankerkönig", "Daten: Tankerkönig / MTS-K, CC BY 4.0"),
-  source("mimit", "fuel", ["IT"], "MIMIT", "Fonte: MIMIT, Osservaprezzi carburanti – IODL 2.0"),
-  source("openchargemap", "charger", [], "Open Charge Map", "© Open Charge Map contributors and their data providers", "needs_key"),
+  source("mobidata", "charger", ["DE"], "MobiData BW", "MobiData BW (AFIR, Bundesnetzagentur)", "ok", { prices: true, live: true }),
+  source("tankerkoenig", "fuel", ["DE"], "Tankerkönig", "Daten: Tankerkönig / MTS-K, CC BY 4.0", "ok", { prices: true, key: true, key_required: true }),
+  source("mimit", "fuel", ["IT"], "MIMIT", "Fonte: MIMIT, Osservaprezzi carburanti – IODL 2.0", "ok", { prices: true }),
+  source("openchargemap", "charger", [], "Open Charge Map", "© Open Charge Map contributors and their data providers", "needs_key", { key: true, key_required: true }),
+  source("openstreetmap", "charger", [], "OpenStreetMap", "© OpenStreetMap contributors, ODbL"),
+  source("openstreetmap_fuel", "fuel", [], "OpenStreetMap", "© OpenStreetMap contributors, ODbL"),
+];
+/** sources.coverage(): which country has what (a few of them). */
+const named = (id, name, key = false, has = false) => ({ id, name, key, has_key: has });
+export const COVERAGE = [
+  { country: "AT", fuel_prices: [], charger_prices: [], charger_live: [], charger_places: [] },
+  { country: "DE", fuel_prices: [named("tankerkoenig", "Tankerkönig", true, false)], charger_prices: [named("mobidata", "MobiData BW")], charger_live: [named("mobidata", "MobiData BW")], charger_places: [named("mobidata", "MobiData BW")] },
+  { country: "FR", fuel_prices: [named("prix_carburants", "Prix des carburants")], charger_prices: [], charger_live: [], charger_places: [named("irve", "IRVE")] },
+  { country: "IT", fuel_prices: [named("mimit", "MIMIT")], charger_prices: [], charger_live: [], charger_places: [] },
+  { country: "*", fuel_prices: [], charger_prices: [], charger_live: [], charger_places: [], everywhere: [named("openchargemap", "Open Charge Map", true, false), named("openstreetmap", "OpenStreetMap"), named("openstreetmap_fuel", "OpenStreetMap")] },
 ];
 
-/** Italy: yesterday's prices at 8, LPG and CNG, and no national source of chargers. */
-function italy(url, now) {
+/** Italy (0.5.1b1: Vercelli): yesterday's prices at 8, LPG and CNG; the charging stations only
+ * OpenStreetMap knows, without prices (demo data, invented). */
+function italy(url, now, ocmBad = false) {
   const radius = Number(url.searchParams.get("radius") || 10);
-  const home = { lat: 45.46, lon: 9.19 };
+  const home = { lat: 45.3206, lon: 8.4187 };
   const morning = new Date(); morning.setDate(morning.getDate() - 1); morning.setHours(8, 0, 0, 0);
-  const pump = (id, name, dlat, km, prices, served = {}) => ({ id, name, address: "Via Esempio 1, Borgo Prova", lat: home.lat + dlat, lon: home.lon + dlat, km, open: null, prices, served, source: "mimit", provider: "mimit", country: "IT", currency: "EUR", price_at: morning.toISOString() });
+  const pump = (id, name, dlat, km, prices, served = {}) => ({ id, name, address: "Via Esempio 1, Vercelli", lat: home.lat + dlat, lon: home.lon + dlat, km, open: null, prices, served, source: "mimit", provider: "mimit", country: "IT", currency: "EUR", price_at: morning.toISOString() });
+  const osm = (id, dlat, dlon, km, o) => ({ id, name: null, operator: null, address: "", lat: home.lat + dlat, lon: home.lon + dlon, km, total: 2, free: null, price: null, extra_fees: false, price_text: null, fee: null, customers: false, hours: null,
+    source: "openstreetmap", provider: "openstreetmap", country: "IT", currency: "EUR", price_at: null, credit: "© OpenStreetMap contributors, ODbL", ac_kw: null, dc_kw: null, plugs: [], mine: null, fit: null, kw_car: null, points: [], cards: [], qr: [], ...o });
   return {
-    center: { ...home, kind: "home" }, car: null, home, radius, chargers: [], mine: [], country: "IT",
-    fuel: [pump("it1", "Pompa Esempio", 0.004, 0.6, { e5: 1.749, diesel: 1.659, lpg: 0.729 }, { e5: 1.939 }), pump("it2", "Distributore Prova", -0.01, 1.5, { e5: 1.719, cng: 1.459 })],
+    center: { ...home, kind: "home" }, car: null, home, radius, mine: [], country: "IT",
+    chargers: [
+      osm("osmn1", 0.003, -0.002, 0.4, { name: "Ricarica Esempio", operator: "Energia Esempio", total: 4, ac_kw: 22, plugs: [{ type: "Type 2", kw: 22, dc: false, count: 4 }], fit: true, kw_car: 11, hours: "24/7" }),
+      osm("osmn2", -0.006, 0.004, 0.8, { name: "Stazione Prova", operator: "Rete Prova", ac_kw: 22, dc_kw: 50, plugs: [{ type: "CCS", kw: 50, dc: true, count: 1 }, { type: "Type 2", kw: 22, dc: false, count: 1 }], fit: true, kw_car: 50 }),
+      osm("osmn3", 0.009, 0.007, 1.2, { name: "Colonnine Demo", operator: "Colonnine Demo" }),
+      osm("osmn4", -0.011, -0.012, 1.6, { name: "Parcheggio Centro Demo", operator: "Centro Demo", customers: true, ac_kw: 11, plugs: [{ type: "Type 2", kw: 11, dc: false, count: 2 }], fit: true, kw_car: 11, fee: false }),
+    ].filter((c) => c.km <= radius),
+    fuel: [pump("it1", "Pompa Esempio", 0.004, 0.6, { e5: 1.749, diesel: 1.659, lpg: 0.729 }, { e5: 1.939 }), pump("it2", "Distributore Prova", -0.01, 1.5, { e5: 1.719, cng: 1.459 }),
+      { id: "osmn9", name: "Benzina Demo", address: "Corso Esempio 5, Vercelli", lat: home.lat - 0.004, lon: home.lon + 0.009, km: 0.8, open: null, prices: {}, grades: ["e5", "diesel", "lpg"], hours: "Mo-Sa 07:00-19:30", source: "openstreetmap", provider: "openstreetmap_fuel", country: "IT", currency: "EUR", price_at: null, credit: "© OpenStreetMap contributors, ODbL" }],
     updated: { chargers: null, fuel: morning.toISOString() }, stale: { chargers: null, fuel: null },
-    sources: ["mimit"], errors: ["chargers_need_key"], providers: SOURCES.map((s) => ({ ...s, at: now })),
+    sources: ["mimit", "openstreetmap", "openstreetmap_fuel"], errors: ocmBad ? ["ocm_bad_key"] : [], coverage: COVERAGE,
+    providers: SOURCES.map((s) => ({ ...s, at: now, ...(ocmBad && s.id === "openchargemap" ? { state: "bad_key", at: null } : {}) })),
   };
+}
+
+/** 0.5.1b5: Overpass slow. The first `station.slowOsm` answers have only what came at once
+ * (MIMIT, an Open Charge Map station) and say OpenStreetMap is still coming; then everything. */
+function slowOsm(data, station) {
+  const ocm = { ...data.chargers[0], id: "ocm1", name: "Ricarica Corso Demo", operator: "Operatore Demo", lat: data.home.lat + 0.005, lon: data.home.lon + 0.006, km: 0.7, source: "openchargemap", provider: "openchargemap", credit: "Open Charge Map (demo)", hours: null };
+  if (station.slowOsm == null) return data;
+  const all = { ...data, chargers: [ocm, ...data.chargers], sources: ["mimit", "openchargemap", ...data.sources.filter((s) => s !== "mimit")] };
+  if (!(station.slowOsm > 0)) return { ...all, pending: { chargers: [], fuel: [] } };
+  station.slowOsm -= 1;
+  const osm = (i) => String(i.provider).startsWith("openstreetmap");
+  return { ...all, chargers: all.chargers.filter((i) => !osm(i)), fuel: all.fuel.filter((i) => !osm(i)), sources: ["mimit", "openchargemap"], pending: { chargers: ["openstreetmap"], fuel: ["openstreetmap_fuel"] } };
 }
 
 /** Around a place that was searched for: the same stations, moved there. */
@@ -154,7 +188,7 @@ export function mapData(url, log, station = {}, db = {}) {
 }
 
 function aroundHome(url, log, station, db) {
-  if (station.italy) return italy(url, new Date().toISOString());
+  if (station.italy) return slowOsm(italy(url, new Date().toISOString(), !!station.ocmBad), station);
   const radius = Number(url.searchParams.get("radius") || 10);
   const kind = url.searchParams.get("center") === "home" ? "home" : "car";
   const home = { lat: 51.623, lon: 10.69 }, car = { lat: 51.621, lon: 10.662, at: new Date(new Date().setHours(0, 5, 0, 0)).toISOString(), status: "parked" };
@@ -221,16 +255,22 @@ function aroundHome(url, log, station, db) {
     chargers.push(charger("owna0f1e2d3c4", e.station || "", 0.0012, -0.0015, { own: true, entry: e.id, operator: null, address: "", source: "own", provider: "own", km: 0.3, total: null, free: null, ac_kw: null, plugs: [], mine: { price, date: e.date, card: false }, cards: offers, best_price: price, direct_wins: offers.length > 0 && price < offers[0].best }));
     chargers.push(charger("mb9", "Ohne Preis", 0.002, 0.003, { km: 0.4, cards: [], best_price: null }));
   }
+  // 0.5.1b3: OpenStreetMap neither from GitHub nor from Overpass, nothing kept
+  if (station.osmDown) return {
+    center: { ...(kind === "car" ? car : home), kind }, car, home, radius, chargers: [], fuel,
+    mine: paidList, updated: { chargers: null, fuel: now }, stale: { chargers: null },
+    sources: ["tankerkoenig"], errors: ["osm_unavailable"], providers: SOURCES, coverage: COVERAGE, country: "DE",
+  };
   if (station.chargersDown) return {
     center: { ...(kind === "car" ? car : home), kind }, car, home, radius, chargers: [], fuel,
     mine: paidList, updated: { chargers: null, fuel: now }, stale: { chargers: null },
-    sources: ["tankerkoenig"], errors: ["chargers_failed"], providers: SOURCES, country: "DE",
+    sources: ["tankerkoenig"], errors: ["chargers_failed"], providers: SOURCES, coverage: COVERAGE, country: "DE",
   };
   return {
     stale: { chargers: null },
     center: { ...(kind === "car" ? car : home), kind }, car, home, radius, chargers, fuel,
     mine: paidList, updated: { chargers: now, fuel: now },
-    sources: ["mobidata", "tankerkoenig"], errors: [], providers: SOURCES, country: "DE",
+    sources: ["mobidata", "tankerkoenig"], errors: [], providers: SOURCES, coverage: COVERAGE, country: "DE",
   };
 }
 

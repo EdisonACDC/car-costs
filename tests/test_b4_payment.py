@@ -2,12 +2,13 @@
 
 from datetime import date
 
-from homeassistant import config_entries
 from homeassistant.core import HomeAssistant
+from homeassistant.data_entry_flow import FlowResultType
 
 from custom_components.car_costs import payment
 from custom_components.car_costs.const import DOMAIN
 
+from .flows import section
 from .test_car_costs import BASE, _setup
 
 PLAN = {
@@ -58,46 +59,28 @@ def test_what_does_not_add_up() -> None:
     assert payment.plan_of({"purchase_price": 1}, date(2026, 1, 1), date(2026, 1, 2)) is None
 
 
-async def test_config_flow_warns_once(hass: HomeAssistant) -> None:
-    flow = hass.config_entries.flow
-    r = await flow.async_init(DOMAIN, context={"source": config_entries.SOURCE_USER})
-    first = {"name": "Auto", "purchase_price": 30000, "extra_investment": 3000}
-    r = await flow.async_configure(
-        r["flow_id"], {**first, "start_date": "2026-11-28", "start_odometer": 0}
-    )
-    r = await flow.async_configure(r["flow_id"], {"electricity_price": 0.3})
-    ref = {"ref_name": "Alt", "ref_fuel": "diesel", "ref_consumption": 6, "ref_fuel_price": 1.7}
-    r = await flow.async_configure(r["flow_id"], {**ref, "old_car_sale_price": 7000})
-    assert r["step_id"] == "payment"
+async def test_purchase_section_warns_once(hass: HomeAssistant) -> None:
+    entry = await _setup(hass, {**BASE, "old_car_sale_price": 7000})
+    first = {"purchase_price": 30000, "extra_investment": 3000}
     wrong = {"pay_down": 7000, "pay_down_old": 6000, "pay_count": 36, "pay_amount": 350}
-    r = await flow.async_configure(r["flow_id"], wrong)
+    r = await section(hass, entry, "purchase", {**first, **wrong})
     assert r["errors"] == {"base": "payment_total"}
     assert r["description_placeholders"] == {"paid": "19600.00", "price": "33000.00"}
-    r = await flow.async_configure(r["flow_id"], wrong)  # the same again: kept
-    assert r["step_id"] == "fixed"
+    r = await hass.config_entries.options.async_configure(r["flow_id"], {**first, **wrong})
+    assert r["type"] is FlowResultType.CREATE_ENTRY  # the same again: kept
+    await hass.async_block_till_done()
+    assert entry.options["pay_count"] == 36
 
 
 async def test_options_step_service_and_overview(hass: HomeAssistant, hass_ws_client) -> None:
-    entry = await _setup(hass, {**BASE, "purchase_price": 30000, "extra_investment": 3000})
-    options = hass.config_entries.options
-    r = await options.async_init(entry.entry_id)
-    keys = ("name", "purchase_price", "extra_investment", "start_date", "start_odometer")
-    r = await options.async_configure(r["flow_id"], {k: entry.data[k] for k in keys})
-    r = await options.async_configure(r["flow_id"], {"electricity_price": 0.3})
-    ref = ("ref_name", "ref_fuel", "ref_consumption", "ref_fuel_price")
-    r = await options.async_configure(
-        r["flow_id"], {**{k: BASE[k] for k in ref}, "old_car_sale_price": 7000}
+    entry = await _setup(
+        hass,
+        {**BASE, "purchase_price": 30000, "extra_investment": 3000, "old_car_sale_price": 7000},
     )
-    assert r["step_id"] == "payment"
     given = {k: v for k, v in PLAN.items() if k.startswith("pay_")}
-    r = await options.async_configure(r["flow_id"], given)
-    assert r["step_id"] == "fixed"
-    fixed = ("new_tax", "new_insurance", "new_maintenance", "ref_tax", "ref_insurance")
-    r = await options.async_configure(
-        r["flow_id"], {k: BASE[k] for k in (*fixed, "ref_maintenance")}
-    )
-    await options.async_configure(r["flow_id"], {})
-    await hass.async_block_till_done()
+    price = {"purchase_price": 30000, "extra_investment": 3000}
+    r = await section(hass, entry, "purchase", {**price, **given})
+    assert r["type"] is FlowResultType.CREATE_ENTRY
     assert entry.options["pay_count"] == 36
     investment = entry.runtime_data.summary().investment
 

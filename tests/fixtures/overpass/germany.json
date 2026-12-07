@@ -1,0 +1,684 @@
+{
+ "version": 0.6,
+ "generator": "Overpass API",
+ "osm3s": {
+  "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+ },
+ "note": "Stuttgart (DE), centre: recorded answer of overpass-api.de, cut to the tags Car Costs reads (the petrol stations' managers left out). © OpenStreetMap contributors, ODbL.",
+ "elements": [
+  {
+   "type": "node",
+   "id": 2957198877,
+   "lat": 48.7812892,
+   "lon": 9.1761928,
+   "tags": {
+    "access": "yes",
+    "amenity": "charging_station",
+    "bicycle": "yes",
+    "capacity": "2",
+    "fee": "yes",
+    "motorcar": "yes",
+    "opening_hours": "24/7",
+    "operator": "EnBW Energie Baden-Württemberg AG",
+    "socket:schuko": "2",
+    "socket:type2": "2",
+    "socket:type2:output": "22 kW"
+   }
+  },
+  {
+   "type": "node",
+   "id": 2957198878,
+   "lat": 48.7824755,
+   "lon": 9.1795528,
+   "tags": {
+    "amenity": "charging_station",
+    "bicycle": "no",
+    "capacity": "2",
+    "motorcar": "yes",
+    "name": "EnBw",
+    "opening_hours": "24/7",
+    "operator": "EnBW Energie Baden-Württemberg AG",
+    "socket:type2": "2"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3658597727,
+   "lat": 48.7767065,
+   "lon": 9.185701,
+   "tags": {
+    "amenity": "charging_station",
+    "capacity": "2",
+    "motorcar": "yes",
+    "operator": "EnBW Energie Baden-Württemberg AG",
+    "socket:schuko": "2",
+    "socket:type2": "2"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3761967713,
+   "lat": 48.7765878,
+   "lon": 9.1819553,
+   "tags": {
+    "amenity": "charging_station",
+    "bicycle": "no",
+    "brand": "EnBW",
+    "capacity": "2",
+    "fee": "yes",
+    "motorcar": "yes",
+    "network": "EnBW",
+    "opening_hours": "24/7",
+    "operator": "EnBW Energie Baden-Württemberg AG",
+    "socket:type2": "2",
+    "socket:type2:output": "22 kW"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3762674020,
+   "lat": 48.778773,
+   "lon": 9.1755048,
+   "tags": {
+    "access": "yes",
+    "amenity": "charging_station",
+    "capacity": "2",
+    "fee": "yes",
+    "motorcar": "yes",
+    "operator": "EnBW Energie Baden-Württemberg AG",
+    "socket:schuko": "2",
+    "socket:type2": "2",
+    "socket:type2:output": "22 kW"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3762674025,
+   "lat": 48.7788402,
+   "lon": 9.175567,
+   "tags": {
+    "access": "yes",
+    "amenity": "charging_station",
+    "capacity": "2",
+    "fee": "yes",
+    "motorcar": "yes",
+    "operator": "EnBW Energie Baden-Württemberg AG",
+    "socket:schuko": "2",
+    "socket:type2": "2",
+    "socket:type2:output": "22 kW"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3775560012,
+   "lat": 48.7766285,
+   "lon": 9.1735545,
+   "tags": {
+    "amenity": "charging_station",
+    "bicycle": "no",
+    "capacity": "2",
+    "motorcar": "yes",
+    "operator": "EnBW Energie Baden-Württemberg AG",
+    "socket:schuko": "2",
+    "socket:type2": "2"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3775560013,
+   "lat": 48.7766693,
+   "lon": 9.1736022,
+   "tags": {
+    "amenity": "charging_station",
+    "bicycle": "no",
+    "capacity": "2",
+    "motorcar": "yes",
+    "operator": "EnBW Energie Baden-Württemberg AG",
+    "socket:schuko": "2",
+    "socket:type2": "2"
+   }
+  },
+  {
+   "type": "node",
+   "id": 3829549465,
+   "lat": 48.7706497,
+   "lon": 9.1800035,
+   "tags": {
+    "amenity": "charging_station",
+    "capacity": "2",
+    "fee": "yes",
+    "motorcar": "yes",
+    "network": "Stadtwerke Stuttgart",
+    "opening_hours": "24/7",
+    "operator": "Stadtwerke Stuttgart",
+    "socket:type2": "2",
+    "socket:type2:output": "11 kW"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4484076352,
+   "lat": 48.7743799,
+   "lon": 9.1702754,
+   "tags": {
+    "access": "restricted",
+    "amenity": "charging_station",
+    "capacity": "2",
+    "fee": "yes",
+    "motorcar": "yes",
+    "name": "EnBW Ladestation",
+    "opening_hours": "24/7",
+    "operator": "EnBW Energie Baden-Württemberg AG",
+    "socket:type2": "2"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4484076353,
+   "lat": 48.7746092,
+   "lon": 9.1701308,
+   "tags": {
+    "access": "yes",
+    "amenity": "charging_station",
+    "capacity": "2",
+    "fee": "yes",
+    "motorcar": "yes",
+    "name": "EnBW Ladestation",
+    "opening_hours": "24/7",
+    "operator": "EnBW Energie Baden-Württemberg AG",
+    "socket:type2": "2",
+    "socket:type2:output": "22 kW"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4484076354,
+   "lat": 48.7746511,
+   "lon": 9.1700749,
+   "tags": {
+    "access": "yes",
+    "amenity": "charging_station",
+    "capacity": "2",
+    "fee": "yes",
+    "motorcar": "yes",
+    "name": "EnBW Ladestation",
+    "opening_hours": "24/7",
+    "operator": "EnBW Energie Baden-Württemberg AG",
+    "socket:type2": "2",
+    "socket:type2:output": "22 kW"
+   }
+  },
+  {
+   "type": "node",
+   "id": 4484076355,
+   "lat": 48.7746929,
+   "lon": 9.170019,
+   "tags": {
+    "access": "yes",
+    "amenity": "charging_station",
+    "capacity": "2",
+    "fee": "yes",
+    "motorcar": "yes",
+    "name": "EnBW Ladestation",
+    "opening_hours": "24/7",
+    "operator": "EnBW Energie Baden-Württemberg AG",
+    "socket:type2": "2",
+    "socket:type2:output": "22 kW"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5590999458,
+   "lat": 48.7828936,
+   "lon": 9.1752993,
+   "tags": {
+    "amenity": "charging_station",
+    "capacity": "2",
+    "fee": "yes",
+    "motorcar": "yes",
+    "opening_hours": "24/7",
+    "operator": "EnBW Energie Baden-Württemberg AG",
+    "socket:schuko": "2",
+    "socket:type2": "2",
+    "socket:type2:output": "22 kW"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5681257217,
+   "lat": 48.7834836,
+   "lon": 9.1765218,
+   "tags": {
+    "amenity": "charging_station",
+    "capacity": "2",
+    "motorcar": "yes",
+    "operator": "EnBW Energie Baden-Württemberg AG",
+    "socket:type2": "2",
+    "socket:type2:output": "22 kW"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5818077830,
+   "lat": 48.7750484,
+   "lon": 9.1859275,
+   "tags": {
+    "amenity": "charging_station",
+    "capacity": "2",
+    "motorcar": "yes",
+    "operator": "EnBW Energie Baden-Württemberg AG",
+    "socket:schuko": "2",
+    "socket:type2": "2"
+   }
+  },
+  {
+   "type": "node",
+   "id": 5865963729,
+   "lat": 48.7759248,
+   "lon": 9.1814349,
+   "tags": {
+    "access": "yes",
+    "addr:city": "Stuttgart",
+    "addr:street": "Dorotheenstraße",
+    "amenity": "charging_station",
+    "bicycle": "no",
+    "capacity": "2",
+    "fee": "yes",
+    "motorcar": "yes",
+    "name": "70173 Stuttgart, Dorotheenstr.",
+    "opening_hours": "24/7",
+    "operator": "EnBW Energie Baden-Württemberg AG",
+    "socket:type2": "2",
+    "socket:type2:output": "22 kW"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6221695195,
+   "lat": 48.778461,
+   "lon": 9.1703154,
+   "tags": {
+    "access": "yes",
+    "amenity": "charging_station",
+    "bicycle": "no",
+    "capacity": "2",
+    "fee": "yes",
+    "motorcar": "yes",
+    "network": "EnBW",
+    "opening_hours": "24/7",
+    "operator": "EnBW Energie Baden-Württemberg AG",
+    "socket:chademo": "1",
+    "socket:chademo:output": "50 kW",
+    "socket:type2_cable": "1",
+    "socket:type2_cable:output": "43 kW",
+    "socket:type2_combo": "1",
+    "socket:type2_combo:output": "50 kW"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6430928668,
+   "lat": 48.7811407,
+   "lon": 9.1760403,
+   "tags": {
+    "access": "customers",
+    "amenity": "charging_station",
+    "capacity": "2",
+    "fee": "yes",
+    "motorcar": "yes",
+    "operator": "EnBW Energie Baden-Württemberg AG",
+    "socket:schuko": "2",
+    "socket:type2": "2",
+    "socket:type2:output": "22 kW"
+   }
+  },
+  {
+   "type": "node",
+   "id": 6430928669,
+   "lat": 48.7814481,
+   "lon": 9.1758708,
+   "tags": {
+    "access": "customers",
+    "amenity": "charging_station",
+    "bicycle": "no",
+    "capacity": "2",
+    "fee": "yes",
+    "motorcar": "yes",
+    "operator": "EnBW Energie Baden-Württemberg AG",
+    "socket:schuko": "2",
+    "socket:type2": "2",
+    "socket:type2:output": "22 kW"
+   }
+  },
+  {
+   "type": "node",
+   "id": 8827133151,
+   "lat": 48.7817155,
+   "lon": 9.1756124,
+   "tags": {
+    "access": "customers",
+    "amenity": "charging_station",
+    "bicycle": "no",
+    "capacity": "2",
+    "fee": "yes",
+    "motorcar": "yes",
+    "opening_hours": "24/7",
+    "operator": "EnBW Energie Baden-Württemberg AG",
+    "socket:type2_combo": "2",
+    "socket:type2_combo:output": "150 kW"
+   }
+  },
+  {
+   "type": "node",
+   "id": 8827133152,
+   "lat": 48.7817156,
+   "lon": 9.1754114,
+   "tags": {
+    "access": "customers",
+    "amenity": "charging_station",
+    "bicycle": "no",
+    "capacity": "2",
+    "fee": "yes",
+    "motorcar": "yes",
+    "opening_hours": "24/7",
+    "operator": "EnBW Energie Baden-Württemberg AG",
+    "socket:type2_combo": "2",
+    "socket:type2_combo:output": "150 kW"
+   }
+  },
+  {
+   "type": "node",
+   "id": 8827133154,
+   "lat": 48.7817705,
+   "lon": 9.1755783,
+   "tags": {
+    "access": "customers",
+    "amenity": "charging_station",
+    "bicycle": "no",
+    "capacity": "2",
+    "fee": "yes",
+    "motorcar": "yes",
+    "opening_hours": "24/7",
+    "operator": "EnBW Energie Baden-Württemberg AG",
+    "socket:type2_combo": "2",
+    "socket:type2_combo:output": "150 kW"
+   }
+  },
+  {
+   "type": "node",
+   "id": 8827133155,
+   "lat": 48.7818369,
+   "lon": 9.1755387,
+   "tags": {
+    "access": "customers",
+    "amenity": "charging_station",
+    "bicycle": "no",
+    "capacity": "2",
+    "fee": "yes",
+    "motorcar": "yes",
+    "opening_hours": "24/7",
+    "operator": "EnBW Energie Baden-Württemberg AG",
+    "socket:type2_combo": "2",
+    "socket:type2_combo:output": "300 kW"
+   }
+  },
+  {
+   "type": "node",
+   "id": 8827133156,
+   "lat": 48.7816644,
+   "lon": 9.1754523,
+   "tags": {
+    "access": "customers",
+    "amenity": "charging_station",
+    "bicycle": "no",
+    "capacity": "2",
+    "fee": "yes",
+    "motorcar": "yes",
+    "opening_hours": "24/7",
+    "operator": "EnBW Energie Baden-Württemberg AG",
+    "socket:type2_combo": "2",
+    "socket:type2_combo:output": "150 kW"
+   }
+  },
+  {
+   "type": "node",
+   "id": 8827133157,
+   "lat": 48.7817858,
+   "lon": 9.175364,
+   "tags": {
+    "access": "customers",
+    "amenity": "charging_station",
+    "bicycle": "no",
+    "capacity": "2",
+    "fee": "yes",
+    "motorcar": "yes",
+    "opening_hours": "24/7",
+    "operator": "EnBW Energie Baden-Württemberg AG",
+    "socket:type2_combo": "2",
+    "socket:type2_combo:output": "300 kW"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9118400212,
+   "lat": 48.7700242,
+   "lon": 9.1755363,
+   "tags": {
+    "amenity": "charging_station",
+    "brand": "EnBW",
+    "capacity": "2",
+    "fee": "yes",
+    "motorcar": "yes",
+    "network": "EnBW",
+    "opening_hours": "24/7",
+    "operator": "EnBW Energie Baden-Württemberg AG",
+    "socket:schuko": "2",
+    "socket:schuko:output": "3.7 kW",
+    "socket:type2": "2",
+    "socket:type2:output": "22 kW"
+   }
+  },
+  {
+   "type": "node",
+   "id": 9832298336,
+   "lat": 48.7730757,
+   "lon": 9.186468,
+   "tags": {
+    "amenity": "charging_station",
+    "capacity": "2",
+    "motorcar": "yes",
+    "name": "Alexanderstr. 42",
+    "operator": "Stadtwerke Stuttgart",
+    "socket:type2": "2"
+   }
+  },
+  {
+   "type": "node",
+   "id": 12692119052,
+   "lat": 48.7703021,
+   "lon": 9.1844274,
+   "tags": {
+    "amenity": "charging_station",
+    "capacity": "2",
+    "operator": "EnBW Energie Baden-Württemberg AG"
+   }
+  },
+  {
+   "type": "node",
+   "id": 12775787756,
+   "lat": 48.7844241,
+   "lon": 9.1767237,
+   "tags": {
+    "access": "customers",
+    "amenity": "charging_station",
+    "fee": "yes",
+    "motorcar": "yes",
+    "operator": "Parkgarage Kriegsberg"
+   }
+  },
+  {
+   "type": "node",
+   "id": 12776056068,
+   "lat": 48.7811275,
+   "lon": 9.1759999,
+   "tags": {
+    "access": "customers",
+    "amenity": "charging_station",
+    "capacity": "2",
+    "fee": "yes",
+    "motorcar": "yes",
+    "operator": "EnBW Energie Baden-Württemberg AG",
+    "socket:schuko": "2",
+    "socket:type2": "2",
+    "socket:type2:output": "22 kW"
+   }
+  },
+  {
+   "type": "node",
+   "id": 12776056069,
+   "lat": 48.7811123,
+   "lon": 9.1759548,
+   "tags": {
+    "access": "customers",
+    "amenity": "charging_station",
+    "capacity": "2",
+    "fee": "yes",
+    "motorcar": "yes",
+    "operator": "EnBW Energie Baden-Württemberg AG",
+    "socket:schuko": "2",
+    "socket:type2": "2",
+    "socket:type2:output": "22 kW"
+   }
+  },
+  {
+   "type": "node",
+   "id": 12776336829,
+   "lat": 48.7813612,
+   "lon": 9.175933,
+   "tags": {
+    "access": "customers",
+    "amenity": "charging_station",
+    "bicycle": "no",
+    "capacity": "2",
+    "fee": "yes",
+    "motorcar": "yes",
+    "operator": "EnBW Energie Baden-Württemberg AG",
+    "socket:schuko": "2",
+    "socket:type2": "2",
+    "socket:type2:output": "22 kW"
+   }
+  },
+  {
+   "type": "node",
+   "id": 12776355801,
+   "lat": 48.7814007,
+   "lon": 9.1759041,
+   "tags": {
+    "access": "customers",
+    "amenity": "charging_station",
+    "bicycle": "no",
+    "capacity": "2",
+    "fee": "yes",
+    "motorcar": "yes",
+    "operator": "EnBW Energie Baden-Württemberg AG",
+    "socket:schuko": "2",
+    "socket:type2": "2",
+    "socket:type2:output": "22 kW"
+   }
+  },
+  {
+   "type": "node",
+   "id": 12776365312,
+   "lat": 48.7802934,
+   "lon": 9.1739008,
+   "tags": {
+    "access": "yes",
+    "amenity": "charging_station",
+    "bicycle": "yes",
+    "capacity": "2",
+    "fee": "yes",
+    "motorcar": "yes",
+    "opening_hours": "24/7",
+    "operator": "Stadtwerke Stuttgart",
+    "socket:schuko": "2",
+    "socket:type2": "2",
+    "socket:type2:output": "22 kW"
+   }
+  },
+  {
+   "type": "node",
+   "id": 12777978027,
+   "lat": 48.7768374,
+   "lon": 9.1719723,
+   "tags": {
+    "access": "yes",
+    "amenity": "charging_station",
+    "bicycle": "no",
+    "capacity": "2",
+    "fee": "yes",
+    "motorcar": "yes",
+    "operator": "Stadtwerke Stuttgart",
+    "socket:type2": "2",
+    "socket:type2:output": "22 kW"
+   }
+  },
+  {
+   "type": "node",
+   "id": 12777978029,
+   "lat": 48.7761209,
+   "lon": 9.1724608,
+   "tags": {
+    "access": "yes",
+    "amenity": "charging_station",
+    "capacity": "2",
+    "fee": "yes",
+    "motorcar": "yes",
+    "operator": "EnBW Energie Baden-Württemberg AG",
+    "socket:type2": "2",
+    "socket:type2:output": "22 kW"
+   }
+  },
+  {
+   "type": "node",
+   "id": 13336447089,
+   "lat": 48.7725783,
+   "lon": 9.1823441,
+   "tags": {
+    "amenity": "charging_station",
+    "bicycle": "no",
+    "capacity": "2",
+    "fee": "yes",
+    "motorcar": "yes",
+    "opening_hours": "24/7",
+    "operator": "EnBw",
+    "socket:type2": "2",
+    "socket:type2:output": "22 kW"
+   }
+  },
+  {
+   "type": "node",
+   "id": 13510529201,
+   "lat": 48.7785688,
+   "lon": 9.1878287,
+   "tags": {
+    "amenity": "charging_station",
+    "bicycle": "no",
+    "operator": "Stadtwerke Stuttgart",
+    "socket:type2": "2",
+    "socket:type2:output": "22"
+   }
+  },
+  {
+   "type": "node",
+   "id": 14446217160,
+   "lat": 48.775172,
+   "lon": 9.1761686,
+   "tags": {
+    "access": "customers",
+    "amenity": "charging_station",
+    "capacity": "7",
+    "fee": "yes"
+   }
+  }
+ ]
+}

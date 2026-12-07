@@ -23,9 +23,9 @@ const KM_DAYS = [
   { date: day(0), ev_km: 13, petrol_km: 0, kwh: 10.64, l: 0, idle_kwh: 0, climate_kwh: 0 },
 ];
 const METER = (month) => ({
-  ev_share_measured: true, ev_share_pct: 65.2, ev_km: 129.1, petrol_km: 68.9,
+  ev_share_measured: true, ev_share_pct: 69.8, ev_km: 129.1, petrol_km: 55.9,
   km_measured_since: `${day(3)}T22:24:00+01:00`, ev_km_measured: 53, petrol_km_measured: 0,
-  before_km: 145, before_ev_km: 76.1, before_petrol_km: 68.9, ev_kwh_100_measured: 58.8, petrol_l_100_measured: null,
+  before_km: 132, before_ev_km: 76.1, before_petrol_km: 55.9, ev_kwh_100_measured: 58.8, petrol_l_100_measured: null,
   idle_kwh: 1.58, climate_kwh: 1.18, idle_week_kwh: 3.2, idle_week_cost: 1.57, ...month,
 });
 
@@ -48,19 +48,16 @@ export async function rc3Checks({ browser, fake, ok, OUT }) {
     await wait(600);
     const S = (n) => `${scheme}-41${n}`;
 
-    // 1. the overview: the bar, since when, the estimate before, the climate
+    // 1. the overview (0.5.1b2): the measured km big, the estimate before apart, the climate
     await page.waitForSelector("#km-split");
-    const split = flat(await page.locator("#km-split").innerText());
-    ok(split.toLowerCase().includes("198 km misurati"), `the km in all (${split.slice(0, 40)})`);
-    ok(flat(await page.locator("#km-ev").innerText()) === "⚡ 129 km · 65 %" && flat(await page.locator("#km-petrol").innerText()) === "⛽ 69 km · 35 %", "⚡ 129 km · 65 % and ⛽ 69 km · 35 %");
+    ok(flat(await page.locator("#km-split .lbl").first().innerText()).toLowerCase() === `dal ${label(day(3))} (misurato)`, `measured since (${flat(await page.locator("#km-split .lbl").first().innerText())})`);
+    ok(flat(await page.locator("#km-head").innerText()) === "⚡ 53 km · ⛽ 0 km → 100 % elettrico", `only the measured km (${flat(await page.locator("#km-head").innerText())})`);
     const widths = await page.locator("#km-split .splitbar i").evaluateAll((els) => els.map((e) => e.style.width));
-    ok(widths.join() === "65%,35%", `the bar is 65/35 (${widths})`);
-    ok(flat(await page.locator("#km-since").innerText()) === `misurato dal ${label(day(3))}`, `measured since (${flat(await page.locator("#km-since").innerText())})`);
-    ok(flat(await page.locator("#km-before").innerText()) === "prima delle letture dell'auto: ~69 km benzina / ~76 km elettrici (stima)", "the estimate before the first reading");
+    ok(widths.join() === "100%,0%", `the bar is only the measured km (${widths})`);
+    ok(flat(await page.locator("#km-before").innerText()) === "Prima delle letture (stima): ⚡ 76 km · ⛽ 56 km", `the estimate before the first reading (${flat(await page.locator("#km-before").innerText())})`);
     ok(flat(await page.locator("#km-idle").innerText()) === "Perdite da fermo: 3,2 kWh questa settimana", `climate and stops (${flat(await page.locator("#km-idle").innerText())})`);
     ok(flat(await page.locator("#km-per100").innerText()).includes("58,8 kWh/100 km elettrici"), "the real kWh/100 km");
-    // 2. this month: electric only
-    ok(flat(await page.locator("#km-month-ev").innerText()) === "Questo mese solo in elettrico 🎉", "«Questo mese solo in elettrico 🎉»");
+    ok(!(await page.locator("#km-month").count()), "no «this month» card of its own any more");
     await page.locator("#km-split").scrollIntoViewIfNeeded();
     await shot(page, S("1-overview"));
 
@@ -99,18 +96,18 @@ export async function rc3Checks({ browser, fake, ok, OUT }) {
     const idle = await page.locator(".chart", { hasText: "Clima e soste" }).locator("g.tap").evaluateAll((els) => els.map((e) => e.dataset.tip));
     ok(idle.some((x) => x.includes("Clima") && x.includes("kWh")), `climate and stops in kWh (${idle[0]})`);
 
-    // 5. a month with petrol: no 🎉, both kinds
-    fake.station.kmMeter = METER({ month_ev_km: 40, month_petrol_km: 10 });
+    // 5. petrol measured too: both kinds, and the share of the measured km only
+    fake.station.kmMeter = METER({ ev_km_measured: 40, petrol_km_measured: 10 });
     await page.click('[data-tab="overview"]');
     await page.reload();
-    await page.waitForSelector("#km-month");
-    ok(!(await page.locator("#km-month-ev").count()) && flat(await page.locator("#km-month").innerText()).includes("⚡ 40 km · ⛽ 10 km"), "with petrol: ⚡ 40 km · ⛽ 10 km");
+    await page.waitForSelector("#km-head");
+    ok(flat(await page.locator("#km-head").innerText()) === "⚡ 40 km · ⛽ 10 km → 80 % elettrico", `with petrol (${flat(await page.locator("#km-head").innerText())})`);
     // 6. not measured: nothing of it
     fake.station.kmMeter = null;
     await page.reload();
     await page.waitForSelector(".hero");
     await wait(300);
-    ok(!(await page.locator("#km-split, #km-month").count()), "not measured: no km bar");
+    ok(!(await page.locator("#km-split").count()), "not measured: no km bar");
 
     ok(!errors.length, `no errors (${errors.join(" | ")})`);
     await context.close();

@@ -72,6 +72,8 @@ class Provider:
     updates: str = ""  # how often the source itself changes
     key: str | None = None  # the option that holds its key
     key_required: bool = False
+    prices: bool = False  # gives prices as numbers (not only words)
+    live: bool = False  # says which points are free now
 
 
 async def get_json(

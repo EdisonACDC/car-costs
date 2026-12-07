@@ -2,106 +2,17 @@
   "config": {
     "step": {
       "user": {
-        "title": "Dein Auto",
-        "description": "Was möchtest du wissen? Nur, was dein Auto kostet, oder auch den Vergleich mit deinem alten Auto (Ersparnis, Amortisation, Break-even) oder mit einem Vergleichsauto (\"ein Diesel mit 6 L/100 km\"). Jederzeit in den Optionen änderbar: nichts geht verloren. Mit dem alten Auto ist die zu deckende Investition Preis + Zusatzkosten − Erlös des alten Autos.",
+        "title": "🚗 Mein Auto",
+        "description": "Nur was zum Start nötig ist. Preis, Raten, Fixkosten, Strom und Schlüssel ergänzt du später: Einstellungen → Geräte & Dienste → Car Costs → Konfigurieren.",
         "data": {
-          "compare": "Was möchtest du wissen?",
           "name": "Name des neuen Autos",
           "vehicle_type": "Art des neuen Autos",
           "currency": "Währung (nur Einheiten und Beschriftungen: gespeicherte Beträge werden nicht umgerechnet)",
-          "purchase_price": "Kaufpreis",
-          "extra_investment": "Nebenkosten (Wallbox, Zulassung…)",
-          "start_date": "Startdatum (Übergabe)",
-          "start_odometer": "Km-Stand bei Übergabe (0 = erster Sensorwert)",
-          "odometer_entity": "Kilometerstand-Sensor (z. B. MySkoda)",
-          "show_panel": "Autokosten im Seitenmenü anzeigen"
-        }
-      },
-      "energy": {
-        "title": "Strom und Belege",
-        "description": "Optional: der Energiesensor der Steckdose/Wallbox zum Laden zu Hause und die AI-Task-Entität, die Belegfotos liest.",
-        "data": {
-          "electricity_price": "Strompreis zu Hause",
-          "electricity_price_entity": "Strompreis-Sensor (optional, ersetzt den Preis)",
-          "home_energy_entity": "Energiesensor Laden zu Hause (kWh)",
-          "away_price": "Ladesäulenpreis pro kWh (optional, für Ladungen ohne Betrag)",
-          "ev_consumption": "Stromverbrauch (kWh/100 km) – für die Schätzung der elektrischen km, optional",
-          "ev_km_entity": "Sensor elektrische km (optional, z. B. MySkoda)",
-          "petrol_km_entity": "Sensor Benzin-/Diesel-km (optional)",
-          "ai_task_entity": "AI Task für Belegfotos",
-          "ai_task_backup": "Ersatz-AI-Task, wenn die erste ausgelastet ist (optional)"
-        }
-      },
-      "payment": {
-        "title": "Bezahlung",
-        "description": "Optional: wie das Auto bezahlt wird. Raten gelten als bezahlt, wenn ihr Tag kommt. Ohne Datum liegt die erste einen Monat nach dem Startdatum. Anzahlung + Raten + Schlussrate sollten Preis + Zusatzkosten (Zinsen) ergeben. Keine Konto- oder Vertragsnummern.",
-        "data": {
-          "pay_down": "Anzahlung",
-          "pay_down_old": "Davon mit dem alten Auto bezahlt",
-          "pay_count": "Anzahl der Raten",
-          "pay_amount": "Rate",
-          "pay_first": "Datum der ersten Rate",
-          "pay_balloon": "Schlussrate",
-          "pay_balloon_old": "Davon durch das alte Auto gedeckt"
-        }
-      },
-      "reference": {
-        "title": "Vergleichsauto",
-        "description": "Das alte Auto: für jeden gefahrenen km berechnet Car Costs, was es an Kraftstoff gekostet hätte.",
-        "data": {
-          "ref_name": "Name des alten Autos",
-          "ref_fuel": "Kraftstoff",
-          "ref_consumption": "Realer Verbrauch",
-          "ref_fuel_price": "Kraftstoffpreis",
-          "ref_fuel_price_entity": "Kraftstoffpreis-Sensor (z. B. Tankerkönig, optional)",
-          "old_car_sale_price": "Verkaufspreis des alten Autos"
-        }
-      },
-      "reference_car": {
-        "title": "Vergleichsauto",
-        "description": "Ein Auto zum Vergleich, zum Beispiel \"Diesel Durchschnitt\" mit 6 L/100 km. Für jeden gefahrenen km rechnet Car Costs aus, was sein Kraftstoff gekostet hätte. Nichts zu amortisieren, außer du gibst einen Kaufpreis an.",
-        "data": {
-          "ref_name": "Name (z. B. Diesel Durchschnitt)",
-          "ref_fuel": "Kraftstoff",
-          "ref_consumption": "Verbrauch",
-          "ref_fuel_price": "Kraftstoffpreis",
-          "ref_fuel_price_entity": "Sensor Kraftstoffpreis (z. B. Tankerkönig, optional)",
-          "ref_purchase_price": "Zu deckender Kaufpreis (optional)"
-        }
-      },
-      "fixed": {
-        "title": "Jährliche Fixkosten",
-        "description": "Kfz-Steuer, Versicherung und Wartung pro Jahr, mit Fälligkeit (für die nächste Ausgabe), und die des Vergleichsautos, falls vorhanden. 0 lassen, um sie auszulassen.",
-        "data": {
-          "new_tax": "Mein Auto: Kfz-Steuer / Jahr",
-          "new_tax_due": "Kfz-Steuer: nächste Fälligkeit (optional)",
-          "new_insurance": "Mein Auto: Versicherung / Jahr",
-          "new_insurance_due": "Versicherung: nächste Fälligkeit (optional)",
-          "new_maintenance": "Mein Auto: Wartung / Jahr",
-          "new_maintenance_due": "Inspektion: nächste Fälligkeit (optional)",
-          "ref_tax": "Vergleichsauto: Kfz-Steuer / Jahr",
-          "ref_insurance": "Vergleichsauto: Versicherung / Jahr",
-          "ref_maintenance": "Vergleichsauto: Wartung / Jahr",
-          "ref_repairs": "Erwartete Reparaturen des Vergleichsautos pro Jahr (optional)",
-          "new_depreciation": "Wertverlust meines Autos pro Jahr (optional)",
-          "show_tco": "Gesamtkosten des Autos zeigen (Energie + Fixkosten + Kauf)",
-          "own_years": "Jahre, auf die der Kauf verteilt wird (ohne Raten)"
-        }
-      },
-      "vehicle": {
-        "title": "Mein Auto",
-        "description": "Optional. Wähle das Gerät deines Autos (aus einer beliebigen Auto-Integration): Car Costs findet seine Entitäten, zeigt den Reiter „Auto“ und erkennt Ladevorgänge. Die Kapazität ist die nutzbare, damit wird die Energie eines erkannten Ladevorgangs geschätzt. Schlüssel und Quellen betreffen nur die Karte: Jede Preisquelle lässt sich abschalten; daneben steht ihr Zustand.",
-        "data": {
           "car_device": "Gerät des Autos",
-          "battery_capacity": "Nutzbare Batteriekapazität",
-          "charge_efficiency": "Ladewirkungsgrad",
-          "car_ac_kw": "Auto: höchste AC-Leistung (Typ 2)",
-          "car_dc_kw": "Auto: höchste DC-Leistung (CCS, 0 = kein DC)",
-          "tank_capacity": "Tankinhalt (für die echten Kosten der km)",
-          "ocm_key": "API-Schlüssel Open Charge Map (optional, Ladesäulen ohne nationale Quelle)",
-          "tankerkoenig_key": "API-Schlüssel Tankerkönig (optional, Spritpreise in Deutschland ohne Tankerkönig-Integration)",
-          "sources_on": "Preisquellen der Karte",
-          "car_address": "Ungefähre Adresse des geparkten Autos zeigen (sendet seine Position an OpenStreetMap/Nominatim)"
+          "odometer_entity": "Kilometerstand-Sensor (z. B. MySkoda)",
+          "start_odometer": "Km-Stand bei Übergabe (0 = erster Sensorwert)",
+          "start_date": "Startdatum (Übergabe)",
+          "show_panel": "Autokosten im Seitenmenü anzeigen"
         }
       },
       "roles": {
@@ -137,6 +48,212 @@
           "locked": "Verriegelt",
           "last_update": "Letzte Aktualisierung des Autos (Zeit)",
           "openings": "Türen und Fenster"
+        }
+      },
+      "compare": {
+        "title": "⚖️ Vergleich",
+        "description": "Nur was dein Auto kostet, oder auch der Vergleich mit deinem alten Auto (Ersparnis, Amortisation) oder mit einem Vergleichsauto („ein Diesel mit 6 L/100 km“). Die Daten des anderen Autos kommen danach. Beim Wechseln geht nichts verloren.",
+        "data": {
+          "compare": "Was möchtest du wissen?"
+        }
+      },
+      "reference": {
+        "title": "Vergleichsauto",
+        "description": "Das alte Auto: für jeden gefahrenen km berechnet Car Costs, was es an Kraftstoff gekostet hätte.",
+        "data": {
+          "ref_name": "Name des alten Autos",
+          "ref_fuel": "Kraftstoff",
+          "ref_consumption": "Realer Verbrauch",
+          "ref_fuel_price": "Kraftstoffpreis",
+          "ref_fuel_price_entity": "Kraftstoffpreis-Sensor (z. B. Tankerkönig, optional)",
+          "old_car_sale_price": "Verkaufspreis des alten Autos"
+        }
+      },
+      "reference_car": {
+        "title": "Vergleichsauto",
+        "description": "Ein Auto zum Vergleich, zum Beispiel \"Diesel Durchschnitt\" mit 6 L/100 km. Für jeden gefahrenen km rechnet Car Costs aus, was sein Kraftstoff gekostet hätte. Nichts zu amortisieren, außer du gibst einen Kaufpreis an.",
+        "data": {
+          "ref_name": "Name (z. B. Diesel Durchschnitt)",
+          "ref_fuel": "Kraftstoff",
+          "ref_consumption": "Verbrauch",
+          "ref_fuel_price": "Kraftstoffpreis",
+          "ref_fuel_price_entity": "Sensor Kraftstoffpreis (z. B. Tankerkönig, optional)",
+          "ref_purchase_price": "Zu deckender Kaufpreis (optional)"
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Einstellungen von Car Costs",
+        "description": "Wähle einen Bereich: Jeder öffnet sich allein und wird mit „Senden“ gespeichert. Der Rest bleibt, wie er ist.",
+        "menu_options": {
+          "car": "🚗 Mein Auto",
+          "roles": "🔧 Was am Auto gefunden wurde",
+          "compare": "⚖️ Vergleich",
+          "purchase": "💶 Kauf und Raten",
+          "fixed": "📅 Fixkosten",
+          "energy": "⚡ Strom zu Hause und Belege",
+          "keys": "🔑 Schlüssel und Quellen",
+          "map": "🗺️ Karte und Hinweise",
+          "app": "🖥️ App und Menü"
+        }
+      },
+      "car": {
+        "title": "🚗 Mein Auto",
+        "description": "Was für ein Auto es ist, sein Gerät (MySkoda oder eine andere Auto-Integration), seine Sensoren, Batterie, Leistung und Tank. Mit der nutzbaren Batteriekapazität wird die Energie eines erkannten Ladevorgangs geschätzt.",
+        "data": {
+          "name": "Name des neuen Autos",
+          "vehicle_type": "Art des neuen Autos",
+          "car_device": "Gerät des Autos",
+          "battery_capacity": "Nutzbare Batteriekapazität",
+          "charge_efficiency": "Ladewirkungsgrad",
+          "car_ac_kw": "Auto: höchste AC-Leistung (Typ 2)",
+          "car_dc_kw": "Auto: höchste DC-Leistung (CCS, 0 = kein DC)",
+          "tank_capacity": "Tankinhalt (für die echten Kosten der km)",
+          "odometer_entity": "Kilometerstand-Sensor (z. B. MySkoda)",
+          "ev_km_entity": "Sensor elektrische km (optional, z. B. MySkoda)",
+          "petrol_km_entity": "Sensor Benzin-/Diesel-km (optional)",
+          "ev_consumption": "Stromverbrauch (kWh/100 km) – für die Schätzung der elektrischen km, optional",
+          "start_odometer": "Km-Stand bei Übergabe (0 = erster Sensorwert)",
+          "start_date": "Startdatum (Übergabe)"
+        }
+      },
+      "roles": {
+        "title": "🔧 Was am Auto gefunden wurde",
+        "description": "Am Gerät gefunden:\n\n{found}\n\nPrüfe jede Rolle: ändern, oder leeren zum Abschalten. War kein Kilometerzähler gesetzt, wird der gefundene vorgeschlagen.",
+        "data": {
+          "odometer_entity": "Kilometerstand-Sensor (z. B. MySkoda)",
+          "image": "Bild",
+          "location": "Position",
+          "battery": "Batterie",
+          "charge_state": "Ladestatus",
+          "charge_power": "Ladeleistung",
+          "charge_time": "Restliche Ladezeit",
+          "motion": "Auto in Bewegung (Fahrt)",
+          "last_trip": "Ende der letzten Fahrt (Zeit)",
+          "range_electric": "Elektrische Reichweite",
+          "range_fuel": "Reichweite Kraftstoff",
+          "range_total": "Gesamtreichweite",
+          "fuel_level": "Tankstand",
+          "fuel_average": "Durchschnittsverbrauch Kraftstoff (Bordcomputer)",
+          "trip_fuel_average": "Durchschnittsverbrauch der letzten Fahrt",
+          "electric_average": "Durchschnittsverbrauch Strom (Bordcomputer)",
+          "outside_temperature": "Außentemperatur",
+          "climate": "Klimaanlage",
+          "charge_switch": "Ladeschalter",
+          "window_heating": "Scheibenheizung",
+          "charge_limit": "Ladegrenze",
+          "lock": "Schloss",
+          "honk_flash": "Hupe und Licht",
+          "flash": "Lichthupe",
+          "refresh": "Daten aktualisieren",
+          "plug": "Ladekabel",
+          "locked": "Verriegelt",
+          "last_update": "Letzte Aktualisierung des Autos (Zeit)",
+          "openings": "Türen und Fenster"
+        }
+      },
+      "compare": {
+        "title": "⚖️ Vergleich",
+        "description": "Nur was dein Auto kostet, oder auch der Vergleich mit deinem alten Auto (Ersparnis, Amortisation) oder mit einem Vergleichsauto („ein Diesel mit 6 L/100 km“). Die Daten des anderen Autos kommen danach. Beim Wechseln geht nichts verloren.",
+        "data": {
+          "compare": "Was möchtest du wissen?"
+        }
+      },
+      "reference": {
+        "title": "Vergleichsauto",
+        "description": "Das alte Auto: für jeden gefahrenen km berechnet Car Costs, was es an Kraftstoff gekostet hätte.",
+        "data": {
+          "ref_name": "Name des alten Autos",
+          "ref_fuel": "Kraftstoff",
+          "ref_consumption": "Realer Verbrauch",
+          "ref_fuel_price": "Kraftstoffpreis",
+          "ref_fuel_price_entity": "Kraftstoffpreis-Sensor (z. B. Tankerkönig, optional)",
+          "old_car_sale_price": "Verkaufspreis des alten Autos"
+        }
+      },
+      "reference_car": {
+        "title": "Vergleichsauto",
+        "description": "Ein Auto zum Vergleich, zum Beispiel \"Diesel Durchschnitt\" mit 6 L/100 km. Für jeden gefahrenen km rechnet Car Costs aus, was sein Kraftstoff gekostet hätte. Nichts zu amortisieren, außer du gibst einen Kaufpreis an.",
+        "data": {
+          "ref_name": "Name (z. B. Diesel Durchschnitt)",
+          "ref_fuel": "Kraftstoff",
+          "ref_consumption": "Verbrauch",
+          "ref_fuel_price": "Kraftstoffpreis",
+          "ref_fuel_price_entity": "Sensor Kraftstoffpreis (z. B. Tankerkönig, optional)",
+          "ref_purchase_price": "Zu deckender Kaufpreis (optional)"
+        }
+      },
+      "purchase": {
+        "title": "💶 Kauf und Raten",
+        "description": "Preis und Nebenkosten, dann wie das Auto bezahlt wird; alles zu Raten darf leer bleiben. Raten gelten als bezahlt, wenn ihr Tag kommt. Anzahlung + Raten + Schlussrate sollten Preis + Nebenkosten ergeben (Zinsen). Keine Konto- oder Vertragsnummern.",
+        "data": {
+          "purchase_price": "Kaufpreis",
+          "extra_investment": "Nebenkosten (Wallbox, Zulassung…)",
+          "pay_down": "Anzahlung",
+          "pay_down_old": "Davon mit dem alten Auto bezahlt",
+          "pay_count": "Anzahl der Raten",
+          "pay_amount": "Rate",
+          "pay_first": "Datum der ersten Rate",
+          "pay_balloon": "Schlussrate",
+          "pay_balloon_old": "Davon durch das alte Auto gedeckt",
+          "own_years": "Jahre, auf die der Kauf verteilt wird (ohne Raten)"
+        }
+      },
+      "fixed": {
+        "title": "📅 Fixkosten",
+        "description": "Kfz-Steuer, Versicherung und Wartung pro Jahr, jeweils mit Fälligkeit, und die des Vergleichsautos, falls vorhanden. 0 lassen, um sie auszulassen.",
+        "data": {
+          "new_tax": "Mein Auto: Kfz-Steuer / Jahr",
+          "new_tax_due": "Kfz-Steuer: nächste Fälligkeit (optional)",
+          "new_insurance": "Mein Auto: Versicherung / Jahr",
+          "new_insurance_due": "Versicherung: nächste Fälligkeit (optional)",
+          "new_maintenance": "Mein Auto: Wartung / Jahr",
+          "new_maintenance_due": "Inspektion: nächste Fälligkeit (optional)",
+          "ref_tax": "Vergleichsauto: Kfz-Steuer / Jahr",
+          "ref_insurance": "Vergleichsauto: Versicherung / Jahr",
+          "ref_maintenance": "Vergleichsauto: Wartung / Jahr",
+          "ref_repairs": "Erwartete Reparaturen des Vergleichsautos pro Jahr (optional)",
+          "new_depreciation": "Wertverlust meines Autos pro Jahr (optional)"
+        }
+      },
+      "energy": {
+        "title": "⚡ Strom zu Hause und Belege",
+        "description": "Der Strompreis zu Hause, der Energiesensor der Steckdose/Wallbox, an der du lädst, und die AI-Task-Entitäten, die Fotos von Belegen lesen.",
+        "data": {
+          "electricity_price": "Strompreis zu Hause",
+          "electricity_price_entity": "Strompreis-Sensor (optional, ersetzt den Preis)",
+          "home_energy_entity": "Energiesensor Laden zu Hause (kWh)",
+          "away_price": "Ladesäulenpreis pro kWh (optional, für Ladungen ohne Betrag)",
+          "ai_task_entity": "AI Task für Belegfotos",
+          "ai_task_backup": "Ersatz-AI-Task, wenn die erste ausgelastet ist (optional)"
+        }
+      },
+      "keys": {
+        "title": "🔑 Schlüssel und Quellen",
+        "description": "Freiwillig: Die Karte funktioniert auch ohne Schlüssel (OpenStreetMap). Leer = kein Schlüssel; eingegebene Schlüssel bleiben verborgen.\n\n• Open Charge Map: mehr Details zu Ladesäulen – [kostenlosen Schlüssel holen]({ocm_link})\n• Tankerkönig: Spritpreise in Deutschland – [kostenlosen Schlüssel holen]({tk_link})\n\nJede Preisquelle lässt sich abschalten; daneben steht ihr Zustand („ok um 06:10“, „OCM-Schlüssel ungültig“).",
+        "data": {
+          "ocm_key": "Schlüssel Open Charge Map",
+          "tankerkoenig_key": "Schlüssel Tankerkönig",
+          "sources_on": "Preisquellen der Karte"
+        }
+      },
+      "map": {
+        "title": "🗺️ Karte und Hinweise",
+        "description": "Die QR-Codes der Ladepunkte und die Hinweise auf günstiges Tanken stellst du in der App ein (Einstellungen → QR-Codes, Hinweise).",
+        "data": {
+          "car_address": "Ungefähre Adresse des geparkten Autos zeigen (sendet seine Position an OpenStreetMap/Nominatim)"
+        }
+      },
+      "app": {
+        "title": "🖥️ App und Menü",
+        "description": "Die App folgt der Sprache von Home Assistant; jedes Handy kann in den Einstellungen der App eine andere Sprache und seine Startseite wählen.",
+        "data": {
+          "show_panel": "Autokosten im Seitenmenü anzeigen",
+          "currency": "Währung (nur Einheiten und Beschriftungen: gespeicherte Beträge werden nicht umgerechnet)",
+          "show_tco": "Gesamtkosten des Autos zeigen (Energie + Fixkosten + Kauf)"
         }
       }
     },
@@ -145,150 +262,10 @@
       "payment_old": "Das alte Auto deckt hier {covered}, sein Verkaufspreis ist aber {sale}. Korrigiere es oder sende erneut, um es so zu lassen."
     }
   },
-  "options": {
-    "step": {
-      "init": {
-        "title": "Dein Auto",
-        "description": "Was möchtest du wissen? Nur, was dein Auto kostet, oder auch den Vergleich mit deinem alten Auto (Ersparnis, Amortisation, Break-even) oder mit einem Vergleichsauto (\"ein Diesel mit 6 L/100 km\"). Jederzeit in den Optionen änderbar: nichts geht verloren. Mit dem alten Auto ist die zu deckende Investition Preis + Zusatzkosten − Erlös des alten Autos.",
-        "data": {
-          "compare": "Was möchtest du wissen?",
-          "name": "Name des neuen Autos",
-          "vehicle_type": "Art des neuen Autos",
-          "currency": "Währung (nur Einheiten und Beschriftungen: gespeicherte Beträge werden nicht umgerechnet)",
-          "purchase_price": "Kaufpreis",
-          "extra_investment": "Nebenkosten (Wallbox, Zulassung…)",
-          "start_date": "Startdatum (Übergabe)",
-          "start_odometer": "Km-Stand bei Übergabe (0 = erster Sensorwert)",
-          "odometer_entity": "Kilometerstand-Sensor (z. B. MySkoda)",
-          "show_panel": "Autokosten im Seitenmenü anzeigen"
-        }
-      },
-      "energy": {
-        "title": "Strom und Belege",
-        "description": "Optional: der Energiesensor der Steckdose/Wallbox zum Laden zu Hause und die AI-Task-Entität, die Belegfotos liest.",
-        "data": {
-          "electricity_price": "Strompreis zu Hause",
-          "electricity_price_entity": "Strompreis-Sensor (optional, ersetzt den Preis)",
-          "home_energy_entity": "Energiesensor Laden zu Hause (kWh)",
-          "away_price": "Ladesäulenpreis pro kWh (optional, für Ladungen ohne Betrag)",
-          "ev_consumption": "Stromverbrauch (kWh/100 km) – für die Schätzung der elektrischen km, optional",
-          "ev_km_entity": "Sensor elektrische km (optional, z. B. MySkoda)",
-          "petrol_km_entity": "Sensor Benzin-/Diesel-km (optional)",
-          "ai_task_entity": "AI Task für Belegfotos",
-          "ai_task_backup": "Ersatz-AI-Task, wenn die erste ausgelastet ist (optional)"
-        }
-      },
-      "payment": {
-        "title": "Bezahlung",
-        "description": "Optional: wie das Auto bezahlt wird. Raten gelten als bezahlt, wenn ihr Tag kommt. Ohne Datum liegt die erste einen Monat nach dem Startdatum. Anzahlung + Raten + Schlussrate sollten Preis + Zusatzkosten (Zinsen) ergeben. Keine Konto- oder Vertragsnummern.",
-        "data": {
-          "pay_down": "Anzahlung",
-          "pay_down_old": "Davon mit dem alten Auto bezahlt",
-          "pay_count": "Anzahl der Raten",
-          "pay_amount": "Rate",
-          "pay_first": "Datum der ersten Rate",
-          "pay_balloon": "Schlussrate",
-          "pay_balloon_old": "Davon durch das alte Auto gedeckt"
-        }
-      },
-      "reference": {
-        "title": "Vergleichsauto",
-        "description": "Das alte Auto: für jeden gefahrenen km berechnet Car Costs, was es an Kraftstoff gekostet hätte.",
-        "data": {
-          "ref_name": "Name des alten Autos",
-          "ref_fuel": "Kraftstoff",
-          "ref_consumption": "Realer Verbrauch",
-          "ref_fuel_price": "Kraftstoffpreis",
-          "ref_fuel_price_entity": "Kraftstoffpreis-Sensor (z. B. Tankerkönig, optional)",
-          "old_car_sale_price": "Verkaufspreis des alten Autos"
-        }
-      },
-      "reference_car": {
-        "title": "Vergleichsauto",
-        "description": "Ein Auto zum Vergleich, zum Beispiel \"Diesel Durchschnitt\" mit 6 L/100 km. Für jeden gefahrenen km rechnet Car Costs aus, was sein Kraftstoff gekostet hätte. Nichts zu amortisieren, außer du gibst einen Kaufpreis an.",
-        "data": {
-          "ref_name": "Name (z. B. Diesel Durchschnitt)",
-          "ref_fuel": "Kraftstoff",
-          "ref_consumption": "Verbrauch",
-          "ref_fuel_price": "Kraftstoffpreis",
-          "ref_fuel_price_entity": "Sensor Kraftstoffpreis (z. B. Tankerkönig, optional)",
-          "ref_purchase_price": "Zu deckender Kaufpreis (optional)"
-        }
-      },
-      "fixed": {
-        "title": "Jährliche Fixkosten",
-        "description": "Kfz-Steuer, Versicherung und Wartung pro Jahr, mit Fälligkeit (für die nächste Ausgabe), und die des Vergleichsautos, falls vorhanden. 0 lassen, um sie auszulassen.",
-        "data": {
-          "new_tax": "Mein Auto: Kfz-Steuer / Jahr",
-          "new_tax_due": "Kfz-Steuer: nächste Fälligkeit (optional)",
-          "new_insurance": "Mein Auto: Versicherung / Jahr",
-          "new_insurance_due": "Versicherung: nächste Fälligkeit (optional)",
-          "new_maintenance": "Mein Auto: Wartung / Jahr",
-          "new_maintenance_due": "Inspektion: nächste Fälligkeit (optional)",
-          "ref_tax": "Vergleichsauto: Kfz-Steuer / Jahr",
-          "ref_insurance": "Vergleichsauto: Versicherung / Jahr",
-          "ref_maintenance": "Vergleichsauto: Wartung / Jahr",
-          "ref_repairs": "Erwartete Reparaturen des Vergleichsautos pro Jahr (optional)",
-          "new_depreciation": "Wertverlust meines Autos pro Jahr (optional)",
-          "show_tco": "Gesamtkosten des Autos zeigen (Energie + Fixkosten + Kauf)",
-          "own_years": "Jahre, auf die der Kauf verteilt wird (ohne Raten)"
-        }
-      },
-      "vehicle": {
-        "title": "Mein Auto",
-        "description": "Optional. Wähle das Gerät deines Autos (aus einer beliebigen Auto-Integration): Car Costs findet seine Entitäten, zeigt den Reiter „Auto“ und erkennt Ladevorgänge. Die Kapazität ist die nutzbare, damit wird die Energie eines erkannten Ladevorgangs geschätzt. Schlüssel und Quellen betreffen nur die Karte: Jede Preisquelle lässt sich abschalten; daneben steht ihr Zustand.",
-        "data": {
-          "car_device": "Gerät des Autos",
-          "battery_capacity": "Nutzbare Batteriekapazität",
-          "charge_efficiency": "Ladewirkungsgrad",
-          "car_ac_kw": "Auto: höchste AC-Leistung (Typ 2)",
-          "car_dc_kw": "Auto: höchste DC-Leistung (CCS, 0 = kein DC)",
-          "tank_capacity": "Tankinhalt (für die echten Kosten der km)",
-          "ocm_key": "API-Schlüssel Open Charge Map (optional, Ladesäulen ohne nationale Quelle)",
-          "tankerkoenig_key": "API-Schlüssel Tankerkönig (optional, Spritpreise in Deutschland ohne Tankerkönig-Integration)",
-          "sources_on": "Preisquellen der Karte",
-          "car_address": "Ungefähre Adresse des geparkten Autos zeigen (sendet seine Position an OpenStreetMap/Nominatim)"
-        }
-      },
-      "roles": {
-        "title": "Was am Auto gefunden wurde",
-        "description": "Am Gerät gefunden:\n\n{found}\n\nPrüfe jede Rolle: ändern, oder leeren zum Abschalten. War kein Kilometerzähler gesetzt, wird der gefundene vorgeschlagen.",
-        "data": {
-          "odometer_entity": "Kilometerstand-Sensor (z. B. MySkoda)",
-          "image": "Bild",
-          "location": "Position",
-          "battery": "Batterie",
-          "charge_state": "Ladestatus",
-          "charge_power": "Ladeleistung",
-          "charge_time": "Restliche Ladezeit",
-          "motion": "Auto in Bewegung (Fahrt)",
-          "last_trip": "Ende der letzten Fahrt (Zeit)",
-          "range_electric": "Elektrische Reichweite",
-          "range_fuel": "Reichweite Kraftstoff",
-          "range_total": "Gesamtreichweite",
-          "fuel_level": "Tankstand",
-          "fuel_average": "Durchschnittsverbrauch Kraftstoff (Bordcomputer)",
-          "trip_fuel_average": "Durchschnittsverbrauch der letzten Fahrt",
-          "electric_average": "Durchschnittsverbrauch Strom (Bordcomputer)",
-          "outside_temperature": "Außentemperatur",
-          "climate": "Klimaanlage",
-          "charge_switch": "Ladeschalter",
-          "window_heating": "Scheibenheizung",
-          "charge_limit": "Ladegrenze",
-          "lock": "Schloss",
-          "honk_flash": "Hupe und Licht",
-          "flash": "Lichthupe",
-          "refresh": "Daten aktualisieren",
-          "plug": "Ladekabel",
-          "locked": "Verriegelt",
-          "last_update": "Letzte Aktualisierung des Autos (Zeit)",
-          "openings": "Türen und Fenster"
-        }
-      }
-    },
-    "error": {
-      "payment_total": "Anzahlung + Raten + Schlussrate = {paid}, aber Preis + Zusatzkosten = {price}. Korrigiere es oder sende erneut, um es so zu lassen.",
-      "payment_old": "Das alte Auto deckt hier {covered}, sein Verkaufspreis ist aber {sale}. Korrigiere es oder sende erneut, um es so zu lassen."
+  "issues": {
+    "fixed_costs_missing": {
+      "title": "{name}: Fixkosten ergänzen",
+      "description": "Die jährlichen Kosten von {name} (Kfz-Steuer, Versicherung, Wartung) sind noch nicht eingetragen. Öffne Einstellungen → Geräte & Dienste → Car Costs → Konfigurieren → 📅 Fixkosten. 0 lassen, was nicht anfällt."
     }
   },
   "selector": {
