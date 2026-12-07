@@ -163,6 +163,18 @@ function italy(url, now, ocmBad = false) {
   };
 }
 
+/** 0.5.1b5: Overpass slow. The first `station.slowOsm` answers have only what came at once
+ * (MIMIT, an Open Charge Map station) and say OpenStreetMap is still coming; then everything. */
+function slowOsm(data, station) {
+  const ocm = { ...data.chargers[0], id: "ocm1", name: "Ricarica Corso Demo", operator: "Operatore Demo", lat: data.home.lat + 0.005, lon: data.home.lon + 0.006, km: 0.7, source: "openchargemap", provider: "openchargemap", credit: "Open Charge Map (demo)", hours: null };
+  if (station.slowOsm == null) return data;
+  const all = { ...data, chargers: [ocm, ...data.chargers], sources: ["mimit", "openchargemap", ...data.sources.filter((s) => s !== "mimit")] };
+  if (!(station.slowOsm > 0)) return { ...all, pending: { chargers: [], fuel: [] } };
+  station.slowOsm -= 1;
+  const osm = (i) => String(i.provider).startsWith("openstreetmap");
+  return { ...all, chargers: all.chargers.filter((i) => !osm(i)), fuel: all.fuel.filter((i) => !osm(i)), sources: ["mimit", "openchargemap"], pending: { chargers: ["openstreetmap"], fuel: ["openstreetmap_fuel"] } };
+}
+
 /** Around a place that was searched for: the same stations, moved there. */
 function there(url, data) {
   if (url.searchParams.get("center") !== "place") return data;
@@ -176,7 +188,7 @@ export function mapData(url, log, station = {}, db = {}) {
 }
 
 function aroundHome(url, log, station, db) {
-  if (station.italy) return italy(url, new Date().toISOString(), !!station.ocmBad);
+  if (station.italy) return slowOsm(italy(url, new Date().toISOString(), !!station.ocmBad), station);
   const radius = Number(url.searchParams.get("radius") || 10);
   const kind = url.searchParams.get("center") === "home" ? "home" : "car";
   const home = { lat: 51.623, lon: 10.69 }, car = { lat: 51.621, lon: 10.662, at: new Date(new Date().setHours(0, 5, 0, 0)).toISOString(), status: "parked" };

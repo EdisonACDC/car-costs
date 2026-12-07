@@ -54,6 +54,10 @@ _COMPANY = frozenset(
 )
 
 _STATUS = f"{DOMAIN}_source_status"
+# 0.5.1b5: the sources still asking, by (entry, source, position, radius): a second request
+# while one is asking waits for the same answer instead of asking again
+_RUNNING = f"{DOMAIN}_source_running"
+QUICK_WAIT = 4.0  # seconds the map waits for the sources; the slower ones come at the next ask
 
 
 def switched_off(tracker: Any) -> set[str]:
@@ -133,6 +137,41 @@ async def _ask(
         for item in answer.items
     ]
     return answer
+
+
+def _start(
+    tracker: Any, provider: Provider, lat: float, lon: float, radius: int, force: bool
+) -> asyncio.Task[Answer | SourceError]:
+    """The source asked in a task of its own, which goes on when the map has stopped waiting:
+    what it brings is kept by the source and is there at the next ask."""
+    hass: HomeAssistant = tracker.hass
+    running: dict[tuple[Any, ...], asyncio.Task[Answer | SourceError]]
+    running = hass.data.setdefault(_RUNNING, {})
+    entry = getattr(getattr(tracker, "entry", None), "entry_id", None) or id(tracker)
+    key = (entry, provider.id, lat, lon, radius)
+    task = running.get(key)
+    if task is not None and not task.done():
+        return task
+    task = hass.async_create_background_task(
+        _ask(tracker, provider, lat, lon, radius, force), f"{DOMAIN} {provider.id}"
+    )
+    running[key] = task
+
+    def finished(done: asyncio.Task[Answer | SourceError]) -> None:
+        if running.get(key) is done:
+            del running[key]
+
+    task.add_done_callback(finished)
+    return task
+
+
+async def _wait(tasks: list[asyncio.Task[Any]], until: float | None) -> None:
+    """All of them; with `until` (the loop's time) at most until then."""
+    if not tasks:
+        return
+    loop = asyncio.get_running_loop()
+    timeout = None if until is None else max(0.0, until - loop.time())
+    await asyncio.wait(tasks, timeout=timeout)
 
 
 def _same_place(first: dict[str, Any], second: dict[str, Any]) -> float:
@@ -288,7 +327,25 @@ def _complete(twin: dict[str, Any], item: dict[str, Any]) -> None:
 async def around(
     tracker: Any, kind: str, lat: float, lon: float, radius: int, force: bool = False
 ) -> tuple[list[dict[str, Any]], list[str], list[str], str | None, bool]:
-    """(places, sources used, problems, the time of the oldest data, something is old)."""
+    """(places, sources used, problems, the time of the oldest data, something is old), with
+    every source's answer: for what runs by itself (alerts, the place of a charge)."""
+    return (await collect(tracker, kind, lat, lon, radius, force))[:5]
+
+
+async def collect(
+    tracker: Any,
+    kind: str,
+    lat: float,
+    lon: float,
+    radius: int,
+    force: bool = False,
+    wait: float | None = None,
+) -> tuple[list[dict[str, Any]], list[str], list[str], str | None, bool, list[str]]:
+    """As around(), and the sources still asking. With `wait` (seconds) the sources are asked
+    all at once and what came in that time is given (0.5.1b5: the map no longer waits for a
+    slow Overpass); the others go on and are there at the next ask."""
+    loop = asyncio.get_running_loop()
+    until = None if wait is None else loop.time() + wait
     off = switched_off(tracker)
     near = set(countries_near(lat, lon, radius))
     here = country_of(lat, lon)
@@ -300,7 +357,16 @@ async def around(
     usable = [
         p for p in covering if p.id not in off and (not p.key_required or _has_key(tracker, p))
     ]
-    answers = await asyncio.gather(*(_ask(tracker, p, lat, lon, radius, force) for p in usable))
+    national = [p for p in covering if p.countries]
+    # is there a source of the country the position is in, and may it be asked?
+    here_covered = any(p in usable and (here is None or here in p.countries) for p in national)
+    other = BY_ID[FALLBACK]
+    may_ocm = kind == "charger" and FALLBACK not in off and _has_key(tracker, other)
+    # Open Charge Map asked with the others where it is wanted whatever they find
+    ocm_now = may_ocm and (not here_covered or here == ALSO_IN)
+    asked = [*usable, other] if ocm_now else list(usable)
+    tasks = [_start(tracker, p, lat, lon, radius, force) for p in asked]
+    await _wait(tasks, until)
     prefix = "chargers" if kind == "charger" else "fuel"
 
     sources: list[str] = []
@@ -308,9 +374,15 @@ async def around(
     lists: dict[str, list[dict[str, Any]]] = {}
     times: dict[bool, list[str]] = {False: [], True: []}  # True: Home Assistant's own sensors
     old: list[bool] = []
+    pending: list[str] = []
 
-    def read(pairs: list[tuple[Provider, Answer | SourceError]]) -> None:
-        for provider, answer in pairs:
+    def read(pairs: list[tuple[Provider, asyncio.Task[Answer | SourceError]]]) -> None:
+        for provider, task in pairs:
+            if not task.done():  # still asking: at the next ask
+                pending.append(provider.id)
+                continue
+            # stopped with Home Assistant: as a source that did not answer
+            answer = SourceError("stopped") if task.cancelled() else task.result()
             if isinstance(answer, Loading):
                 errors.append(f"{prefix}_loading")
             elif isinstance(answer, SourceError) and provider.id in OSM:
@@ -331,23 +403,20 @@ async def around(
     def together() -> list[dict[str, Any]]:  # in the order of the sources, whenever asked
         return merge([lists[p.id] for p in PROVIDERS if p.id in lists])
 
-    read(list(zip(usable, answers, strict=True)))
+    read(list(zip(asked, tasks, strict=True)))
     found = together()
 
-    national = [p for p in covering if p.countries]
     if kind == "charger":
-        other = BY_ID[FALLBACK]
-        # is there a source of the country the position is in, and may it be asked?
-        here_covered = any(p in usable and (here is None or here in p.countries) for p in national)
-        wanted = not found or not here_covered or here == ALSO_IN
-        if wanted and FALLBACK not in off and _has_key(tracker, other):
-            read([(other, await _ask(tracker, other, lat, lon, radius, force))])
+        if may_ocm and not ocm_now and not found:  # the country's own sources had nothing
+            task = _start(tracker, other, lat, lon, radius, force)
+            await _wait([task], until)
+            read([(other, task)])
             found = together()
         key = str(tracker.opt(other.key) or "").strip() if other.key else ""
         if FALLBACK not in off and ocm.refused(tracker.hass, key):
             errors.append("ocm_bad_key")  # said, with where to get a new one; the map is full
         # OpenStreetMap is everywhere: only when it too had nothing is a key worth asking for
-        if not here_covered and not found:
+        if not here_covered and not found and not pending:
             errors.append("chargers_need_key" if FALLBACK not in off else "chargers_off")
     elif "home_assistant" not in sources:  # its stations are there whatever the country
         if not any(here is None or here in p.countries for p in national):
@@ -357,7 +426,7 @@ async def around(
         elif national and all(p.id in off for p in national):
             errors.append("fuel_off")
     at = min(times[False] or times[True], default=None)
-    return found, sources, list(dict.fromkeys(errors)), at, any(old)
+    return found, sources, list(dict.fromkeys(errors)), at, any(old), pending
 
 
 def coverage(tracker: Any) -> list[dict[str, Any]]:

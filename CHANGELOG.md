@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.5.1b5
+
+Beta: the map no longer waits for a slow Overpass. With a valid Open Charge Map key the charging stations still came after about a minute where Overpass did not answer (502, "not JSON"): Open Charge Map was asked only after OpenStreetMap, and OpenStreetMap waited for three tries of 25 s each.
+
+### English
+
+- **The sources at once:** Open Charge Map, MIMIT, the GitHub data and Overpass are asked together, no longer one after the other.
+- **What came is shown:** after at most 4 seconds the map shows what has arrived; the bar says *still coming: OpenStreetMap*, and the app asks again by itself every 2.5 s until it has come. The list no longer stays on *Loading…* when a source has already answered.
+- **Overpass 8 s in all:** every try together (it was 25 s for each of three); the GitHub index 8 s. What comes later is kept and shown at the next ask.
+- The alerts and the place of a charge still wait for every source, as before.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Italiano
+
+- **Le fonti tutte insieme:** Open Charge Map, MIMIT, i dati su GitHub e Overpass vengono chiesti insieme, non più uno dopo l'altro.
+- **Si vede ciò che è arrivato:** dopo al massimo 4 secondi la mappa mostra ciò che è arrivato; la barra dice *in arrivo: OpenStreetMap* e l'app richiede da sola ogni 2,5 s finché non arriva. La lista non resta più su *Caricamento…* se una fonte ha già risposto.
+- **Overpass 8 s in tutto:** tutti i tentativi insieme (prima 25 s per ognuno dei tre); l'indice su GitHub 8 s. Ciò che arriva dopo viene tenuto e mostrato alla richiesta successiva.
+- Gli avvisi e il luogo di una ricarica aspettano ancora tutte le fonti, come prima.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Deutsch
+
+- **Die Quellen auf einmal:** Open Charge Map, MIMIT, die Daten auf GitHub und Overpass werden zusammen gefragt, nicht mehr nacheinander.
+- **Was da ist, wird gezeigt:** nach höchstens 4 Sekunden zeigt die Karte, was angekommen ist; die Leiste sagt *kommt noch: OpenStreetMap*, und die App fragt alle 2,5 s von selbst nach, bis es da ist. Die Liste bleibt nicht mehr auf *Wird geladen…*, wenn eine Quelle schon geantwortet hat.
+- **Overpass 8 s insgesamt:** alle Versuche zusammen (vorher 25 s für jeden der drei); der Index auf GitHub 8 s. Was später kommt, wird behalten und beim nächsten Fragen gezeigt.
+- Die Hinweise und der Ort einer Ladung warten weiter auf alle Quellen, wie bisher.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Čeština
+
+- **Zdroje najednou:** Open Charge Map, MIMIT, data na GitHubu a Overpass se ptají společně, už ne jeden po druhém.
+- **Ukáže se, co dorazilo:** nejpozději po 4 sekundách mapa ukáže, co dorazilo; lišta říká *ještě se načítá: OpenStreetMap* a aplikace se sama ptá znovu každých 2,5 s, dokud to nedorazí. Seznam už nezůstane na *Načítání…*, když nějaký zdroj už odpověděl.
+- **Overpass celkem 8 s:** všechny pokusy dohromady (dříve 25 s pro každý ze tří); index na GitHubu 8 s. Co přijde později, se uchová a ukáže při dalším dotazu.
+- Upozornění a místo nabíjení dál čekají na všechny zdroje, jako dosud.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
 ## 0.5.1b4
 
 Beta: the settings by sections. To change one key (Open Charge Map) you had to press *Submit* on six steps in a row, and the key was at the bottom of the last one, among battery, AC/DC power and sources; in the app the keys could be seen but not entered. All the options keep their values: checked field by field on every section.

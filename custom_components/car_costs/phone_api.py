@@ -471,7 +471,7 @@ class MapView(_PhoneView):
             tracker = self._tracker(hass, device, request.query.get("config_entry_id"))
         except PhoneError as err:
             return _fail(err)
-        return _json(await places.map_data(tracker, *map_query(request)))
+        return _json(await places.map_data(tracker, *map_query(request), wait=places.QUICK_WAIT))
 
 
 class ArrivalView(_PhoneView):

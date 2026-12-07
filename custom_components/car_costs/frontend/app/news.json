@@ -1,35 +1,31 @@
 {
- "version": "0.5.1b4",
+ "version": "0.5.1b5",
  "en": [
-  "The options are a menu: *Configure* opens eight sections, each opens alone and is saved with one *Submit*, the rest stays as it is: 🚗 My car · ⚖️ Comparison · 💶 Purchase and instalments · 📅 Fixed costs · ⚡ Electricity at home and receipts · 🔑 Keys and sources · 🗺️ Map and alerts · 🖥️ App and menu (and 🔧 what was found on the car, with a car device). Changing the Open Charge Map key is one step.",
-  "🔑 Keys and sources apart and short: Tankerkönig and Open Charge Map, hidden while typed, with the link to get a free key (empty = no key), and every source with its state (*ok at 06:10*, *invalid OCM key*).",
-  "A short first setup: only 🚗 My car and ⚖️ Comparison; the rest from the menu. Until the yearly costs are entered, Home Assistant's *Repairs* shows *complete the fixed costs*.",
-  "Keys from the app: *Settings → Keys and sources → Keys (optional)*: *Paste*, *Test* (*✓ valid key* or *✗ refused (403)*), *Save* (written in the options, the source is used at once, also after a refused key, without restarting Home Assistant) and *Remove key*. Administrators of Home Assistant only; a key is only ever shown as e82f…3097, never in the log.",
-  "Settings in the app by sections: an index of pills at the top (Car · Prices · Cards · QR codes · Alerts · Keys and sources · Linked phones · Advanced) and one glass card per section, one open at a time; the phone remembers the last one. *What each country has* is inside *Keys and sources*, closed until tapped.",
+  "The sources at once: Open Charge Map, MIMIT, the GitHub data and Overpass are asked together, no longer one after the other.",
+  "What came is shown: after at most 4 seconds the map shows what has arrived; the bar says *still coming: OpenStreetMap*, and the app asks again by itself every 2.5 s until it has come. The list no longer stays on *Loading…* when a source has already answered.",
+  "Overpass 8 s in all: every try together (it was 25 s for each of three); the GitHub index 8 s. What comes later is kept and shown at the next ask.",
+  "The alerts and the place of a charge still wait for every source, as before.",
   "☕ ko-fi.com/edisonacdc"
  ],
  "it": [
-  "Le opzioni sono un menu: *Configura* apre otto sezioni, ognuna si apre da sola e si salva con un solo *Invia*, il resto rimane com'è: 🚗 La mia auto · ⚖️ Confronto · 💶 Acquisto e rate · 📅 Costi fissi · ⚡ Corrente di casa e scontrini · 🔑 Chiavi e fonti · 🗺️ Mappa e avvisi · 🖥️ App e menu (e 🔧 cosa è stato trovato sull'auto, con un dispositivo auto). Cambiare la chiave Open Charge Map è un passo solo.",
-  "🔑 Chiavi e fonti a parte e corta: Tankerkönig e Open Charge Map, nascoste mentre si scrivono, con il link per ottenere una chiave gratuita (vuoto = nessuna chiave), e ogni fonte con il suo stato (*ok alle 06:10*, *chiave OCM non valida*).",
-  "Prima installazione corta: solo 🚗 La mia auto e ⚖️ Confronto; il resto dal menu. Finché mancano i costi annuali, le *Riparazioni* di Home Assistant mostrano *completa i costi fissi*.",
-  "Chiavi dall'app: *Impostazioni → Chiavi e fonti → Chiavi (facoltative)*: *Incolla*, *Prova* (*✓ chiave valida* o *✗ rifiutata (403)*), *Salva* (scritta nelle opzioni, la fonte si usa subito, anche dopo una chiave rifiutata, senza riavviare Home Assistant) e *Rimuovi chiave*. Solo per gli amministratori di Home Assistant; una chiave si vede solo come e82f…3097, mai nei log.",
-  "Impostazioni dell'app per settori: un indice di pillole in cima (Auto · Prezzi · Tessere · QR colonnine · Avvisi · Chiavi e fonti · Telefoni collegati · Avanzate) e una scheda vetro per settore, una aperta alla volta; il telefono ricorda l'ultima. *Cosa c'è in ogni paese* sta in *Chiavi e fonti*, chiuso finché non lo tocchi.",
+  "Le fonti tutte insieme: Open Charge Map, MIMIT, i dati su GitHub e Overpass vengono chiesti insieme, non più uno dopo l'altro.",
+  "Si vede ciò che è arrivato: dopo al massimo 4 secondi la mappa mostra ciò che è arrivato; la barra dice *in arrivo: OpenStreetMap* e l'app richiede da sola ogni 2,5 s finché non arriva. La lista non resta più su *Caricamento…* se una fonte ha già risposto.",
+  "Overpass 8 s in tutto: tutti i tentativi insieme (prima 25 s per ognuno dei tre); l'indice su GitHub 8 s. Ciò che arriva dopo viene tenuto e mostrato alla richiesta successiva.",
+  "Gli avvisi e il luogo di una ricarica aspettano ancora tutte le fonti, come prima.",
   "☕ ko-fi.com/edisonacdc"
  ],
  "de": [
-  "Die Optionen sind ein Menü: *Konfigurieren* öffnet acht Bereiche, jeder öffnet sich allein und wird mit einem einzigen *Senden* gespeichert, der Rest bleibt, wie er ist: 🚗 Mein Auto · ⚖️ Vergleich · 💶 Kauf und Raten · 📅 Fixkosten · ⚡ Strom zu Hause und Belege · 🔑 Schlüssel und Quellen · 🗺️ Karte und Hinweise · 🖥️ App und Menü (und 🔧 was am Auto gefunden wurde, mit einem Auto-Gerät). Den Open-Charge-Map-Schlüssel ändern ist ein einziger Schritt.",
-  "🔑 Schlüssel und Quellen für sich und kurz: Tankerkönig und Open Charge Map, beim Tippen verborgen, mit dem Link zu einem kostenlosen Schlüssel (leer = kein Schlüssel), und jede Quelle mit ihrem Zustand (*ok um 06:10*, *OCM-Schlüssel ungültig*).",
-  "Kurze erste Einrichtung: nur 🚗 Mein Auto und ⚖️ Vergleich; der Rest im Menü. Solange die Jahreskosten fehlen, zeigen die *Reparaturen* von Home Assistant *Fixkosten ergänzen*.",
-  "Schlüssel aus der App: *Einstellungen → Schlüssel und Quellen → Schlüssel (freiwillig)*: *Einfügen*, *Prüfen* (*✓ Schlüssel gültig* oder *✗ abgelehnt (403)*), *Speichern* (in die Optionen geschrieben, die Quelle wird sofort genutzt, auch nach einem abgelehnten Schlüssel, ohne Home Assistant neu zu starten) und *Schlüssel entfernen*. Nur für Administratoren von Home Assistant; ein Schlüssel erscheint nur als e82f…3097, nie im Log.",
-  "Einstellungen der App nach Bereichen: ein Index aus Pillen oben (Auto · Preise · Karten · QR-Codes · Hinweise · Schlüssel und Quellen · Verbundene Handys · Erweitert) und eine Glaskarte pro Bereich, eine offen zur Zeit; das Handy merkt sich die letzte. *Was es in jedem Land gibt* steht in *Schlüssel und Quellen*, geschlossen, bis man es antippt.",
+  "Die Quellen auf einmal: Open Charge Map, MIMIT, die Daten auf GitHub und Overpass werden zusammen gefragt, nicht mehr nacheinander.",
+  "Was da ist, wird gezeigt: nach höchstens 4 Sekunden zeigt die Karte, was angekommen ist; die Leiste sagt *kommt noch: OpenStreetMap*, und die App fragt alle 2,5 s von selbst nach, bis es da ist. Die Liste bleibt nicht mehr auf *Wird geladen…*, wenn eine Quelle schon geantwortet hat.",
+  "Overpass 8 s insgesamt: alle Versuche zusammen (vorher 25 s für jeden der drei); der Index auf GitHub 8 s. Was später kommt, wird behalten und beim nächsten Fragen gezeigt.",
+  "Die Hinweise und der Ort einer Ladung warten weiter auf alle Quellen, wie bisher.",
   "☕ ko-fi.com/edisonacdc"
  ],
  "cs": [
-  "Možnosti jsou menu: *Konfigurovat* otevře osm oddílů, každý se otevře samostatně a uloží se jedním *Odeslat*, zbytek zůstane, jak je: 🚗 Moje auto · ⚖️ Srovnání · 💶 Nákup a splátky · 📅 Pevné náklady · ⚡ Elektřina doma a účtenky · 🔑 Klíče a zdroje · 🗺️ Mapa a upozornění · 🖥️ Aplikace a menu (a 🔧 co bylo na autě nalezeno, se zařízením auta). Změna klíče Open Charge Map je jediný krok.",
-  "🔑 Klíče a zdroje zvlášť a krátce: Tankerkönig a Open Charge Map, při psaní skryté, s odkazem na bezplatný klíč (prázdné = žádný klíč), a každý zdroj se svým stavem (*ok v 06:10*, *neplatný klíč OCM*).",
-  "Krátké první nastavení: jen 🚗 Moje auto a ⚖️ Srovnání; zbytek z menu. Dokud chybí roční náklady, *Opravy* Home Assistantu ukazují *doplňte pevné náklady*.",
-  "Klíče z aplikace: *Nastavení → Klíče a zdroje → Klíče (volitelné)*: *Vložit*, *Vyzkoušet* (*✓ platný klíč* nebo *✗ odmítnut (403)*), *Uložit* (zapíše se do možností, zdroj se použije hned, i po odmítnutém klíči, bez restartu Home Assistantu) a *Odebrat klíč*. Jen pro správce Home Assistantu; klíč se ukazuje jen jako e82f…3097, nikdy v logu.",
-  "Nastavení aplikace po oddílech: nahoře rejstřík z pilulek (Auto · Ceny · Karty · QR kódy · Upozornění · Klíče a zdroje · Propojené telefony · Pokročilé) a pro každý oddíl jedna skleněná karta, otevřená vždy jen jedna; telefon si pamatuje poslední. *Co je v které zemi* je v *Klíče a zdroje*, zavřené, dokud na něj neklepnete.",
+  "Zdroje najednou: Open Charge Map, MIMIT, data na GitHubu a Overpass se ptají společně, už ne jeden po druhém.",
+  "Ukáže se, co dorazilo: nejpozději po 4 sekundách mapa ukáže, co dorazilo; lišta říká *ještě se načítá: OpenStreetMap* a aplikace se sama ptá znovu každých 2,5 s, dokud to nedorazí. Seznam už nezůstane na *Načítání…*, když nějaký zdroj už odpověděl.",
+  "Overpass celkem 8 s: všechny pokusy dohromady (dříve 25 s pro každý ze tří); index na GitHubu 8 s. Co přijde později, se uchová a ukáže při dalším dotazu.",
+  "Upozornění a místo nabíjení dál čekají na všechny zdroje, jako dosud.",
   "☕ ko-fi.com/edisonacdc"
  ]
 }
