@@ -14,6 +14,12 @@ const said = {};     // the last answer of "Test" / "Save", per source
 /** The empty box, filled by mountKeys (only administrators get it). */
 export const keysBox = () => (auth.EMBEDDED && auth.isAdmin() ? `<section class="group glass" id="keys-edit"></section>` : "");
 
+/** 0.5.1 b6: the clipboard can be read only in a secure context (https, localhost): Home
+ * Assistant opened as http://homeassistant.local:8123 is not one, "Paste" would do nothing. */
+const canPaste = () => !!(window.isSecureContext && navigator.clipboard?.readText);
+/** What the app shows of a saved key (e82f…3097) is never a key. */
+const masked = (text, k) => /…|\.\.\./.test(text) || (!!k?.masked && text === k.masked);
+
 const where = (k) => `${k.countries?.length ? k.countries.join(", ") : t("src_everywhere")} · ${t(k.kind === "fuel" ? "map_fuel" : "map_chargers")}`;
 const stateOf = (k) => (k.state === "bad_key" ? t("src_state_bad_key") : k.has_key ? t("k_saved_as", { key: k.masked }) : t("cov_key_none"));
 
@@ -24,7 +30,9 @@ function row(k) {
     <div class="keyline"><input type="password" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text" maxlength="200"
       aria-label="${esc(t("k_field", { name: k.name }))}" placeholder="${esc(k.has_key ? k.masked : t("cov_key_none"))}" data-keyinput value="${esc(drafts[k.id] || "")}">
       <button type="button" class="chip" data-keyact="show" aria-pressed="false" aria-label="${esc(t("k_show"))}">👁</button></div>
-    <div class="keybtns"><button type="button" class="chip" data-keyact="paste">📋 ${esc(t("k_paste"))}</button><button type="button" class="chip" data-keyact="test">${esc(t("k_test"))}</button><button type="button" class="chip on" data-keyact="save">${esc(t("k_save"))}</button>${k.has_key ? `<button type="button" class="chip" data-keyact="remove">${esc(t("k_remove"))}</button>` : ""}</div>
+    ${k.same_as ? `<div class="keywarn" role="alert">⚠️ ${esc(t("k_same", { other: list.find((o) => o.id === k.same_as)?.name || k.same_as }))}</div>` : ""}
+    <div class="keybtns">${canPaste() ? `<button type="button" class="chip" data-keyact="paste">📋 ${esc(t("k_paste"))}</button>` : ""}<button type="button" class="chip" data-keyact="test">${esc(t("k_test"))}</button><button type="button" class="chip on" data-keyact="save">${esc(t("k_save"))}</button>${k.has_key ? `<button type="button" class="chip" data-keyact="remove">${esc(t("k_remove"))}</button>` : ""}</div>
+    ${canPaste() ? "" : `<div class="keyhint">${esc(t("k_paste_keys"))}</div>`}
     <div class="keymsg ${msg ? msg.cls : ""}" role="status" aria-live="polite">${msg ? esc(msg.text) : ""}</div>
     <a href="${esc(k.page)}" target="_blank" rel="noopener">${esc(t("k_get"))} ↗</a></div>`;
 }
@@ -36,7 +44,10 @@ function draw() {
 }
 
 const say = (id, cls, text) => { said[id] = { cls, text }; const m = $(`#keys-edit [data-key="${id}"] .keymsg`); if (m) { m.className = `keymsg ${cls}`; m.textContent = text; } };
-const fail = (e) => toast(t("save_error", { msg: errorText(e?.message || e?.code || "") }));
+const fail = (e, id) => {
+  if (e?.code === "masked" && id) return say(id, "bad", t("k_masked"));
+  toast(t("save_error", { msg: errorText(e?.message || e?.code || "") }));
+};
 
 async function test(id, key) {
   say(id, "", t("k_testing"));
@@ -45,7 +56,7 @@ async function test(id, key) {
     if (r.ok) say(id, "ok", t("k_valid"));
     else if (r.error === "unreachable") say(id, "bad", t("k_unreachable"));
     else say(id, "bad", r.status && r.status !== 200 ? t("k_refused", { status: r.status }) : t("k_refused_plain"));
-  } catch (e) { say(id, "bad", ""); fail(e); }
+  } catch (e) { say(id, "bad", ""); fail(e, id); }
 }
 
 async function save(id, key) {
@@ -54,10 +65,11 @@ async function save(id, key) {
     list = r.keys;
     delete drafts[id];
     said[id] = key ? { cls: "ok", text: t("k_saved") } : { cls: "", text: t("k_removed") };
+    if (key && list.find((x) => x.id === id)?.same_as) said[id] = { cls: "bad", text: t("k_saved_same") };
     buzz(6);
     draw();
     after();
-  } catch (e) { fail(e); }
+  } catch (e) { fail(e, id); }
 }
 
 function wire(box) {
@@ -79,13 +91,16 @@ function wire(box) {
         try {
           const text = (await navigator.clipboard.readText()).trim();
           if (!text) throw new Error("empty");
+          if (masked(text, k)) { say(id, "bad", t("k_masked")); return; }
           input.value = text; drafts[id] = text; say(id, "", "");
         } catch { toast(t("k_paste_no")); input.focus(); }
         return;
       case "test":
+        if (masked(typed, k)) { say(id, "bad", t("k_masked")); return input.focus(); }
         if (!typed && !k?.has_key) { toast(t("k_empty")); return input.focus(); }
         return test(id, typed);
       case "save":
+        if (masked(typed, k)) { say(id, "bad", t("k_masked")); return input.focus(); }   // never saved
         if (!typed) { toast(t("k_empty")); return input.focus(); }
         return save(id, typed);
       case "remove":

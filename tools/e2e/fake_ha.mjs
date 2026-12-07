@@ -125,9 +125,11 @@ export function startFake({ port = 0, ai = true, aiResult = null } = {}) {
       const mask = (k) => (k ? `${k.slice(0, 4)}…${k.slice(-4)}` : "");
       const listing = () => [["openchargemap", "Open Charge Map", "charger", [], "https://openchargemap.org/site/profile/applications"], ["tankerkoenig", "Tankerkönig", "fuel", ["DE"], "https://creativecommons.tankerkoenig.de/"]].map(([id, name, kind, countries, page]) => ({
         id, name, kind, countries, page, has_key: !!station.keys[id], masked: mask(station.keys[id]),
+        same_as: station.keys[id] && Object.entries(station.keys).find(([o, k]) => o !== id && k === station.keys[id])?.[0] || null,  // 0.5.1 b6
         state: id === "openchargemap" && station.ocmBad ? "bad_key" : station.keys[id] ? "ok" : "needs_key", at: null,
       }));
       if (msg.type === "car_costs/keys") return { body: { keys: listing() } };
+      if (/…|\.\.\./.test(msg.key || "")) { calls.push({ ws: msg.type, masked: true }); return fail("masked"); }  // 0.5.1 b6: never saved
       if (msg.type === "car_costs/key_test") {
         const key = msg.key || station.keys[msg.source];
         if (!key) return fail("invalid");

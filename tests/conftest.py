@@ -1,7 +1,7 @@
 import pytest
 
 from custom_components.car_costs import geocode, places, sources
-from custom_components.car_costs.sources import base, national
+from custom_components.car_costs.sources import base, national, osm
 
 pytest_plugins = "pytest_homeassistant_custom_component"
 
@@ -45,7 +45,10 @@ ALL_PROVIDERS = sources.PROVIDERS
 
 @pytest.fixture(autouse=True)
 def without_openstreetmap(monkeypatch):
-    """Overpass is asked by every map: only the tests about it (test_osm.py) let it in."""
+    """Overpass and the weekly squares are asked by every map: only the tests about them
+    (test_osm.py, test_osm_github.py, test_osm_geofabrik.py) let them in."""
     monkeypatch.setattr(
-        sources, "PROVIDERS", tuple(p for p in sources.PROVIDERS if p.id not in sources.OSM)
+        sources,
+        "PROVIDERS",
+        tuple(p for p in sources.PROVIDERS if p.id not in (*sources.OSM, osm.OCM_DATA)),
     )

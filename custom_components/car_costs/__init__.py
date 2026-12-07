@@ -904,6 +904,9 @@ async def ws_key_test(
     if not (entry := _key_entry(hass, connection, msg)):
         return
     raw = msg.get("key")
+    if keys.looks_masked(raw):  # what the app shows, not the key
+        connection.send_error(msg["id"], "masked", "the masked key, not the key")
+        return
     option = keys.KEYS[msg["source"]]
     key = keys.clean(raw if raw else entry.options.get(option, entry.data.get(option)))
     if key is None:
@@ -925,6 +928,9 @@ async def ws_key_test(
 def ws_key_save(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
     """The key saved in the integration's options (empty: removed), used at once."""
     if not (entry := _key_entry(hass, connection, msg)):
+        return
+    if keys.looks_masked(msg["key"]):  # never the masked value shown in the app
+        connection.send_error(msg["id"], "masked", "the masked key, not the key")
         return
     key = keys.clean(msg["key"]) if msg["key"] else None
     if msg["key"] and key is None:

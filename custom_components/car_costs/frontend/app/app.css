@@ -772,4 +772,6 @@ details#coverage[open]>summary::after{transform:rotate(90deg)}
 .keybtns .chip{font-size:14px}
 .keymsg{font-size:14px;font-weight:600;min-height:1.2em}
 .keymsg.ok{color:var(--pos)}.keymsg.bad{color:var(--neg)}
+.keyhint{font-size:12.5px;color:var(--t2)}
+.keywarn{font-size:13px;font-weight:600;color:var(--neg)}
 .keyrow a{color:var(--acc);font-size:13px;justify-self:start}
