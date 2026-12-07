@@ -2,106 +2,17 @@
   "config": {
     "step": {
       "user": {
-        "title": "Your car",
-        "description": "What do you want to know? Only what your car costs, or also how it compares with your old car (savings, payback, break-even) or with a reference car (\"a diesel at 6 L/100 km\"). You can change it any time in the options: nothing entered is lost. With the old car, the investment to recover is price + extra costs − what the old car brings in.",
+        "title": "🚗 My car",
+        "description": "Only what is needed to start. Price, instalments, fixed costs, electricity and keys can be completed later: Settings → Devices & services → Car Costs → Configure.",
         "data": {
-          "compare": "What do you want to know?",
           "name": "Name of the new car",
           "vehicle_type": "Type of the new car",
           "currency": "Currency (units and labels only: saved amounts are not converted)",
-          "purchase_price": "Purchase price",
-          "extra_investment": "Extra costs (wallbox, registration…)",
-          "start_date": "Start date (delivery)",
-          "start_odometer": "Odometer at delivery (0 = first reading of the sensor)",
-          "odometer_entity": "Odometer sensor (e.g. MySkoda)",
-          "show_panel": "Show Car Costs in the side menu"
-        }
-      },
-      "energy": {
-        "title": "Electricity and receipts",
-        "description": "Optional: the energy sensor of the plug/wallbox you charge with at home, and the AI Task entity that reads receipt photos.",
-        "data": {
-          "electricity_price": "Electricity price at home",
-          "electricity_price_entity": "Electricity price sensor (optional, overrides the price)",
-          "home_energy_entity": "Home charging energy sensor (kWh)",
-          "away_price": "Public charging price per kWh (optional, for charges without an amount)",
-          "ev_consumption": "Electric consumption (kWh/100 km) – for the estimate of electric km, optional",
-          "ev_km_entity": "Electric km sensor (optional, e.g. MySkoda)",
-          "petrol_km_entity": "Petrol/diesel km sensor (optional)",
-          "ai_task_entity": "AI Task for receipt photos",
-          "ai_task_backup": "Backup AI Task, asked while the first one is busy (optional)"
-        }
-      },
-      "payment": {
-        "title": "Payment",
-        "description": "Optional: how the car is paid. Instalments count as paid when their day comes. The first one defaults to a month after the start date. Down payment + instalments + balloon should equal price + extra costs (interest). No account or contract numbers.",
-        "data": {
-          "pay_down": "Down payment",
-          "pay_down_old": "Of it, paid with the old car",
-          "pay_count": "Number of instalments",
-          "pay_amount": "Instalment",
-          "pay_first": "Date of the first instalment",
-          "pay_balloon": "Balloon payment at the end",
-          "pay_balloon_old": "Of it, covered by the old car"
-        }
-      },
-      "reference": {
-        "title": "Car to compare with",
-        "description": "The old car: for every km you drive, Car Costs calculates what it would have cost in fuel.",
-        "data": {
-          "ref_name": "Name of the old car",
-          "ref_fuel": "Fuel",
-          "ref_consumption": "Real consumption",
-          "ref_fuel_price": "Fuel price",
-          "ref_fuel_price_entity": "Fuel price sensor (e.g. Tankerkönig, optional)",
-          "old_car_sale_price": "Sale price of the old car"
-        }
-      },
-      "reference_car": {
-        "title": "Reference car",
-        "description": "A car to compare with, for example \"Average diesel\" at 6 L/100 km. For every km you drive, Car Costs works out what its fuel would have cost. There is nothing to pay back, unless you enter a purchase price to recover.",
-        "data": {
-          "ref_name": "Name (e.g. Average diesel)",
-          "ref_fuel": "Fuel",
-          "ref_consumption": "Consumption",
-          "ref_fuel_price": "Fuel price",
-          "ref_fuel_price_entity": "Fuel price sensor (e.g. Tankerkönig, optional)",
-          "ref_purchase_price": "Purchase price to recover (optional)"
-        }
-      },
-      "fixed": {
-        "title": "Yearly fixed costs",
-        "description": "Road tax, insurance and service per year, with the day each is due (for the next expense), and those of the car you compare with, if any. Leave 0 to skip them.",
-        "data": {
-          "new_tax": "My car: road tax / year",
-          "new_tax_due": "Road tax: next due date (optional)",
-          "new_insurance": "My car: insurance / year",
-          "new_insurance_due": "Insurance: next due date (optional)",
-          "new_maintenance": "My car: maintenance / year",
-          "new_maintenance_due": "Service: next due date (optional)",
-          "ref_tax": "Car compared with: road tax / year",
-          "ref_insurance": "Car compared with: insurance / year",
-          "ref_maintenance": "Car compared with: maintenance / year",
-          "ref_repairs": "Expected repairs of the car compared with, per year (optional)",
-          "new_depreciation": "Value loss of my car per year (optional)",
-          "show_tco": "Show the total cost of ownership (energy + fixed costs + purchase)",
-          "own_years": "Years to spread the purchase over (without instalments)"
-        }
-      },
-      "vehicle": {
-        "title": "My car",
-        "description": "Optional. Choose your car's device (from any car integration): Car Costs finds its entities, shows the “Car” tab and recognises charges. The battery capacity is the usable one, used to estimate the energy of a recognised charge. The keys and sources only concern the map: each source of prices can be switched off; its state is shown beside it.",
-        "data": {
           "car_device": "Car device",
-          "battery_capacity": "Usable battery capacity",
-          "charge_efficiency": "Charging efficiency",
-          "car_ac_kw": "Car: most AC power (Type 2)",
-          "car_dc_kw": "Car: most DC power (CCS, 0 = no DC)",
-          "tank_capacity": "Fuel tank capacity (for the real cost of the km)",
-          "ocm_key": "Open Charge Map API key (optional: more details; the map works without it, with OpenStreetMap)",
-          "tankerkoenig_key": "Tankerkönig API key (optional, fuel prices in Germany without the Tankerkönig integration)",
-          "sources_on": "Sources of the map's prices",
-          "car_address": "Show the approximate address of the parked car (sends its position to OpenStreetMap/Nominatim)"
+          "odometer_entity": "Odometer sensor (e.g. MySkoda)",
+          "start_odometer": "Odometer at delivery (0 = first reading of the sensor)",
+          "start_date": "Start date (delivery)",
+          "show_panel": "Show Car Costs in the side menu"
         }
       },
       "roles": {
@@ -137,6 +48,212 @@
           "locked": "Locked",
           "last_update": "Car's last update (time)",
           "openings": "Doors and windows"
+        }
+      },
+      "compare": {
+        "title": "⚖️ Comparison",
+        "description": "Only what your car costs, or also how it compares with your old car (savings, payback) or with a reference car (\"a diesel at 6 L/100 km\"). The other car's data come next. Nothing entered is lost when you change it.",
+        "data": {
+          "compare": "What do you want to know?"
+        }
+      },
+      "reference": {
+        "title": "Car to compare with",
+        "description": "The old car: for every km you drive, Car Costs calculates what it would have cost in fuel.",
+        "data": {
+          "ref_name": "Name of the old car",
+          "ref_fuel": "Fuel",
+          "ref_consumption": "Real consumption",
+          "ref_fuel_price": "Fuel price",
+          "ref_fuel_price_entity": "Fuel price sensor (e.g. Tankerkönig, optional)",
+          "old_car_sale_price": "Sale price of the old car"
+        }
+      },
+      "reference_car": {
+        "title": "Reference car",
+        "description": "A car to compare with, for example \"Average diesel\" at 6 L/100 km. For every km you drive, Car Costs works out what its fuel would have cost. There is nothing to pay back, unless you enter a purchase price to recover.",
+        "data": {
+          "ref_name": "Name (e.g. Average diesel)",
+          "ref_fuel": "Fuel",
+          "ref_consumption": "Consumption",
+          "ref_fuel_price": "Fuel price",
+          "ref_fuel_price_entity": "Fuel price sensor (e.g. Tankerkönig, optional)",
+          "ref_purchase_price": "Purchase price to recover (optional)"
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Car Costs settings",
+        "description": "Choose a section: each one opens alone and is saved with “Submit”. The rest stays as it is.",
+        "menu_options": {
+          "car": "🚗 My car",
+          "roles": "🔧 What was found on the car",
+          "compare": "⚖️ Comparison",
+          "purchase": "💶 Purchase and instalments",
+          "fixed": "📅 Fixed costs",
+          "energy": "⚡ Electricity at home and receipts",
+          "keys": "🔑 Keys and sources",
+          "map": "🗺️ Map and alerts",
+          "app": "🖥️ App and menu"
+        }
+      },
+      "car": {
+        "title": "🚗 My car",
+        "description": "What the car is, its device (MySkoda or any car integration), its sensors, battery, power and tank. The usable battery capacity estimates the energy of a recognised charge.",
+        "data": {
+          "name": "Name of the new car",
+          "vehicle_type": "Type of the new car",
+          "car_device": "Car device",
+          "battery_capacity": "Usable battery capacity",
+          "charge_efficiency": "Charging efficiency",
+          "car_ac_kw": "Car: most AC power (Type 2)",
+          "car_dc_kw": "Car: most DC power (CCS, 0 = no DC)",
+          "tank_capacity": "Fuel tank capacity (for the real cost of the km)",
+          "odometer_entity": "Odometer sensor (e.g. MySkoda)",
+          "ev_km_entity": "Electric km sensor (optional, e.g. MySkoda)",
+          "petrol_km_entity": "Petrol/diesel km sensor (optional)",
+          "ev_consumption": "Electric consumption (kWh/100 km) – for the estimate of electric km, optional",
+          "start_odometer": "Odometer at delivery (0 = first reading of the sensor)",
+          "start_date": "Start date (delivery)"
+        }
+      },
+      "roles": {
+        "title": "🔧 What was found on the car",
+        "description": "Found on the device:\n\n{found}\n\nCheck each role: change it, or empty it to switch it off. If no odometer sensor was set, the found one is proposed.",
+        "data": {
+          "odometer_entity": "Odometer sensor (e.g. MySkoda)",
+          "image": "Picture",
+          "location": "Position",
+          "battery": "Battery",
+          "charge_state": "Charging state",
+          "charge_power": "Charging power",
+          "charge_time": "Time left to charge",
+          "motion": "Car in motion (driving)",
+          "last_trip": "End of the last trip (time)",
+          "range_electric": "Electric range",
+          "range_fuel": "Fuel range",
+          "range_total": "Total range",
+          "fuel_level": "Fuel level",
+          "fuel_average": "Average fuel consumption (board computer)",
+          "trip_fuel_average": "Average fuel consumption of the last trip",
+          "electric_average": "Average electric consumption (board computer)",
+          "outside_temperature": "Outside temperature",
+          "climate": "Air conditioning",
+          "charge_switch": "Charging switch",
+          "window_heating": "Window heating",
+          "charge_limit": "Charge limit",
+          "lock": "Lock",
+          "honk_flash": "Horn and lights",
+          "flash": "Flash lights",
+          "refresh": "Refresh data",
+          "plug": "Charging cable",
+          "locked": "Locked",
+          "last_update": "Car's last update (time)",
+          "openings": "Doors and windows"
+        }
+      },
+      "compare": {
+        "title": "⚖️ Comparison",
+        "description": "Only what your car costs, or also how it compares with your old car (savings, payback) or with a reference car (\"a diesel at 6 L/100 km\"). The other car's data come next. Nothing entered is lost when you change it.",
+        "data": {
+          "compare": "What do you want to know?"
+        }
+      },
+      "reference": {
+        "title": "Car to compare with",
+        "description": "The old car: for every km you drive, Car Costs calculates what it would have cost in fuel.",
+        "data": {
+          "ref_name": "Name of the old car",
+          "ref_fuel": "Fuel",
+          "ref_consumption": "Real consumption",
+          "ref_fuel_price": "Fuel price",
+          "ref_fuel_price_entity": "Fuel price sensor (e.g. Tankerkönig, optional)",
+          "old_car_sale_price": "Sale price of the old car"
+        }
+      },
+      "reference_car": {
+        "title": "Reference car",
+        "description": "A car to compare with, for example \"Average diesel\" at 6 L/100 km. For every km you drive, Car Costs works out what its fuel would have cost. There is nothing to pay back, unless you enter a purchase price to recover.",
+        "data": {
+          "ref_name": "Name (e.g. Average diesel)",
+          "ref_fuel": "Fuel",
+          "ref_consumption": "Consumption",
+          "ref_fuel_price": "Fuel price",
+          "ref_fuel_price_entity": "Fuel price sensor (e.g. Tankerkönig, optional)",
+          "ref_purchase_price": "Purchase price to recover (optional)"
+        }
+      },
+      "purchase": {
+        "title": "💶 Purchase and instalments",
+        "description": "Price and extra costs, then how the car is paid; everything about instalments may stay empty. Instalments count as paid when their day comes. Down payment + instalments + balloon should equal price + extra costs (interest). No account or contract numbers.",
+        "data": {
+          "purchase_price": "Purchase price",
+          "extra_investment": "Extra costs (wallbox, registration…)",
+          "pay_down": "Down payment",
+          "pay_down_old": "Of it, paid with the old car",
+          "pay_count": "Number of instalments",
+          "pay_amount": "Instalment",
+          "pay_first": "Date of the first instalment",
+          "pay_balloon": "Balloon payment at the end",
+          "pay_balloon_old": "Of it, covered by the old car",
+          "own_years": "Years to spread the purchase over (without instalments)"
+        }
+      },
+      "fixed": {
+        "title": "📅 Fixed costs",
+        "description": "Road tax, insurance and service per year, with the day each is due, and those of the car you compare with, if any. Leave 0 to skip them.",
+        "data": {
+          "new_tax": "My car: road tax / year",
+          "new_tax_due": "Road tax: next due date (optional)",
+          "new_insurance": "My car: insurance / year",
+          "new_insurance_due": "Insurance: next due date (optional)",
+          "new_maintenance": "My car: maintenance / year",
+          "new_maintenance_due": "Service: next due date (optional)",
+          "ref_tax": "Car compared with: road tax / year",
+          "ref_insurance": "Car compared with: insurance / year",
+          "ref_maintenance": "Car compared with: maintenance / year",
+          "ref_repairs": "Expected repairs of the car compared with, per year (optional)",
+          "new_depreciation": "Value loss of my car per year (optional)"
+        }
+      },
+      "energy": {
+        "title": "⚡ Electricity at home and receipts",
+        "description": "The electricity price at home, the energy sensor of the plug/wallbox you charge with, and the AI Task entities that read receipt photos.",
+        "data": {
+          "electricity_price": "Electricity price at home",
+          "electricity_price_entity": "Electricity price sensor (optional, overrides the price)",
+          "home_energy_entity": "Home charging energy sensor (kWh)",
+          "away_price": "Public charging price per kWh (optional, for charges without an amount)",
+          "ai_task_entity": "AI Task for receipt photos",
+          "ai_task_backup": "Backup AI Task, asked while the first one is busy (optional)"
+        }
+      },
+      "keys": {
+        "title": "🔑 Keys and sources",
+        "description": "Optional: the map works without keys (OpenStreetMap). Empty = no key; typed keys stay hidden.\n\n• Open Charge Map: more details on charging stations – [get a free key]({ocm_link})\n• Tankerkönig: fuel prices in Germany – [get a free key]({tk_link})\n\nEach source of prices can be switched off; its state is shown beside it (“ok at 06:10”, “invalid OCM key”).",
+        "data": {
+          "ocm_key": "Open Charge Map key",
+          "tankerkoenig_key": "Tankerkönig key",
+          "sources_on": "Sources of the map's prices"
+        }
+      },
+      "map": {
+        "title": "🗺️ Map and alerts",
+        "description": "The QR codes of charging points and the cheap-refuel alerts are set in the app (Settings → QR codes, Alerts).",
+        "data": {
+          "car_address": "Show the approximate address of the parked car (sends its position to OpenStreetMap/Nominatim)"
+        }
+      },
+      "app": {
+        "title": "🖥️ App and menu",
+        "description": "The app follows Home Assistant's language; each phone can choose another one and its start page in the app's Settings.",
+        "data": {
+          "show_panel": "Show Car Costs in the side menu",
+          "currency": "Currency (units and labels only: saved amounts are not converted)",
+          "show_tco": "Show the total cost of ownership (energy + fixed costs + purchase)"
         }
       }
     },
@@ -145,150 +262,10 @@
       "payment_old": "The old car covers {covered} here, but its sale price is {sale}. Correct it, or send again to keep it."
     }
   },
-  "options": {
-    "step": {
-      "init": {
-        "title": "Your car",
-        "description": "What do you want to know? Only what your car costs, or also how it compares with your old car (savings, payback, break-even) or with a reference car (\"a diesel at 6 L/100 km\"). You can change it any time in the options: nothing entered is lost. With the old car, the investment to recover is price + extra costs − what the old car brings in.",
-        "data": {
-          "compare": "What do you want to know?",
-          "name": "Name of the new car",
-          "vehicle_type": "Type of the new car",
-          "currency": "Currency (units and labels only: saved amounts are not converted)",
-          "purchase_price": "Purchase price",
-          "extra_investment": "Extra costs (wallbox, registration…)",
-          "start_date": "Start date (delivery)",
-          "start_odometer": "Odometer at delivery (0 = first reading of the sensor)",
-          "odometer_entity": "Odometer sensor (e.g. MySkoda)",
-          "show_panel": "Show Car Costs in the side menu"
-        }
-      },
-      "energy": {
-        "title": "Electricity and receipts",
-        "description": "Optional: the energy sensor of the plug/wallbox you charge with at home, and the AI Task entity that reads receipt photos.",
-        "data": {
-          "electricity_price": "Electricity price at home",
-          "electricity_price_entity": "Electricity price sensor (optional, overrides the price)",
-          "home_energy_entity": "Home charging energy sensor (kWh)",
-          "away_price": "Public charging price per kWh (optional, for charges without an amount)",
-          "ev_consumption": "Electric consumption (kWh/100 km) – for the estimate of electric km, optional",
-          "ev_km_entity": "Electric km sensor (optional, e.g. MySkoda)",
-          "petrol_km_entity": "Petrol/diesel km sensor (optional)",
-          "ai_task_entity": "AI Task for receipt photos",
-          "ai_task_backup": "Backup AI Task, asked while the first one is busy (optional)"
-        }
-      },
-      "payment": {
-        "title": "Payment",
-        "description": "Optional: how the car is paid. Instalments count as paid when their day comes. The first one defaults to a month after the start date. Down payment + instalments + balloon should equal price + extra costs (interest). No account or contract numbers.",
-        "data": {
-          "pay_down": "Down payment",
-          "pay_down_old": "Of it, paid with the old car",
-          "pay_count": "Number of instalments",
-          "pay_amount": "Instalment",
-          "pay_first": "Date of the first instalment",
-          "pay_balloon": "Balloon payment at the end",
-          "pay_balloon_old": "Of it, covered by the old car"
-        }
-      },
-      "reference": {
-        "title": "Car to compare with",
-        "description": "The old car: for every km you drive, Car Costs calculates what it would have cost in fuel.",
-        "data": {
-          "ref_name": "Name of the old car",
-          "ref_fuel": "Fuel",
-          "ref_consumption": "Real consumption",
-          "ref_fuel_price": "Fuel price",
-          "ref_fuel_price_entity": "Fuel price sensor (e.g. Tankerkönig, optional)",
-          "old_car_sale_price": "Sale price of the old car"
-        }
-      },
-      "reference_car": {
-        "title": "Reference car",
-        "description": "A car to compare with, for example \"Average diesel\" at 6 L/100 km. For every km you drive, Car Costs works out what its fuel would have cost. There is nothing to pay back, unless you enter a purchase price to recover.",
-        "data": {
-          "ref_name": "Name (e.g. Average diesel)",
-          "ref_fuel": "Fuel",
-          "ref_consumption": "Consumption",
-          "ref_fuel_price": "Fuel price",
-          "ref_fuel_price_entity": "Fuel price sensor (e.g. Tankerkönig, optional)",
-          "ref_purchase_price": "Purchase price to recover (optional)"
-        }
-      },
-      "fixed": {
-        "title": "Yearly fixed costs",
-        "description": "Road tax, insurance and service per year, with the day each is due (for the next expense), and those of the car you compare with, if any. Leave 0 to skip them.",
-        "data": {
-          "new_tax": "My car: road tax / year",
-          "new_tax_due": "Road tax: next due date (optional)",
-          "new_insurance": "My car: insurance / year",
-          "new_insurance_due": "Insurance: next due date (optional)",
-          "new_maintenance": "My car: maintenance / year",
-          "new_maintenance_due": "Service: next due date (optional)",
-          "ref_tax": "Car compared with: road tax / year",
-          "ref_insurance": "Car compared with: insurance / year",
-          "ref_maintenance": "Car compared with: maintenance / year",
-          "ref_repairs": "Expected repairs of the car compared with, per year (optional)",
-          "new_depreciation": "Value loss of my car per year (optional)",
-          "show_tco": "Show the total cost of ownership (energy + fixed costs + purchase)",
-          "own_years": "Years to spread the purchase over (without instalments)"
-        }
-      },
-      "vehicle": {
-        "title": "My car",
-        "description": "Optional. Choose your car's device (from any car integration): Car Costs finds its entities, shows the “Car” tab and recognises charges. The battery capacity is the usable one, used to estimate the energy of a recognised charge. The keys and sources only concern the map: each source of prices can be switched off; its state is shown beside it.",
-        "data": {
-          "car_device": "Car device",
-          "battery_capacity": "Usable battery capacity",
-          "charge_efficiency": "Charging efficiency",
-          "car_ac_kw": "Car: most AC power (Type 2)",
-          "car_dc_kw": "Car: most DC power (CCS, 0 = no DC)",
-          "tank_capacity": "Fuel tank capacity (for the real cost of the km)",
-          "ocm_key": "Open Charge Map API key (optional: more details; the map works without it, with OpenStreetMap)",
-          "tankerkoenig_key": "Tankerkönig API key (optional, fuel prices in Germany without the Tankerkönig integration)",
-          "sources_on": "Sources of the map's prices",
-          "car_address": "Show the approximate address of the parked car (sends its position to OpenStreetMap/Nominatim)"
-        }
-      },
-      "roles": {
-        "title": "What was found on the car",
-        "description": "Found on the device:\n\n{found}\n\nCheck each role: change it, or empty it to switch it off. If no odometer sensor was set, the found one is proposed.",
-        "data": {
-          "odometer_entity": "Odometer sensor (e.g. MySkoda)",
-          "image": "Picture",
-          "location": "Position",
-          "battery": "Battery",
-          "charge_state": "Charging state",
-          "charge_power": "Charging power",
-          "charge_time": "Time left to charge",
-          "motion": "Car in motion (driving)",
-          "last_trip": "End of the last trip (time)",
-          "range_electric": "Electric range",
-          "range_fuel": "Fuel range",
-          "range_total": "Total range",
-          "fuel_level": "Fuel level",
-          "fuel_average": "Average fuel consumption (board computer)",
-          "trip_fuel_average": "Average fuel consumption of the last trip",
-          "electric_average": "Average electric consumption (board computer)",
-          "outside_temperature": "Outside temperature",
-          "climate": "Air conditioning",
-          "charge_switch": "Charging switch",
-          "window_heating": "Window heating",
-          "charge_limit": "Charge limit",
-          "lock": "Lock",
-          "honk_flash": "Horn and lights",
-          "flash": "Flash lights",
-          "refresh": "Refresh data",
-          "plug": "Charging cable",
-          "locked": "Locked",
-          "last_update": "Car's last update (time)",
-          "openings": "Doors and windows"
-        }
-      }
-    },
-    "error": {
-      "payment_total": "Down payment + instalments + balloon = {paid}, but price + extra costs = {price}. Correct it, or send again to keep it.",
-      "payment_old": "The old car covers {covered} here, but its sale price is {sale}. Correct it, or send again to keep it."
+  "issues": {
+    "fixed_costs_missing": {
+      "title": "{name}: complete the fixed costs",
+      "description": "The yearly costs of {name} (road tax, insurance, service) are not entered yet. Open Settings → Devices & services → Car Costs → Configure → 📅 Fixed costs. Leave 0 for what does not apply."
     }
   },
   "selector": {

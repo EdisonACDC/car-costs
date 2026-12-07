@@ -15,9 +15,11 @@ from custom_components.car_costs import ownership, payment
 from custom_components.car_costs.__init__ import overview
 from custom_components.car_costs.const import DOMAIN
 
+from .flows import fields, saved, section
 from .test_car_costs import BASE, TODAY, _setup
 
-CAR = {"name": "Testwagen", "purchase_price": 30000, "extra_investment": 0, "start_odometer": 0}
+CAR = {"name": "Testwagen", "start_odometer": 0}
+PRICE = {"purchase_price": 30000, "extra_investment": 0}
 FIXED_MINE = {"new_tax": 120, "new_insurance": 480, "new_maintenance": 250}
 
 
@@ -27,48 +29,45 @@ def _sensor(hass: HomeAssistant, entry: config_entries.ConfigEntry, key: str):
     return hass.states.get(entity_id) if entity_id else None
 
 
-def _fields(result) -> set[str]:
-    return {str(k) for k in result["data_schema"].schema}
+_fields = fields
 
 
 async def _start(hass: HomeAssistant, mode: str):
+    """0.5.1 b4: the first installation is short, my car then what it is compared with."""
     r = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": config_entries.SOURCE_USER}
     )
-    assert "compare" in _fields(r)  # "What do you want to know?" comes first
+    assert r["step_id"] == "user" and "purchase_price" not in _fields(r)
     r = await hass.config_entries.flow.async_configure(
-        r["flow_id"], {"compare": mode, **CAR, "start_date": "2026-11-01"}
+        r["flow_id"], {**CAR, "start_date": "2026-11-01"}
     )
-    assert r["step_id"] == "energy"
-    return await hass.config_entries.flow.async_configure(r["flow_id"], {"electricity_price": 0.3})
+    assert r["step_id"] == "compare" and _fields(r) == {"compare"}
+    return await hass.config_entries.flow.async_configure(r["flow_id"], {"compare": mode})
 
 
 async def _finish(hass: HomeAssistant, r, fixed: dict) -> MockConfigEntry:
-    assert r["step_id"] == "payment"
-    r = await hass.config_entries.flow.async_configure(r["flow_id"], {})
-    assert r["step_id"] == "fixed"
-    r = await hass.config_entries.flow.async_configure(r["flow_id"], fixed)
-    assert r["step_id"] == "vehicle"
-    r = await hass.config_entries.flow.async_configure(r["flow_id"], {})
+    """Created; then the price and the yearly costs, each in its own section of the options."""
     assert r["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
-    return hass.config_entries.async_get_entry(r["result"].entry_id)
+    entry = hass.config_entries.async_get_entry(r["result"].entry_id)
+    entry = await saved(hass, entry, "purchase", PRICE)
+    return await saved(hass, entry, "fixed", fixed)
 
 
 async def test_only_my_car_skips_the_other_car(hass: HomeAssistant) -> None:
     r = await _start(hass, "none")
-    assert r["step_id"] == "payment"  # no "comparison car" step
-    assert "pay_down_old" not in _fields(r) and "pay_balloon_old" not in _fields(r)
-    r = await hass.config_entries.flow.async_configure(r["flow_id"], {})
-    assert r["step_id"] == "fixed"
-    assert not {"ref_tax", "ref_insurance", "ref_maintenance", "ref_repairs"} & _fields(r)
-    assert {"new_tax_due", "show_tco", "own_years"} <= _fields(r)
-    r = await hass.config_entries.flow.async_configure(r["flow_id"], FIXED_MINE)
-    r = await hass.config_entries.flow.async_configure(r["flow_id"], {})
-    assert r["type"] is FlowResultType.CREATE_ENTRY
+    assert r["type"] is FlowResultType.CREATE_ENTRY  # no "comparison car" step
     assert r["data"]["compare"] == "none"
     await hass.async_block_till_done()
     entry = r["result"]
+    r = await section(hass, entry, "purchase")
+    assert "pay_down_old" not in _fields(r) and "pay_balloon_old" not in _fields(r)
+    assert "own_years" in _fields(r)
+    r = await section(hass, entry, "fixed")
+    assert not {"ref_tax", "ref_insurance", "ref_maintenance", "ref_repairs"} & _fields(r)
+    assert "new_tax_due" in _fields(r)
+    assert "show_tco" in _fields(await section(hass, entry, "app"))
+    entry = await saved(hass, entry, "fixed", FIXED_MINE)
     assert _sensor(hass, entry, "energy_cost") is not None  # spending: there
     for key in ("total_savings", "amortization", "break_even_date", "reference_cost", "investment"):
         assert _sensor(hass, entry, key) is None  # comparing: not made
@@ -88,7 +87,9 @@ async def test_my_old_car_as_today(hass: HomeAssistant) -> None:
             "old_car_sale_price": 8000,
         },
     )
-    assert "pay_down_old" in _fields(r)
+    entry = r["result"]
+    await hass.async_block_till_done()
+    assert "pay_down_old" in _fields(await section(hass, entry, "purchase"))
     entry = await _finish(
         hass, r, {**FIXED_MINE, "ref_tax": 250, "ref_insurance": 500, "ref_maintenance": 600}
     )
@@ -110,7 +111,8 @@ async def test_a_reference_car_has_nothing_to_pay_back(hass: HomeAssistant) -> N
             "ref_fuel_price": 1.7,
         },
     )
-    assert "pay_down_old" not in _fields(r)
+    await hass.async_block_till_done()
+    assert "pay_down_old" not in _fields(await section(hass, r["result"], "purchase"))
     entry = await _finish(hass, r, FIXED_MINE)  # the reference car's own costs may stay empty
     assert entry.data["compare"] == "reference"
     assert _sensor(hass, entry, "reference_cost") is not None
@@ -129,30 +131,8 @@ async def test_changing_the_mode_back_and_forth_loses_nothing(
     reg = er.async_get(hass)
     assert hass.states.get("sensor.kodiaq_total_savings") is not None
 
-    async def options(mode: str, extra: list[dict]) -> None:
-        r = await hass.config_entries.options.async_init(entry.entry_id)
-        d = {
-            k: BASE[k]
-            for k in ("purchase_price", "extra_investment", "start_date", "start_odometer")
-        }
-        r = await hass.config_entries.options.async_configure(
-            r["flow_id"], {**d, "name": "Kodiaq", "compare": mode}
-        )
-        r = await hass.config_entries.options.async_configure(
-            r["flow_id"], {"electricity_price": 0.3}
-        )
-        for step in extra:
-            r = await hass.config_entries.options.async_configure(r["flow_id"], step)
-        assert r["step_id"] == "vehicle"
-        r = await hass.config_entries.options.async_configure(r["flow_id"], {})
-        assert r["type"] is FlowResultType.CREATE_ENTRY
-        await hass.async_block_till_done()
-
     entry.runtime_data.add_refuel(40, 70.0)
-    await options(
-        "none", [{}, {k: BASE[k] for k in ("new_tax", "new_insurance", "new_maintenance")}]
-    )
-    entry = hass.config_entries.async_get_entry(entry.entry_id)
+    entry = await saved(hass, entry, "compare", {"compare": "none"})  # one step: nothing to ask
     assert entry.runtime_data.compare == "none"
     st = hass.states.get("sensor.kodiaq_total_savings")
     assert st is None or st.state == "unavailable"  # no "saved" in this mode
@@ -165,19 +145,14 @@ async def test_changing_the_mode_back_and_forth_loses_nothing(
     current = {**entry.data, **entry.options}
     assert current["ref_name"] == "Passat B8" and current["old_car_sale_price"] == 11000
     assert current["ref_tax"] == 265
+    r = await section(hass, entry, "compare", {"compare": "old_car"})
+    assert r["step_id"] == "reference"
     ref = {k: BASE[k] for k in ("ref_name", "ref_fuel", "ref_consumption", "ref_fuel_price")}
-    fixed = {
-        k: BASE[k]
-        for k in (
-            "new_tax",
-            "new_insurance",
-            "new_maintenance",
-            "ref_tax",
-            "ref_insurance",
-            "ref_maintenance",
-        )
-    }
-    await options("old_car", [{**ref, "old_car_sale_price": 11000}, {}, fixed])
+    r = await hass.config_entries.options.async_configure(
+        r["flow_id"], {**ref, "old_car_sale_price": 11000}
+    )
+    assert r["type"] is FlowResultType.CREATE_ENTRY
+    await hass.async_block_till_done()
     entry = hass.config_entries.async_get_entry(entry.entry_id)
     assert entry.runtime_data.compare == "old_car"
     assert hass.states.get("sensor.kodiaq_total_savings").state not in ("unavailable", "unknown")

@@ -99,22 +99,41 @@
 
 ## Configuration
 
-The setup has a few short steps; everything can be changed later from **Settings → Devices & services → Car Costs → Configure**.
+The first setup asks only two things: **🚗 My car** (name, type, currency, the car's device if any, odometer sensor, delivery
+date and odometer, side menu) and **⚖️ Comparison** (*What do you want to know?*, see below, with the other car's data).
+Everything else is completed later from **Settings → Devices & services → Car Costs → Configure**: the options open on
+a **menu**, and each section opens alone and is saved with one *Submit*, the rest stays as it is. Until the yearly costs
+are entered, Home Assistant's *Repairs* shows *complete the fixed costs*.
 
-1. **Car**: first *What do you want to know?* (see below), then name, type (petrol/diesel, plug-in hybrid, electric), currency, purchase price, extra costs
-   (wallbox, registration…), delivery date, odometer at delivery, odometer sensor (optional) and whether to
-   **show Car Costs in the side menu**.
-2. **Electricity and receipts**: price at home (or a price sensor), the kWh sensor of the plug or wallbox,
-   the public charging price per kWh (optional), the electric consumption (kWh/100 km, optional), the
-   electric km and petrol km sensors (optional) and the **AI Task** entity that reads receipts.
-3. **Car to compare with** (not in *Only the spending*): the old car, its fuel, consumption, fuel price (or a sensor)
-   and sale price; or a reference car with its name, fuel, consumption and price (fixed, a sensor or Tankerkönig).
-4. **Payment** (optional): down payment, instalments and balloon payment, and what the old car covers.
-5. **Yearly costs**: tax, insurance and maintenance (with the day each is due, optional); those of the other car
-   only when comparing; optionally the expected repairs of the old car, the value loss of the new one and the
-   **total cost of ownership**.
-6. **My car** (optional): the car's device, the usable battery capacity and the two optional map keys. With a
-   device, a seventh step shows the entities found, to check or correct.
+<p align="center">
+  <img src="docs/images/v0514-opzioni.png" width="300" alt="The options' menu: eight sections">
+  <img src="docs/images/v0514-chiavi-app.png" width="300" alt="Settings in the app: the Keys and sources card, with a made-up key">
+</p>
+
+1. **🚗 My car**: name, type (petrol/diesel, plug-in hybrid, electric), the car's device (MySkoda or any car integration;
+   a second page shows the entities found, to check or correct), odometer, electric km and petrol km sensors, usable
+   battery, charging efficiency, the most AC/DC power, tank, electric consumption, odometer and date at delivery.
+2. **⚖️ Comparison**: only the spending, the old car or a reference car; then its fuel, consumption, fuel price (or a
+   sensor, or Tankerkönig) and sale price, or the reference car's purchase price.
+3. **💶 Purchase and instalments**: price, extra costs (wallbox, registration…), down payment, instalments, balloon
+   payment and what the old car covers, the years to spread the purchase over.
+4. **📅 Fixed costs**: tax, insurance and maintenance with the day each is due; those of the other car only when
+   comparing; the expected repairs of the old car and the value loss of the new one.
+5. **⚡ Electricity at home and receipts**: price at home (or a price sensor), the kWh sensor of the plug or wallbox, the
+   public charging price per kWh, the **AI Task** entities that read receipts (and a backup one).
+6. **🔑 Keys and sources**: the optional Tankerkönig and Open Charge Map keys (hidden while typed, with the link to get a
+   free one; empty = no key) and every source of prices, on or off, with its state (*ok at 06:10*, *invalid OCM key*).
+7. **🗺️ Map and alerts**: the parked car's approximate address. QR codes and alerts are set in the app.
+8. **🖥️ App and menu**: the side menu, the currency, the **total cost of ownership** on the overview.
+
+**Keys from the app.** An administrator can also paste a key in the app: **Settings → Keys and sources → Keys
+(optional)**: *Paste*, *Test* (*✓ valid key* or *✗ refused (403)*), *Save* (written in the options, the source is used
+at once, without restarting Home Assistant) and *Remove key*. The key is only ever shown as `e82f…3097`, never in the
+log; phones linked as guests see neither the keys nor the fields.
+
+**Settings in the app** are cards, one open at a time, with an index of pills at the top: Car · Prices · Cards ·
+QR codes · Alerts · Keys and sources · Linked phones · Advanced. The phone remembers the last one opened; *What each
+country has* is inside *Keys and sources*, closed until tapped.
 
 With several cars, add the integration once per car; the panel and the app offer a car selector.
 
@@ -176,7 +195,7 @@ Notifications and direct links still open their own page.
   <img src="docs/images/payment.png" width="480" alt="How the car is paid, light and dark (invented data)">
 </p>
 
-- **Link your car.** In the step *My car* choose the car's device, from any car integration. Car Costs finds
+- **Link your car.** In the section *🚗 My car* choose the car's device, from any car integration. Car Costs finds
   its entities by domain and device class (battery, charging state, power, ranges, fuel level, position,
   climate, charging switch, charge limit, lock, horn and lights, doors and windows, picture). The next step lists
   what it found; every role can be changed or emptied. Without a device nothing new appears.
@@ -217,7 +236,7 @@ Notifications and direct links still open their own page.
   (motion sensor) or a trip ended later, it reads *On the road – last parking position at HH:MM*; if the km rise or
   the lock changes but the position does not, it says the position is not updated yet. **↻ Update position** is the
   same refresh command (at most every 10 minutes); **Open in Maps** opens Apple or Google Maps. The
-  **approximate address** is switched on in the step *My car* (off by default).
+  **approximate address** is switched on in the section *🗺️ Map and alerts* (off by default).
 - **Places of your entries:** a refuel or charge of today away from home takes the car's position (or, without
   it, the phone's, if you allow it). In an entry, **📍 Put on the map**: tap the spot, *Use my position* or pick a
   station of the list. A station without a position is searched by its name in OpenStreetMap (Nominatim); the
@@ -310,7 +329,7 @@ add prices or details.
 - **Not used:** Austria's E-Control price calculator (its operator says third-party apps may not use it).
   Access points that need a registration are not queried (for example Austria's
   [ladestellen.at](https://www.ladestellen.at/) and Germany's Mobilithek).
-- **Switch sources off** in the options, step *My car*; each shows its state. *Settings* in the app lists them
+- **Switch sources off** in the options, section *🔑 Keys and sources*; each shows its state. *Settings* in the app lists them
   with their credits.
 - **Whole-country files** (Italy, Netherlands, Finland, French chargers, Portugal, and Spain's list of
   provinces, Germany's charger register: about 55 MB, looked at once a day and downloaded only when newer) are downloaded in the background to the folder `car_costs_cache` of your configuration, never more

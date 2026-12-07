@@ -39,6 +39,7 @@ from . import (
     cards,
     charge_qr,
     geocode,
+    keys,
     kmmeter,
     ownership,
     payment,
@@ -358,6 +359,8 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
     websocket_api.async_register_command(hass, ws_rebuild_meter)
     websocket_api.async_register_command(hass, ws_refresh_points)
     websocket_api.async_register_command(hass, ws_refuel_alert)
+    for key_command in (ws_keys, ws_key_test, ws_key_save):
+        websocket_api.async_register_command(hass, key_command)
     for command in COMMANDS:
         websocket_api.async_register_command(hass, command)
     websocket_api.async_register_command(hass, ws_entries)
@@ -386,6 +389,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: CarCostsConfigEntry) -> 
     if charge_qr.migrate(tracker.data):  # the QR codes saved before 0.5.0rc1: their codes
         tracker.save()
     entry.runtime_data = tracker
+    _fixed_costs_notice(hass, entry)
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     from .autocharge import ChargeWatcher  # noqa: PLC0415
     from .parking import ParkingWatcher  # noqa: PLC0415
@@ -416,9 +420,34 @@ async def async_setup_entry(hass: HomeAssistant, entry: CarCostsConfigEntry) -> 
     return True
 
 
+def _fixed_costs_notice(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """0.5.1 b4: a car installed with the short first steps has no yearly costs yet: a notice
+    in Settings → Repairs until they are entered (📅 Fixed costs in the options' menu)."""
+    from homeassistant.helpers import issue_registry as ir  # noqa: PLC0415
+
+    from .config_flow import fixed_missing  # noqa: PLC0415
+
+    issue = f"fixed_costs_{entry.entry_id}"
+    if fixed_missing({**entry.data, **entry.options}):
+        ir.async_create_issue(
+            hass,
+            DOMAIN,
+            issue,
+            is_fixable=False,
+            severity=ir.IssueSeverity.WARNING,
+            translation_key="fixed_costs_missing",
+            translation_placeholders={"name": entry.title},
+        )
+    else:
+        ir.async_delete_issue(hass, DOMAIN, issue)
+
+
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """The car was deleted: remove its storage file too."""
     await Store(hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}").async_remove()
+    from homeassistant.helpers import issue_registry as ir  # noqa: PLC0415
+
+    ir.async_delete_issue(hass, DOMAIN, f"fixed_costs_{entry.entry_id}")
     if HUB_KEY in hass.data:
         await hub_of(hass).async_car_removed(entry.entry_id, entry.title)
 
@@ -837,6 +866,72 @@ def ws_refuel_alert(hass: HomeAssistant, connection: ActiveConnection, msg: dict
             "has_location": "location" in vehicle.roles_of(tracker),
         },
     )
+
+
+def _key_entry(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> ConfigEntry | None:
+    try:
+        return get_tracker(hass, msg["config_entry_id"]).entry
+    except ServiceValidationError:
+        connection.send_error(msg["id"], "not_found", text(hass, "car_not_found"))
+        return None
+
+
+@websocket_command({vol.Required("type"): "car_costs/keys", vol.Required("config_entry_id"): str})
+@require_admin
+@callback
+def ws_keys(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
+    """The optional keys of the map, masked (administrators only)."""
+    if entry := _key_entry(hass, connection, msg):
+        connection.send_result(msg["id"], {"keys": keys.listing(hass, entry)})
+
+
+@websocket_command(
+    {
+        vol.Required("type"): "car_costs/key_test",
+        vol.Required("config_entry_id"): str,
+        vol.Required("source"): vol.In(list(keys.KEYS)),
+        vol.Optional("key"): vol.Any(None, str),
+    }
+)
+@require_admin
+@async_response
+async def ws_key_test(
+    hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]
+) -> None:
+    """One request with the key typed (or the saved one): accepted or refused."""
+    if not (entry := _key_entry(hass, connection, msg)):
+        return
+    raw = msg.get("key")
+    option = keys.KEYS[msg["source"]]
+    key = keys.clean(raw if raw else entry.options.get(option, entry.data.get(option)))
+    if key is None:
+        connection.send_error(msg["id"], "invalid", "no key")
+        return
+    connection.send_result(msg["id"], await keys.test(hass, msg["source"], key))
+
+
+@websocket_command(
+    {
+        vol.Required("type"): "car_costs/key_save",
+        vol.Required("config_entry_id"): str,
+        vol.Required("source"): vol.In(list(keys.KEYS)),
+        vol.Required("key"): vol.Any(None, str),
+    }
+)
+@require_admin
+@callback
+def ws_key_save(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str, Any]) -> None:
+    """The key saved in the integration's options (empty: removed), used at once."""
+    if not (entry := _key_entry(hass, connection, msg)):
+        return
+    key = keys.clean(msg["key"]) if msg["key"] else None
+    if msg["key"] and key is None:
+        connection.send_error(msg["id"], "invalid", "not a key")
+        return
+    keys.save(hass, entry, msg["source"], key)
+    connection.send_result(msg["id"], {"keys": keys.listing(hass, entry)})
 
 
 @websocket_command(

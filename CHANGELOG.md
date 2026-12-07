@@ -1,5 +1,45 @@
 # Changelog
 
+## 0.5.1b4
+
+Beta: the settings by sections. To change one key (Open Charge Map) you had to press *Submit* on six steps in a row, and the key was at the bottom of the last one, among battery, AC/DC power and sources; in the app the keys could be seen but not entered. All the options keep their values: checked field by field on every section.
+
+### English
+
+- **The options are a menu:** *Configure* opens eight sections, each opens alone and is saved with one *Submit*, the rest stays as it is: 🚗 My car · ⚖️ Comparison · 💶 Purchase and instalments · 📅 Fixed costs · ⚡ Electricity at home and receipts · 🔑 Keys and sources · 🗺️ Map and alerts · 🖥️ App and menu (and 🔧 what was found on the car, with a car device). Changing the Open Charge Map key is one step.
+- **🔑 Keys and sources apart and short:** Tankerkönig and Open Charge Map, hidden while typed, with the link to get a free key (empty = no key), and every source with its state (*ok at 06:10*, *invalid OCM key*).
+- **A short first setup:** only 🚗 My car and ⚖️ Comparison; the rest from the menu. Until the yearly costs are entered, Home Assistant's *Repairs* shows *complete the fixed costs*.
+- **Keys from the app:** *Settings → Keys and sources → Keys (optional)*: *Paste*, *Test* (*✓ valid key* or *✗ refused (403)*), *Save* (written in the options, the source is used at once, also after a refused key, without restarting Home Assistant) and *Remove key*. Administrators of Home Assistant only; a key is only ever shown as `e82f…3097`, never in the log.
+- **Settings in the app by sections:** an index of pills at the top (Car · Prices · Cards · QR codes · Alerts · Keys and sources · Linked phones · Advanced) and one glass card per section, one open at a time; the phone remembers the last one. *What each country has* is inside *Keys and sources*, closed until tapped.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Italiano
+
+- **Le opzioni sono un menu:** *Configura* apre otto sezioni, ognuna si apre da sola e si salva con un solo *Invia*, il resto rimane com'è: 🚗 La mia auto · ⚖️ Confronto · 💶 Acquisto e rate · 📅 Costi fissi · ⚡ Corrente di casa e scontrini · 🔑 Chiavi e fonti · 🗺️ Mappa e avvisi · 🖥️ App e menu (e 🔧 cosa è stato trovato sull'auto, con un dispositivo auto). Cambiare la chiave Open Charge Map è un passo solo.
+- **🔑 Chiavi e fonti a parte e corta:** Tankerkönig e Open Charge Map, nascoste mentre si scrivono, con il link per ottenere una chiave gratuita (vuoto = nessuna chiave), e ogni fonte con il suo stato (*ok alle 06:10*, *chiave OCM non valida*).
+- **Prima installazione corta:** solo 🚗 La mia auto e ⚖️ Confronto; il resto dal menu. Finché mancano i costi annuali, le *Riparazioni* di Home Assistant mostrano *completa i costi fissi*.
+- **Chiavi dall'app:** *Impostazioni → Chiavi e fonti → Chiavi (facoltative)*: *Incolla*, *Prova* (*✓ chiave valida* o *✗ rifiutata (403)*), *Salva* (scritta nelle opzioni, la fonte si usa subito, anche dopo una chiave rifiutata, senza riavviare Home Assistant) e *Rimuovi chiave*. Solo per gli amministratori di Home Assistant; una chiave si vede solo come `e82f…3097`, mai nei log.
+- **Impostazioni dell'app per settori:** un indice di pillole in cima (Auto · Prezzi · Tessere · QR colonnine · Avvisi · Chiavi e fonti · Telefoni collegati · Avanzate) e una scheda vetro per settore, una aperta alla volta; il telefono ricorda l'ultima. *Cosa c'è in ogni paese* sta in *Chiavi e fonti*, chiuso finché non lo tocchi.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Deutsch
+
+- **Die Optionen sind ein Menü:** *Konfigurieren* öffnet acht Bereiche, jeder öffnet sich allein und wird mit einem einzigen *Senden* gespeichert, der Rest bleibt, wie er ist: 🚗 Mein Auto · ⚖️ Vergleich · 💶 Kauf und Raten · 📅 Fixkosten · ⚡ Strom zu Hause und Belege · 🔑 Schlüssel und Quellen · 🗺️ Karte und Hinweise · 🖥️ App und Menü (und 🔧 was am Auto gefunden wurde, mit einem Auto-Gerät). Den Open-Charge-Map-Schlüssel ändern ist ein einziger Schritt.
+- **🔑 Schlüssel und Quellen für sich und kurz:** Tankerkönig und Open Charge Map, beim Tippen verborgen, mit dem Link zu einem kostenlosen Schlüssel (leer = kein Schlüssel), und jede Quelle mit ihrem Zustand (*ok um 06:10*, *OCM-Schlüssel ungültig*).
+- **Kurze erste Einrichtung:** nur 🚗 Mein Auto und ⚖️ Vergleich; der Rest im Menü. Solange die Jahreskosten fehlen, zeigen die *Reparaturen* von Home Assistant *Fixkosten ergänzen*.
+- **Schlüssel aus der App:** *Einstellungen → Schlüssel und Quellen → Schlüssel (freiwillig)*: *Einfügen*, *Prüfen* (*✓ Schlüssel gültig* oder *✗ abgelehnt (403)*), *Speichern* (in die Optionen geschrieben, die Quelle wird sofort genutzt, auch nach einem abgelehnten Schlüssel, ohne Home Assistant neu zu starten) und *Schlüssel entfernen*. Nur für Administratoren von Home Assistant; ein Schlüssel erscheint nur als `e82f…3097`, nie im Log.
+- **Einstellungen der App nach Bereichen:** ein Index aus Pillen oben (Auto · Preise · Karten · QR-Codes · Hinweise · Schlüssel und Quellen · Verbundene Handys · Erweitert) und eine Glaskarte pro Bereich, eine offen zur Zeit; das Handy merkt sich die letzte. *Was es in jedem Land gibt* steht in *Schlüssel und Quellen*, geschlossen, bis man es antippt.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Čeština
+
+- **Možnosti jsou menu:** *Konfigurovat* otevře osm oddílů, každý se otevře samostatně a uloží se jedním *Odeslat*, zbytek zůstane, jak je: 🚗 Moje auto · ⚖️ Srovnání · 💶 Nákup a splátky · 📅 Pevné náklady · ⚡ Elektřina doma a účtenky · 🔑 Klíče a zdroje · 🗺️ Mapa a upozornění · 🖥️ Aplikace a menu (a 🔧 co bylo na autě nalezeno, se zařízením auta). Změna klíče Open Charge Map je jediný krok.
+- **🔑 Klíče a zdroje zvlášť a krátce:** Tankerkönig a Open Charge Map, při psaní skryté, s odkazem na bezplatný klíč (prázdné = žádný klíč), a každý zdroj se svým stavem (*ok v 06:10*, *neplatný klíč OCM*).
+- **Krátké první nastavení:** jen 🚗 Moje auto a ⚖️ Srovnání; zbytek z menu. Dokud chybí roční náklady, *Opravy* Home Assistantu ukazují *doplňte pevné náklady*.
+- **Klíče z aplikace:** *Nastavení → Klíče a zdroje → Klíče (volitelné)*: *Vložit*, *Vyzkoušet* (*✓ platný klíč* nebo *✗ odmítnut (403)*), *Uložit* (zapíše se do možností, zdroj se použije hned, i po odmítnutém klíči, bez restartu Home Assistantu) a *Odebrat klíč*. Jen pro správce Home Assistantu; klíč se ukazuje jen jako `e82f…3097`, nikdy v logu.
+- **Nastavení aplikace po oddílech:** nahoře rejstřík z pilulek (Auto · Ceny · Karty · QR kódy · Upozornění · Klíče a zdroje · Propojené telefony · Pokročilé) a pro každý oddíl jedna skleněná karta, otevřená vždy jen jedna; telefon si pamatuje poslední. *Co je v které zemi* je v *Klíče a zdroje*, zavřené, dokud na něj neklepnete.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
 ## 0.5.1b3
 
 Beta: OpenStreetMap's charging stations without depending on Overpass at every opening. One evening every public Overpass instance was down at once (502, timeouts, "runtime error: open64"), and the map in Italy had no charging station. Checked with an exported square of Vercelli and made-up failures; the first export runs when this beta is merged and Overpass answers again.

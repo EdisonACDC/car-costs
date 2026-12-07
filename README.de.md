@@ -103,22 +103,45 @@
 
 ## Konfiguration
 
-Die Einrichtung hat wenige kurze Schritte; alles lässt sich später unter **Einstellungen → Geräte & Dienste → Car Costs → Konfigurieren** ändern.
+Die erste Einrichtung fragt nur zwei Dinge: **🚗 Mein Auto** (Name, Art, Währung, das Gerät des Autos, falls vorhanden,
+Kilometer-Sensor, Datum und Kilometerstand bei Lieferung, Seitenmenü) und **⚖️ Vergleich** (*Was möchtest du wissen?*,
+siehe unten, mit den Daten des anderen Autos). Alles andere ergänzt du später unter **Einstellungen → Geräte & Dienste →
+Car Costs → Konfigurieren**: die Optionen öffnen ein **Menü**, jeder Bereich öffnet sich allein und wird mit einem
+einzigen *Senden* gespeichert, der Rest bleibt, wie er ist. Solange die Jahreskosten fehlen, zeigen die *Reparaturen*
+von Home Assistant *Fixkosten ergänzen*.
 
-1. **Auto**: zuerst *Was möchtest du wissen?* (siehe unten), dann Name, Art (Benzin/Diesel, Plug-in-Hybrid, Elektro), Währung, Kaufpreis, Zusatzkosten (Wallbox,
-   Zulassung …), Lieferdatum, Kilometerstand bei Lieferung, Kilometer-Sensor (optional) und ob **„Autokosten" im Seitenmenü angezeigt** wird.
-2. **Strom und Bons**: Strompreis zu Hause (oder ein Preis-Sensor), der kWh-Sensor der Steckdose oder
-   Wallbox, der Ladesäulenpreis pro kWh (optional), der Stromverbrauch (kWh/100 km, optional), die Sensoren
-   für elektrische km und Benzin-km (optional) und die **AI-Task**-Entität, die Bons liest.
-3. **Vergleichsauto** (nicht bei *Nur die Kosten*): das alte Auto, sein Kraftstoff, Verbrauch, Kraftstoffpreis (oder
-   ein Sensor) und Verkaufspreis; oder ein Vergleichsauto mit Name, Kraftstoff, Verbrauch und Preis (fest, Sensor oder
-   Tankerkönig).
-4. **Bezahlung** (optional): Anzahlung, Raten und Schlussrate, und was das alte Auto deckt.
-5. **Jahreskosten**: Steuer, Versicherung und Wartung (optional mit Fälligkeitstag); die des anderen Autos nur beim
-   Vergleich; optional die erwarteten Reparaturen des alten Autos, der Wertverlust des neuen und die
-   **Gesamtkosten des Besitzes**.
-6. **Mein Auto** (optional): das Gerät des Autos, die nutzbare Batteriekapazität und die zwei optionalen
-   Schlüssel für die Karte. Mit einem Gerät zeigt ein siebter Schritt die gefundenen Entitäten zum Prüfen.
+<p align="center">
+  <img src="docs/images/v0514-opzioni.png" width="300" alt="Das Menü der Optionen: acht Bereiche">
+  <img src="docs/images/v0514-chiavi-app.png" width="300" alt="Einstellungen in der App: die Karte Schlüssel und Quellen, mit einem erfundenen Schlüssel">
+</p>
+
+1. **🚗 Mein Auto**: Name, Art (Benzin/Diesel, Plug-in-Hybrid, Elektro), das Gerät des Autos (MySkoda oder eine andere
+   Auto-Integration; eine zweite Seite zeigt die gefundenen Entitäten zum Prüfen), Sensoren für Kilometerstand,
+   elektrische km und Benzin-km, nutzbare Batterie, Ladewirkungsgrad, höchste AC/DC-Leistung, Tank, Stromverbrauch,
+   Kilometerstand und Datum bei Lieferung.
+2. **⚖️ Vergleich**: nur die Kosten, das alte Auto oder ein Vergleichsauto; dann Kraftstoff, Verbrauch, Kraftstoffpreis
+   (oder ein Sensor, oder Tankerkönig) und Verkaufspreis, oder der Kaufpreis des Vergleichsautos.
+3. **💶 Kauf und Raten**: Preis, Zusatzkosten (Wallbox, Zulassung …), Anzahlung, Raten, Schlussrate und was das alte
+   Auto deckt, die Jahre, auf die der Kauf verteilt wird.
+4. **📅 Fixkosten**: Steuer, Versicherung und Wartung mit Fälligkeit; die des anderen Autos nur beim Vergleich; die
+   erwarteten Reparaturen des alten Autos und der Wertverlust des neuen.
+5. **⚡ Strom zu Hause und Belege**: Strompreis zu Hause (oder ein Preis-Sensor), der kWh-Sensor der Steckdose oder
+   Wallbox, der Ladesäulenpreis pro kWh, die **AI-Task**-Entitäten, die Belege lesen (und eine Reserve).
+6. **🔑 Schlüssel und Quellen**: die freiwilligen Schlüssel für Tankerkönig und Open Charge Map (beim Tippen verborgen,
+   mit dem Link zu einem kostenlosen; leer = kein Schlüssel) und jede Preisquelle, an oder aus, mit ihrem Zustand (*ok um
+   06:10*, *OCM-Schlüssel ungültig*).
+7. **🗺️ Karte und Hinweise**: die ungefähre Adresse des geparkten Autos. QR-Codes und Hinweise stellst du in der App ein.
+8. **🖥️ App und Menü**: das Seitenmenü, die Währung, die **Gesamtkosten des Besitzes** in der Übersicht.
+
+**Schlüssel aus der App.** Ein Administrator kann einen Schlüssel auch in der App einfügen: **Einstellungen →
+Schlüssel und Quellen → Schlüssel (freiwillig)**: *Einfügen*, *Prüfen* (*✓ Schlüssel gültig* oder *✗ abgelehnt (403)*),
+*Speichern* (in die Optionen geschrieben, die Quelle wird sofort genutzt, ohne Home Assistant neu zu starten) und
+*Schlüssel entfernen*. Der Schlüssel erscheint nur als `e82f…3097`, nie im Log; als Gäste verbundene Handys sehen weder
+die Schlüssel noch die Felder.
+
+**Die Einstellungen der App** sind Karten, eine offen zur Zeit, mit einem Index aus Pillen oben: Auto · Preise · Karten ·
+QR-Codes · Hinweise · Schlüssel und Quellen · Verbundene Handys · Erweitert. Das Handy merkt sich die zuletzt geöffnete;
+*Was es in jedem Land gibt* steht in *Schlüssel und Quellen*, geschlossen, bis man es antippt.
 
 Bei mehreren Autos fügst du die Integration einmal pro Auto hinzu; Panel und App bieten eine Auto-Auswahl.
 
@@ -181,7 +204,7 @@ geöffnet*. Benachrichtigungen und direkte Links öffnen weiterhin ihre eigene S
   <img src="docs/images/payment.png" width="480" alt="Wie das Auto bezahlt wird, hell und dunkel (erfundene Daten)">
 </p>
 
-- **Auto verbinden.** Wähle im Schritt *Mein Auto* das Gerät des Autos, aus einer beliebigen Auto-Integration.
+- **Auto verbinden.** Wähle im Bereich *🚗 Mein Auto* das Gerät des Autos, aus einer beliebigen Auto-Integration.
   Car Costs findet seine Entitäten nach Domäne und Geräteklasse (Batterie, Ladestatus, Leistung, Reichweiten,
   Tankfüllstand, Position, Klima, Ladeschalter, Ladelimit, Schloss, Hupe und Licht, Türen und Fenster, Bild). Der
   nächste Schritt zeigt, was gefunden wurde; jede Rolle lässt sich ändern oder leeren. Ohne Gerät erscheint nichts
@@ -220,7 +243,7 @@ geöffnet*. Benachrichtigungen und direkte Links öffnen weiterhin ihre eigene S
   Auto (Bewegungssensor) oder endete später eine Fahrt, steht da *Unterwegs – letzte Parkposition um HH:MM*; steigen
   die km oder ändert sich das Schloss, die Position aber nicht, ist sie noch nicht aktualisiert. **↻ Position
   aktualisieren** ist derselbe Befehl (höchstens alle 10 Minuten); **In Karten öffnen** öffnet Apple oder Google
-  Maps. Die **ungefähre Adresse** wird im Schritt *Mein Auto* eingeschaltet (anfangs aus).
+  Maps. Die **ungefähre Adresse** wird im Bereich *🗺️ Karte und Hinweise* eingeschaltet (anfangs aus).
 - **Orte der Einträge:** Tanken oder Laden von heute unterwegs übernimmt die Position des Autos (sonst die des
   Handys, wenn du es erlaubst). Im Eintrag **📍 Auf der Karte setzen**: Stelle antippen, *Meinen Standort nehmen*
   oder eine Station der Liste wählen. Eine Station ohne Position wird über ihren Namen in OpenStreetMap
@@ -319,7 +342,7 @@ und ergänzen nur Preise oder Details.
 - **Nicht genutzt:** der Spritpreisrechner der E-Control (Österreich): Laut Betreiber dürfen Apps Dritter ihn
   nicht verwenden. Zugangspunkte mit Registrierung werden nicht abgefragt (etwa
   [ladestellen.at](https://www.ladestellen.at/) und die Mobilithek).
-- **Quellen abschalten** in den Optionen, Schritt *Mein Auto*; daneben steht ihr Zustand. Die *Einstellungen*
+- **Quellen abschalten** in den Optionen, Bereich *🔑 Schlüssel und Quellen*; daneben steht ihr Zustand. Die *Einstellungen*
   der App listen sie mit Quellenangaben.
 - **Dateien eines ganzen Landes** (Italien, Niederlande, Finnland, französische Ladesäulen, Portugal, die
   spanische Provinzliste und das deutsche Ladesäulenregister: etwa 55 MB, einmal täglich geprüft und nur geladen, wenn neu) werden im Hintergrund in den Ordner `car_costs_cache` der Konfiguration geladen, nie

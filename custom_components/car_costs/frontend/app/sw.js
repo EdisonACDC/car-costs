@@ -4,7 +4,7 @@
 const CACHE = "car-costs-__VERSION__";
 const SHELL = [
   "index.html", "manifest.webmanifest",
-  ...["app.css", "app.js", "auth.js", "i18n.js", "ui.js", "update.js", "forms.js", "charts.js", "phones.js", "car.js", "map.js", "search.js", "drawer.js", "cards.js", "locate.js", "qr.js", "alerts.js", "points.js", "open.js", "icons.js",
+  ...["app.css", "app.js", "auth.js", "i18n.js", "ui.js", "update.js", "forms.js", "charts.js", "phones.js", "car.js", "map.js", "search.js", "drawer.js", "cards.js", "locate.js", "qr.js", "alerts.js", "keys.js", "points.js", "open.js", "icons.js",
     "qrread.js", "vendor/qrcode.js", "vendor/jsQR.js", "vendor/leaflet.js", "vendor/leaflet.css", "news.json", "icon-192.png", "icon-512.png", "apple-touch-icon.png"].map((u) => `${u}?v=__VERSION__`),
 ];
 // versions whose open pages did not update by themselves: they are reloaded from here

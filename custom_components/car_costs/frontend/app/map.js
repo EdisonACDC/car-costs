@@ -1000,7 +1000,8 @@ function coverageHtml(rows) {
   const free = (r) => ![...r.fuel_prices, ...r.charger_places].some((s) => s.key);
   const row = (r) => `<div class="covrow" data-country="${esc(r.country)}"><div class="covname">${esc(r.country === "*" ? t("cov_others") : `${r.country} · ${regionName(r.country)}`)}${free(r) ? `<small>${esc(t("cov_no_signup"))}</small>` : ""}</div>
     <div class="covcell"><b>${esc(t("cov_fuel"))}</b>${fuel(r)}</div><div class="covcell"><b>${esc(t("cov_chargers"))}</b>${chargers(r)}</div></div>`;
-  return `<section class="group glass" id="coverage"><h3>${esc(t("cov_title"))}</h3>${rows.map(row).join("")}</section>`;
+  // 0.5.1 b4: in "Keys and sources", closed until asked for
+  return `<details class="group glass" id="coverage"><summary><h3>${esc(t("cov_title"))}</h3></summary>${rows.map(row).join("")}</details>`;
 }
 
 /** The keys: none is needed, each adds prices or details. */
@@ -1015,12 +1016,13 @@ function keysHtml(list) {
 
 /** Settings: which country has what, the optional keys, then every source of prices, its state,
  * and the words its licence asks for. */
-export function sourcesHtml(list, coverage) {
-  if (!list?.length) return "";
+export function sourcesHtml(list, coverage, keysPart = "") {
+  if (!list?.length) return keysPart;
   const state = (s) => (s.state === "unused" ? t("src_state_unused") : t(`src_state_${s.state}`, { time: s.at ? clockLabel(s.at) : "" }));
   const line = (s) => `<div class="srcrow"><div class="srchead"><span>${esc(s.name)}<small>${esc(s.countries.join(", ") || t("src_everywhere"))} · ${esc(t(s.kind === "fuel" ? "map_fuel" : "map_chargers"))}</small></span><span class="vv ${s.state === "error" ? "neg" : ""}">${esc(state(s))}</span></div>
     <a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.attribution)}</a><small>${esc(s.license)}</small></div>`;
-  return `${coverageHtml(coverage)}${keysHtml(list)}<section class="group glass" id="sources"><h3>${esc(t("src_title"))}</h3>${list.map(line).join("")}<div class="footnote">${esc(t("src_note"))}</div></section>`;
+  // an administrator types the keys here (keys.js); the others only see whether there is one
+  return `${keysPart || keysHtml(list)}${coverageHtml(coverage)}<section class="group glass" id="sources"><h3>${esc(t("src_title"))}</h3>${list.map(line).join("")}<div class="footnote">${esc(t("src_note"))}</div></section>`;
 }
 
 // ------------------------------------------------- an entry put on the map by hand

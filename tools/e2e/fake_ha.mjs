@@ -47,6 +47,9 @@ function seed() {
   return { log, homeDaily, daily };
 }
 
+/** For the checks written before 0.5.1 b4: every card of Settings open, as the page was then. */
+const ALL_OPEN = `<script>new MutationObserver(() => { for (const b of document.querySelectorAll(".foldbody[hidden]")) b.hidden = false; for (const d of document.querySelectorAll("details#coverage:not([open])")) d.open = true; }).observe(document, { subtree: true, childList: true, attributes: true, attributeFilter: ["hidden", "open"] });</script>`;
+
 export const LINK_CODE = "Zk3vQ9mT2xB7LwR4nYp8CdA1eHs6JfU0gO5iKaMbNqV";
 export const DEVICE_TOKEN = "dev-token-for-tests";
 
@@ -115,6 +118,26 @@ export function startFake({ port = 0, ai = true, aiResult = null } = {}) {
       const proposed = { electric: "battery", combustion: "diesel" }[station.alertVehicle] || "both";
       if (!kinds.includes(station.alert.kind)) station.alert.kind = proposed;
       return { body: { ...station.alert, proposed, kinds, services, has_location: true } };
+    }
+    if (msg.type === "car_costs/keys" || msg.type === "car_costs/key_test" || msg.type === "car_costs/key_save") {  // 0.5.1 b4
+      if (station.notAdmin) return fail("unauthorized");
+      station.keys = station.keys || { openchargemap: null, tankerkoenig: null };
+      const mask = (k) => (k ? `${k.slice(0, 4)}…${k.slice(-4)}` : "");
+      const listing = () => [["openchargemap", "Open Charge Map", "charger", [], "https://openchargemap.org/site/profile/applications"], ["tankerkoenig", "Tankerkönig", "fuel", ["DE"], "https://creativecommons.tankerkoenig.de/"]].map(([id, name, kind, countries, page]) => ({
+        id, name, kind, countries, page, has_key: !!station.keys[id], masked: mask(station.keys[id]),
+        state: id === "openchargemap" && station.ocmBad ? "bad_key" : station.keys[id] ? "ok" : "needs_key", at: null,
+      }));
+      if (msg.type === "car_costs/keys") return { body: { keys: listing() } };
+      if (msg.type === "car_costs/key_test") {
+        const key = msg.key || station.keys[msg.source];
+        if (!key) return fail("invalid");
+        calls.push({ ws: msg.type, msg: { ...msg, key: mask(key) } });
+        return { body: key.includes("bad") ? { ok: false, status: 403 } : { ok: true } };
+      }
+      station.keys[msg.source] = msg.key ? msg.key.trim() : null;
+      if (msg.source === "openchargemap") station.ocmBad = false;  // tried again at once
+      calls.push({ ws: msg.type, msg: { ...msg, key: mask(msg.key) } });
+      return { body: { keys: listing() } };
     }
     if (msg.type === "car_costs/refresh_points") { calls.push({ ws: msg.type, msg }); return { body: { enabled: true, points: 2, prices: 2 } }; }
     if (msg.type === "car_costs/phone_remove") {
@@ -253,7 +276,7 @@ export function startFake({ port = 0, ai = true, aiResult = null } = {}) {
           await look(); const timer = setInterval(look, 150); window.__subs.active++; window.__subs.opened++;
           return () => { clearInterval(timer); window.__subs.active--; };
         } };
-        el.hass = { connection, language: "${lang}", themes: { darkMode: ${dark} }, user: { is_admin: true }, callWS: async (msg) => { const r = await fetch("/__ws", { method: "POST", body: JSON.stringify(msg) }); const j = await r.json(); if (!r.ok) throw j.error; return j; }, fetchWithAuth: (path, init = {}) => { window.__fetches = (window.__fetches || 0) + 1; return fetch(path, { ...init, headers: { ...(init.headers || {}), Authorization: "Bearer tok" } }); } };
+        el.hass = { connection, language: "${lang}", themes: { darkMode: ${dark} }, user: { is_admin: ${station.notAdmin ? "false" : "true"} }, callWS: async (msg) => { const r = await fetch("/__ws", { method: "POST", body: JSON.stringify(msg) }); const j = await r.json(); if (!r.ok) throw j.error; return j; }, fetchWithAuth: (path, init = {}) => { window.__fetches = (window.__fetches || 0) + 1; return fetch(path, { ...init, headers: { ...(init.headers || {}), Authorization: "Bearer tok" } }); } };
         </script>`, "text/html");
     }
     if (p.startsWith("/auth/")) { calls.push({ path: p, action: "oauth" }); return send(res, 404, "not found", "text/plain"); }
@@ -270,7 +293,9 @@ export function startFake({ port = 0, ai = true, aiResult = null } = {}) {
       // the integration writes its version into its text files and says no-cache (app_files.py)
       if (root === FRONTEND && text && !p.includes("/vendor/")) headers["Cache-Control"] = "no-cache";
       res.writeHead(200, headers);
-      return res.end(text ? fs.readFileSync(file, "utf8").replaceAll("__VERSION__", station.files || station.version) : fs.readFileSync(file));
+      let body = text ? fs.readFileSync(file, "utf8").replaceAll("__VERSION__", station.files || station.version) : fs.readFileSync(file);
+      if (text && !station.realFolds && p.endsWith("/app/index.html")) body = body.replace("</body>", `${ALL_OPEN}</body>`);
+      return res.end(body);
     }
     if (p.startsWith("/config/")) return send(res, 200, "<h1>Home Assistant</h1>", "text/html");
     if (p.startsWith("/api/car_costs/app/")) {
@@ -441,7 +466,7 @@ export function startFake({ port = 0, ai = true, aiResult = null } = {}) {
     send(res, 404, "not found", "text/plain");
   });
   return new Promise((resolve) => server.listen(port, "127.0.0.1", () => {
-    resolve({ url: `http://127.0.0.1:${server.address().port}`, calls, station, decide: (status) => { for (const r of requests.values()) if (r.status === "pending") r.status = status; }, addUnknown: () => { station.own = true; db.log.push({ id: "a0f1e2d3c4", kind: "charge", date: iso(new Date()), created: new Date().toISOString(), kwh: 10, total_cost: 4.6, location: "public", station: null, odometer: null, note: null, source: "auto", priced: true, ask_station: true, compare: { name: "ADAC e-Charge", total: 7.5, diff: 2.9 }, image: null, has_image: false, latitude: 51.6222, longitude: 10.6605 }); }, addUnpriced: () => db.log.push({ id: "b6b6b6b6b6b6", kind: "charge", date: iso(new Date()), created: new Date().toISOString(), started_at: new Date(Date.now() - 3600e3).toISOString(), ended_at: new Date(Date.now() - 600e3).toISOString(), kwh: 2.41, total_cost: 0, unpriced: true, estimated: true, soc: [64, 75], location: "public", station: null, odometer: null, note: null, source: "auto", confirm: true, image: null, has_image: false }), addDouble: () => { const today = iso(new Date()); db.log.push({ id: "b6b6b6b6b6b6", kind: "charge", date: today, created: new Date().toISOString(), kwh: 15.4, total_cost: 6.35, location: "public", source: "auto", image: null, has_image: false }, { id: "b6000000000a", kind: "charge", date: today, created: new Date().toISOString(), kwh: 13.1, total_cost: 6.4, location: "public", station: "Hofladen Erfunden", source: "receipt", image: null, has_image: false }); station.doubles = [{ auto: "b6b6b6b6b6b6", other: "b6000000000a", reason: "same_day", kind: "charge", date: today, amount: 15.4, cost: 6.35, other_date: today, other_amount: 13.1, other_cost: 6.4, other_station: "Hofladen Erfunden" }]; }, addConfirm: () => db.log.push({ id: "a0f1e2d3c4", kind: "charge", date: iso(new Date()), created: new Date().toISOString(), kwh: 12.4, total_cost: 6.82, location: "public", station: null, odometer: null, note: null, source: "auto", confirm: true, image: null, has_image: false }), entry: (id) => db.log.find((e) => e.id === id), addQr: (q) => { db.qr = [...(db.qr || []), q]; }, addEntry: (e) => db.log.push(e), vehicle: () => vehicle, reset: () => { db = seed(); vehicle = newVehicle(); station.control = false; station.hasCar = true; phones = newPhones(); station.app = { url: "https://demo.ui.nabu.casa/car-costs", external: true }; usedLinks.clear(); requests.clear(); station.notify = []; station.limited = false; station.root = FRONTEND; station.version = "0.5.0b6"; station.files = null; station.italy = false; station.down = false; station.unplaced = false; calls.length = 0; station.perm = "edit"; station.revoked = false; station.strictLinks = false; station.ai = true; station.aiResult = null; station.busy = 0; station.pending = []; station.doubles = null; station.own = false; station.noCars = false; station.language = "it"; station.currency = "EUR"; station.awayPrice = null; station.chargersDown = false; station.osmDown = false; station.qrStation = false; station.pointStation = false; station.charging = false; station.compare = null; station.namedStation = false; station.qrGone = false; station.kmMeter = null; station.kmDays = null; station.alert = null; station.alertVehicle = null; station.plugRules = false; station.plugCheck = null; station.live = null; station.liveNext = null; }, close: () => new Promise((r) => server.close(r)) });
+    resolve({ url: `http://127.0.0.1:${server.address().port}`, calls, station, decide: (status) => { for (const r of requests.values()) if (r.status === "pending") r.status = status; }, addUnknown: () => { station.own = true; db.log.push({ id: "a0f1e2d3c4", kind: "charge", date: iso(new Date()), created: new Date().toISOString(), kwh: 10, total_cost: 4.6, location: "public", station: null, odometer: null, note: null, source: "auto", priced: true, ask_station: true, compare: { name: "ADAC e-Charge", total: 7.5, diff: 2.9 }, image: null, has_image: false, latitude: 51.6222, longitude: 10.6605 }); }, addUnpriced: () => db.log.push({ id: "b6b6b6b6b6b6", kind: "charge", date: iso(new Date()), created: new Date().toISOString(), started_at: new Date(Date.now() - 3600e3).toISOString(), ended_at: new Date(Date.now() - 600e3).toISOString(), kwh: 2.41, total_cost: 0, unpriced: true, estimated: true, soc: [64, 75], location: "public", station: null, odometer: null, note: null, source: "auto", confirm: true, image: null, has_image: false }), addDouble: () => { const today = iso(new Date()); db.log.push({ id: "b6b6b6b6b6b6", kind: "charge", date: today, created: new Date().toISOString(), kwh: 15.4, total_cost: 6.35, location: "public", source: "auto", image: null, has_image: false }, { id: "b6000000000a", kind: "charge", date: today, created: new Date().toISOString(), kwh: 13.1, total_cost: 6.4, location: "public", station: "Hofladen Erfunden", source: "receipt", image: null, has_image: false }); station.doubles = [{ auto: "b6b6b6b6b6b6", other: "b6000000000a", reason: "same_day", kind: "charge", date: today, amount: 15.4, cost: 6.35, other_date: today, other_amount: 13.1, other_cost: 6.4, other_station: "Hofladen Erfunden" }]; }, addConfirm: () => db.log.push({ id: "a0f1e2d3c4", kind: "charge", date: iso(new Date()), created: new Date().toISOString(), kwh: 12.4, total_cost: 6.82, location: "public", station: null, odometer: null, note: null, source: "auto", confirm: true, image: null, has_image: false }), entry: (id) => db.log.find((e) => e.id === id), addQr: (q) => { db.qr = [...(db.qr || []), q]; }, addEntry: (e) => db.log.push(e), vehicle: () => vehicle, reset: () => { db = seed(); vehicle = newVehicle(); station.control = false; station.hasCar = true; phones = newPhones(); station.app = { url: "https://demo.ui.nabu.casa/car-costs", external: true }; usedLinks.clear(); requests.clear(); station.notify = []; station.limited = false; station.root = FRONTEND; station.version = "0.5.0b6"; station.files = null; station.italy = false; station.down = false; station.unplaced = false; calls.length = 0; station.perm = "edit"; station.revoked = false; station.strictLinks = false; station.ai = true; station.aiResult = null; station.busy = 0; station.pending = []; station.doubles = null; station.own = false; station.noCars = false; station.language = "it"; station.currency = "EUR"; station.awayPrice = null; station.chargersDown = false; station.osmDown = false; station.qrStation = false; station.pointStation = false; station.charging = false; station.compare = null; station.namedStation = false; station.qrGone = false; station.kmMeter = null; station.kmDays = null; station.alert = null; station.alertVehicle = null; station.plugRules = false; station.plugCheck = null; station.live = null; station.liveNext = null; station.keys = null; station.notAdmin = false; station.realFolds = false; station.ocmBad = false; }, close: () => new Promise((r) => server.close(r)) });
   }));
 }
 

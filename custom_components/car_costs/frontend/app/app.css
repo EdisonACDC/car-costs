@@ -743,3 +743,32 @@ nav.tabs .rail-only{display:none}
 .pick[aria-selected="true"]{font-weight:600}
 .pick .tick{color:var(--acc);font-size:18px}
 .group input[type=range]{touch-action:pan-y;accent-color:var(--acc);height:28px;cursor:pointer}
+/* 0.5.1 b4: Settings in parts, one open at a time; the keys typed here (administrators) */
+.setidx{margin-top:12px}
+.fold{margin-top:14px;overflow:hidden}
+.foldhead{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;padding:16px 18px;font-size:17px;font-weight:650;text-align:left;color:var(--t1);background:none;border:0}
+.foldhead .fi{display:inline-block;width:1.6em}
+.foldhead .chev{color:var(--t2);font-size:22px;line-height:1;transition:transform .2s ease}
+.fold.open .foldhead .chev{transform:rotate(90deg)}
+.foldhead:focus-visible{outline:2px solid var(--acc);outline-offset:-4px;border-radius:22px}
+.foldbody>.group.glass{margin-top:0;background:none;border:0;border-top:1px solid var(--stroke);border-radius:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+.foldbody>.group.glass[hidden]{display:none}
+details#coverage>summary{list-style:none;display:flex;justify-content:space-between;align-items:center;padding:0 16px 0 0;margin:0;cursor:pointer;color:var(--t2)}
+details#coverage>summary::-webkit-details-marker{display:none}
+details#coverage>summary h3{padding-bottom:12px}
+details#coverage>summary::after{content:"›";font-size:20px;transition:transform .2s ease}
+details#coverage[open]>summary::after{transform:rotate(90deg)}
+.foldbody details#coverage{margin-top:0}
+.keyrow{padding:12px 16px;display:grid;gap:8px;font-size:13px}
+.keyrow+.keyrow{border-top:1px solid var(--stroke)}
+.keyrow .srchead{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.keyrow .srchead small{display:block;color:var(--t3);font-size:11.5px}
+.keyrow .vv{font-weight:600;text-align:right;font-variant-numeric:tabular-nums}
+.keyline{display:flex;gap:8px;align-items:center}
+.keyline input{flex:1;min-width:0;padding:12px 14px;border-radius:14px;border:1px solid var(--stroke);background:var(--glass2);color:var(--t1);font-size:16px;font-family:ui-monospace,SFMono-Regular,Menlo,monospace}
+.keyline .chip{padding:10px 12px}
+.keybtns{display:flex;flex-wrap:wrap;gap:8px}
+.keybtns .chip{font-size:14px}
+.keymsg{font-size:14px;font-weight:600;min-height:1.2em}
+.keymsg.ok{color:var(--pos)}.keymsg.bad{color:var(--neg)}
+.keyrow a{color:var(--acc);font-size:13px;justify-self:start}
