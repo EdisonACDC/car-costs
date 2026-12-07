@@ -29,7 +29,7 @@ const OCM_KEYS = "https://openchargemap.org/site/profile/applications";
 const CHARGERS_EVERY = 15 * 60000;
 const FUEL_EVERY = 5 * 60000;
 const AGAIN_AFTER = 61000;   // chargers that could not be asked: once more, by itself
-// 0.5.1 b5: Home Assistant answers after a few seconds with what came; the slower sources
+// 051b5: Home Assistant answers after a few seconds with what came; the slower sources
 // (Overpass) go on there and are asked for again this often, while they are still coming
 const PENDING_AFTER = 2500;
 const PENDING_TRIES = 24;
@@ -56,7 +56,7 @@ const view = {
 };
 let dest = null;          // the place searched for: {name, detail, lat, lon}, while the app is open
 let data = null, dataKey = "", fetched = 0, failed = "", job = 0, busy = false, signature = "";
-let followups = 0;        // asks made for the sources still coming (0.5.1 b5)
+let followups = 0;        // asks made for the sources still coming (051b5)
 let box = null, map = null, layer = null, popup = null, fitted = "";
 let sheet = null;         // the list's sheet over the map (phone)
 let selected = null;      // {kind, id}: the place whose bubble is open
@@ -345,7 +345,7 @@ function emptyText(kind) {
   const has = (e) => data.errors.includes(e);
   if (has(`${kind}_loading`) || pendingIds(kind).length) return "map_loading_source";
   if (has(`${kind}_failed`)) return "map_again";
-  // 0.5.1 b3: OpenStreetMap neither from GitHub nor from Overpass: the note says it, the list
+  // 051b3: OpenStreetMap neither from GitHub nor from Overpass: the note says it, the list
   // says it is asked again in a minute
   if (has(kind === "chargers" ? "osm_unavailable" : "osm_fuel_unavailable")) return "map_again";
   if (kind === "fuel" && (has("no_fuel_country") || has("no_fuel_source"))) return "map_no_fuel_here";
@@ -1018,7 +1018,7 @@ function coverageHtml(rows) {
   const free = (r) => ![...r.fuel_prices, ...r.charger_places].some((s) => s.key);
   const row = (r) => `<div class="covrow" data-country="${esc(r.country)}"><div class="covname">${esc(r.country === "*" ? t("cov_others") : `${r.country} · ${regionName(r.country)}`)}${free(r) ? `<small>${esc(t("cov_no_signup"))}</small>` : ""}</div>
     <div class="covcell"><b>${esc(t("cov_fuel"))}</b>${fuel(r)}</div><div class="covcell"><b>${esc(t("cov_chargers"))}</b>${chargers(r)}</div></div>`;
-  // 0.5.1 b4: in "Keys and sources", closed until asked for
+  // 051b4: in "Keys and sources", closed until asked for
   return `<details class="group glass" id="coverage"><summary><h3>${esc(t("cov_title"))}</h3></summary>${rows.map(row).join("")}</details>`;
 }
 

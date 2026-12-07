@@ -1,5 +1,57 @@
 # Changelog
 
+## 0.5.1
+
+Stable: everything of the betas 0.5.1b1 → b5, and a few fixes found on a real Home Assistant 2026.12. From 0.5.0 or from 0.5.1b5 the update keeps every setting and every entry.
+
+### English
+
+- **Charging stations from OpenStreetMap and Open Charge Map:** the map shows OpenStreetMap's charging and petrol stations in every European country (plugs, power, operator, hours), with © OpenStreetMap contributors, when the public Overpass servers answer; with a free Open Charge Map key (optional) also Open Charge Map's. No station twice: a station a national source also has is shown once, with the national price.
+- **The sources at once:** Open Charge Map, the national price sources and OpenStreetMap are asked together; after at most 4 seconds the map shows what has arrived and says *still coming: OpenStreetMap* for the rest. Overpass gets 8 seconds in all.
+- **Search:** a town comes before its province (*Vercelli* is the town); each suggestion says what it is.
+- **Km card:** big, the km the car's readings measured; small and apart, the estimate before the first reading; the total on its own line. *This week · This month · Since always* with kWh, litres and cost, and the list of trips (electric, petrol, mixed).
+- **Cheap refuel alert:** the kind as pills (*Battery · Petrol · Battery + petrol*), only the kinds that suit the car; lists open as a sheet from below.
+- **Settings and options by sections:** *Configure* is a menu of sections, each saved alone; the first setup asks only the car and the comparison. In the app one card per section, one open at a time.
+- **Keys from the app:** Tankerkönig and Open Charge Map can be pasted, tested and saved from *Settings → Keys and sources* (administrators only). Over http the *Paste* button is not shown (the browser does not allow it): paste with Ctrl+V or long-press → Paste. The masked key shown (*e82f…3097*) is never saved, and the same key for both services is pointed out.
+- **The car not connected:** when the car's integration (e.g. MySkoda) could not sign in or does not answer, the *Car* tab says so (*MySkoda not connected (Škoda sign-in failed) – the car's data will come back by itself*) instead of losing battery and picture without a word.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Italiano
+
+- **Colonnine da OpenStreetMap e Open Charge Map:** la mappa mostra colonnine e distributori di OpenStreetMap in tutti i paesi europei (prese, potenza, operatore, orari), con © OpenStreetMap contributors, quando i server pubblici Overpass rispondono; con una chiave gratuita di Open Charge Map (facoltativa) anche quelle di Open Charge Map. Nessuna stazione doppia: se una fonte nazionale ha la stessa stazione, compare una volta sola, con il prezzo nazionale.
+- **Fonti in parallelo:** Open Charge Map, le fonti nazionali dei prezzi e OpenStreetMap vengono chieste insieme; dopo al massimo 4 secondi la mappa mostra ciò che è arrivato e per il resto dice *in arrivo: OpenStreetMap*. Overpass ha 8 secondi in tutto.
+- **Ricerca:** la città prima della provincia (*Vercelli* è la città); ogni suggerimento dice che cos'è.
+- **Scheda km:** in grande i km misurati dalle letture dell'auto; in piccolo e a parte la stima prima della prima lettura; il totale in una riga a sé. *Questa settimana · Questo mese · Da sempre* con kWh, litri e costo, e l'elenco dei viaggi (elettrico, benzina, misto).
+- **Avviso rifornimento conveniente:** il tipo a pillole (*Batteria · Benzina · Batteria + benzina*), solo i tipi adatti all'auto; le liste si aprono come foglio dal basso.
+- **Impostazioni e opzioni per sezioni:** *Configura* è un menu di sezioni, ognuna si salva da sola; la prima configurazione chiede solo auto e confronto. Nell'app una scheda per sezione, una aperta alla volta.
+- **Chiavi dall'app:** Tankerkönig e Open Charge Map si incollano, si provano e si salvano da *Impostazioni → Chiavi e fonti* (solo amministratori). In http il pulsante *Incolla* non compare (il browser non lo permette): incolla con Ctrl+V o tieni premuto → Incolla. La chiave mascherata mostrata (*e82f…3097*) non viene mai salvata, e la stessa chiave per i due servizi viene segnalata.
+- **Auto non collegata:** se l'integrazione dell'auto (es. MySkoda) non riesce ad accedere o non risponde, la scheda *Auto* lo dice (*MySkoda non collegata (accesso Škoda non riuscito) – i dati dell'auto torneranno da soli*) invece di perdere batteria e foto senza spiegazione.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Deutsch
+
+- **Ladesäulen von OpenStreetMap und Open Charge Map:** die Karte zeigt Ladesäulen und Tankstellen von OpenStreetMap in allen europäischen Ländern (Stecker, Leistung, Betreiber, Öffnungszeiten), mit © OpenStreetMap contributors, wenn die öffentlichen Overpass-Server antworten; mit einem kostenlosen Open-Charge-Map-Schlüssel (optional) auch die von Open Charge Map. Keine Station doppelt: hat eine nationale Quelle dieselbe Station, erscheint sie einmal, mit dem nationalen Preis.
+- **Quellen gleichzeitig:** Open Charge Map, die nationalen Preisquellen und OpenStreetMap werden zusammen gefragt; nach höchstens 4 Sekunden zeigt die Karte, was da ist, und sagt für den Rest *kommt noch: OpenStreetMap*. Overpass hat insgesamt 8 Sekunden.
+- **Suche:** die Stadt vor der Provinz (*Vercelli* ist die Stadt); jeder Vorschlag sagt, was er ist.
+- **Km-Karte:** groß die km, die die Daten des Autos gemessen haben; klein und getrennt die Schätzung vor den ersten Daten; die Summe in einer eigenen Zeile. *Diese Woche · Dieser Monat · Seit immer* mit kWh, Litern und Kosten, und die Liste der Fahrten (elektrisch, Benzin, gemischt).
+- **Hinweis auf günstiges Tanken/Laden:** die Art als Pillen (*Batterie · Benzin · Batterie + Benzin*), nur die Arten, die zum Auto passen; Listen öffnen sich als Blatt von unten.
+- **Einstellungen und Optionen nach Abschnitten:** *Konfigurieren* ist ein Menü von Abschnitten, jeder wird für sich gespeichert; die Ersteinrichtung fragt nur Auto und Vergleich. In der App eine Karte pro Abschnitt, eine offen.
+- **Schlüssel aus der App:** Tankerkönig und Open Charge Map lassen sich unter *Einstellungen → Schlüssel und Quellen* einfügen, prüfen und speichern (nur Administratoren). Über http erscheint *Einfügen* nicht (der Browser erlaubt es nicht): mit Strg+V oder lange drücken → Einfügen. Der angezeigte verdeckte Schlüssel (*e82f…3097*) wird nie gespeichert, derselbe Schlüssel für beide Dienste wird gemeldet.
+- **Auto nicht verbunden:** kann sich die Integration des Autos (z. B. MySkoda) nicht anmelden oder antwortet sie nicht, sagt es der Tab *Auto* (*MySkoda nicht verbunden (Škoda-Anmeldung fehlgeschlagen) – die Daten des Autos kommen von selbst zurück*), statt Batterie und Bild wortlos zu verlieren.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Čeština
+
+- **Nabíjecí stanice z OpenStreetMap a Open Charge Map:** mapa ukazuje nabíjecí a čerpací stanice z OpenStreetMap ve všech evropských zemích (konektory, výkon, provozovatel, otevírací doba), s © OpenStreetMap contributors, když veřejné servery Overpass odpovídají; s bezplatným klíčem Open Charge Map (nepovinným) i stanice z Open Charge Map. Žádná stanice dvakrát: má-li ji i národní zdroj, ukáže se jednou, s národní cenou.
+- **Zdroje najednou:** Open Charge Map, národní zdroje cen a OpenStreetMap se ptají společně; nejpozději po 4 sekundách mapa ukáže, co dorazilo, a u zbytku říká *ještě se načítá: OpenStreetMap*. Overpass má celkem 8 sekund.
+- **Hledání:** město před krajem (*Vercelli* je město); každý návrh říká, co je zač.
+- **Karta km:** velce km změřené údaji z auta; malým písmem a zvlášť odhad před prvním údajem; součet na vlastním řádku. *Tento týden · Tento měsíc · Od začátku* s kWh, litry a cenou, a seznam jízd (elektřina, benzín, smíšené).
+- **Upozornění na výhodné tankování/nabíjení:** druh jako tlačítka (*Baterie · Benzín · Baterie + benzín*), jen druhy, které se k autu hodí; seznamy se otevírají jako list zdola.
+- **Nastavení a možnosti po oddílech:** *Konfigurovat* je nabídka oddílů, každý se ukládá zvlášť; první nastavení se ptá jen na auto a srovnání. V aplikaci jedna karta na oddíl, otevřená vždy jedna.
+- **Klíče z aplikace:** Tankerkönig a Open Charge Map lze vložit, vyzkoušet a uložit v *Nastavení → Klíče a zdroje* (jen správci). Přes http se tlačítko *Vložit* nezobrazí (prohlížeč to nedovolí): vložte pomocí Ctrl+V nebo podržte prst → Vložit. Zobrazený zamaskovaný klíč (*e82f…3097*) se nikdy neuloží a stejný klíč pro obě služby se ohlásí.
+- **Auto nepřipojeno:** když se integrace auta (např. MySkoda) nemůže přihlásit nebo neodpovídá, karta *Auto* to řekne (*MySkoda není připojena (přihlášení ke Škodě se nezdařilo) – údaje z auta se vrátí samy*), místo aby baterie a obrázek beze slova zmizely.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
 ## 0.5.1b5
 
 Beta: the map no longer waits for a slow Overpass. With a valid Open Charge Map key the charging stations still came after about a minute where Overpass did not answer (502, "not JSON"): Open Charge Map was asked only after OpenStreetMap, and OpenStreetMap waited for three tries of 25 s each.
@@ -122,7 +174,7 @@ Beta: a clearer km card in *Costs*, and three fixes from a real system (OpenStre
 
 ### English
 
-- **Km card, measured apart from estimated:** on top and big, only what the car's readings measured, *Since 02/12 (measured): ⚡ 64 km · ⛽ 0 km → 100 % electric*, with a bar of those km only. Below, small: *Before the readings (estimate): ⛽ 145 km*. The total of all the km (*209 km · 31 % electric*) is on its own line, no longer the share shown in *Costs*.
+- **Km card, measured apart from estimated:** on top and big, only what the car's readings measured, *Since 02/12 (measured): ⚡ 58 km · ⛽ 0 km → 100 % electric*, with a bar of those km only. Below, small: *Before the readings (estimate): ⛽ 132 km*. The total of all the km (*190 km · 31 % electric*) is on its own line, no longer the share shown in *Costs*.
 - **This week · This month · Since always:** each with electric km, petrol km, % electric, kWh and litres used and their cost (at the average price you paid); the estimate before the readings apart.
 - **Trips:** date, km, electric / petrol / *mixed*, kWh or L and cost, from the km and the car moving. A trip still waiting for the battery's data says so. The stacked chart by day (green electric, orange petrol) is in *Costs → Charts*.
 - **Same km:** how many km were measured and how many estimated before the readings.
@@ -133,7 +185,7 @@ Beta: a clearer km card in *Costs*, and three fixes from a real system (OpenStre
 
 ### Italiano
 
-- **Scheda km, misurati separati dagli stimati:** in cima e in grande solo quanto misurato dalle letture dell'auto, *Dal 02/12 (misurato): ⚡ 64 km · ⛽ 0 km → 100 % elettrico*, con la barra solo di quei km. Sotto, in piccolo: *Prima delle letture (stima): ⛽ 145 km*. Il totale di tutti i km (*209 km · 31 % elettrico*) è in una riga a parte e non è più la percentuale mostrata in *Spese*.
+- **Scheda km, misurati separati dagli stimati:** in cima e in grande solo quanto misurato dalle letture dell'auto, *Dal 02/12 (misurato): ⚡ 58 km · ⛽ 0 km → 100 % elettrico*, con la barra solo di quei km. Sotto, in piccolo: *Prima delle letture (stima): ⛽ 132 km*. Il totale di tutti i km (*190 km · 31 % elettrico*) è in una riga a parte e non è più la percentuale mostrata in *Spese*.
 - **Questa settimana · Questo mese · Da sempre:** ognuna con km elettrici, km a benzina, % elettrico, kWh e litri usati e il loro costo (al prezzo medio pagato); la stima prima delle letture a parte.
 - **Viaggi:** data, km, elettrico / benzina / *misto*, kWh o L e costo, dai km e dall'auto in movimento. Un viaggio in attesa dei dati della batteria lo dice. Il grafico a barre impilate per giorno (verde elettrico, arancione benzina) è in *Spese → Grafici*.
 - **Stessi km:** quanti km sono misurati e quanti stimati prima delle letture.
@@ -144,7 +196,7 @@ Beta: a clearer km card in *Costs*, and three fixes from a real system (OpenStre
 
 ### Deutsch
 
-- **Km-Karte, gemessen getrennt von geschätzt:** oben und groß nur, was die Daten des Autos gemessen haben, *Seit 02.12. (gemessen): ⚡ 64 km · ⛽ 0 km → 100 % elektrisch*, mit einem Balken nur dieser km. Darunter klein: *Vor den Daten (Schätzung): ⛽ 145 km*. Die Summe aller km (*209 km · 31 % elektrisch*) steht in einer eigenen Zeile und ist nicht mehr der Anteil in *Kosten*.
+- **Km-Karte, gemessen getrennt von geschätzt:** oben und groß nur, was die Daten des Autos gemessen haben, *Seit 02.12. (gemessen): ⚡ 58 km · ⛽ 0 km → 100 % elektrisch*, mit einem Balken nur dieser km. Darunter klein: *Vor den Daten (Schätzung): ⛽ 132 km*. Die Summe aller km (*190 km · 31 % elektrisch*) steht in einer eigenen Zeile und ist nicht mehr der Anteil in *Kosten*.
 - **Diese Woche · Diesen Monat · Seit Beginn:** jeweils Elektro-km, Benzin-km, % elektrisch, verbrauchte kWh und Liter und ihre Kosten (zum gezahlten Durchschnittspreis); die Schätzung vor den Daten getrennt.
 - **Fahrten:** Datum, km, elektrisch / Benzin / *gemischt*, kWh oder L und Kosten, aus den km und dem fahrenden Auto. Eine Fahrt, die noch auf die Akkudaten wartet, sagt das. Das gestapelte Diagramm pro Tag (grün elektrisch, orange Benzin) ist unter *Kosten → Diagramme*.
 - **Gleiche km:** wie viele km gemessen und wie viele vor den Daten geschätzt sind.
@@ -155,7 +207,7 @@ Beta: a clearer km card in *Costs*, and three fixes from a real system (OpenStre
 
 ### Čeština
 
-- **Karta km, změřené odděleně od odhadnutých:** nahoře a velce jen to, co změřily údaje z auta, *Od 02.12. (změřeno): ⚡ 64 km · ⛽ 0 km → 100 % na elektřinu*, s pruhem jen těchto km. Pod tím malým písmem: *Před údaji z auta (odhad): ⛽ 145 km*. Součet všech km (*209 km · 31 % na elektřinu*) je na vlastním řádku a už to není podíl zobrazený v *Náklady*.
+- **Karta km, změřené odděleně od odhadnutých:** nahoře a velce jen to, co změřily údaje z auta, *Od 02.12. (změřeno): ⚡ 58 km · ⛽ 0 km → 100 % na elektřinu*, s pruhem jen těchto km. Pod tím malým písmem: *Před údaji z auta (odhad): ⛽ 132 km*. Součet všech km (*190 km · 31 % na elektřinu*) je na vlastním řádku a už to není podíl zobrazený v *Náklady*.
 - **Tento týden · Tento měsíc · Od začátku:** každý s km na elektřinu, km na benzín, % na elektřinu, spotřebovanými kWh a litry a jejich cenou (za průměrnou zaplacenou cenu); odhad před údaji zvlášť.
 - **Jízdy:** datum, km, na elektřinu / na benzín / *smíšená*, kWh nebo L a cena, z km a jedoucího auta. Jízda, která ještě čeká na údaje baterie, to řekne. Skládaný graf po dnech (zeleně elektřina, oranžově benzín) je v *Náklady → Grafy*.
 - **Stejné km:** kolik km je změřeno a kolik odhadnuto před údaji.

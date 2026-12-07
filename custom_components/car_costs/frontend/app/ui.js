@@ -180,7 +180,7 @@ export async function shrinkImage(file, max = 1600, quality = 0.85) {
   return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error("encode"))), "image/jpeg", quality));
 }
 
-// ------------------------------------------- 0.5.1 b2: the choices of Settings in glass
+// ------------------------------------------- 051b2: the choices of Settings in glass
 /** A list to choose from as a sheet from below: the entries, and a ✓ apart on the chosen one.
  * Resolves the value picked, or null. */
 export function pickSheet({ title, options, value }) {

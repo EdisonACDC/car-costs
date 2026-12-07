@@ -16,11 +16,13 @@ from dataclasses import dataclass
 from datetime import timedelta
 from typing import TYPE_CHECKING, Any
 
+from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntryState
 from homeassistant.const import STATE_UNAVAILABLE, STATE_UNKNOWN
 from homeassistant.core import Context, HomeAssistant, State
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError, Unauthorized
 from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers import entity_registry as er
+from homeassistant.loader import IntegrationNotLoaded, async_get_loaded_integration
 from homeassistant.util import dt as dt_util
 from homeassistant.util import slugify
 from homeassistant.util.location import distance
@@ -548,6 +550,40 @@ def commands_of(roles: dict[str, Any]) -> list[str]:
     return [name for name, (role, _s) in COMMANDS.items() if role in roles]
 
 
+def link_state(
+    hass: HomeAssistant, device: dr.DeviceEntry | None, roles: dict[str, Any]
+) -> dict[str, Any] | None:
+    """0.5.1: why the car's data is missing, when the car's own integration (MySkoda, …) is
+    not connected: {"integration": "MySkoda", "maker": "Škoda", "reason": "auth" | "down"}.
+    None when it works (or there is no car)."""
+    if device is None:
+        return None
+    entries = [
+        e
+        for i in device.config_entries
+        if (e := hass.config_entries.async_get_entry(i)) is not None
+    ]
+    if not entries:
+        return None
+    entry = entries[0]
+    try:
+        name = async_get_loaded_integration(hass, entry.domain).name
+    except IntegrationNotLoaded:
+        name = entry.domain.replace("_", " ").title()
+    maker = device.manufacturer or ""
+    # a flow, not the generator itself: Home Assistant asks to sign in again
+    reauth = any(True for e in entries for _ in e.async_get_active_flows(hass, {SOURCE_REAUTH}))
+    if reauth or (entry.state is ConfigEntryState.SETUP_ERROR and "auth" in str(entry.reason)):
+        return {"integration": name, "maker": maker, "reason": "auth"}
+    if entry.state in (ConfigEntryState.SETUP_ERROR, ConfigEntryState.SETUP_RETRY):
+        return {"integration": name, "maker": maker, "reason": "down"}
+    wanted = entity_ids(roles)
+    states = [hass.states.get(e) for e in wanted]
+    if wanted and all(s is None or s.state == STATE_UNAVAILABLE for s in states):
+        return {"integration": name, "maker": maker, "reason": "down"}
+    return None
+
+
 def vehicle_state(tracker: CarCostTracker) -> dict[str, Any]:
     """Everything the "Car" tab shows. No entity ids and nothing but this car."""
     from . import parking  # noqa: PLC0415
@@ -638,6 +674,7 @@ def vehicle_state(tracker: CarCostTracker) -> dict[str, Any]:
         },
         "location": parking.car_location(tracker, roles),
         "commands": commands_of(roles),
+        "link": link_state(hass, entry, roles),  # 0.5.1: the car's integration not connected
     }
 
 

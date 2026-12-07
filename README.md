@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <b>English</b> · <a href="README.it.md">Italiano</a> · <a href="README.de.md">Deutsch</a>
+  <b>English</b> · <a href="README.it.md">Italiano</a> · <a href="README.de.md">Deutsch</a> · <a href="README.cs.md">Čeština</a>
 </p>
 
 <p align="center">
@@ -34,6 +34,15 @@
 <p align="center">
   <img src="docs/images/screenshots.png" alt="Car Costs screenshots, light and dark: overview, log, charts, receipt form, tablet">
 </p>
+
+<p align="center">
+  <img src="docs/images/v051-km.png" width="150" alt="Km card (demo)">
+  <img src="docs/images/v051-vercelli.png" width="150" alt="Map in Vercelli (demo)">
+  <img src="docs/images/v051-chiavi-http.png" width="150" alt="Keys over http (demo)">
+  <img src="docs/images/v051-auto-non-collegata.png" width="150" alt="Car not connected (demo)">
+</p>
+
+<p align="center"><sub>0.5.1 on a phone (390×844): km card · map · keys over http · car not connected. Demo data.</sub></p>
 
 <p align="center">
   <img src="docs/images/v050-auto.png" width="150" alt="Car tab">
@@ -62,7 +71,7 @@
 - **Phone app** (linked with a QR code, no Home Assistant account; installable, works offline with the last summary) and the Lovelace card `car-costs-card`.
 - **Your car:** battery, charging, climate, lock and position from your car integration, with commands, and
   charges recognised by themselves.
-- A **map** of chargers and petrol stations in every country **without registering anywhere** (OpenStreetMap), with prices where a national source has them, together with **your own paid prices**.
+- A **map** of chargers and petrol stations in every country (OpenStreetMap when its public servers answer, Open Charge Map with a free optional key), with prices where a national source has them, together with **your own paid prices**.
 - **Real cost of the km**, **how the car is paid** (down payment, instalments, balloon) and **charging cards**
   (also an *ADAC e-Charge* preset), with notices to unplug and before a blocking fee starts.
 - **The station's QR and ⚡ Start and pay**, charge points by code (DC/AC) with plug, power, state and price,
@@ -288,34 +297,34 @@ The map has the screen; car, home and destination are round buttons on it. The l
 
 ### Countries and sources
 
-The map works right away, **without registering anywhere**: [OpenStreetMap](https://www.openstreetmap.org/)
-(through Overpass) gives the charging and petrol stations of every country, with plugs and power where they
-are mapped. National sources add prices and free points where they publish them. Keys are optional and only
-add prices or details.
+**Petrol stations with prices** come from the national sources below, **without any key** (Germany: the free
+Tankerkönig key). **Charging stations** come from [OpenStreetMap](https://www.openstreetmap.org/) through the
+public Overpass servers, when they answer (they are free and sometimes down or busy), and from
+[Open Charge Map](https://openchargemap.org/) with your **free key (optional, recommended where there is no
+national charger source, e.g. Italy, Spain, Portugal)**. Where a country publishes its own charger register,
+that is used too.
 
 <p align="center">
   <img src="docs/images/v051-vercelli.png" width="200" alt="The map in Vercelli: charging stations from OpenStreetMap, petrol prices from MIMIT (demo data)">
   <img src="docs/images/v051-fonti.png" width="200" alt="Settings: what each country has (demo data)">
 </p>
 
-| Country | Petrol stations | Charging stations | Sign-up |
+| Country | Petrol stations | Charging stations | Key |
 |---|---|---|---|
-| Germany | price ✓ [Tankerkönig](https://creativecommons.tankerkoenig.de/) with your free key or Home Assistant's integration; without it: position ✓ (OpenStreetMap), no price | position ✓ (OpenStreetMap, [MobiData BW](https://www.mobidata-bw.de/), the Bundesnetzagentur's [Ladesäulenregister](https://www.bundesnetzagentur.de/DE/Fachthemen/ElektrizitaetundGas/E-Mobilitaet/Ladesaeulenkarte/start.html)) · price ✓ where published · status ✓ (MobiData BW) | only the free Tankerkönig key, for petrol prices |
-| Italy | price ✓ [MIMIT Osservaprezzi](https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti) (prices at 8:00, once a day) | position ✓ (OpenStreetMap) · price – · status – | none |
-| France | price ✓ [Prix des carburants](https://www.data.gouv.fr/datasets/prix-des-carburants-en-france-flux-instantane-v2-amelioree) (about every 10 minutes) | position ✓ (OpenStreetMap, [IRVE register](https://www.data.gouv.fr/datasets/beta-bases-nationales-des-points-de-recharge-pour-vehicules-electriques-en-france-irve)) · price only as the operator's text · status – | none |
-| Spain | price ✓ [Ministry's service](https://datos.gob.es/es/catalogo/e05068001-precio-de-carburantes-en-las-gasolineras-espanolas) (every 30 minutes) | position ✓ (OpenStreetMap) · price – · status – | none |
-| Portugal (mainland) | price ✓ [DGEG](https://precoscombustiveis.dgeg.gov.pt/) | position ✓ (OpenStreetMap) · price – · status – | none |
-| Netherlands | position ✓ (OpenStreetMap) · price – | position ✓ (OpenStreetMap, [NDW](https://opendata.ndw.nu/)) · price ✓ · status ✓ (NDW) | none |
-| Finland | position ✓ (OpenStreetMap) · price – | position ✓ (OpenStreetMap, [Digitraffic](https://www.digitraffic.fi/en/road-traffic/afir/)) · price ✓ where published · status – | none |
-| Austria, Belgium, Czechia, Denmark, Luxembourg, Poland, Slovenia, Switzerland and elsewhere | position ✓ (OpenStreetMap) · price – (your own paid prices) | position ✓ (OpenStreetMap) · price – · status – | none |
+| Germany | price ✓ [Tankerkönig](https://creativecommons.tankerkoenig.de/) with your free key or Home Assistant's integration; without it: position ✓ (OpenStreetMap), no price | position ✓ (OpenStreetMap, [MobiData BW](https://www.mobidata-bw.de/), the Bundesnetzagentur's [Ladesäulenregister](https://www.bundesnetzagentur.de/DE/Fachthemen/ElektrizitaetundGas/E-Mobilitaet/Ladesaeulenkarte/start.html)) · price ✓ where published · status ✓ (MobiData BW) | free Tankerkönig key for petrol prices · Open Charge Map key optional |
+| Italy | price ✓ [MIMIT Osservaprezzi](https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti) (prices at 8:00, once a day) | position ✓ (OpenStreetMap) · price – · status – | petrol: none · chargers: Open Charge Map key (free, optional) for more |
+| France | price ✓ [Prix des carburants](https://www.data.gouv.fr/datasets/prix-des-carburants-en-france-flux-instantane-v2-amelioree) (about every 10 minutes) | position ✓ (OpenStreetMap, [IRVE register](https://www.data.gouv.fr/datasets/beta-bases-nationales-des-points-de-recharge-pour-vehicules-electriques-en-france-irve)) · price only as the operator's text · status – | petrol: none · chargers: Open Charge Map key (free, optional) for more |
+| Spain | price ✓ [Ministry's service](https://datos.gob.es/es/catalogo/e05068001-precio-de-carburantes-en-las-gasolineras-espanolas) (every 30 minutes) | position ✓ (OpenStreetMap) · price – · status – | petrol: none · chargers: Open Charge Map key (free, optional) for more |
+| Portugal (mainland) | price ✓ [DGEG](https://precoscombustiveis.dgeg.gov.pt/) | position ✓ (OpenStreetMap) · price – · status – | petrol: none · chargers: Open Charge Map key (free, optional) for more |
+| Netherlands | position ✓ (OpenStreetMap) · price – | position ✓ (OpenStreetMap, [NDW](https://opendata.ndw.nu/)) · price ✓ · status ✓ (NDW) | petrol: none · chargers: Open Charge Map key (free, optional) for more |
+| Finland | position ✓ (OpenStreetMap) · price – | position ✓ (OpenStreetMap, [Digitraffic](https://www.digitraffic.fi/en/road-traffic/afir/)) · price ✓ where published · status – | petrol: none · chargers: Open Charge Map key (free, optional) for more |
+| Austria, Belgium, Czechia, Denmark, Luxembourg, Poland, Slovenia, Switzerland and elsewhere | position ✓ (OpenStreetMap) · price – (your own paid prices) | position ✓ (OpenStreetMap) · price – · status – | petrol: none · chargers: Open Charge Map key (free, optional) for more |
 
 - **Optional, more details:** [Open Charge Map](https://openchargemap.org/) with your free key adds stations and
   details everywhere. A key it refuses is said in the app with a link to make a new one; the map works anyway.
-- **OpenStreetMap from GitHub first:** once a week a workflow of this repository asks Overpass for the whole of
-  Europe and publishes squares of 2° (branch `osm-data`); the integration downloads only the squares around the
-  map, keeps them 7 days and checks in the background for newer ones. If neither GitHub nor Overpass answers and
-  nothing is kept, the map says *OSM charging stations not available right now, trying again shortly*.
-- **OpenStreetMap through Overpass**, only when GitHub has nothing (a free public service, asked politely): one query for the whole circle
+- **When Overpass does not answer** and nothing is kept, the map says *OSM charging stations not available right
+  now, trying again shortly* and asks again by itself; Open Charge Map and the national sources are shown anyway.
+- **OpenStreetMap through Overpass** (a free public service, asked politely): one query for the whole circle
   (at most 25 km, both kinds at once), only when the map is opened or its centre changes, never while you drag
   it; the answer is kept for 7 days in squares of 0.1° in Home Assistant's storage and used by every phone; at
   most about 30 queries an hour. When an instance is busy the other one is tried

@@ -13,7 +13,7 @@ export const alertsBox = () => (auth.EMBEDDED && auth.isAdmin() ? `<section clas
 const phone = (s) => s.replace(/^mobile_app_/, "").replace(/_/g, " ");
 
 function html(o) {
-  // 0.5.1 b2: only the kinds that suit the car; none to choose for an electric car
+  // 051b2: only the kinds that suit the car; none to choose for an electric car
   const kinds = o.kinds || ["battery", "petrol", "both", "diesel"];
   const battery = o.kind === "battery" || o.kind === "both";
   const tank = o.kind !== "battery";
