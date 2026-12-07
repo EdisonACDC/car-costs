@@ -11,6 +11,7 @@ import { barsChart, stackChart, lineChart, donut } from "./charts.js?v=__VERSION
 import { $, $$, esc, buzz, toast, loadThumbs, confirmDialog, errorText, watchSettings } from "./ui.js?v=__VERSION__";
 import { phoneBox, mountPhones, maybeWelcome } from "./phones.js?v=__VERSION__";
 import { alertsBox, mountAlerts } from "./alerts.js?v=__VERSION__";
+import { keysBox, mountKeys, typingKey } from "./keys.js?v=__VERSION__";
 import { initForms, openAdd, openDetail, openAt, askWhere, entryAction, settleDouble, openShared } from "./forms.js?v=__VERSION__";
 import { initCar, carHtml, mountCar, leaveCar } from "./car.js?v=__VERSION__";
 import { APP_VERSION, startUpdates, checkVersion, isStarting, showNews } from "./update.js?v=__VERSION__";
@@ -788,42 +789,77 @@ function chartsHtml() {
 }
 
 // ------------------------------------------------------------- settings tab
+// 0.5.1 b4: one card for each part, opened one at a time; the phone remembers the last one
+const FOLD_KEY = "car_costs_settings_open";
+const FOLDS = [
+  ["auto", "🚗", "set_auto"], ["prices", "💶", "set_prices"], ["cards", "💳", "set_cards"], ["qr", "📷", "set_qr"],
+  ["alerts", "🔔", "set_alerts"], ["keys", "🔑", "set_keys"], ["phones", "📱", "set_phones"], ["adv", "🛠️", "set_adv"],
+];
+const openFold = () => keep(FOLD_KEY) || "auto";
+
 function settingsHtml() {
   const { ov, cars } = state;
   const fuel = t(`fuel_${ov.ref_fuel}`);
   const pref = languagePreference();
-  return `<header class="top"><div><h1>${esc(t("nav_settings"))}${state.offline ? `<span class="offline-badge">${esc(t("offline"))}</span>` : ""}</h1></div></header>
-    ${cars.length > 1 ? `<section class="group glass"><div class="row"><span class="k">${esc(t("s_car"))}</span>
+  const admin = auth.EMBEDDED && auth.isAdmin();
+  const body = {
+    auto: `${cars.length > 1 ? `<section class="group glass"><div class="row"><span class="k">${esc(t("s_car"))}</span>
       <select id="car">${cars.map((c) => `<option value="${esc(c.config_entry_id)}" ${c.config_entry_id === state.entry ? "selected" : ""}>${esc(c.title)}</option>`).join("")}</select></div></section>` : ""}
-    <section class="group glass"><h3>${esc(t("s_prices"))}</h3>
+    <section class="group glass"><div class="row" id="s-mode"><span class="k">${esc(t("s_mode"))}</span><span class="vv">${esc(t(`mode_${mode()}`))}</span></div>
+      <div class="row"><span class="k">${esc(t("s_start"))}</span>
+      <select id="start-tab">${["car", "overview", "map", "last"].map((v) => `<option value="${v}" ${(keep(START_KEY) || "car") === v ? "selected" : ""}>${esc(t(`start_${v}`))}</option>`).join("")}</select></div>
+      <div class="footnote">${esc(t("s_start_note"))}</div>
+      <div class="row"><span class="k">${esc(t("s_language"))}</span>
+      <select id="lang"><option value="auto" ${pref === "auto" ? "selected" : ""}>${esc(t("s_auto_lang"))}</option>
+      ${LANGS.map((l) => `<option value="${l}" ${pref === l ? "selected" : ""}>${LANG_NAMES[l]}</option>`).join("")}</select></div>
+      ${auth.EMBEDDED ? `<a class="row" href="${auth.BASE}/config/integrations/integration/car_costs" target="_blank" rel="noopener"><span>${esc(t("s_edit_ha"))}</span><span>↗</span></a>` : ""}</section>`,
+    prices: `<section class="group glass">
       <div class="row"><span class="k">${esc(t("s_power"))}</span><span class="vv">${num(ov.electricity_price, 3)}</span></div>
       ${mode() !== "none" ? `<div class="row"><span class="k">${esc(t("s_ref_fuel", { fuel }))}</span><span class="vv">${num(ov.ref_fuel_price, 3)}</span></div>` : ""}
-      <div class="row" id="s-mode"><span class="k">${esc(t("s_mode"))}</span><span class="vv">${esc(t(`mode_${mode()}`))}</span></div>
-      ${auth.EMBEDDED ? `<a class="row" href="${auth.BASE}/config/integrations/integration/car_costs" target="_blank" rel="noopener"><span>${esc(t("s_edit_ha"))}</span><span>↗</span></a>` : ""}
-      <div class="footnote">${esc(t("s_prices_note"))}</div></section>
-    ${cardsBox()}
-    ${qrBox()}
-    ${phoneBox()}
-    ${alertsBox()}
-    ${auth.EMBEDDED && auth.isAdmin() ? `<section class="group glass" id="rebuild"><h3>${esc(t("adv_title"))}</h3>
+      <div class="footnote">${esc(t("s_prices_note"))}</div></section>`,
+    cards: cardsBox(),
+    qr: qrBox(),
+    alerts: alertsBox(),
+    keys: sourcesHtml(ov.sources, ov.coverage, keysBox()),
+    phones: phoneBox(),
+    adv: admin ? `<section class="group glass" id="rebuild"><h3>${esc(t("adv_title"))}</h3>
       <div class="footnote">${esc(t("adv_rebuild_text"))}</div>
       <div class="row"><button class="btn" id="rebuild-go">${esc(t("adv_rebuild_btn"))}</button></div>
       <div class="footnote">${esc(t("adv_points_text"))}</div>
-      <div class="row"><button class="btn" id="points-go">${esc(t("adv_points_btn"))}</button></div></section>` : ""}
-    ${auth.EMBEDDED && auth.isAdmin() ? `<section class="group glass reset" id="reset"><h3>${esc(t("reset_title"))}</h3>
+      <div class="row"><button class="btn" id="points-go">${esc(t("adv_points_btn"))}</button></div></section>
+    <section class="group glass reset" id="reset"><h3>${esc(t("reset_title"))}</h3>
       <div class="footnote">${esc(t("reset_text"))}</div>
       <div class="row"><span class="k">${esc(t("reset_from"))}</span><input id="reset-from" type="date"></div>
-      <div class="row"><button class="btn danger" id="reset-go">${esc(t("reset_btn"))}</button></div></section>` : ""}
-    <section class="group glass"><div class="row"><span class="k">${esc(t("s_start"))}</span>
-      <select id="start-tab">${["car", "overview", "map", "last"].map((v) => `<option value="${v}" ${(keep(START_KEY) || "car") === v ? "selected" : ""}>${esc(t(`start_${v}`))}</option>`).join("")}</select></div>
-      <div class="footnote">${esc(t("s_start_note"))}</div></section>
-    <section class="group glass"><div class="row"><span class="k">${esc(t("s_language"))}</span>
-      <select id="lang"><option value="auto" ${pref === "auto" ? "selected" : ""}>${esc(t("s_auto_lang"))}</option>
-      ${LANGS.map((l) => `<option value="${l}" ${pref === l ? "selected" : ""}>${LANG_NAMES[l]}</option>`).join("")}</select></div></section>
-    ${sourcesHtml(ov.sources, ov.coverage)}
+      <div class="row"><button class="btn danger" id="reset-go">${esc(t("reset_btn"))}</button></div></section>` : "",
+  };
+  const shown = FOLDS.filter(([id]) => body[id]?.trim());
+  const now = shown.some(([id]) => id === openFold()) ? openFold() : shown[0]?.[0];
+  const fold = ([id, icon, label]) => `<section class="fold glass ${id === now ? "open" : ""}" id="fold-${id}" data-fold="${id}">
+    <button type="button" class="foldhead" aria-expanded="${id === now}" aria-controls="foldb-${id}"><span><span class="fi" aria-hidden="true">${icon}</span>${esc(t(label))}</span><span class="chev" aria-hidden="true">›</span></button>
+    <div class="foldbody" id="foldb-${id}" ${id === now ? "" : "hidden"}>${body[id]}</div></section>`;
+  return `<header class="top"><div><h1>${esc(t("nav_settings"))}${state.offline ? `<span class="offline-badge">${esc(t("offline"))}</span>` : ""}</h1></div></header>
+    <nav class="chips setidx" aria-label="${esc(t("set_index"))}">${shown.map(([id, icon, label]) => `<button type="button" class="chip ${id === now ? "on" : ""}" data-foldgo="${id}">${icon} ${esc(t(label))}</button>`).join("")}</nav>
+    ${shown.map(fold).join("")}
     <section class="group glass"><a class="row" id="coffee" href="https://ko-fi.com/edisonacdc" target="_blank" rel="noopener"><span>${esc(t("s_coffee"))}</span><span>↗</span></a></section>
     <section class="group glass">${auth.EMBEDDED ? "" : `<button class="row" id="logout"><span class="neg">${esc(t("s_logout"))}</span></button>`}
       <div class="row"><span class="k">${esc(t("s_version"))}</span><span class="vv">${esc(ov.version)}</span></div></section>`;
+}
+
+/** One card of Settings opened (the others closed), remembered on this phone. */
+function showFold(id, { scroll = false, toggle = false } = {}) {
+  const target = $(`#fold-${id}`);
+  if (!target) return;
+  const close = toggle && target.classList.contains("open");
+  $$(".fold").forEach((f) => {
+    const on = !close && f === target;
+    f.classList.toggle("open", on);
+    f.querySelector(".foldhead").setAttribute("aria-expanded", String(on));
+    f.querySelector(".foldbody").hidden = !on;
+  });
+  $$(".setidx [data-foldgo]").forEach((b) => b.classList.toggle("on", !close && b.dataset.foldgo === id));
+  if (!close) keep(FOLD_KEY, id);
+  buzz(4);
+  if (scroll) target.scrollIntoView({ block: "start", behavior: "smooth" });
 }
 
 // ------------------------------------------------------------------ render
@@ -856,6 +892,7 @@ function labelTabs() {
 
 function render() {
   if (!state.ov) return;
+  if (state.tab === "settings" && typingKey()) return;  // 0.5.1 b4: not under the finger
   setCurrency(state.ov.currency || "EUR");
   labelTabs();
   const y = window.scrollY;
@@ -883,7 +920,7 @@ function render() {
   loadThumbs(root);
   const inc = $("#included");
   if (inc) inc.ontoggle = () => { includedOpen = inc.open; };
-  if (state.tab === "settings") { mountPhones(); mountAlerts(state.entry); }
+  if (state.tab === "settings") { mountPhones(); mountAlerts(state.entry); mountKeys(state.entry, () => refresh({ quiet: true })); }
   if (state.tab === "car") mountCar();
   if (state.tab === "map") mountMap();
   $("#fab").style.visibility = state.perm === "view" ? "hidden" : "";
@@ -963,6 +1000,10 @@ document.addEventListener("click", (e) => {
   if (kmPer) { state.kmPeriod = kmPer.dataset.kmper; buzz(4); return render(); }
   const tip = el.closest("[data-tip]");
   if (tip) { const r = tip.closest(".chart")?.querySelector("[data-readout]"); if (r) r.textContent = tip.dataset.tip; return; }
+  const foldGo = el.closest("[data-foldgo]");
+  if (foldGo) return showFold(foldGo.dataset.foldgo, { scroll: true });
+  const foldHead = el.closest(".foldhead");
+  if (foldHead) return showFold(foldHead.closest(".fold").dataset.fold, { toggle: true });
   if (tapCards(el)) return;
   if (tapQr(el)) return;
   const where = el.closest("[data-askwhere]");

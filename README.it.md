@@ -103,24 +103,43 @@
 
 ## Configurazione
 
-Il setup ha pochi passi brevi; tutto si può cambiare dopo da **Impostazioni → Dispositivi e servizi → Car Costs → Configura**.
+La prima installazione chiede solo due cose: **🚗 La mia auto** (nome, tipo, valuta, dispositivo dell'auto se c'è,
+sensore dei km, data e km alla consegna, menu laterale) e **⚖️ Confronto** (*Cosa vuoi sapere?*, vedi sotto, con i dati
+dell'altra auto). Il resto si completa dopo da **Impostazioni → Dispositivi e servizi → Car Costs → Configura**: le
+opzioni si aprono su un **menu**, e ogni sezione si apre da sola e si salva con un solo *Invia*, il resto rimane com'è.
+Finché mancano i costi annuali, le *Riparazioni* di Home Assistant mostrano *completa i costi fissi*.
 
-1. **Auto**: prima *Cosa vuoi sapere?* (vedi sotto), poi nome, tipo (benzina/diesel, ibrida plug-in, elettrica), valuta, prezzo d'acquisto, spese extra
-   (wallbox, immatricolazione…), data di consegna, km alla consegna, sensore dei km (facoltativo) e se
-   **mostrare "Costi Auto" nel menu laterale**.
-2. **Corrente e scontrini**: prezzo di casa (o un sensore del prezzo), il sensore kWh della presa o della
-   wallbox, il prezzo colonnina per kWh (facoltativo), il consumo elettrico (kWh/100 km, facoltativo), i
-   sensori km elettrici e km a benzina (facoltativi) e l'entità **AI Task** che legge gli scontrini.
-3. **Auto con cui confrontare** (non in *Solo le spese*): la vecchia auto, il suo carburante, consumo, prezzo del
-   carburante (o un sensore) e prezzo di vendita; oppure un'auto di riferimento con nome, carburante, consumo e prezzo
-   (fisso, un sensore o Tankerkönig).
-4. **Pagamento** (facoltativo): anticipo, rate e maxi rata, e quanto copre l'auto vecchia.
-5. **Costi annuali**: bollo, assicurazione e manutenzione (con il giorno di scadenza, facoltativo); quelli
-   dell'altra auto solo se confronti; se vuoi, le riparazioni previste della vecchia auto, la perdita di valore
-   della nuova e il **costo totale di possesso**.
-6. **La mia auto** (facoltativo): il dispositivo dell'auto, la capacità utile della batteria e le due chiavi
-   facoltative per la mappa. Con un dispositivo, un settimo passo mostra le entità trovate, da controllare o
-   correggere.
+<p align="center">
+  <img src="docs/images/v0514-opzioni.png" width="300" alt="Il menu delle opzioni: otto sezioni">
+  <img src="docs/images/v0514-chiavi-app.png" width="300" alt="Impostazioni nell'app: la scheda Chiavi e fonti, con una chiave inventata">
+</p>
+
+1. **🚗 La mia auto**: nome, tipo (benzina/diesel, ibrida plug-in, elettrica), dispositivo dell'auto (MySkoda o qualsiasi
+   integrazione auto; una seconda pagina mostra le entità trovate, da controllare o correggere), sensori dei km, dei km
+   elettrici e a benzina, batteria utile, efficienza di carica, potenza AC/DC massima, serbatoio, consumo elettrico, km
+   e data alla consegna.
+2. **⚖️ Confronto**: solo le spese, la vecchia auto o un'auto di riferimento; poi carburante, consumo, prezzo del
+   carburante (o un sensore, o Tankerkönig) e prezzo di vendita, oppure il prezzo d'acquisto dell'auto di riferimento.
+3. **💶 Acquisto e rate**: prezzo, spese extra (wallbox, immatricolazione…), anticipo, rate, maxi rata e quanto copre
+   l'auto vecchia, gli anni su cui ripartire l'acquisto.
+4. **📅 Costi fissi**: bollo, assicurazione e manutenzione con la scadenza di ciascuno; quelli dell'altra auto solo se
+   confronti; le riparazioni previste della vecchia auto e la perdita di valore della nuova.
+5. **⚡ Corrente di casa e scontrini**: prezzo di casa (o un sensore del prezzo), il sensore kWh della presa o della
+   wallbox, il prezzo colonnina per kWh, le entità **AI Task** che leggono gli scontrini (e una di riserva).
+6. **🔑 Chiavi e fonti**: le chiavi facoltative Tankerkönig e Open Charge Map (nascoste mentre si scrivono, con il link
+   per averne una gratuita; vuoto = nessuna chiave) e ogni fonte di prezzi, accesa o spenta, con il suo stato (*ok alle
+   06:10*, *chiave OCM non valida*).
+7. **🗺️ Mappa e avvisi**: l'indirizzo approssimato dell'auto parcheggiata. QR e avvisi si impostano nell'app.
+8. **🖥️ App e menu**: il menu laterale, la valuta, il **costo totale di possesso** in Panoramica.
+
+**Chiavi dall'app.** Un amministratore può anche incollare una chiave nell'app: **Impostazioni → Chiavi e fonti →
+Chiavi (facoltative)**: *Incolla*, *Prova* (*✓ chiave valida* o *✗ rifiutata (403)*), *Salva* (scritta nelle opzioni, la
+fonte si usa subito, senza riavviare Home Assistant) e *Rimuovi chiave*. La chiave si vede solo come `e82f…3097`, mai
+nei log; i telefoni collegati come ospiti non vedono né le chiavi né i campi.
+
+**Le Impostazioni dell'app** sono schede, una aperta alla volta, con un indice di pillole in cima: Auto · Prezzi ·
+Tessere · QR colonnine · Avvisi · Chiavi e fonti · Telefoni collegati · Avanzate. Il telefono ricorda l'ultima aperta;
+*Cosa c'è in ogni paese* sta in *Chiavi e fonti*, chiuso finché non lo tocchi.
 
 Con più auto aggiungi l'integrazione una volta per auto; il pannello e l'app offrono il selettore dell'auto.
 
@@ -185,7 +204,7 @@ Auto, Panoramica, Mappa o *Ultima aperta*. Notifiche e link diretti aprono sempr
   <img src="docs/images/payment.png" width="480" alt="Come è pagata l'auto, chiaro e scuro (dati inventati)">
 </p>
 
-- **Collega l'auto.** Nel passo *La mia auto* scegli il dispositivo dell'auto, di qualsiasi integrazione auto.
+- **Collega l'auto.** Nella sezione *🚗 La mia auto* scegli il dispositivo dell'auto, di qualsiasi integrazione auto.
   Costi Auto trova le sue entità per dominio e classe (batteria, stato di carica, potenza, autonomie, carburante,
   posizione, clima, interruttore di ricarica, limite di carica, serratura, clacson e luci, porte e finestrini,
   immagine). Il passo dopo elenca ciò che ha trovato; ogni ruolo si può cambiare o svuotare. Senza dispositivo non
@@ -226,7 +245,7 @@ Auto, Panoramica, Mappa o *Ultima aperta*. Notifiche e link diretti aprono sempr
   si muove (sensore di movimento) o un viaggio è finito dopo, scrive *In viaggio – ultima posizione di parcheggio
   alle HH:MM*; se i km salgono o la serratura cambia ma la posizione no, avvisa che non è ancora aggiornata.
   **↻ Aggiorna posizione** è lo stesso comando di aggiornamento (al massimo ogni 10 minuti); **Apri in Mappe** apre
-  Apple o Google Maps. L'**indirizzo approssimato** si accende nel passo *La mia auto* (spento all'inizio).
+  Apple o Google Maps. L'**indirizzo approssimato** si accende nella sezione *🗺️ Mappa e avvisi* (spento all'inizio).
 - **Posti delle voci:** un rifornimento o una ricarica di oggi fuori casa prende la posizione dell'auto (o, se non
   c'è, quella del telefono, se la permetti). In una voce, **📍 Metti sulla mappa**: tocca il punto, *Usa la mia
   posizione* o scegli una stazione dell'elenco. Una stazione senza posizione viene cercata dal nome in
@@ -324,7 +343,7 @@ prezzi o dettagli.
 - **Non usata:** la calcolatrice prezzi di E-Control (Austria): il gestore dice che le app di terzi non possono
   usarla. I punti di accesso che chiedono registrazione non sono interrogati (per esempio
   [ladestellen.at](https://www.ladestellen.at/) in Austria e la Mobilithek in Germania).
-- **Le fonti si spengono** nelle opzioni, passo *La mia auto*; accanto a ognuna c'è il suo stato. Nelle
+- **Le fonti si spengono** nelle opzioni, sezione *🔑 Chiavi e fonti*; accanto a ognuna c'è il suo stato. Nelle
   *Impostazioni* dell'app c'è l'elenco con le attribuzioni.
 - **I file di un intero paese** (Italia, Paesi Bassi, Finlandia, colonnine francesi, Portogallo l'elenco delle
   province spagnole e il registro tedesco delle colonnine: circa 55 MB, controllato una volta al giorno e scaricato solo se è nuovo) sono scaricati in sottofondo nella cartella `car_costs_cache` della configurazione, mai più

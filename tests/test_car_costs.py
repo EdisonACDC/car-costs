@@ -7,11 +7,14 @@ from datetime import timedelta
 from homeassistant import config_entries
 from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
 from homeassistant.data_entry_flow import FlowResultType
+from homeassistant.helpers import issue_registry as ir
 from homeassistant.util import dt as dt_util
 from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.car_costs.const import DOMAIN
 from custom_components.car_costs.receipt import normalise
+
+from .flows import saved, section
 
 TODAY = dt_util.now().date()
 
@@ -53,22 +56,17 @@ def val(hass, key):
 
 
 async def test_config_flow(hass: HomeAssistant) -> None:
+    """0.5.1 b4: the first installation is short (my car, the comparison); the rest is in the
+    options' menu, and a notice asks for the fixed costs until they are entered."""
     result = await hass.config_entries.flow.async_init(
         DOMAIN, context={"source": config_entries.SOURCE_USER}
     )
     assert result["type"] is FlowResultType.FORM
     r = await hass.config_entries.flow.async_configure(
-        result["flow_id"],
-        {
-            "name": "Kodiaq",
-            "purchase_price": 38000,
-            "extra_investment": 0,
-            "start_date": "2026-12-05",
-            "start_odometer": 0,
-        },
+        result["flow_id"], {"name": "Kodiaq", "start_date": "2026-12-05", "start_odometer": 0}
     )
-    assert r["step_id"] == "energy"
-    r = await hass.config_entries.flow.async_configure(r["flow_id"], {"electricity_price": 0.32})
+    assert r["step_id"] == "compare"
+    r = await hass.config_entries.flow.async_configure(r["flow_id"], {"compare": "old_car"})
     assert r["step_id"] == "reference"
     r = await hass.config_entries.flow.async_configure(
         r["flow_id"],
@@ -80,35 +78,26 @@ async def test_config_flow(hass: HomeAssistant) -> None:
             "old_car_sale_price": 12000,
         },
     )
-    assert r["step_id"] == "payment"
-    r = await hass.config_entries.flow.async_configure(r["flow_id"], {})  # no plan
-    assert r["step_id"] == "fixed"
-    r = await hass.config_entries.flow.async_configure(
-        r["flow_id"],
-        {
-            "new_tax": 0,
-            "new_insurance": 0,
-            "new_maintenance": 0,
-            "ref_tax": 0,
-            "ref_insurance": 0,
-            "ref_maintenance": 0,
-        },
-    )
-    assert r["step_id"] == "vehicle"
-    r = await hass.config_entries.flow.async_configure(r["flow_id"], {})  # no car device
     assert r["type"] is FlowResultType.CREATE_ENTRY
     assert r["title"] == "Kodiaq"
     await hass.async_block_till_done()
+    entry = r["result"]
+    issues = ir.async_get(hass)
+    assert issues.async_get_issue(DOMAIN, f"fixed_costs_{entry.entry_id}") is not None
+    entry = await saved(hass, entry, "purchase", {"purchase_price": 38000, "extra_investment": 0})
     assert hass.states.get("sensor.kodiaq_investment").state == "26000.0"
+    zero = ("new_tax", "new_insurance", "new_maintenance", "ref_tax", "ref_insurance")
+    entry = await saved(hass, entry, "fixed", dict.fromkeys((*zero, "ref_maintenance"), 0))
+    assert issues.async_get_issue(DOMAIN, f"fixed_costs_{entry.entry_id}") is None
 
 
 async def test_options_flow_clears_and_updates(hass: HomeAssistant) -> None:
     entry = await _setup(hass)
-    r = await hass.config_entries.options.async_init(entry.entry_id)
-    assert r["step_id"] == "init"
-    d = {k: BASE[k] for k in ("purchase_price", "extra_investment", "start_date", "start_odometer")}
-    r = await hass.config_entries.options.async_configure(r["flow_id"], {**d, "name": "Kodiaq iV"})
-    r = await hass.config_entries.options.async_configure(r["flow_id"], {"electricity_price": 0.25})
+    car = {k: BASE[k] for k in ("start_date", "start_odometer")}
+    entry = await saved(hass, entry, "car", {**car, "name": "Kodiaq iV"})  # no odometer: cleared
+    entry = await saved(hass, entry, "energy", {"electricity_price": 0.25})
+    r = await section(hass, entry, "compare", {"compare": "old_car"})
+    assert r["step_id"] == "reference"
     r = await hass.config_entries.options.async_configure(
         r["flow_id"],
         {
@@ -119,29 +108,13 @@ async def test_options_flow_clears_and_updates(hass: HomeAssistant) -> None:
             "old_car_sale_price": 12000,
         },
     )
-    r = await hass.config_entries.options.async_configure(r["flow_id"], {})  # no plan
-    r = await hass.config_entries.options.async_configure(
-        r["flow_id"],
-        {
-            k: BASE[k]
-            for k in (
-                "new_tax",
-                "new_insurance",
-                "new_maintenance",
-                "ref_tax",
-                "ref_insurance",
-                "ref_maintenance",
-            )
-        },
-    )
-    assert r["step_id"] == "vehicle"
-    r = await hass.config_entries.options.async_configure(r["flow_id"], {})
     assert r["type"] is FlowResultType.CREATE_ENTRY
     await hass.async_block_till_done()
     assert entry.title == "Kodiaq iV"
     tracker = entry.runtime_data
     assert tracker.opt("odometer_entity") is None  # cleared
     assert tracker.opt("ref_consumption") == 7.0
+    assert tracker.opt("electricity_price") == 0.25
 
 
 async def test_costs_and_comparison(hass: HomeAssistant) -> None:

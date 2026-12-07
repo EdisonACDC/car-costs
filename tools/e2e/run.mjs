@@ -17,6 +17,7 @@ import { rc2Checks, rc2QrChecks } from "./rc2_checks.mjs";
 import { rc3Checks } from "./rc3_checks.mjs";
 import { kmB2Checks } from "./km_b2_checks.mjs";
 import { alertsB2Checks } from "./alerts_b2_checks.mjs";
+import { settingsB4Checks } from "./settings_b4_checks.mjs";
 import { rc4Checks } from "./rc4_checks.mjs";
 import { rc5Checks } from "./rc5_checks.mjs";
 import { rc6Checks } from "./rc6_checks.mjs";
@@ -205,7 +206,7 @@ for (const scheme of ["light", "dark"]) {
   await page.click('#tabs [data-tab="overview"]'); await page.click('[data-tab="settings"]:visible'); // from Spese: the gear (on the map there is none)
   await settle(page, 300);
   await shot(page, S("07-settings"));
-  ok((await page.locator(".group").first().innerText()).includes("0,320"), "electricity price read-only");
+  ok((await page.locator("#fold-prices").innerText()).includes("0,320"), "electricity price read-only");
   ok((await page.locator('a[href$="/config/integrations/integration/car_costs"]').count()) === 0, "the phone has no link into Home Assistant");
   ok(await page.locator("#phones").count() === 0, "the phone has no link-a-phone section");
 
@@ -2180,6 +2181,7 @@ await rc2Checks({ browser, fake, ok, OUT });
 await rc3Checks({ browser, fake, ok, OUT });
 await kmB2Checks({ browser, fake, ok, OUT });
 await alertsB2Checks({ browser, fake, ok, OUT });
+await settingsB4Checks({ browser, fake, ok, OUT });
 await rc4Checks({ browser, fake, ok, OUT });
 await rc5Checks({ browser, fake, ok, OUT });
 await rc6Checks({ browser, fake, ok, OUT });

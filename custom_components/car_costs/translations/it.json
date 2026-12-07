@@ -2,106 +2,17 @@
   "config": {
     "step": {
       "user": {
-        "title": "La tua auto",
-        "description": "Cosa vuoi sapere? Solo quanto costa la tua auto, oppure anche il confronto con la tua vecchia auto (risparmio, ammortamento, pareggio) o con un'auto di riferimento (\"una diesel da 6 L/100 km\"). Si può cambiare quando vuoi nelle opzioni: non si perde niente. Con la vecchia auto, l'investimento da recuperare è prezzo + spese extra − quanto ricavi dalla vecchia auto.",
+        "title": "🚗 La mia auto",
+        "description": "Solo ciò che serve per iniziare. Prezzo, rate, costi fissi, corrente e chiavi si completano dopo: Impostazioni → Dispositivi e servizi → Costi Auto → Configura.",
         "data": {
-          "compare": "Cosa vuoi sapere?",
           "name": "Nome della nuova auto",
           "vehicle_type": "Tipo della nuova auto",
           "currency": "Valuta (solo unità ed etichette: gli importi salvati non vengono convertiti)",
-          "purchase_price": "Prezzo d'acquisto",
-          "extra_investment": "Spese extra (wallbox, immatricolazione…)",
-          "start_date": "Data di inizio (consegna)",
-          "start_odometer": "Km alla consegna (0 = prima lettura del sensore)",
-          "odometer_entity": "Sensore contachilometri (es. MySkoda)",
-          "show_panel": "Mostra \"Costi Auto\" nel menu laterale"
-        }
-      },
-      "energy": {
-        "title": "Corrente e scontrini",
-        "description": "Facoltativi: il sensore di energia della presa/wallbox con cui ricarichi a casa e l'entità AI Task che legge le foto degli scontrini.",
-        "data": {
-          "electricity_price": "Prezzo corrente di casa",
-          "electricity_price_entity": "Sensore prezzo corrente (facoltativo, sostituisce il prezzo)",
-          "home_energy_entity": "Sensore energia ricarica a casa (kWh)",
-          "away_price": "Prezzo colonnina per kWh (facoltativo, per le ricariche senza importo)",
-          "ev_consumption": "Consumo elettrico (kWh/100 km) – per stimare i km in elettrico, facoltativo",
-          "ev_km_entity": "Sensore km elettrici (facoltativo, es. MySkoda)",
-          "petrol_km_entity": "Sensore km a benzina/diesel (facoltativo)",
-          "ai_task_entity": "AI Task per le foto degli scontrini",
-          "ai_task_backup": "AI Task di riserva, usato quando il primo è occupato (facoltativo)"
-        }
-      },
-      "payment": {
-        "title": "Pagamento",
-        "description": "Facoltativo: come è stata pagata l'auto. Le rate risultano pagate quando arriva la loro data. La prima, se vuota, è un mese dopo la data di inizio. Anticipo + rate + maxi rata dovrebbero fare prezzo + spese extra (interessi). Nessun IBAN o numero di contratto.",
-        "data": {
-          "pay_down": "Anticipo",
-          "pay_down_old": "Di cui pagato con l'auto vecchia",
-          "pay_count": "Numero di rate",
-          "pay_amount": "Importo della rata",
-          "pay_first": "Data della prima rata",
-          "pay_balloon": "Maxi rata finale",
-          "pay_balloon_old": "Di cui già coperta dall'auto vecchia"
-        }
-      },
-      "reference": {
-        "title": "Auto di confronto",
-        "description": "La vecchia auto: per ogni km che fai, Costi Auto calcola quanto avresti speso di carburante con lei.",
-        "data": {
-          "ref_name": "Nome della vecchia auto",
-          "ref_fuel": "Carburante",
-          "ref_consumption": "Consumo reale",
-          "ref_fuel_price": "Prezzo carburante",
-          "ref_fuel_price_entity": "Sensore prezzo carburante (es. Tankerkönig, facoltativo)",
-          "old_car_sale_price": "Prezzo di vendita della vecchia auto"
-        }
-      },
-      "reference_car": {
-        "title": "Auto di riferimento",
-        "description": "Un'auto con cui confrontarti, ad esempio \"Diesel media\" da 6 L/100 km. Per ogni km che fai, Costi Auto calcola quanto avresti speso di carburante con lei. Non c'è niente da ripagare, a meno che tu inserisca un prezzo d'acquisto da recuperare.",
-        "data": {
-          "ref_name": "Nome (es. Diesel media)",
-          "ref_fuel": "Carburante",
-          "ref_consumption": "Consumo",
-          "ref_fuel_price": "Prezzo carburante",
-          "ref_fuel_price_entity": "Sensore prezzo carburante (es. Tankerkönig, facoltativo)",
-          "ref_purchase_price": "Prezzo d'acquisto da recuperare (facoltativo)"
-        }
-      },
-      "fixed": {
-        "title": "Costi fissi annuali",
-        "description": "Bollo, assicurazione e manutenzione all'anno, con la data di scadenza (per la prossima spesa), e quelli dell'auto di confronto, se c'è. Lascia 0 se non vuoi contarli.",
-        "data": {
-          "new_tax": "La mia auto: bollo / anno",
-          "new_tax_due": "Bollo: prossima scadenza (facoltativo)",
-          "new_insurance": "La mia auto: assicurazione / anno",
-          "new_insurance_due": "Assicurazione: prossima scadenza (facoltativo)",
-          "new_maintenance": "La mia auto: manutenzione / anno",
-          "new_maintenance_due": "Tagliando: prossima scadenza (facoltativo)",
-          "ref_tax": "Auto di confronto: bollo / anno",
-          "ref_insurance": "Auto di confronto: assicurazione / anno",
-          "ref_maintenance": "Auto di confronto: manutenzione / anno",
-          "ref_repairs": "Riparazioni previste dell'auto di confronto all'anno (facoltativo)",
-          "new_depreciation": "Perdita di valore della mia auto all'anno (facoltativo)",
-          "show_tco": "Mostra il costo totale di possesso (energia + costi fissi + acquisto)",
-          "own_years": "Anni su cui ripartire l'acquisto (senza rate)"
-        }
-      },
-      "vehicle": {
-        "title": "La mia auto",
-        "description": "Facoltativo. Scegli il dispositivo della tua auto (di qualsiasi integrazione auto): Costi Auto trova le sue entità, mostra la scheda «Auto» e riconosce le ricariche. La capacità è quella utile della batteria, serve a stimare l'energia di una ricarica riconosciuta. Chiavi e fonti riguardano solo la mappa: ogni fonte di prezzi si può spegnere; accanto c'è il suo stato.",
-        "data": {
           "car_device": "Dispositivo dell'auto",
-          "battery_capacity": "Capacità utile della batteria",
-          "charge_efficiency": "Efficienza di carica",
-          "car_ac_kw": "Auto: potenza AC massima (Type 2)",
-          "car_dc_kw": "Auto: potenza DC massima (CCS, 0 = niente DC)",
-          "tank_capacity": "Capacità del serbatoio (per il costo reale dei km)",
-          "ocm_key": "Chiave API Open Charge Map (facoltativa: più dettagli; la mappa funziona anche senza, con OpenStreetMap)",
-          "tankerkoenig_key": "Chiave API Tankerkönig (facoltativa, prezzi carburante in Germania senza l'integrazione Tankerkönig)",
-          "sources_on": "Fonti dei prezzi sulla mappa",
-          "car_address": "Mostra l'indirizzo approssimato dell'auto parcheggiata (invia la sua posizione a OpenStreetMap/Nominatim)"
+          "odometer_entity": "Sensore contachilometri (es. MySkoda)",
+          "start_odometer": "Km alla consegna (0 = prima lettura del sensore)",
+          "start_date": "Data di inizio (consegna)",
+          "show_panel": "Mostra \"Costi Auto\" nel menu laterale"
         }
       },
       "roles": {
@@ -137,6 +48,212 @@
           "locked": "Bloccata",
           "last_update": "Ultimo aggiornamento dell'auto (orario)",
           "openings": "Porte e finestrini"
+        }
+      },
+      "compare": {
+        "title": "⚖️ Confronto",
+        "description": "Solo quanto costa la tua auto, oppure anche il confronto con la vecchia auto (risparmio, rientro) o con un'auto di riferimento («un diesel a 6 L/100 km»). I dati dell'altra auto vengono dopo. Cambiando non si perde nulla di quanto inserito.",
+        "data": {
+          "compare": "Cosa vuoi sapere?"
+        }
+      },
+      "reference": {
+        "title": "Auto di confronto",
+        "description": "La vecchia auto: per ogni km che fai, Costi Auto calcola quanto avresti speso di carburante con lei.",
+        "data": {
+          "ref_name": "Nome della vecchia auto",
+          "ref_fuel": "Carburante",
+          "ref_consumption": "Consumo reale",
+          "ref_fuel_price": "Prezzo carburante",
+          "ref_fuel_price_entity": "Sensore prezzo carburante (es. Tankerkönig, facoltativo)",
+          "old_car_sale_price": "Prezzo di vendita della vecchia auto"
+        }
+      },
+      "reference_car": {
+        "title": "Auto di riferimento",
+        "description": "Un'auto con cui confrontarti, ad esempio \"Diesel media\" da 6 L/100 km. Per ogni km che fai, Costi Auto calcola quanto avresti speso di carburante con lei. Non c'è niente da ripagare, a meno che tu inserisca un prezzo d'acquisto da recuperare.",
+        "data": {
+          "ref_name": "Nome (es. Diesel media)",
+          "ref_fuel": "Carburante",
+          "ref_consumption": "Consumo",
+          "ref_fuel_price": "Prezzo carburante",
+          "ref_fuel_price_entity": "Sensore prezzo carburante (es. Tankerkönig, facoltativo)",
+          "ref_purchase_price": "Prezzo d'acquisto da recuperare (facoltativo)"
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Impostazioni di Costi Auto",
+        "description": "Scegli una sezione: ognuna si apre da sola e si salva con «Invia». Il resto rimane com'è.",
+        "menu_options": {
+          "car": "🚗 La mia auto",
+          "roles": "🔧 Cosa è stato trovato sull'auto",
+          "compare": "⚖️ Confronto",
+          "purchase": "💶 Acquisto e rate",
+          "fixed": "📅 Costi fissi",
+          "energy": "⚡ Corrente di casa e scontrini",
+          "keys": "🔑 Chiavi e fonti",
+          "map": "🗺️ Mappa e avvisi",
+          "app": "🖥️ App e menu"
+        }
+      },
+      "car": {
+        "title": "🚗 La mia auto",
+        "description": "Che auto è, il suo dispositivo (MySkoda o qualsiasi integrazione auto), i sensori, la batteria, la potenza e il serbatoio. La capacità utile della batteria serve a stimare l'energia di una ricarica riconosciuta.",
+        "data": {
+          "name": "Nome della nuova auto",
+          "vehicle_type": "Tipo della nuova auto",
+          "car_device": "Dispositivo dell'auto",
+          "battery_capacity": "Capacità utile della batteria",
+          "charge_efficiency": "Efficienza di carica",
+          "car_ac_kw": "Auto: potenza AC massima (Type 2)",
+          "car_dc_kw": "Auto: potenza DC massima (CCS, 0 = niente DC)",
+          "tank_capacity": "Capacità del serbatoio (per il costo reale dei km)",
+          "odometer_entity": "Sensore contachilometri (es. MySkoda)",
+          "ev_km_entity": "Sensore km elettrici (facoltativo, es. MySkoda)",
+          "petrol_km_entity": "Sensore km a benzina/diesel (facoltativo)",
+          "ev_consumption": "Consumo elettrico (kWh/100 km) – per stimare i km in elettrico, facoltativo",
+          "start_odometer": "Km alla consegna (0 = prima lettura del sensore)",
+          "start_date": "Data di inizio (consegna)"
+        }
+      },
+      "roles": {
+        "title": "🔧 Cosa è stato trovato sull'auto",
+        "description": "Trovato sul dispositivo:\n\n{found}\n\nControlla ogni ruolo: puoi cambiarlo, o svuotarlo per spegnerlo. Se il contachilometri non era impostato, viene proposto quello trovato.",
+        "data": {
+          "odometer_entity": "Sensore contachilometri (es. MySkoda)",
+          "image": "Immagine",
+          "location": "Posizione",
+          "battery": "Batteria",
+          "charge_state": "Stato di carica",
+          "charge_power": "Potenza di carica",
+          "charge_time": "Tempo di ricarica rimanente",
+          "motion": "Auto in movimento",
+          "last_trip": "Fine dell'ultimo viaggio (orario)",
+          "range_electric": "Autonomia elettrica",
+          "range_fuel": "Autonomia a carburante",
+          "range_total": "Autonomia totale",
+          "fuel_level": "Livello carburante",
+          "fuel_average": "Consumo medio di carburante (computer di bordo)",
+          "trip_fuel_average": "Consumo medio di carburante dell'ultimo viaggio",
+          "electric_average": "Consumo medio elettrico (computer di bordo)",
+          "outside_temperature": "Temperatura esterna",
+          "climate": "Climatizzatore",
+          "charge_switch": "Interruttore ricarica",
+          "window_heating": "Sbrinamento finestrini",
+          "charge_limit": "Limite di carica",
+          "lock": "Serratura",
+          "honk_flash": "Clacson e luci",
+          "flash": "Lampeggio",
+          "refresh": "Aggiorna dati",
+          "plug": "Cavo di ricarica",
+          "locked": "Bloccata",
+          "last_update": "Ultimo aggiornamento dell'auto (orario)",
+          "openings": "Porte e finestrini"
+        }
+      },
+      "compare": {
+        "title": "⚖️ Confronto",
+        "description": "Solo quanto costa la tua auto, oppure anche il confronto con la vecchia auto (risparmio, rientro) o con un'auto di riferimento («un diesel a 6 L/100 km»). I dati dell'altra auto vengono dopo. Cambiando non si perde nulla di quanto inserito.",
+        "data": {
+          "compare": "Cosa vuoi sapere?"
+        }
+      },
+      "reference": {
+        "title": "Auto di confronto",
+        "description": "La vecchia auto: per ogni km che fai, Costi Auto calcola quanto avresti speso di carburante con lei.",
+        "data": {
+          "ref_name": "Nome della vecchia auto",
+          "ref_fuel": "Carburante",
+          "ref_consumption": "Consumo reale",
+          "ref_fuel_price": "Prezzo carburante",
+          "ref_fuel_price_entity": "Sensore prezzo carburante (es. Tankerkönig, facoltativo)",
+          "old_car_sale_price": "Prezzo di vendita della vecchia auto"
+        }
+      },
+      "reference_car": {
+        "title": "Auto di riferimento",
+        "description": "Un'auto con cui confrontarti, ad esempio \"Diesel media\" da 6 L/100 km. Per ogni km che fai, Costi Auto calcola quanto avresti speso di carburante con lei. Non c'è niente da ripagare, a meno che tu inserisca un prezzo d'acquisto da recuperare.",
+        "data": {
+          "ref_name": "Nome (es. Diesel media)",
+          "ref_fuel": "Carburante",
+          "ref_consumption": "Consumo",
+          "ref_fuel_price": "Prezzo carburante",
+          "ref_fuel_price_entity": "Sensore prezzo carburante (es. Tankerkönig, facoltativo)",
+          "ref_purchase_price": "Prezzo d'acquisto da recuperare (facoltativo)"
+        }
+      },
+      "purchase": {
+        "title": "💶 Acquisto e rate",
+        "description": "Prezzo e spese extra, poi come si paga l'auto; tutto ciò che riguarda le rate può restare vuoto. Le rate contano come pagate quando arriva il loro giorno. Anticipo + rate + maxi rata dovrebbero fare prezzo + spese extra (interessi). Niente numeri di conto o di contratto.",
+        "data": {
+          "purchase_price": "Prezzo d'acquisto",
+          "extra_investment": "Spese extra (wallbox, immatricolazione…)",
+          "pay_down": "Anticipo",
+          "pay_down_old": "Di cui pagato con l'auto vecchia",
+          "pay_count": "Numero di rate",
+          "pay_amount": "Importo della rata",
+          "pay_first": "Data della prima rata",
+          "pay_balloon": "Maxi rata finale",
+          "pay_balloon_old": "Di cui già coperta dall'auto vecchia",
+          "own_years": "Anni su cui ripartire l'acquisto (senza rate)"
+        }
+      },
+      "fixed": {
+        "title": "📅 Costi fissi",
+        "description": "Bollo, assicurazione e manutenzione all'anno, con la scadenza di ciascuno, e quelli dell'auto di confronto, se c'è. Lascia 0 per saltarli.",
+        "data": {
+          "new_tax": "La mia auto: bollo / anno",
+          "new_tax_due": "Bollo: prossima scadenza (facoltativo)",
+          "new_insurance": "La mia auto: assicurazione / anno",
+          "new_insurance_due": "Assicurazione: prossima scadenza (facoltativo)",
+          "new_maintenance": "La mia auto: manutenzione / anno",
+          "new_maintenance_due": "Tagliando: prossima scadenza (facoltativo)",
+          "ref_tax": "Auto di confronto: bollo / anno",
+          "ref_insurance": "Auto di confronto: assicurazione / anno",
+          "ref_maintenance": "Auto di confronto: manutenzione / anno",
+          "ref_repairs": "Riparazioni previste dell'auto di confronto all'anno (facoltativo)",
+          "new_depreciation": "Perdita di valore della mia auto all'anno (facoltativo)"
+        }
+      },
+      "energy": {
+        "title": "⚡ Corrente di casa e scontrini",
+        "description": "Il prezzo della corrente di casa, il sensore di energia della presa/wallbox con cui carichi e le entità AI Task che leggono le foto degli scontrini.",
+        "data": {
+          "electricity_price": "Prezzo corrente di casa",
+          "electricity_price_entity": "Sensore prezzo corrente (facoltativo, sostituisce il prezzo)",
+          "home_energy_entity": "Sensore energia ricarica a casa (kWh)",
+          "away_price": "Prezzo colonnina per kWh (facoltativo, per le ricariche senza importo)",
+          "ai_task_entity": "AI Task per le foto degli scontrini",
+          "ai_task_backup": "AI Task di riserva, usato quando il primo è occupato (facoltativo)"
+        }
+      },
+      "keys": {
+        "title": "🔑 Chiavi e fonti",
+        "description": "Facoltative: la mappa funziona anche senza chiavi (OpenStreetMap). Vuoto = nessuna chiave; le chiavi scritte restano nascoste.\n\n• Open Charge Map: più dettagli sulle colonnine – [ottieni una chiave gratuita]({ocm_link})\n• Tankerkönig: prezzi dei carburanti in Germania – [ottieni una chiave gratuita]({tk_link})\n\nOgni fonte di prezzi si può spegnere; accanto c'è il suo stato («ok alle 06:10», «chiave OCM non valida»).",
+        "data": {
+          "ocm_key": "Chiave Open Charge Map",
+          "tankerkoenig_key": "Chiave Tankerkönig",
+          "sources_on": "Fonti dei prezzi sulla mappa"
+        }
+      },
+      "map": {
+        "title": "🗺️ Mappa e avvisi",
+        "description": "I QR delle colonnine e gli avvisi di rifornimento conveniente si impostano nell'app (Impostazioni → QR colonnine, Avvisi).",
+        "data": {
+          "car_address": "Mostra l'indirizzo approssimato dell'auto parcheggiata (invia la sua posizione a OpenStreetMap/Nominatim)"
+        }
+      },
+      "app": {
+        "title": "🖥️ App e menu",
+        "description": "L'app segue la lingua di Home Assistant; ogni telefono può sceglierne un'altra e la pagina iniziale nelle Impostazioni dell'app.",
+        "data": {
+          "show_panel": "Mostra \"Costi Auto\" nel menu laterale",
+          "currency": "Valuta (solo unità ed etichette: gli importi salvati non vengono convertiti)",
+          "show_tco": "Mostra il costo totale di possesso (energia + costi fissi + acquisto)"
         }
       }
     },
@@ -145,150 +262,10 @@
       "payment_old": "Qui l'auto vecchia copre {covered}, ma il suo prezzo di vendita è {sale}. Correggi, oppure invia di nuovo per lasciare così."
     }
   },
-  "options": {
-    "step": {
-      "init": {
-        "title": "La tua auto",
-        "description": "Cosa vuoi sapere? Solo quanto costa la tua auto, oppure anche il confronto con la tua vecchia auto (risparmio, ammortamento, pareggio) o con un'auto di riferimento (\"una diesel da 6 L/100 km\"). Si può cambiare quando vuoi nelle opzioni: non si perde niente. Con la vecchia auto, l'investimento da recuperare è prezzo + spese extra − quanto ricavi dalla vecchia auto.",
-        "data": {
-          "compare": "Cosa vuoi sapere?",
-          "name": "Nome della nuova auto",
-          "vehicle_type": "Tipo della nuova auto",
-          "currency": "Valuta (solo unità ed etichette: gli importi salvati non vengono convertiti)",
-          "purchase_price": "Prezzo d'acquisto",
-          "extra_investment": "Spese extra (wallbox, immatricolazione…)",
-          "start_date": "Data di inizio (consegna)",
-          "start_odometer": "Km alla consegna (0 = prima lettura del sensore)",
-          "odometer_entity": "Sensore contachilometri (es. MySkoda)",
-          "show_panel": "Mostra \"Costi Auto\" nel menu laterale"
-        }
-      },
-      "energy": {
-        "title": "Corrente e scontrini",
-        "description": "Facoltativi: il sensore di energia della presa/wallbox con cui ricarichi a casa e l'entità AI Task che legge le foto degli scontrini.",
-        "data": {
-          "electricity_price": "Prezzo corrente di casa",
-          "electricity_price_entity": "Sensore prezzo corrente (facoltativo, sostituisce il prezzo)",
-          "home_energy_entity": "Sensore energia ricarica a casa (kWh)",
-          "away_price": "Prezzo colonnina per kWh (facoltativo, per le ricariche senza importo)",
-          "ev_consumption": "Consumo elettrico (kWh/100 km) – per stimare i km in elettrico, facoltativo",
-          "ev_km_entity": "Sensore km elettrici (facoltativo, es. MySkoda)",
-          "petrol_km_entity": "Sensore km a benzina/diesel (facoltativo)",
-          "ai_task_entity": "AI Task per le foto degli scontrini",
-          "ai_task_backup": "AI Task di riserva, usato quando il primo è occupato (facoltativo)"
-        }
-      },
-      "payment": {
-        "title": "Pagamento",
-        "description": "Facoltativo: come è stata pagata l'auto. Le rate risultano pagate quando arriva la loro data. La prima, se vuota, è un mese dopo la data di inizio. Anticipo + rate + maxi rata dovrebbero fare prezzo + spese extra (interessi). Nessun IBAN o numero di contratto.",
-        "data": {
-          "pay_down": "Anticipo",
-          "pay_down_old": "Di cui pagato con l'auto vecchia",
-          "pay_count": "Numero di rate",
-          "pay_amount": "Importo della rata",
-          "pay_first": "Data della prima rata",
-          "pay_balloon": "Maxi rata finale",
-          "pay_balloon_old": "Di cui già coperta dall'auto vecchia"
-        }
-      },
-      "reference": {
-        "title": "Auto di confronto",
-        "description": "La vecchia auto: per ogni km che fai, Costi Auto calcola quanto avresti speso di carburante con lei.",
-        "data": {
-          "ref_name": "Nome della vecchia auto",
-          "ref_fuel": "Carburante",
-          "ref_consumption": "Consumo reale",
-          "ref_fuel_price": "Prezzo carburante",
-          "ref_fuel_price_entity": "Sensore prezzo carburante (es. Tankerkönig, facoltativo)",
-          "old_car_sale_price": "Prezzo di vendita della vecchia auto"
-        }
-      },
-      "reference_car": {
-        "title": "Auto di riferimento",
-        "description": "Un'auto con cui confrontarti, ad esempio \"Diesel media\" da 6 L/100 km. Per ogni km che fai, Costi Auto calcola quanto avresti speso di carburante con lei. Non c'è niente da ripagare, a meno che tu inserisca un prezzo d'acquisto da recuperare.",
-        "data": {
-          "ref_name": "Nome (es. Diesel media)",
-          "ref_fuel": "Carburante",
-          "ref_consumption": "Consumo",
-          "ref_fuel_price": "Prezzo carburante",
-          "ref_fuel_price_entity": "Sensore prezzo carburante (es. Tankerkönig, facoltativo)",
-          "ref_purchase_price": "Prezzo d'acquisto da recuperare (facoltativo)"
-        }
-      },
-      "fixed": {
-        "title": "Costi fissi annuali",
-        "description": "Bollo, assicurazione e manutenzione all'anno, con la data di scadenza (per la prossima spesa), e quelli dell'auto di confronto, se c'è. Lascia 0 se non vuoi contarli.",
-        "data": {
-          "new_tax": "La mia auto: bollo / anno",
-          "new_tax_due": "Bollo: prossima scadenza (facoltativo)",
-          "new_insurance": "La mia auto: assicurazione / anno",
-          "new_insurance_due": "Assicurazione: prossima scadenza (facoltativo)",
-          "new_maintenance": "La mia auto: manutenzione / anno",
-          "new_maintenance_due": "Tagliando: prossima scadenza (facoltativo)",
-          "ref_tax": "Auto di confronto: bollo / anno",
-          "ref_insurance": "Auto di confronto: assicurazione / anno",
-          "ref_maintenance": "Auto di confronto: manutenzione / anno",
-          "ref_repairs": "Riparazioni previste dell'auto di confronto all'anno (facoltativo)",
-          "new_depreciation": "Perdita di valore della mia auto all'anno (facoltativo)",
-          "show_tco": "Mostra il costo totale di possesso (energia + costi fissi + acquisto)",
-          "own_years": "Anni su cui ripartire l'acquisto (senza rate)"
-        }
-      },
-      "vehicle": {
-        "title": "La mia auto",
-        "description": "Facoltativo. Scegli il dispositivo della tua auto (di qualsiasi integrazione auto): Costi Auto trova le sue entità, mostra la scheda «Auto» e riconosce le ricariche. La capacità è quella utile della batteria, serve a stimare l'energia di una ricarica riconosciuta. Chiavi e fonti riguardano solo la mappa: ogni fonte di prezzi si può spegnere; accanto c'è il suo stato.",
-        "data": {
-          "car_device": "Dispositivo dell'auto",
-          "battery_capacity": "Capacità utile della batteria",
-          "charge_efficiency": "Efficienza di carica",
-          "car_ac_kw": "Auto: potenza AC massima (Type 2)",
-          "car_dc_kw": "Auto: potenza DC massima (CCS, 0 = niente DC)",
-          "tank_capacity": "Capacità del serbatoio (per il costo reale dei km)",
-          "ocm_key": "Chiave API Open Charge Map (facoltativa: più dettagli; la mappa funziona anche senza, con OpenStreetMap)",
-          "tankerkoenig_key": "Chiave API Tankerkönig (facoltativa, prezzi carburante in Germania senza l'integrazione Tankerkönig)",
-          "sources_on": "Fonti dei prezzi sulla mappa",
-          "car_address": "Mostra l'indirizzo approssimato dell'auto parcheggiata (invia la sua posizione a OpenStreetMap/Nominatim)"
-        }
-      },
-      "roles": {
-        "title": "Cosa è stato trovato sull'auto",
-        "description": "Trovato sul dispositivo:\n\n{found}\n\nControlla ogni ruolo: puoi cambiarlo, o svuotarlo per spegnerlo. Se il contachilometri non era impostato, viene proposto quello trovato.",
-        "data": {
-          "odometer_entity": "Sensore contachilometri (es. MySkoda)",
-          "image": "Immagine",
-          "location": "Posizione",
-          "battery": "Batteria",
-          "charge_state": "Stato di carica",
-          "charge_power": "Potenza di carica",
-          "charge_time": "Tempo di ricarica rimanente",
-          "motion": "Auto in movimento",
-          "last_trip": "Fine dell'ultimo viaggio (orario)",
-          "range_electric": "Autonomia elettrica",
-          "range_fuel": "Autonomia a carburante",
-          "range_total": "Autonomia totale",
-          "fuel_level": "Livello carburante",
-          "fuel_average": "Consumo medio di carburante (computer di bordo)",
-          "trip_fuel_average": "Consumo medio di carburante dell'ultimo viaggio",
-          "electric_average": "Consumo medio elettrico (computer di bordo)",
-          "outside_temperature": "Temperatura esterna",
-          "climate": "Climatizzatore",
-          "charge_switch": "Interruttore ricarica",
-          "window_heating": "Sbrinamento finestrini",
-          "charge_limit": "Limite di carica",
-          "lock": "Serratura",
-          "honk_flash": "Clacson e luci",
-          "flash": "Lampeggio",
-          "refresh": "Aggiorna dati",
-          "plug": "Cavo di ricarica",
-          "locked": "Bloccata",
-          "last_update": "Ultimo aggiornamento dell'auto (orario)",
-          "openings": "Porte e finestrini"
-        }
-      }
-    },
-    "error": {
-      "payment_total": "Anticipo + rate + maxi rata = {paid}, ma prezzo + spese extra = {price}. Correggi, oppure invia di nuovo per lasciare così.",
-      "payment_old": "Qui l'auto vecchia copre {covered}, ma il suo prezzo di vendita è {sale}. Correggi, oppure invia di nuovo per lasciare così."
+  "issues": {
+    "fixed_costs_missing": {
+      "title": "{name}: completa i costi fissi",
+      "description": "I costi annuali di {name} (bollo, assicurazione, manutenzione) non sono ancora inseriti. Apri Impostazioni → Dispositivi e servizi → Costi Auto → Configura → 📅 Costi fissi. Lascia 0 per ciò che non c'è."
     }
   },
   "selector": {

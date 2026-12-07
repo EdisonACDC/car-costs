@@ -1,35 +1,35 @@
 {
- "version": "0.5.1b3",
+ "version": "0.5.1b4",
  "en": [
-  "OpenStreetMap from GitHub: once a week a workflow of this repository asks Overpass for all the charging and petrol stations of Europe, in turn on four public instances and again the next nights for what failed, and publishes them as squares of 2° (compressed GeoJSON with only the tags the app reads, an index with the date and checksums, ODbL attribution). A square that could not be asked keeps last week's file.",
-  "Only the squares around the map are downloaded, kept 7 days in Home Assistant's storage for every phone, and checked in the background against the index: a newer square replaces the old one without waiting.",
-  "Overpass only as the last resort, when GitHub has nothing for that square.",
-  "Petrol stations without a price come the same way, for the countries without a price source; with a national source nothing is shown twice.",
-  "Nothing to show: when neither GitHub nor Overpass answers and nothing is kept, the map says *OSM charging stations not available right now, trying again shortly*, and asks again by itself.",
+  "The options are a menu: *Configure* opens eight sections, each opens alone and is saved with one *Submit*, the rest stays as it is: 🚗 My car · ⚖️ Comparison · 💶 Purchase and instalments · 📅 Fixed costs · ⚡ Electricity at home and receipts · 🔑 Keys and sources · 🗺️ Map and alerts · 🖥️ App and menu (and 🔧 what was found on the car, with a car device). Changing the Open Charge Map key is one step.",
+  "🔑 Keys and sources apart and short: Tankerkönig and Open Charge Map, hidden while typed, with the link to get a free key (empty = no key), and every source with its state (*ok at 06:10*, *invalid OCM key*).",
+  "A short first setup: only 🚗 My car and ⚖️ Comparison; the rest from the menu. Until the yearly costs are entered, Home Assistant's *Repairs* shows *complete the fixed costs*.",
+  "Keys from the app: *Settings → Keys and sources → Keys (optional)*: *Paste*, *Test* (*✓ valid key* or *✗ refused (403)*), *Save* (written in the options, the source is used at once, also after a refused key, without restarting Home Assistant) and *Remove key*. Administrators of Home Assistant only; a key is only ever shown as e82f…3097, never in the log.",
+  "Settings in the app by sections: an index of pills at the top (Car · Prices · Cards · QR codes · Alerts · Keys and sources · Linked phones · Advanced) and one glass card per section, one open at a time; the phone remembers the last one. *What each country has* is inside *Keys and sources*, closed until tapped.",
   "☕ ko-fi.com/edisonacdc"
  ],
  "it": [
-  "OpenStreetMap da GitHub: una volta a settimana un workflow di questa repository chiede a Overpass tutte le colonnine e i distributori d'Europa, a turno su quattro istanze pubbliche e di nuovo le notti successive per quello che non è riuscito, e li pubblica come quadrati di 2° (GeoJSON compresso con i soli tag che l'app legge, un indice con data e checksum, attribuzione ODbL). Un quadrato che non si è potuto chiedere resta quello della settimana prima.",
-  "Solo i quadrati attorno alla mappa vengono scaricati, tenuti 7 giorni nella memoria di Home Assistant per tutti i telefoni e confrontati in background con l'indice: un quadrato più nuovo sostituisce il vecchio senza attese.",
-  "Overpass solo come ultimo ripiego, quando GitHub non ha niente per quel quadrato.",
-  "Distributori senza prezzo nello stesso modo, per i paesi senza fonte prezzi; con una fonte nazionale niente compare due volte.",
-  "Niente da mostrare: se né GitHub né Overpass rispondono e non c'è niente in memoria, la mappa scrive *Colonnine OSM non disponibili adesso, riprovo tra poco* e riprova da sola.",
+  "Le opzioni sono un menu: *Configura* apre otto sezioni, ognuna si apre da sola e si salva con un solo *Invia*, il resto rimane com'è: 🚗 La mia auto · ⚖️ Confronto · 💶 Acquisto e rate · 📅 Costi fissi · ⚡ Corrente di casa e scontrini · 🔑 Chiavi e fonti · 🗺️ Mappa e avvisi · 🖥️ App e menu (e 🔧 cosa è stato trovato sull'auto, con un dispositivo auto). Cambiare la chiave Open Charge Map è un passo solo.",
+  "🔑 Chiavi e fonti a parte e corta: Tankerkönig e Open Charge Map, nascoste mentre si scrivono, con il link per ottenere una chiave gratuita (vuoto = nessuna chiave), e ogni fonte con il suo stato (*ok alle 06:10*, *chiave OCM non valida*).",
+  "Prima installazione corta: solo 🚗 La mia auto e ⚖️ Confronto; il resto dal menu. Finché mancano i costi annuali, le *Riparazioni* di Home Assistant mostrano *completa i costi fissi*.",
+  "Chiavi dall'app: *Impostazioni → Chiavi e fonti → Chiavi (facoltative)*: *Incolla*, *Prova* (*✓ chiave valida* o *✗ rifiutata (403)*), *Salva* (scritta nelle opzioni, la fonte si usa subito, anche dopo una chiave rifiutata, senza riavviare Home Assistant) e *Rimuovi chiave*. Solo per gli amministratori di Home Assistant; una chiave si vede solo come e82f…3097, mai nei log.",
+  "Impostazioni dell'app per settori: un indice di pillole in cima (Auto · Prezzi · Tessere · QR colonnine · Avvisi · Chiavi e fonti · Telefoni collegati · Avanzate) e una scheda vetro per settore, una aperta alla volta; il telefono ricorda l'ultima. *Cosa c'è in ogni paese* sta in *Chiavi e fonti*, chiuso finché non lo tocchi.",
   "☕ ko-fi.com/edisonacdc"
  ],
  "de": [
-  "OpenStreetMap von GitHub: einmal pro Woche fragt ein Workflow dieses Repositorys Overpass nach allen Ladesäulen und Tankstellen Europas, abwechselnd bei vier öffentlichen Instanzen und in den folgenden Nächten erneut für das, was fehlschlug, und veröffentlicht sie als Quadrate von 2° (komprimiertes GeoJSON nur mit den Tags, die die App liest, ein Index mit Datum und Prüfsummen, ODbL-Quellenangabe). Ein Quadrat, das nicht abgefragt werden konnte, behält die Datei der Vorwoche.",
-  "Nur die Quadrate um die Karte werden geladen, 7 Tage im Speicher von Home Assistant für alle Handys behalten und im Hintergrund mit dem Index verglichen: ein neueres Quadrat ersetzt das alte ohne Wartezeit.",
-  "Overpass nur als letzter Ausweg, wenn GitHub für dieses Quadrat nichts hat.",
-  "Tankstellen ohne Preis kommen genauso, für die Länder ohne Preisquelle; mit einer nationalen Quelle erscheint nichts doppelt.",
-  "Nichts anzuzeigen: antworten weder GitHub noch Overpass und ist nichts gespeichert, steht auf der Karte *OSM-Ladesäulen gerade nicht verfügbar, ich versuche es gleich wieder*, und es wird von selbst erneut gefragt.",
+  "Die Optionen sind ein Menü: *Konfigurieren* öffnet acht Bereiche, jeder öffnet sich allein und wird mit einem einzigen *Senden* gespeichert, der Rest bleibt, wie er ist: 🚗 Mein Auto · ⚖️ Vergleich · 💶 Kauf und Raten · 📅 Fixkosten · ⚡ Strom zu Hause und Belege · 🔑 Schlüssel und Quellen · 🗺️ Karte und Hinweise · 🖥️ App und Menü (und 🔧 was am Auto gefunden wurde, mit einem Auto-Gerät). Den Open-Charge-Map-Schlüssel ändern ist ein einziger Schritt.",
+  "🔑 Schlüssel und Quellen für sich und kurz: Tankerkönig und Open Charge Map, beim Tippen verborgen, mit dem Link zu einem kostenlosen Schlüssel (leer = kein Schlüssel), und jede Quelle mit ihrem Zustand (*ok um 06:10*, *OCM-Schlüssel ungültig*).",
+  "Kurze erste Einrichtung: nur 🚗 Mein Auto und ⚖️ Vergleich; der Rest im Menü. Solange die Jahreskosten fehlen, zeigen die *Reparaturen* von Home Assistant *Fixkosten ergänzen*.",
+  "Schlüssel aus der App: *Einstellungen → Schlüssel und Quellen → Schlüssel (freiwillig)*: *Einfügen*, *Prüfen* (*✓ Schlüssel gültig* oder *✗ abgelehnt (403)*), *Speichern* (in die Optionen geschrieben, die Quelle wird sofort genutzt, auch nach einem abgelehnten Schlüssel, ohne Home Assistant neu zu starten) und *Schlüssel entfernen*. Nur für Administratoren von Home Assistant; ein Schlüssel erscheint nur als e82f…3097, nie im Log.",
+  "Einstellungen der App nach Bereichen: ein Index aus Pillen oben (Auto · Preise · Karten · QR-Codes · Hinweise · Schlüssel und Quellen · Verbundene Handys · Erweitert) und eine Glaskarte pro Bereich, eine offen zur Zeit; das Handy merkt sich die letzte. *Was es in jedem Land gibt* steht in *Schlüssel und Quellen*, geschlossen, bis man es antippt.",
   "☕ ko-fi.com/edisonacdc"
  ],
  "cs": [
-  "OpenStreetMap z GitHubu: jednou týdně se workflow tohoto repozitáře zeptá Overpassu na všechny nabíječky a čerpací stanice Evropy, střídavě na čtyřech veřejných instancích a další noci znovu na to, co se nepovedlo, a zveřejní je jako čtverce 2° (komprimovaný GeoJSON jen se značkami, které aplikace čte, index s datem a kontrolními součty, uvedení zdroje ODbL). Čtverec, na který se nepodařilo zeptat, si ponechá soubor z minulého týdne.",
-  "Stahují se jen čtverce kolem mapy, uchovávají se 7 dní v úložišti Home Assistant pro všechny telefony a na pozadí se porovnávají s indexem: novější čtverec nahradí starý bez čekání.",
-  "Overpass jen jako poslední možnost, když GitHub pro daný čtverec nic nemá.",
-  "Čerpací stanice bez ceny stejným způsobem, pro země bez zdroje cen; s národním zdrojem se nic nezobrazí dvakrát.",
-  "Nic k zobrazení: když neodpoví GitHub ani Overpass a nic není uložené, mapa napíše *Nabíječky OSM teď nejsou k dispozici, za chvíli to zkusím znovu* a sama to zkusí znovu.",
+  "Možnosti jsou menu: *Konfigurovat* otevře osm oddílů, každý se otevře samostatně a uloží se jedním *Odeslat*, zbytek zůstane, jak je: 🚗 Moje auto · ⚖️ Srovnání · 💶 Nákup a splátky · 📅 Pevné náklady · ⚡ Elektřina doma a účtenky · 🔑 Klíče a zdroje · 🗺️ Mapa a upozornění · 🖥️ Aplikace a menu (a 🔧 co bylo na autě nalezeno, se zařízením auta). Změna klíče Open Charge Map je jediný krok.",
+  "🔑 Klíče a zdroje zvlášť a krátce: Tankerkönig a Open Charge Map, při psaní skryté, s odkazem na bezplatný klíč (prázdné = žádný klíč), a každý zdroj se svým stavem (*ok v 06:10*, *neplatný klíč OCM*).",
+  "Krátké první nastavení: jen 🚗 Moje auto a ⚖️ Srovnání; zbytek z menu. Dokud chybí roční náklady, *Opravy* Home Assistantu ukazují *doplňte pevné náklady*.",
+  "Klíče z aplikace: *Nastavení → Klíče a zdroje → Klíče (volitelné)*: *Vložit*, *Vyzkoušet* (*✓ platný klíč* nebo *✗ odmítnut (403)*), *Uložit* (zapíše se do možností, zdroj se použije hned, i po odmítnutém klíči, bez restartu Home Assistantu) a *Odebrat klíč*. Jen pro správce Home Assistantu; klíč se ukazuje jen jako e82f…3097, nikdy v logu.",
+  "Nastavení aplikace po oddílech: nahoře rejstřík z pilulek (Auto · Ceny · Karty · QR kódy · Upozornění · Klíče a zdroje · Propojené telefony · Pokročilé) a pro každý oddíl jedna skleněná karta, otevřená vždy jen jedna; telefon si pamatuje poslední. *Co je v které zemi* je v *Klíče a zdroje*, zavřené, dokud na něj neklepnete.",
   "☕ ko-fi.com/edisonacdc"
  ]
 }
