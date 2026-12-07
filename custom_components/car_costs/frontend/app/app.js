@@ -271,7 +271,7 @@ initCards({ state, relogin, refresh });
 initCar({ state, relogin, go: (tab, options) => go(tab, options) });
 initMap({ state, relogin, refresh, record: (entry) => openAt(entry), go: (tab) => go(tab), askWhere });
 initQr({ state, relogin, refresh });
-watchSettings();  // 0.5.1 b2: the lists and sliders of Settings in glass
+watchSettings();  // 051b2: the lists and sliders of Settings in glass
 
 /** The "charge finished" notice: show that entry, ready for its receipt. */
 function showReceipt() {
@@ -429,7 +429,7 @@ function tcoHtml(ov) {
     ${per ? `<p class="muted" id="tco-per">${esc(per)}</p>` : ""}</section>`;
 }
 
-/** The km MEASURED from the car's readings (0.5.1 b2): big, only what was measured since the
+/** The km MEASURED from the car's readings (051b2): big, only what was measured since the
  * first reading; the estimate of the km before apart and small; the total of all the km on one
  * line; then this week, this month or all, and the last trips. */
 function kmSplitHtml(s) {
@@ -511,7 +511,7 @@ function measuredShare(s) {
   return t("km_pill_since", { date: `${s.km_measured_since.slice(8, 10)}/${s.km_measured_since.slice(5, 7)}`, pct: num(all.ev_pct, 0) });
 }
 
-/** Same km (0.5.1 b2): how many of them were measured, how many estimated before the readings. */
+/** Same km (051b2): how many of them were measured, how many estimated before the readings. */
 function vsKmHtml(s) {
   if (!s.km_measured_since || !(s.before_km >= 1) || !(s.km_driven >= 1)) return "";
   const measured = Math.max(0, s.km_driven - s.before_km);
@@ -789,7 +789,7 @@ function chartsHtml() {
 }
 
 // ------------------------------------------------------------- settings tab
-// 0.5.1 b4: one card for each part, opened one at a time; the phone remembers the last one
+// 051b4: one card for each part, opened one at a time; the phone remembers the last one
 const FOLD_KEY = "car_costs_settings_open";
 const FOLDS = [
   ["auto", "🚗", "set_auto"], ["prices", "💶", "set_prices"], ["cards", "💳", "set_cards"], ["qr", "📷", "set_qr"],
@@ -892,7 +892,7 @@ function labelTabs() {
 
 function render() {
   if (!state.ov) return;
-  if (state.tab === "settings" && typingKey()) return;  // 0.5.1 b4: not under the finger
+  if (state.tab === "settings" && typingKey()) return;  // 051b4: not under the finger
   setCurrency(state.ov.currency || "EUR");
   labelTabs();
   const y = window.scrollY;

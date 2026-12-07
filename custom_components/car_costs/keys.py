@@ -45,7 +45,22 @@ def clean(key: Any) -> str | None:
     value = str(key or "").strip()
     if not value or len(value) > MAX_LENGTH or not value.isprintable() or " " in value:
         return None
+    if looks_masked(value):
+        return None
     return value
+
+
+def looks_masked(key: Any) -> bool:
+    """0.5.1: what the app shows (``e82f…3097``) is never a key: it is not saved."""
+    value = str(key or "").strip()
+    return "…" in value or "..." in value
+
+
+def same_key(hass: HomeAssistant, entry: ConfigEntry) -> list[str]:
+    """The sources whose key is the same as another one's (each service gives its own)."""
+    values = _values(entry)
+    found = {s: str(values.opt(o) or "").strip() for s, o in KEYS.items()}
+    return sorted(s for s, k in found.items() if k and list(found.values()).count(k) > 1)
 
 
 def _values(entry: ConfigEntry) -> SimpleNamespace:
@@ -63,6 +78,7 @@ def listing(hass: HomeAssistant, entry: ConfigEntry) -> list[dict[str, Any]]:
     """Each key: whether there is one (masked), its source's state and where to get one."""
     values = _values(entry)
     known = {s["id"]: s for s in sources.status(SimpleNamespace(hass=hass, opt=values.opt))}
+    twins = same_key(hass, entry)
     result = []
     for source, option in KEYS.items():
         s = known.get(source, {})
@@ -78,6 +94,10 @@ def listing(hass: HomeAssistant, entry: ConfigEntry) -> list[dict[str, Any]]:
                 "state": s.get("state"),
                 "at": s.get("at"),
                 "page": PAGES[source],
+                # 0.5.1: the same key as the other source's: said, it is surely wrong
+                "same_as": next((o for o in twins if o != source), None)
+                if source in twins
+                else None,
             }
         )
     return result

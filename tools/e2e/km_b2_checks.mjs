@@ -1,5 +1,5 @@
-// 0.5.1b2: the km card of Spese. Since the first reading the car drove 64 km, all electric; the
-// 145 km before are an estimate of the first trip. Big: only the measured km; small and grey: the
+// 0.5.1b2: the km card of Spese. Since the first reading the car drove 58 km, all electric; the
+// 132 km before are an estimate of the first trip. Big: only the measured km; small and grey: the
 // estimate; the total of all the km on one line; This week · This month · Since always; the
 // trips; the stacked chart by day; and in "Same km" how many km are measured and how many
 // estimated. In the browser, against the fake Home Assistant, 390×844, light and dark.
@@ -19,21 +19,21 @@ const label = (iso) => `${iso.slice(8, 10)}/${iso.slice(5, 7)}`;
 const at = (n, h, m) => { const d = new Date(); d.setDate(d.getDate() - n); d.setHours(h, m, 0, 0); return d.toISOString(); };
 
 export const KM_DAYS = [
-  { date: day(3), ev_km: 21, petrol_km: 0, kwh: 4.6, l: 0, idle_kwh: 0.2, climate_kwh: 0.2 },
+  { date: day(3), ev_km: 15, petrol_km: 0, kwh: 3.3, l: 0, idle_kwh: 0.2, climate_kwh: 0.2 },
   { date: day(2), ev_km: 9, petrol_km: 0, kwh: 2.1, l: 0, idle_kwh: 0, climate_kwh: 0 },
   { date: day(1), ev_km: 22, petrol_km: 0, kwh: 4.9, l: 0, idle_kwh: 0.4, climate_kwh: 0.3 },
   { date: day(0), ev_km: 12, petrol_km: 0, kwh: 2.8, l: 0, idle_kwh: 0, climate_kwh: 0 },
 ];
 const period = (from, ev, kwh, cost, est = 0) => ({ from, ev_km: ev, petrol_km: 0, ev_pct: 100, kwh, l: 0, cost, est_ev_km: 0, est_petrol_km: est });
 export const METER = {
-  ev_share_measured: true, ev_share_pct: 30.6, ev_km: 64, petrol_km: 145, km_driven: 209,
-  km_measured_since: `${day(4)}T21:10:00+01:00`, ev_km_measured: 64, petrol_km_measured: 0,
-  before_km: 145, before_ev_km: 0, before_petrol_km: 145, ev_kwh_100_measured: 22.3, petrol_l_100_measured: null,
+  ev_share_measured: true, ev_share_pct: 30.5, ev_km: 58, petrol_km: 132, km_driven: 190,
+  km_measured_since: `${day(4)}T21:10:00+01:00`, ev_km_measured: 58, petrol_km_measured: 0,
+  before_km: 132, before_ev_km: 0, before_petrol_km: 132, ev_kwh_100_measured: 22.3, petrol_l_100_measured: null,
   idle_kwh: 0.6, climate_kwh: 0.5, idle_week_kwh: 0.6, climate_week_kwh: 0.5, idle_week_cost: 0.29,
   km_periods: {
     week: period(day(3), 43, 9.8, 2.94),
-    month: period(day(5), 64, 14.4, 4.32, 145),
-    all: period(day(5), 64, 14.4, 4.32, 145),
+    month: period(day(5), 58, 14.4, 4.32, 132),
+    all: period(day(5), 58, 14.4, 4.32, 132),
   },
   trips: [
     { start: at(0, 8, 5), end: at(0, 8, 31), km: 12, ev_km: 12, petrol_km: 0, kwh: 2.8, l: 0, kind: "ev", cost: 0.84 },
@@ -66,15 +66,15 @@ export async function kmB2Checks({ browser, fake, ok, OUT }) {
 
     // 1. on top and big: the measured km only
     ok((await text("#km-split .lbl")).toLowerCase() === `dal ${label(day(4))} (misurato)`, `«Dal ${label(day(4))} (misurato)» (${await text("#km-split .lbl")})`);
-    ok(await text("#km-head") === "⚡ 64 km · ⛽ 0 km → 100 % elettrico", `the headline (${await text("#km-head")})`);
+    ok(await text("#km-head") === "⚡ 58 km · ⛽ 0 km → 100 % elettrico", `the headline (${await text("#km-head")})`);
     const widths = await page.locator("#km-split .splitbar i").evaluateAll((els) => els.map((e) => e.style.width));
     ok(widths.join() === "100%,0%", `the bar: measured km only (${widths})`);
     // 2. below, small: the estimate, and the total on its own line
-    ok(await text("#km-before") === "Prima delle letture (stima): ⛽ 145 km", `the estimate (${await text("#km-before")})`);
+    ok(await text("#km-before") === "Prima delle letture (stima): ⛽ 132 km", `the estimate (${await text("#km-before")})`);
     const small = await page.locator("#km-before").evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
     const big = await page.locator("#km-head").evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
     ok(small < big / 1.5, `the estimate is small (${small}px vs ${big}px)`);
-    ok(await text("#km-total") === "Totale da quando hai l'auto: 209 km · 31 % elettrico", `the total line (${await text("#km-total")})`);
+    ok(await text("#km-total") === "Totale da quando hai l'auto: 190 km · 31 % elettrico", `the total line (${await text("#km-total")})`);
     const pill = await text("#km-line");
     ok(pill.includes(`dal ${label(day(4))}: 100 % elettrico`) && !pill.includes("31 %"), `the pill says the measured share (${pill})`);
     await page.locator("#km-split").scrollIntoViewIfNeeded();
@@ -89,8 +89,8 @@ export async function kmB2Checks({ browser, fake, ok, OUT }) {
     await page.click('[data-kmper="all"]');
     await wait(200);
     ok(await page.locator("#km-tabs button.on").getAttribute("data-kmper") === "all", "since always");
-    ok((await text("#km-per-ev")).endsWith("64 km") && (await text("#km-per-petrol")).endsWith("0 km") && (await text("#km-per-l")).endsWith("0,0 L"), `since always: the measured km (${await text("#km-per")})`);
-    ok(await text("#km-per-est") === "In più, stimati prima delle letture: ⛽ 145 km", `since always: the estimate apart (${await text("#km-per-est")})`);
+    ok((await text("#km-per-ev")).endsWith("58 km") && (await text("#km-per-petrol")).endsWith("0 km") && (await text("#km-per-l")).endsWith("0,0 L"), `since always: the measured km (${await text("#km-per")})`);
+    ok(await text("#km-per-est") === "In più, stimati prima delle letture: ⛽ 132 km", `since always: the estimate apart (${await text("#km-per-est")})`);
     await page.locator("#km-tabs").scrollIntoViewIfNeeded();
     await shot(page, S("2-periods"));
 
@@ -122,7 +122,7 @@ export async function kmB2Checks({ browser, fake, ok, OUT }) {
     await page.click('[data-tab="overview"]').catch(() => {});
     await page.reload();
     await page.waitForSelector("#vs-km");
-    ok(await text("#vs-km") === "64 km misurati · 145 km stimati prima delle letture", `same km: measured and estimated (${await text("#vs-km")})`);
+    ok(await text("#vs-km") === "58 km misurati · 132 km stimati prima delle letture", `same km: measured and estimated (${await text("#vs-km")})`);
     await page.locator(".vs").scrollIntoViewIfNeeded();
     await shot(page, S("5-same-km"));
 

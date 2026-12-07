@@ -92,7 +92,7 @@ async def test_the_periods_measured_and_estimated_apart(hass: HomeAssistant) -> 
     assert p["month"]["from"] == "2026-12-01"
     # the estimate before the first reading is apart: all of it since always, its December
     # part this month, as the month's line of 0.5.0rc9
-    assert (p["all"]["est_ev_km"], p["all"]["est_petrol_km"]) == (76.1, 68.9)
+    assert (p["all"]["est_ev_km"], p["all"]["est_petrol_km"]) == (76.1, 55.9)
     assert p["month"]["est_ev_km"] == round(76.1 * 0.4, 1)
     # the cost of the kWh at the average price paid
     rate = 8.21 / 16.75

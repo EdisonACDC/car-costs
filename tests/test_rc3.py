@@ -159,12 +159,12 @@ async def test_the_summary_uses_the_measured_km(hass: HomeAssistant) -> None:
     assert s.ev_share_measured is True
     assert s.km_measured_since and s.km_measured_since.startswith("2026-12-02T22:24")
     assert (s.ev_km_measured, s.petrol_km_measured) == (53, 0)
-    # before the first reading: 145 km, of which the 16.75 kWh charged before drove ~76
-    assert (s.before_km, s.before_ev_km, s.before_petrol_km) == (145, 76.1, 68.9)
-    assert s.ev_km == round(76.1 + 53, 1) and s.petrol_km == 68.9
+    # before the first reading: 132 km, of which the 16.75 kWh charged before drove ~76
+    assert (s.before_km, s.before_ev_km, s.before_petrol_km) == (132, 76.1, 55.9)
+    assert s.ev_km == round(76.1 + 53, 1) and s.petrol_km == 55.9
     # 0.5.0rc9: the km before the first reading count in their month too: of the 5 days from
     # the start (29/11) to the first reading (02/12), 2 are in December → 0.4 of the estimate
-    assert s.month_ev_km == round(53 + 76.1 * 0.4, 1) and s.month_petrol_km == round(68.9 * 0.4, 1)
+    assert s.month_ev_km == round(53 + 76.1 * 0.4, 1) and s.month_petrol_km == round(55.9 * 0.4, 1)
     assert s.idle_kwh == 0 and s.climate_kwh == 0  # the drops followed by km were driving
     assert s.idle_week_cost == 0
 
@@ -173,8 +173,8 @@ async def test_the_estimate_before_the_first_reading_stays(hass: HomeAssistant) 
     """0.5.0b6 point 8 did not hold: the board's average of today moved it every day."""
     tracker = await _car(hass, board="8.8")
     first = tracker.summary()
-    assert (first.fuel_before_basis, first.fuel_before_km) == ("board", 145)
-    assert first.fuel_before_l == round(145 * 8.8 / 100, 2)
+    assert (first.fuel_before_basis, first.fuel_before_km) == ("board", 132)
+    assert first.fuel_before_l == round(132 * 8.8 / 100, 2)
     for value in ("6.1", "3.21"):  # the next days the board's average goes down
         _add_board(hass, tracker.opt("car_device"), "overall_average_fuel_consumption", value)
         await hass.async_block_till_done()

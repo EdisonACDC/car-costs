@@ -8,20 +8,14 @@ name: OpenStreetMap data
 # GitHub runs the schedule only on the default branch: on beta it runs when this workflow or the
 # script change, and can be run again from the Actions tab ("Re-run jobs").
 
+# 0.5.1: off until 0.5.2 (no schedule, no push): the map asks its sources directly. By hand only.
 on:
-  schedule:
-    - cron: "17 2 * * *"
   workflow_dispatch:
     inputs:
       force:
         description: "Ask the whole of Europe again, even if this week's is there"
         type: boolean
         default: false
-  push:
-    branches: [beta]
-    paths:
-      - tools/osm_export.py
-      - .github/workflows/osm-data.yml
 
 permissions:
   contents: write
