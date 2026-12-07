@@ -1,5 +1,45 @@
 # Changelog
 
+## 0.5.1b6
+
+Beta: the map's data from Geofabrik and the keys over http. The weekly export of 0.5.1b3 asked Overpass for the whole of Europe and was cancelled after six hours without publishing anything; and on Home Assistant opened over http the app's *Paste* did nothing.
+
+### English
+
+- **The map's data from Geofabrik:** every week the charging and petrol stations of each European country are taken from Geofabrik's OpenStreetMap extracts with osmium (one job per country, four at a time) and published as squares of 2° in the release *osm-data*. The map downloads only the squares around it, without asking Overpass; a country that fails keeps last week's squares.
+- **Open Charge Map without a key:** the squares also carry the Open Charge Map points released under CC BY 4.0, with their attribution. Whoever has no key of their own sees them on the map; with a key, Open Charge Map itself is asked, as before.
+- **Keys over http:** where Home Assistant is opened over http the phone does not let the app read the clipboard: the *Paste* button is no longer shown, the card says *paste with Ctrl+V* (on the phone: long-press the field).
+- **The masked key is never saved:** what the app shows of a saved key (*e82f…3097*) is refused by *Save* and *Test*, in the app and in Home Assistant.
+- **The same key twice is said:** if Open Charge Map and Tankerkönig have the same key, both say so (each service gives its own).
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Italiano
+
+- **I dati della mappa da Geofabrik:** ogni settimana colonnine e distributori di ogni paese europeo vengono presi dagli estratti OpenStreetMap di Geofabrik con osmium (un job per paese, quattro alla volta) e pubblicati come quadrati di 2° nella release *osm-data*. La mappa scarica solo i quadrati intorno, senza chiedere a Overpass; un paese che non riesce tiene i quadrati della settimana prima.
+- **Open Charge Map senza chiave:** i quadrati contengono anche i punti di Open Charge Map pubblicati con licenza CC BY 4.0, con la loro attribuzione. Chi non ha una chiave propria li vede sulla mappa; con una chiave si chiede a Open Charge Map stesso, come prima.
+- **Chiavi in http:** se Home Assistant è aperto in http il telefono non lascia leggere gli appunti all'app: il pulsante *Incolla* non compare più e la scheda dice *incolla con Ctrl+V* (sul telefono: tieni premuto nel campo).
+- **La chiave mascherata non viene mai salvata:** ciò che l'app mostra di una chiave salvata (*e82f…3097*) viene rifiutato da *Salva* e *Prova*, nell'app e in Home Assistant.
+- **La stessa chiave due volte viene segnalata:** se Open Charge Map e Tankerkönig hanno la stessa chiave, lo dicono entrambe (ogni servizio dà la sua).
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Deutsch
+
+- **Die Kartendaten von Geofabrik:** jede Woche werden die Ladesäulen und Tankstellen jedes europäischen Landes mit osmium aus den OpenStreetMap-Auszügen von Geofabrik genommen (ein Job pro Land, vier gleichzeitig) und als Quadrate von 2° im Release *osm-data* veröffentlicht. Die Karte lädt nur die Quadrate ringsum, ohne Overpass zu fragen; ein Land, das scheitert, behält die Quadrate der Vorwoche.
+- **Open Charge Map ohne Schlüssel:** die Quadrate enthalten auch die Punkte von Open Charge Map unter CC BY 4.0, mit Namensnennung. Wer keinen eigenen Schlüssel hat, sieht sie auf der Karte; mit Schlüssel wird wie bisher Open Charge Map selbst gefragt.
+- **Schlüssel über http:** ist Home Assistant über http geöffnet, lässt das Handy die App nicht in die Zwischenablage: der Knopf *Einfügen* erscheint nicht mehr, die Karte sagt *mit Strg+V einfügen* (am Handy: lange ins Feld drücken).
+- **Der verdeckte Schlüssel wird nie gespeichert:** was die App von einem gespeicherten Schlüssel zeigt (*e82f…3097*), lehnen *Speichern* und *Prüfen* ab, in der App und in Home Assistant.
+- **Derselbe Schlüssel zweimal wird gesagt:** haben Open Charge Map und Tankerkönig denselben Schlüssel, sagen es beide (jeder Dienst gibt einen eigenen).
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Čeština
+
+- **Data mapy z Geofabriku:** každý týden se nabíjecí stanice a čerpací stanice každé evropské země berou nástrojem osmium z výřezů OpenStreetMap od Geofabriku (jedna úloha na zemi, čtyři najednou) a zveřejňují se jako čtverce 2° ve vydání *osm-data*. Mapa stahuje jen čtverce kolem sebe, bez dotazu na Overpass; země, která selže, si ponechá čtverce z minulého týdne.
+- **Open Charge Map bez klíče:** čtverce obsahují i body Open Charge Map zveřejněné pod CC BY 4.0, s uvedením autorů. Kdo nemá vlastní klíč, uvidí je na mapě; s klíčem se jako dosud ptá přímo Open Charge Map.
+- **Klíče přes http:** když je Home Assistant otevřen přes http, telefon aplikaci nedovolí číst schránku: tlačítko *Vložit* se už nezobrazuje, karta říká *vložte pomocí Ctrl+V* (na telefonu: podržte prst v poli).
+- **Zamaskovaný klíč se nikdy neuloží:** to, co aplikace ukazuje z uloženého klíče (*e82f…3097*), *Uložit* i *Vyzkoušet* odmítnou, v aplikaci i v Home Assistantu.
+- **Stejný klíč dvakrát se ohlásí:** mají-li Open Charge Map a Tankerkönig stejný klíč, řeknou to oba (každá služba dává vlastní).
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
 ## 0.5.1b5
 
 Beta: the map no longer waits for a slow Overpass. With a valid Open Charge Map key the charging stations still came after about a minute where Overpass did not answer (502, "not JSON"): Open Charge Map was asked only after OpenStreetMap, and OpenStreetMap waited for three tries of 25 s each.

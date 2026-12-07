@@ -325,9 +325,11 @@ prezzi o dettagli.
 - **Facoltativo, più dettagli:** [Open Charge Map](https://openchargemap.org/) con la tua chiave gratuita
   aggiunge colonnine e dettagli ovunque. Se rifiuta la chiave l'app lo dice con il link per crearne una nuova; la
   mappa funziona comunque.
-- **OpenStreetMap prima da GitHub:** una volta a settimana un workflow di questa repository chiede a Overpass
-  tutta l'Europa e pubblica quadrati di 2° (ramo `osm-data`); l'integrazione scarica solo i quadrati attorno alla
-  mappa, li tiene 7 giorni e controlla in background se ce ne sono di più nuovi. Se né GitHub né Overpass
+- **OpenStreetMap prima da GitHub:** una volta a settimana un workflow di questa repository prende colonnine e
+  distributori di ogni paese europeo dagli estratti di [Geofabrik](https://download.geofabrik.de/) (osmium) e
+  pubblica quadrati di 2° nella release `osm-data`, con i punti di [Open Charge Map](https://openchargemap.org/)
+  pubblicati con licenza CC BY 4.0 (mostrati a chi non ha una chiave propria); l'integrazione scarica solo i
+  quadrati attorno alla mappa, li tiene 7 giorni e controlla in background se ce ne sono di più nuovi. Se né GitHub né Overpass
   rispondono e non c'è niente in memoria, la mappa scrive *Colonnine OSM non disponibili adesso, riprovo tra poco*.
 - **OpenStreetMap tramite Overpass**, solo se GitHub non ha niente (servizio pubblico gratuito, usato con rispetto): una sola richiesta per
   tutto il cerchio (al massimo 25 km, colonnine e distributori insieme), solo quando si apre la mappa o ne
@@ -443,7 +445,7 @@ server o statistiche di Car Costs.
 | Ministero spagnolo | i numeri delle province vicine, nessuna coordinata | scheda Mappa, distributori in Spagna |
 | MIMIT, DGEG, NDW, data.gouv.fr, Digitraffic, Bundesnetzagentur | nulla su di te o sulla posizione: si scarica il file dell'intero paese | scheda Mappa, in quel paese o vicino |
 | Tasselli [OpenStreetMap](https://www.openstreetmap.org/) | i riquadri di mappa guardati (scaricati da Home Assistant, non dal telefono) | schede Auto e Mappa |
-| GitHub (`raw.githubusercontent.com`, ramo `osm-data` di questa repository) | i nomi dei quadrati di 2° attorno alla mappa (ad esempio `n44_e008`), nient'altro | scheda Mappa, al massimo una volta a settimana per quadrato, l'indice ogni 6 ore |
+| GitHub (release `osm-data` di questa repository) | i nomi dei quadrati di 2° attorno alla mappa (ad esempio `n44_e008`), nient'altro | scheda Mappa, al massimo una volta a settimana per quadrato, l'indice ogni 6 ore |
 | [Overpass API](https://overpass-api.de/) (OpenStreetMap; `overpass.private.coffee` se è occupato), solo se GitHub non ha niente | un riquadro attorno alla zona, in quadrati di 0,1° (circa 11 km), e la richiesta di colonnine e distributori | scheda Mappa, al massimo una volta alla settimana per zona |
 | [Nominatim](https://nominatim.openstreetmap.org/) | nome e città del distributore come scritti in una voce | da solo, per un distributore scritto in una voce senza posizione; prima lo cerca tra le colonnine o pompe intorno a casa (righe sopra) |
 | [Nominatim](https://nominatim.openstreetmap.org/) | la posizione dell'auto parcheggiata (circa 10 m) e la lingua | solo se accendi *indirizzo approssimato* (spento all'inizio), per un parcheggio lontano da casa; ogni posto è chiesto una volta |
@@ -457,7 +459,7 @@ di contratto o targhe.
 ## Attribuzioni
 
 - Mappa: © contributori [OpenStreetMap](https://www.openstreetmap.org/copyright); ricerca con Nominatim; suggerimenti mentre scrivi con [Photon](https://photon.komoot.io/) (komoot) sugli stessi dati (le [regole di Nominatim](https://operations.osmfoundation.org/policies/nominatim/) vietano il completamento automatico).
-- Colonnine e distributori in ogni paese: © contributori [OpenStreetMap](https://www.openstreetmap.org/copyright), [ODbL](https://opendatacommons.org/licenses/odbl/), tramite l'[API Overpass](https://overpass-api.de/).
+- Colonnine e distributori in ogni paese: © contributori [OpenStreetMap](https://www.openstreetmap.org/copyright), [ODbL](https://opendatacommons.org/licenses/odbl/), dagli estratti di [Geofabrik](https://download.geofabrik.de/) e, solo se non disponibili, tramite l'[API Overpass](https://overpass-api.de/). Punti Open Charge Map senza chiave: © contributori di Open Charge Map e i loro fornitori di dati, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - Colonnine e carburante: le fonti di [Paesi e fonti](#paesi-e-fonti), citate sulla mappa e nelle impostazioni
   dell'app. Carburante in Germania: Daten: [Tankerkönig](https://creativecommons.tankerkoenig.de/) / MTS-K,
   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Italia: Fonte: MIMIT, IODL 2.0. Francia: Licence

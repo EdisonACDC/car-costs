@@ -324,9 +324,11 @@ und ergänzen nur Preise oder Details.
 - **Freiwillig, mehr Details:** [Open Charge Map](https://openchargemap.org/) mit deinem kostenlosen Schlüssel
   ergänzt überall Ladesäulen und Details. Lehnt es den Schlüssel ab, sagt die App das mit einem Link für einen
   neuen; die Karte funktioniert trotzdem.
-- **OpenStreetMap zuerst von GitHub:** einmal pro Woche fragt ein Workflow dieses Repositorys Overpass nach ganz
-  Europa und veröffentlicht Quadrate von 2° (Branch `osm-data`); die Integration lädt nur die Quadrate um die
-  Karte, behält sie 7 Tage und prüft im Hintergrund, ob es neuere gibt. Antworten weder GitHub noch Overpass und ist
+- **OpenStreetMap zuerst von GitHub:** einmal pro Woche nimmt ein Workflow dieses Repositorys die Ladesäulen und
+  Tankstellen jedes europäischen Landes aus den Auszügen von [Geofabrik](https://download.geofabrik.de/) (osmium)
+  und veröffentlicht Quadrate von 2° im Release `osm-data`, mit den Punkten von
+  [Open Charge Map](https://openchargemap.org/) unter CC BY 4.0 (für alle ohne eigenen Schlüssel); die Integration
+  lädt nur die Quadrate um die Karte, behält sie 7 Tage und prüft im Hintergrund, ob es neuere gibt. Antworten weder GitHub noch Overpass und ist
   nichts gespeichert, steht auf der Karte *OSM-Ladesäulen gerade nicht verfügbar, ich versuche es gleich wieder*.
 - **OpenStreetMap über Overpass**, nur wenn GitHub nichts hat (ein kostenloser öffentlicher Dienst, rücksichtsvoll genutzt): eine Anfrage für
   den ganzen Kreis (höchstens 25 km, beide Arten zugleich), nur beim Öffnen der Karte oder wenn sich ihre Mitte
@@ -445,7 +447,7 @@ und keine Statistik.
 | Spanisches Ministerium | die Nummern der umliegenden Provinzen, keine Koordinaten | Reiter Karte, Tankstellen in Spanien |
 | MIMIT, DGEG, NDW, data.gouv.fr, Digitraffic, Bundesnetzagentur | nichts über dich oder deinen Standort: die Datei des ganzen Landes wird geladen | Reiter Karte, in oder nahe diesem Land |
 | [OpenStreetMap](https://www.openstreetmap.org/)-Kacheln | die angesehenen Kartenausschnitte (von Home Assistant geholt, nicht vom Handy) | Reiter Auto und Karte |
-| GitHub (`raw.githubusercontent.com`, Branch `osm-data` dieses Repositorys) | die Namen der Quadrate von 2° um die Karte (z. B. `n44_e008`), sonst nichts | Karte, höchstens einmal pro Woche je Quadrat, der Index alle 6 Stunden |
+| GitHub (Release `osm-data` dieses Repositorys) | die Namen der Quadrate von 2° um die Karte (z. B. `n44_e008`), sonst nichts | Karte, höchstens einmal pro Woche je Quadrat, der Index alle 6 Stunden |
 | [Overpass API](https://overpass-api.de/) (OpenStreetMap; `overpass.private.coffee`, wenn ausgelastet), nur wenn GitHub nichts hat | ein Rechteck um die Gegend, in Quadraten von 0,1° (etwa 11 km), und die Abfrage nach Ladesäulen und Tankstellen | Karte, höchstens einmal pro Woche je Gegend |
 | [Nominatim](https://nominatim.openstreetmap.org/) | Name und Ort der Tankstelle, wie im Eintrag geschrieben | von selbst, für eine Station im Eintrag ohne Position; zuerst wird sie unter den Säulen oder Tankstellen um das Zuhause gesucht (Zeilen oben) |
 | [Nominatim](https://nominatim.openstreetmap.org/) | die Position des geparkten Autos (etwa 10 m) und die Sprache | nur mit eingeschalteter *ungefährer Adresse* (anfangs aus), für einen Parkplatz fern von zu Hause; jeder Ort wird einmal gefragt |
@@ -459,7 +461,7 @@ Kennzeichen werden nicht abgefragt.
 ## Quellenangaben
 
 - Karte: © [OpenStreetMap](https://www.openstreetmap.org/copyright)-Mitwirkende; Suche mit Nominatim; Vorschläge beim Tippen von [Photon](https://photon.komoot.io/) (komoot) über dieselben Daten (die [Nutzungsregeln von Nominatim](https://operations.osmfoundation.org/policies/nominatim/) verbieten Autovervollständigung).
-- Ladesäulen und Tankstellen in jedem Land: © [OpenStreetMap](https://www.openstreetmap.org/copyright)-Mitwirkende, [ODbL](https://opendatacommons.org/licenses/odbl/), über die [Overpass API](https://overpass-api.de/).
+- Ladesäulen und Tankstellen in jedem Land: © [OpenStreetMap](https://www.openstreetmap.org/copyright)-Mitwirkende, [ODbL](https://opendatacommons.org/licenses/odbl/), aus den Auszügen von [Geofabrik](https://download.geofabrik.de/) und, nur wenn diese nicht verfügbar sind, über die [Overpass API](https://overpass-api.de/). Open-Charge-Map-Punkte ohne Schlüssel: © Open-Charge-Map-Mitwirkende und ihre Datenlieferanten, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 - Ladesäulen und Kraftstoff: die Quellen unter [Länder und Quellen](#länder-und-quellen), genannt auf der Karte
   und in den Einstellungen der App. Spritpreise in Deutschland: Daten:
   [Tankerkönig](https://creativecommons.tankerkoenig.de/) / MTS-K,

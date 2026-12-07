@@ -53,7 +53,7 @@ jobs:
         run: sudo apt-get update -q && sudo apt-get install -y -q osmium-tool
       - name: Geofabrik extract
         run: |
-          curl -fsSL --retry 4 --retry-delay 30 -A "$USER_AGENT" \
+          curl -fsSL --retry 6 --retry-delay 60 --retry-all-errors -A "$USER_AGENT" \
             -o country.osm.pbf "https://download.geofabrik.de/europe/${{ matrix.country }}-latest.osm.pbf"
           ls -lh country.osm.pbf
       - name: Charging and petrol stations
