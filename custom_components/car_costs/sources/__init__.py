@@ -144,7 +144,7 @@ def _start(
 ) -> asyncio.Task[Answer | SourceError]:
     """The source asked in a task of its own, which goes on when the map has stopped waiting:
     what it brings is kept by the source and is there at the next ask."""
-    hass = tracker.hass
+    hass: HomeAssistant = tracker.hass
     running: dict[tuple[Any, ...], asyncio.Task[Answer | SourceError]]
     running = hass.data.setdefault(_RUNNING, {})
     entry = getattr(getattr(tracker, "entry", None), "entry_id", None) or id(tracker)
