@@ -1,10 +1,11 @@
 """OpenStreetMap: where the charging and petrol stations are, everywhere, with no key and no
 account.
 
-0.5.1b3: first from GitHub. Once a week a workflow of this repository asks Overpass for the whole
-of Europe and publishes squares of 2° (tools/osm_export.py, branch "osm-data"); the integration
-downloads only the squares around the map, keeps them a week and checks in the background whether
-a newer one is there. Overpass itself is only the last resort, when GitHub has nothing.
+First from GitHub: once a week the repository EdisonACDC/car-costs-data takes the stations of
+Europe from Geofabrik's extracts (with the Open Charge Map points under CC BY 4.0) and publishes
+squares of 2° in its release "data"; the integration downloads only the squares around the map,
+keeps them a week and checks in the background whether a newer one is there. Overpass itself is
+only the last resort, when GitHub has nothing.
 
 The base layer of the map: positions, plugs and opening hours, never prices. Overpass is a free
 public service, so it is asked politely: one query for the whole circle (both kinds at once),
@@ -61,9 +62,9 @@ CREDIT = "© OpenStreetMap contributors, ODbL"
 SOURCE = "openstreetmap"
 _STATE = f"{DOMAIN}_osm"
 
-# 0.5.1b3: the squares published by .github/workflows/osm-data.yml; 0.5.1b6: in the release
-# "osm-data", from Geofabrik's extracts, with the Open Charge Map points under CC BY 4.0
-DATA_URL = "https://github.com/EdisonACDC/car-costs/releases/download/osm-data/"
+# 0.5.2b1: in a repository of their own, so that HACS never sees a release of data as a version
+# of the integration: the assets of the release "data" of EdisonACDC/car-costs-data
+DATA_URL = "https://github.com/EdisonACDC/car-costs-data/releases/download/data/"
 TILE = 2  # degrees: one file
 TILE_KEEP = 7 * 24 * 3600  # a square is checked against the index after a week
 INDEX_EVERY = 6 * 3600  # the index is read again at most this often
@@ -282,7 +283,7 @@ class Busy(SourceError):
 
 # ------------------------------------------------- the squares of 2° published on GitHub
 def tile_name(lat: float, lon: float) -> str:
-    """As tools/osm_export.py: "n44_e008" covers 44–46° N, 8–10° E."""
+    """As car-costs-data's tools/osm_export.py: "n44_e008" covers 44–46° N, 8–10° E."""
     south = math.floor(lat / TILE + 1e-9) * TILE
     west = math.floor(lon / TILE + 1e-9) * TILE
     return (

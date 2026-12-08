@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.5.2b1
+
+Beta: the map's data from Geofabrik, in a repository of its own. The weekly export of OpenStreetMap now runs in [car-costs-data](https://github.com/EdisonACDC/car-costs-data) and is published in its release *data*: in car-costs there is no release of data and no workflow of data, so HACS only ever sees the versions of the integration.
+
+### English
+
+- **The map's data from car-costs-data:** every week the charging and petrol stations of each European country are taken from Geofabrik's OpenStreetMap extracts with osmium (one job per country, four at a time) and published as squares of 2° with *index.json* in the release *data* of [car-costs-data](https://github.com/EdisonACDC/car-costs-data). The map downloads only the squares around it, without asking Overpass; a country that fails keeps last week's squares.
+- **Open Charge Map without a key:** the squares also carry the Open Charge Map points released under CC BY 4.0, with their attribution. Whoever has no key of their own sees them on the map; with a key, Open Charge Map itself is asked, as before.
+- **Overpass only where the squares have nothing,** with 8 seconds in all, as in 0.5.1.
+- **Nothing for HACS to confuse:** car-costs publishes only versions of the integration; the data has its own repository.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Italiano
+
+- **I dati della mappa da car-costs-data:** ogni settimana colonnine e distributori di ogni paese europeo vengono presi dagli estratti OpenStreetMap di Geofabrik con osmium (un job per paese, quattro alla volta) e pubblicati come quadrati di 2° con *index.json* nella release *data* di [car-costs-data](https://github.com/EdisonACDC/car-costs-data). La mappa scarica solo i quadrati intorno, senza chiedere a Overpass; un paese che non riesce tiene i quadrati della settimana prima.
+- **Open Charge Map senza chiave:** i quadrati contengono anche i punti di Open Charge Map pubblicati con licenza CC BY 4.0, con la loro attribuzione. Chi non ha una chiave propria li vede sulla mappa; con una chiave si chiede a Open Charge Map stesso, come prima.
+- **Overpass solo dove i quadrati non hanno niente,** con 8 secondi in tutto, come nella 0.5.1.
+- **Niente che HACS possa confondere:** car-costs pubblica solo versioni dell'integrazione; i dati hanno una repository loro.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Deutsch
+
+- **Die Kartendaten von car-costs-data:** jede Woche werden die Ladesäulen und Tankstellen jedes europäischen Landes mit osmium aus den OpenStreetMap-Auszügen von Geofabrik genommen (ein Job pro Land, vier gleichzeitig) und als Quadrate von 2° mit *index.json* im Release *data* von [car-costs-data](https://github.com/EdisonACDC/car-costs-data) veröffentlicht. Die Karte lädt nur die Quadrate ringsum, ohne Overpass zu fragen; ein Land, das scheitert, behält die Quadrate der Vorwoche.
+- **Open Charge Map ohne Schlüssel:** die Quadrate enthalten auch die Punkte von Open Charge Map unter CC BY 4.0, mit Namensnennung. Wer keinen eigenen Schlüssel hat, sieht sie auf der Karte; mit Schlüssel wird wie bisher Open Charge Map selbst gefragt.
+- **Overpass nur, wo die Quadrate nichts haben,** mit insgesamt 8 Sekunden, wie in 0.5.1.
+- **Nichts, was HACS verwechseln kann:** car-costs veröffentlicht nur Versionen der Integration; die Daten haben ein eigenes Repository.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Čeština
+
+- **Data mapy z car-costs-data:** každý týden se nabíjecí a čerpací stanice každé evropské země berou nástrojem osmium z výřezů OpenStreetMap od Geofabriku (jedna úloha na zemi, čtyři najednou) a zveřejňují se jako čtverce 2° s *index.json* ve vydání *data* repozitáře [car-costs-data](https://github.com/EdisonACDC/car-costs-data). Mapa stahuje jen čtverce kolem sebe, bez dotazu na Overpass; země, která selže, si ponechá čtverce z minulého týdne.
+- **Open Charge Map bez klíče:** čtverce obsahují i body Open Charge Map zveřejněné pod CC BY 4.0, s uvedením autorů. Kdo nemá vlastní klíč, uvidí je na mapě; s klíčem se jako dosud ptá přímo Open Charge Map.
+- **Overpass jen tam, kde čtverce nic nemají,** celkem 8 sekund, jako v 0.5.1.
+- **Nic, co by HACS mohl splést:** car-costs zveřejňuje jen verze integrace; data mají vlastní repozitář.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
 ## 0.5.1
 
 Stable: everything of the betas 0.5.1b1 → b5, and a few fixes found on a real Home Assistant 2026.12. From 0.5.0 or from 0.5.1b5 the update keeps every setting and every entry.

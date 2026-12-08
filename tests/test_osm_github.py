@@ -2,17 +2,16 @@
 
 One evening all the public Overpass instances were down at once (502, timeouts, "runtime error:
 open64 … osm3s_osm_base") and Italy had no charging station on the map. Now a weekly workflow
-publishes squares of 2° (tools/osm_export.py) and the integration downloads only the ones around
-the map. 0.5.1b6: from Geofabrik's extracts, in the release "osm-data" (test_osm_geofabrik.py).
-fixtures/osm_tiles/ is the square of Vercelli made by the export from the stations of the recorded
-Overpass answer of tests/fixtures/overpass/vercelli.json.
+publishes squares of 2° and the integration downloads only the ones around the map. 0.5.2b1: from
+Geofabrik's extracts, in the release "data" of EdisonACDC/car-costs-data (test_osm_data.py).
+fixtures/osm_tiles/ is the square of Vercelli made by car-costs-data's export from the stations of
+the recorded Overpass answer of tests/fixtures/overpass/vercelli.json.
 """
 
 from __future__ import annotations
 
 import gzip
 import hashlib
-import importlib.util
 import json
 import re
 from dataclasses import replace
@@ -35,13 +34,6 @@ INDEX = json.loads((TILES / "index.json").read_text("utf-8"))
 SQUARE = (TILES / "n44_e008.geojson.gz").read_bytes()
 EVERY = re.compile(re.escape(osm.DATA_URL) + ".*")
 
-_spec = importlib.util.spec_from_file_location(
-    "osm_export", Path(__file__).parents[1] / "tools" / "osm_export.py"
-)
-assert _spec and _spec.loader
-export = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(export)
-
 
 @pytest.fixture
 def osm_on(monkeypatch):
@@ -60,40 +52,10 @@ def _gets(aioclient_mock) -> list[str]:
     return [str(c[1]) for c in aioclient_mock.mock_calls if str(c[1]).startswith(osm.DATA_URL)]
 
 
-# ----------------------------------------------------------------------- the export
-def test_the_squares_are_named_as_the_integration_names_them() -> None:
-    for lat, lon in [VERCELLI, (48.78, 9.18), (40.4, -3.7), (-0.5, -0.5), (64.1, -21.9)]:
-        assert export.tile_name(lat, lon) == osm.tile_name(lat, lon)
+# ----------------------------------------------------------------------- the squares
+def test_the_squares_are_named_as_the_export_names_them() -> None:
     assert osm.tile_name(*VERCELLI) == "n44_e008"
-    assert export.tile_box("n44_e008") == (44, 8, 46, 10)
-    assert export.tile_box("n38_w010") == (38, -10, 40, -8)
-    assert export.tiles_of_box(44, 8, 48, 12) == ["n44_e008", "n44_e010", "n46_e008", "n46_e010"]
-
-
-def test_only_the_tags_the_app_reads() -> None:
-    element = {
-        "type": "way",
-        "id": 7,
-        "center": {"lat": 45.3, "lon": 8.4},
-        "tags": {
-            "amenity": "charging_station",
-            "socket:type2": "2",
-            "socket:type2:output": "22 kW",
-            "operator": "Esempio",
-            "phone": "+39 000",
-            "website": "https://example.org",
-            "description": "a long text",
-        },
-    }
-    found = export.feature(element)
-    assert found["id"] == "way/7" and found["geometry"]["coordinates"] == [8.4, 45.3]
-    assert set(found["properties"]) == {
-        "amenity",
-        "socket:type2",
-        "socket:type2:output",
-        "operator",
-    }
-    assert export.feature({"type": "node", "id": 1, "tags": {"amenity": "fuel"}}) is None
+    assert osm.tile_name(40.4, -3.7) == "n40_w004" and osm.tile_name(-0.5, -0.5) == "s02_w002"
 
 
 def test_the_square_of_vercelli_says_where_it_comes_from() -> None:
@@ -106,12 +68,6 @@ def test_the_square_of_vercelli_says_where_it_comes_from() -> None:
     from_overpass = osm.parse(_fixture("vercelli.json")["elements"])
     assert {c["id"] for c in from_square[0]} == {c["id"] for c in from_overpass[0]}
     assert len(from_square[0]) == 12 and len(from_square[1]) == 19
-
-
-def test_the_same_data_gives_the_same_file(tmp_path) -> None:
-    one = export.collection("n44_e008", [], "2026-12-07T02:30:00+00:00")
-    two = export.collection("n44_e008", [], "2026-12-07T02:30:00+00:00")
-    assert one == two  # no time in the gzip header: nothing to publish when nothing changed
 
 
 # ---------------------------------------------------------------- the integration
