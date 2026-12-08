@@ -1,8 +1,8 @@
-"""0.5.1b6: the keys from the app, the cases seen on a real Home Assistant.
+"""0.5.1: the keys from the app, the cases seen on a real Home Assistant.
 
 What the app shows of a saved key (``e82f…3097``) was saved as if it were the key; and the same
 key could be written for Open Charge Map and Tankerkönig. Pasting over http is in the app
-(tools/e2e/settings_b6_checks.mjs). All keys here are made up.
+(tools/e2e/keys_051_checks.mjs). All keys here are made up.
 """
 
 from __future__ import annotations

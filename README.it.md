@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <a href="README.md">English</a> · <b>Italiano</b> · <a href="README.de.md">Deutsch</a>
+  <a href="README.md">English</a> · <b>Italiano</b> · <a href="README.de.md">Deutsch</a> · <a href="README.cs.md">Čeština</a>
 </p>
 
 <p align="center">
@@ -34,6 +34,15 @@
 <p align="center">
   <img src="docs/images/screenshots.png" alt="Schermate di Car Costs, chiaro e scuro: panoramica, registro, grafici, modulo scontrino, tablet">
 </p>
+
+<p align="center">
+  <img src="docs/images/v051-km.png" width="150" alt="Scheda km (demo)">
+  <img src="docs/images/v051-vercelli.png" width="150" alt="Mappa a Vercelli (demo)">
+  <img src="docs/images/v051-chiavi-http.png" width="150" alt="Chiavi in http (demo)">
+  <img src="docs/images/v051-auto-non-collegata.png" width="150" alt="Auto non collegata (demo)">
+</p>
+
+<p align="center"><sub>0.5.1 sul telefono (390×844): scheda km · mappa · chiavi in http · auto non collegata. Dati demo.</sub></p>
 
 <p align="center">
   <img src="docs/images/v050-auto.png" width="150" alt="Scheda Auto">
@@ -62,7 +71,7 @@
 - **Web app per il telefono** (installabile, funziona offline con l'ultimo riepilogo) e la card Lovelace `car-costs-card`.
 - **La tua auto:** batteria, ricarica, clima, serratura e posizione dalla tua integrazione auto, con i
   comandi, e ricariche riconosciute da sole.
-- Una **mappa** di colonnine e distributori in ogni paese **senza registrarsi da nessuna parte** (OpenStreetMap), con i prezzi dove c'è una fonte nazionale, insieme ai **tuoi prezzi pagati**.
+- Una **mappa** di colonnine e distributori in ogni paese (OpenStreetMap quando i suoi server pubblici rispondono, Open Charge Map con una chiave gratuita facoltativa), con i prezzi dove c'è una fonte nazionale, insieme ai **tuoi prezzi pagati**.
 - **Costo reale dei km**, **come è pagata l'auto** (anticipo, rate, maxi rata) e **tessere di ricarica**
   (anche un preset *ADAC e-Charge*), con avvisi per staccare e prima che inizi la penale di sosta.
 - **Il QR della colonnina e ⚡ Avvia e paga**, punti di ricarica per codice (DC/AC) con presa, potenza, stato e
@@ -301,37 +310,35 @@ La mappa ha lo schermo; auto, casa e destinazione sono pulsanti rotondi sopra. L
 
 ### Paesi e fonti
 
-La mappa funziona subito, **senza registrarsi da nessuna parte**: [OpenStreetMap](https://www.openstreetmap.org/)
-(tramite Overpass) dà colonnine e distributori di ogni paese, con prese e potenza dove sono mappate. Le fonti
-nazionali aggiungono prezzi e punti liberi dove li pubblicano. Le chiavi sono facoltative e aggiungono solo
-prezzi o dettagli.
+I **distributori con i prezzi** arrivano dalle fonti nazionali qui sotto, **senza alcuna chiave** (Germania: la
+chiave gratuita di Tankerkönig). Le **colonnine** arrivano da [OpenStreetMap](https://www.openstreetmap.org/)
+tramite i server pubblici Overpass, quando rispondono (sono gratuiti e a volte fermi o occupati), e da
+[Open Charge Map](https://openchargemap.org/) con la tua **chiave gratuita (facoltativa, consigliata dove non
+c'è una fonte nazionale delle colonnine, es. Italia, Spagna, Portogallo)**. Dove un paese pubblica il proprio
+registro delle colonnine, si usa anche quello.
 
 <p align="center">
   <img src="docs/images/v051-vercelli.png" width="200" alt="La mappa a Vercelli: colonnine da OpenStreetMap, prezzi carburante MIMIT (dati demo)">
   <img src="docs/images/v051-fonti.png" width="200" alt="Impostazioni: cosa c'è in ogni paese (dati demo)">
 </p>
 
-| Paese | Distributori | Colonnine | Registrazione |
+| Paese | Distributori | Colonnine | Chiave |
 |---|---|---|---|
-| Germania | prezzo ✓ [Tankerkönig](https://creativecommons.tankerkoenig.de/) con la tua chiave gratuita o l'integrazione di Home Assistant; senza: posizione ✓ (OpenStreetMap), senza prezzo | posizione ✓ (OpenStreetMap, [MobiData BW](https://www.mobidata-bw.de/), [Ladesäulenregister](https://www.bundesnetzagentur.de/DE/Fachthemen/ElektrizitaetundGas/E-Mobilitaet/Ladesaeulenkarte/start.html) della Bundesnetzagentur) · prezzo ✓ dove pubblicato · stato ✓ (MobiData BW) | solo la chiave gratuita Tankerkönig, per i prezzi del carburante |
-| Italia | prezzo ✓ [MIMIT Osservaprezzi](https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti) (prezzi delle 8:00, una volta al giorno) | posizione ✓ (OpenStreetMap) · prezzo – · stato – | nessuna |
-| Francia | prezzo ✓ [Prix des carburants](https://www.data.gouv.fr/datasets/prix-des-carburants-en-france-flux-instantane-v2-amelioree) (circa ogni 10 minuti) | posizione ✓ (OpenStreetMap, [registro IRVE](https://www.data.gouv.fr/datasets/beta-bases-nationales-des-points-de-recharge-pour-vehicules-electriques-en-france-irve)) · prezzo solo come testo del gestore · stato – | nessuna |
-| Spagna | prezzo ✓ [servizio del Ministero](https://datos.gob.es/es/catalogo/e05068001-precio-de-carburantes-en-las-gasolineras-espanolas) (ogni 30 minuti) | posizione ✓ (OpenStreetMap) · prezzo – · stato – | nessuna |
-| Portogallo (continente) | prezzo ✓ [DGEG](https://precoscombustiveis.dgeg.gov.pt/) | posizione ✓ (OpenStreetMap) · prezzo – · stato – | nessuna |
-| Paesi Bassi | posizione ✓ (OpenStreetMap) · prezzo – | posizione ✓ (OpenStreetMap, [NDW](https://opendata.ndw.nu/)) · prezzo ✓ · stato ✓ (NDW) | nessuna |
-| Finlandia | posizione ✓ (OpenStreetMap) · prezzo – | posizione ✓ (OpenStreetMap, [Digitraffic](https://www.digitraffic.fi/en/road-traffic/afir/)) · prezzo ✓ dove pubblicato · stato – | nessuna |
-| Austria, Belgio, Cechia, Danimarca, Lussemburgo, Polonia, Slovenia, Svizzera e altrove | posizione ✓ (OpenStreetMap) · prezzo – (i tuoi prezzi pagati) | posizione ✓ (OpenStreetMap) · prezzo – · stato – | nessuna |
+| Germania | prezzo ✓ [Tankerkönig](https://creativecommons.tankerkoenig.de/) con la tua chiave gratuita o l'integrazione di Home Assistant; senza: posizione ✓ (OpenStreetMap), senza prezzo | posizione ✓ (OpenStreetMap, [MobiData BW](https://www.mobidata-bw.de/), [Ladesäulenregister](https://www.bundesnetzagentur.de/DE/Fachthemen/ElektrizitaetundGas/E-Mobilitaet/Ladesaeulenkarte/start.html) della Bundesnetzagentur) · prezzo ✓ dove pubblicato · stato ✓ (MobiData BW) | chiave gratuita Tankerkönig per i prezzi del carburante · chiave Open Charge Map facoltativa |
+| Italia | prezzo ✓ [MIMIT Osservaprezzi](https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti) (prezzi delle 8:00, una volta al giorno) | posizione ✓ (OpenStreetMap) · prezzo – · stato – | distributori: nessuna · colonnine: chiave Open Charge Map (gratuita, facoltativa) per averne di più |
+| Francia | prezzo ✓ [Prix des carburants](https://www.data.gouv.fr/datasets/prix-des-carburants-en-france-flux-instantane-v2-amelioree) (circa ogni 10 minuti) | posizione ✓ (OpenStreetMap, [registro IRVE](https://www.data.gouv.fr/datasets/beta-bases-nationales-des-points-de-recharge-pour-vehicules-electriques-en-france-irve)) · prezzo solo come testo del gestore · stato – | distributori: nessuna · colonnine: chiave Open Charge Map (gratuita, facoltativa) per averne di più |
+| Spagna | prezzo ✓ [servizio del Ministero](https://datos.gob.es/es/catalogo/e05068001-precio-de-carburantes-en-las-gasolineras-espanolas) (ogni 30 minuti) | posizione ✓ (OpenStreetMap) · prezzo – · stato – | distributori: nessuna · colonnine: chiave Open Charge Map (gratuita, facoltativa) per averne di più |
+| Portogallo (continente) | prezzo ✓ [DGEG](https://precoscombustiveis.dgeg.gov.pt/) | posizione ✓ (OpenStreetMap) · prezzo – · stato – | distributori: nessuna · colonnine: chiave Open Charge Map (gratuita, facoltativa) per averne di più |
+| Paesi Bassi | posizione ✓ (OpenStreetMap) · prezzo – | posizione ✓ (OpenStreetMap, [NDW](https://opendata.ndw.nu/)) · prezzo ✓ · stato ✓ (NDW) | distributori: nessuna · colonnine: chiave Open Charge Map (gratuita, facoltativa) per averne di più |
+| Finlandia | posizione ✓ (OpenStreetMap) · prezzo – | posizione ✓ (OpenStreetMap, [Digitraffic](https://www.digitraffic.fi/en/road-traffic/afir/)) · prezzo ✓ dove pubblicato · stato – | distributori: nessuna · colonnine: chiave Open Charge Map (gratuita, facoltativa) per averne di più |
+| Austria, Belgio, Cechia, Danimarca, Lussemburgo, Polonia, Slovenia, Svizzera e altrove | posizione ✓ (OpenStreetMap) · prezzo – (i tuoi prezzi pagati) | posizione ✓ (OpenStreetMap) · prezzo – · stato – | distributori: nessuna · colonnine: chiave Open Charge Map (gratuita, facoltativa) per averne di più |
 
 - **Facoltativo, più dettagli:** [Open Charge Map](https://openchargemap.org/) con la tua chiave gratuita
   aggiunge colonnine e dettagli ovunque. Se rifiuta la chiave l'app lo dice con il link per crearne una nuova; la
   mappa funziona comunque.
-- **OpenStreetMap prima da GitHub:** una volta a settimana un workflow di questa repository prende colonnine e
-  distributori di ogni paese europeo dagli estratti di [Geofabrik](https://download.geofabrik.de/) (osmium) e
-  pubblica quadrati di 2° nella release `osm-data`, con i punti di [Open Charge Map](https://openchargemap.org/)
-  pubblicati con licenza CC BY 4.0 (mostrati a chi non ha una chiave propria); l'integrazione scarica solo i
-  quadrati attorno alla mappa, li tiene 7 giorni e controlla in background se ce ne sono di più nuovi. Se né GitHub né Overpass
-  rispondono e non c'è niente in memoria, la mappa scrive *Colonnine OSM non disponibili adesso, riprovo tra poco*.
-- **OpenStreetMap tramite Overpass**, solo se GitHub non ha niente (servizio pubblico gratuito, usato con rispetto): una sola richiesta per
+- **Se Overpass non risponde** e non c'è niente in memoria, la mappa scrive *Colonnine OSM non disponibili adesso,
+  riprovo tra poco* e richiede da sola; Open Charge Map e le fonti nazionali si vedono comunque.
+- **OpenStreetMap tramite Overpass** (servizio pubblico gratuito, usato con rispetto): una sola richiesta per
   tutto il cerchio (al massimo 25 km, colonnine e distributori insieme), solo quando si apre la mappa o ne
   cambia il centro, mai mentre la trascini; la risposta resta 7 giorni in quadrati di 0,1° nella memoria di Home
   Assistant e serve a tutti i telefoni; al massimo circa 30 richieste l'ora. Se un'istanza è occupata si prova
@@ -445,7 +452,7 @@ server o statistiche di Car Costs.
 | Ministero spagnolo | i numeri delle province vicine, nessuna coordinata | scheda Mappa, distributori in Spagna |
 | MIMIT, DGEG, NDW, data.gouv.fr, Digitraffic, Bundesnetzagentur | nulla su di te o sulla posizione: si scarica il file dell'intero paese | scheda Mappa, in quel paese o vicino |
 | Tasselli [OpenStreetMap](https://www.openstreetmap.org/) | i riquadri di mappa guardati (scaricati da Home Assistant, non dal telefono) | schede Auto e Mappa |
-| GitHub (release `osm-data` di questa repository) | i nomi dei quadrati di 2° attorno alla mappa (ad esempio `n44_e008`), nient'altro | scheda Mappa, al massimo una volta a settimana per quadrato, l'indice ogni 6 ore |
+| GitHub (`raw.githubusercontent.com`, ramo `osm-data` di questa repository) | i nomi dei quadrati di 2° attorno alla mappa (ad esempio `n44_e008`), nient'altro | scheda Mappa, al massimo una volta a settimana per quadrato, l'indice ogni 6 ore |
 | [Overpass API](https://overpass-api.de/) (OpenStreetMap; `overpass.private.coffee` se è occupato), solo se GitHub non ha niente | un riquadro attorno alla zona, in quadrati di 0,1° (circa 11 km), e la richiesta di colonnine e distributori | scheda Mappa, al massimo una volta alla settimana per zona |
 | [Nominatim](https://nominatim.openstreetmap.org/) | nome e città del distributore come scritti in una voce | da solo, per un distributore scritto in una voce senza posizione; prima lo cerca tra le colonnine o pompe intorno a casa (righe sopra) |
 | [Nominatim](https://nominatim.openstreetmap.org/) | la posizione dell'auto parcheggiata (circa 10 m) e la lingua | solo se accendi *indirizzo approssimato* (spento all'inizio), per un parcheggio lontano da casa; ogni posto è chiesto una volta |
@@ -459,7 +466,7 @@ di contratto o targhe.
 ## Attribuzioni
 
 - Mappa: © contributori [OpenStreetMap](https://www.openstreetmap.org/copyright); ricerca con Nominatim; suggerimenti mentre scrivi con [Photon](https://photon.komoot.io/) (komoot) sugli stessi dati (le [regole di Nominatim](https://operations.osmfoundation.org/policies/nominatim/) vietano il completamento automatico).
-- Colonnine e distributori in ogni paese: © contributori [OpenStreetMap](https://www.openstreetmap.org/copyright), [ODbL](https://opendatacommons.org/licenses/odbl/), dagli estratti di [Geofabrik](https://download.geofabrik.de/) e, solo se non disponibili, tramite l'[API Overpass](https://overpass-api.de/). Punti Open Charge Map senza chiave: © contributori di Open Charge Map e i loro fornitori di dati, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- Colonnine e distributori in ogni paese: © contributori [OpenStreetMap](https://www.openstreetmap.org/copyright), [ODbL](https://opendatacommons.org/licenses/odbl/), tramite l'[API Overpass](https://overpass-api.de/).
 - Colonnine e carburante: le fonti di [Paesi e fonti](#paesi-e-fonti), citate sulla mappa e nelle impostazioni
   dell'app. Carburante in Germania: Daten: [Tankerkönig](https://creativecommons.tankerkoenig.de/) / MTS-K,
   [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Italia: Fonte: MIMIT, IODL 2.0. Francia: Licence

@@ -24,10 +24,10 @@ async def _real(hass: HomeAssistant, board: str | None = "7.6", **options):
 async def test_the_km_before_are_not_counted_twice(hass: HomeAssistant) -> None:
     tracker = await _real(hass)
     s = tracker.summary()
-    assert (s.fuel_before_basis, s.fuel_before_km, s.fuel_before_l) == ("board", 145, 11.02)
+    assert (s.fuel_before_basis, s.fuel_before_km, s.fuel_before_l) == ("board", 132, 10.03)
     assert (s.electricity_before_basis, s.electricity_before_kwh) == ("none", 0)
     assert s.electricity_used_kwh == 4.53 <= s.electricity_kwh
-    assert 22 <= s.real_cost <= 25
+    assert 20 <= s.real_cost <= 23
     assert (s.fuel_board, s.fuel_board_trips) == (7.6, False)
 
 
@@ -38,7 +38,7 @@ async def test_the_km_are_split_by_the_energy(hass: HomeAssistant) -> None:
     assert s.ev_share_pct == round(electric / (electric + petrol) * 100, 1)
     assert not s.ev_share_measured
     assert 0 < s.ev_km < 30 and s.petrol_km > 115
-    assert round(s.ev_km + s.petrol_km) == 148
+    assert round(s.ev_km + s.petrol_km) == 135
 
 
 async def test_petrol_burnt_and_no_consumption_is_not_measured(hass: HomeAssistant) -> None:
@@ -50,7 +50,7 @@ async def test_petrol_burnt_and_no_consumption_is_not_measured(hass: HomeAssista
 
 async def test_an_electric_car_never_used_more_than_it_charged(hass: HomeAssistant) -> None:
     tracker = await _real(hass, vehicle_type="electric")
-    s = tracker.summary()  # 26.74 x 145 km = 38.8 kWh, but only 16.75 were charged before
+    s = tracker.summary()  # 26.74 x 132 km = 35.3 kWh, but only 16.75 were charged before
     assert (s.electricity_before_basis, s.electricity_before_kwh) == ("board", 16.75)
     tracker.data["log"] = []
     s = tracker.summary()

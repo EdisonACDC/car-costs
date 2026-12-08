@@ -51,7 +51,7 @@ def clean(key: Any) -> str | None:
 
 
 def looks_masked(key: Any) -> bool:
-    """0.5.1 b6: what the app shows (``e82f…3097``) is never a key: it is not saved."""
+    """0.5.1: what the app shows (``e82f…3097``) is never a key: it is not saved."""
     value = str(key or "").strip()
     return "…" in value or "..." in value
 
@@ -94,7 +94,7 @@ def listing(hass: HomeAssistant, entry: ConfigEntry) -> list[dict[str, Any]]:
                 "state": s.get("state"),
                 "at": s.get("at"),
                 "page": PAGES[source],
-                # 0.5.1 b6: the same key as the other source's: said, it is surely wrong
+                # 0.5.1: the same key as the other source's: said, it is surely wrong
                 "same_as": next((o for o in twins if o != source), None)
                 if source in twins
                 else None,

@@ -723,7 +723,7 @@ nav.tabs .rail-only{display:none}
 }
 .trips .trip[data-kind="mixed"] .badge { font-size: 13px; white-space: nowrap; letter-spacing: -1px; }
 
-/* 0.5.1 b2: the choices of Settings in glass: pills, lists as a sheet, steady sliders */
+/* 051b2: the choices of Settings in glass: pills, lists as a sheet, steady sliders */
 .group .choicerow{display:flex;flex-direction:column;align-items:stretch;gap:8px;padding:12px 16px}
 .group .row+.choicerow,.group .choicerow+.row,.group .choicerow+.choicerow,.group .footnote+.choicerow{border-top:1px solid var(--stroke)}
 .group .choicerow .k{color:var(--t2)}
@@ -744,7 +744,7 @@ nav.tabs .rail-only{display:none}
 .pick[aria-selected="true"]{font-weight:600}
 .pick .tick{color:var(--acc);font-size:18px}
 .group input[type=range]{touch-action:pan-y;accent-color:var(--acc);height:28px;cursor:pointer}
-/* 0.5.1 b4: Settings in parts, one open at a time; the keys typed here (administrators) */
+/* 051b4: Settings in parts, one open at a time; the keys typed here (administrators) */
 .setidx{margin-top:12px}
 .fold{margin-top:14px;overflow:hidden}
 .foldhead{display:flex;justify-content:space-between;align-items:center;gap:12px;width:100%;padding:16px 18px;font-size:17px;font-weight:650;text-align:left;color:var(--t1);background:none;border:0}

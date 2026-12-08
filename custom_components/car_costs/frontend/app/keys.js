@@ -1,4 +1,4 @@
-// Settings → Keys and sources (0.5.1 b4): the optional keys of the map, typed or pasted here,
+// Settings → Keys and sources (051b4): the optional keys of the map, typed or pasted here,
 // tried, saved and removed without opening the integration's options or restarting.
 // Administrators in the Home Assistant panel only; a key never comes back whole (e82f…3097).
 import * as auth from "./auth.js?v=__VERSION__";
@@ -14,7 +14,7 @@ const said = {};     // the last answer of "Test" / "Save", per source
 /** The empty box, filled by mountKeys (only administrators get it). */
 export const keysBox = () => (auth.EMBEDDED && auth.isAdmin() ? `<section class="group glass" id="keys-edit"></section>` : "");
 
-/** 0.5.1 b6: the clipboard can be read only in a secure context (https, localhost): Home
+/** 051: the clipboard can be read only in a secure context (https, localhost): Home
  * Assistant opened as http://homeassistant.local:8123 is not one, "Paste" would do nothing. */
 const canPaste = () => !!(window.isSecureContext && navigator.clipboard?.readText);
 /** What the app shows of a saved key (e82f…3097) is never a key. */

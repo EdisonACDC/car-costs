@@ -1,9 +1,9 @@
-// 0.5.1b6: the keys from the app on Home Assistant opened over http (http://ha-demo.test:8123
+// 0.5.1: the keys from the app on Home Assistant opened over http (http://ha-demo.test:8123
 // here; any address that is not https nor localhost): the clipboard cannot be read there, so no
 // "Paste" button that does nothing, but "incolla con Ctrl+V". The masked value shown (e82f…3097)
 // is never saved; the same key for Open Charge Map and Tankerkönig is said. On https (localhost
 // counts as such) "Paste" stays. 390×844, light and dark. Run by run.mjs, or alone:
-// node settings_b6_checks.mjs. All the data is made up.
+// node keys_051_checks.mjs. All the data is made up.
 import { chromium } from "playwright";
 import fs from "node:fs";
 import path from "node:path";
@@ -37,14 +37,14 @@ async function open(browser, url, dark) {
   return { context, page, frame, errors };
 }
 
-export async function settingsB6Checks({ fake, ok, OUT }) {
+export async function keys051Checks({ fake, ok, OUT }) {
   const port = new URL(fake.url).port;
   // a name that is not localhost: the page is not a secure context, as http://homeassistant.local
   const browser = await chromium.launch({ args: [`--host-resolver-rules=MAP ${HOST} 127.0.0.1`] });
   try {
     for (const dark of [false, true]) {
       const scheme = dark ? "dark" : "light";
-      console.log(`\n== Keys from the app over http (0.5.1b6), ${scheme} ==`);
+      console.log(`\n== Keys from the app over http (0.5.1), ${scheme} ==`);
       fake.reset();
       fake.station.realFolds = true;
       fake.station.keys = { openchargemap: SAVED, tankerkoenig: null };
@@ -77,7 +77,7 @@ export async function settingsB6Checks({ fake, ok, OUT }) {
       await tk.locator('[data-keyact="save"]').click();
       await frame.waitForFunction(() => !!document.querySelector('#keys-edit [data-key="tankerkoenig"] .keywarn'), null, { timeout: 5000 }).catch(() => {});
       const warn = flat(await tk.locator(".keywarn").textContent().catch(() => ""));
-      ok(/stessa chiave di Open Charge Map/.test(warn), `the same key, said: ${warn}`);
+      ok(/Questa è la chiave di Open Charge Map/.test(warn), `the same key, said: ${warn}`);
       ok(await ocm.locator(".keywarn").count() === 1, "on both");
       ok(/controlla/.test(flat(await tk.locator(".keymsg").textContent())), `and on saving: ${flat(await tk.locator(".keymsg").textContent())}`);
       ok(!(await frame.locator("body").innerText()).includes(SAVED), "the key never whole");
@@ -100,13 +100,46 @@ export async function settingsB6Checks({ fake, ok, OUT }) {
   }
 }
 
+/** 0.5.1: MySkoda could not sign in to Škoda: the Car tab says so (made-up state). */
+export async function carLink051Checks({ browser, fake, ok, OUT }) {
+  for (const dark of [false, true]) {
+    const scheme = dark ? "dark" : "light";
+    console.log(`
+== Car tab, the car's integration not connected (0.5.1), ${scheme} ==`);
+    fake.reset();
+    fake.station.carLink = { integration: "MySkoda", maker: "Škoda", reason: "auth" };
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true, locale: "it-IT", colorScheme: dark ? "dark" : "light" });
+    await context.addInitScript(() => { try { localStorage.setItem("car_costs_welcome", "1"); } catch { /* none */ } });
+    const page = await context.newPage();
+    const errors = [];
+    page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
+    await page.goto(`${fake.url}/host?dark=${dark ? 1 : 0}&narrow=1&lang=it`);
+    let frame = null;
+    for (let i = 0; i < 80 && !frame; i++) {
+      const found = page.frames().find((f) => f.url().includes("car_costs_static"));
+      if (found && (await found.evaluate(() => !!document.querySelector("#tabs")).catch(() => false))) frame = found;
+      else await wait(250);
+    }
+    await frame.locator('#tabs [data-tab="car"]').click();
+    await frame.locator("#car-link").waitFor({ timeout: 10000 });
+    const text = flat(await frame.locator("#car-link").textContent());
+    ok(text === "⚠️ MySkoda non collegata (accesso Škoda non riuscito) – i dati dell'auto torneranno da soli.", `said why: ${text}`);
+    ok(await frame.locator("#card-battery").count() === 0, "no empty battery card");
+    await page.screenshot({ path: path.join(OUT, `${scheme}-0517-car-link.png`) });
+    fake.station.carLink = { integration: "MySkoda", maker: "Škoda", reason: "down" };
+    ok(!errors.length, `no errors in the page${errors.length ? `: ${errors.join(" | ")}` : ""}`);
+    await context.close();
+  }
+}
+
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const OUT = path.join(here, "shots");
   fs.mkdirSync(OUT, { recursive: true });
   let failures = 0;
   const ok = (cond, msg) => { if (cond) console.log(`  ok   ${msg}`); else { failures++; console.log(`  FAIL ${msg}`); } };
   const fake = await startFake();
-  try { await settingsB6Checks({ fake, ok, OUT }); } finally { await fake.close(); }
+  const browser = await chromium.launch();
+  try { await keys051Checks({ fake, ok, OUT }); await carLink051Checks({ browser, fake, ok, OUT }); } finally { await browser.close(); await fake.close(); }
   console.log(failures ? `\n${failures} FAILED` : "\nall ok");
   process.exit(failures ? 1 : 0);
 }
