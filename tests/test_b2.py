@@ -10,6 +10,7 @@ from homeassistant.helpers import entity_registry as er
 from custom_components.car_costs import places, vehicle
 from custom_components.car_costs.const import DOMAIN
 from custom_components.car_costs.devices import HUB_KEY
+from custom_components.car_costs.sources import de
 
 from .fake_car import PREFIX, eid, make_car
 from .test_car_costs import BASE, _setup
@@ -117,6 +118,8 @@ async def test_update_time_and_refresh(hass: HomeAssistant, hass_client, aioclie
         for area in hass.data[places._AREAS]:
             area["at"] -= places.FORCE_AFTER + 1
             area["stamp"] = stamp or area["stamp"]
+        if de._TK in hass.data:  # 0.5.3: Tankerkönig at most once every 5 minutes
+            hass.data[de._TK]["last"] -= de.TK_GAP + 1
 
     older()
     await client.get(url + "&force=1")

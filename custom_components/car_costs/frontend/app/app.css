@@ -362,6 +362,7 @@ label.btn{position:relative;cursor:pointer;text-align:center}
 .footnote a{color:inherit;text-decoration:underline}
 .srcrow{padding:10px 16px;font-size:13px;display:flex;flex-direction:column;gap:3px;overflow-wrap:anywhere}
 .srcrow .srchead{display:flex;justify-content:space-between;gap:10px;align-items:flex-start}
+.srcrow .srchead{flex-wrap:wrap}.srcrow .srchead .vv.held{flex-basis:100%;order:2}  /* 053: a refusal, said in full under the name */
 .srcrow small{display:block;color:var(--t3);font-size:11.5px}
 .srcrow a{color:var(--t2)}
 .covrow{padding:10px 16px;display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;font-size:12.5px;border-top:1px solid var(--stroke)}

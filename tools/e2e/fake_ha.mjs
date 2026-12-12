@@ -3,7 +3,7 @@ import http from "node:http";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { newVehicle, command, mapData, SOURCES, COVERAGE, PICTURE, TILE, QR_STATION, POINT_STATION, withQr, plainId } from "./fake_car.mjs";
+import { newVehicle, command, mapData, SOURCES, withHeld, COVERAGE, PICTURE, TILE, QR_STATION, POINT_STATION, withQr, plainId } from "./fake_car.mjs";
 // 0.5.0rc1: what an older version saved without its code gets it (charge_qr.migrate)
 const completed = (q) => ({ ...q, short: q.short || (q.evse ? shortCode(q.evse) : null) });
 
@@ -224,7 +224,7 @@ export function startFake({ port = 0, ai = true, aiResult = null } = {}) {
     return o;
   };
   const overview = () => withMode({
-    config_entry_id: "car1", title: "Kodiaq iV", version: "0.5.0b6", sources: station.ocmBad ? SOURCES.map((x) => (x.id === "openchargemap" ? { ...x, state: "bad_key", at: null } : x)) : SOURCES, coverage: COVERAGE, app: station.app, start_date: iso(ago(92)), ref_name: "VW Passat B8", ref_fuel: "diesel", ref_consumption: 5.8,
+    config_entry_id: "car1", title: "Kodiaq iV", version: "0.5.0b6", sources: withHeld(station.ocmBad ? SOURCES.map((x) => (x.id === "openchargemap" ? { ...x, state: "bad_key", at: null } : x)) : SOURCES, station.tkHeld), coverage: COVERAGE, app: station.app, start_date: iso(ago(92)), ref_name: "VW Passat B8", ref_fuel: "diesel", ref_consumption: 5.8,
     electricity_price: 0.32, ref_fuel_price: 1.65, ev_consumption: 22, vehicle_type: "phev", currency: station.currency, away_price: station.awayPrice, language: station.language, has_repairs: false, has_depreciation: false, has_home_meter: true, has_car: station.hasCar, car_position: station.hasCar, ai_task_available: station.ai, pending_receipts: station.pending || [], doubles: station.doubles || [],
     last_station: db.log.filter((e) => e.kind === "refuel" && e.station).sort((a, b) => b.date.localeCompare(a.date))[0]?.station || null,
     cards: db.cards || [], usual_card: (db.cards || []).find((c) => c.default && !c.off)?.id || null, station_penalties: db.penalties || {},

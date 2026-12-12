@@ -17,7 +17,7 @@ from homeassistant.util import dt as dt_util
 
 from ..const import CONF_SOURCES_OFF, DOMAIN
 from . import bnetza, de, es, fi, fr, it, nl, ocm, osm, pt
-from .base import Answer, Loading, Provider, SourceError, km
+from .base import Answer, Held, Loading, Provider, SourceError, km
 from .countries import RINGS, countries_near, country_of
 from .evse import merge as merge_points
 
@@ -69,8 +69,15 @@ def _has_key(tracker: Any, provider: Provider) -> bool:
     return bool(str(tracker.opt(provider.key) or "").strip()) if provider.key else True
 
 
-def _note(hass: HomeAssistant, source: str, state: str) -> None:
-    hass.data.setdefault(_STATUS, {})[source] = (state, dt_util.utcnow().isoformat("T", "seconds"))
+def _note(hass: HomeAssistant, source: str, state: str, held: Held | None = None) -> None:
+    """(state, when, what the source said, when it is asked again)."""
+    now = dt_util.utcnow().isoformat("T", "seconds")
+    hass.data.setdefault(_STATUS, {})[source] = (
+        state,
+        now,
+        held.said if held else None,
+        held.until if held else None,
+    )
 
 
 def status(tracker: Any) -> list[dict[str, Any]]:
@@ -79,7 +86,7 @@ def status(tracker: Any) -> list[dict[str, Any]]:
     off = switched_off(tracker)
     result = []
     for p in PROVIDERS:
-        state, at = seen.get(p.id, ("unused", None))
+        state, at, said, until = (*seen.get(p.id, ("unused", None)), None, None)[:4]
         key = str(tracker.opt(p.key) or "").strip() if p.key else ""
         if p.id in off:
             state, at = "off", None
@@ -89,6 +96,8 @@ def status(tracker: Any) -> list[dict[str, Any]]:
             state, at = "needs_key", None
         elif state in ("off", "needs_key", "bad_key"):
             state, at = "unused", None
+        if state in ("off", "needs_key", "bad_key", "unused"):
+            said = until = None
         result.append(
             {
                 "id": p.id,
@@ -100,6 +109,8 @@ def status(tracker: Any) -> list[dict[str, Any]]:
                 "attribution": p.attribution,
                 "state": state,
                 "at": at,
+                "said": said,  # 0.5.3: the source's own words, when it refused
+                "until": until,  # 0.5.3: when it is asked again
                 "prices": p.prices,
                 "live": p.live,
                 "key": bool(p.key),
@@ -117,6 +128,10 @@ async def _ask(
     except Loading as err:
         _note(tracker.hass, provider.id, "loading")
         return err
+    except Held as err:  # the source said why itself, in the log
+        if err.state:
+            _note(tracker.hass, provider.id, err.state, err)
+        return err
     except SourceError as err:
         _LOGGER.warning("%s not available: %s", provider.name, err)
         _note(tracker.hass, provider.id, "error")
@@ -125,7 +140,11 @@ async def _ask(
         _LOGGER.warning("%s: unexpected data (%s)", provider.name, type(err).__name__)
         _note(tracker.hass, provider.id, "error")
         return SourceError("unexpected data")
-    _note(tracker.hass, provider.id, "error" if answer.stale else "ok")
+    if answer.held is not None:
+        if answer.held.state:
+            _note(tracker.hass, provider.id, answer.held.state, answer.held)
+    else:
+        _note(tracker.hass, provider.id, "error" if answer.stale else "ok")
     country = provider.countries[0] if len(provider.countries) == 1 else None
     answer.items = [
         {

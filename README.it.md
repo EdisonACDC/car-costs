@@ -36,6 +36,12 @@
 </p>
 
 <p align="center">
+  <img src="docs/images/v053-tankerkoenig-bloccata.png" width="150" alt="Impostazioni: Tankerkönig ha bloccato la chiave, con il motivo e quando si riprova (demo)">
+</p>
+
+<p align="center"><sub>0.5.3: chiave bloccata da Tankerkönig, con quando si riprova. Dati demo.</sub></p>
+
+<p align="center">
   <img src="docs/images/v052-estrazione.png" width="150" alt="Mappa: la data dell'estrazione MIMIT (demo)">
   <img src="docs/images/v0522-prezzi-vecchi.png" width="150" alt="Mappa: prezzi con più di due giorni in arancione (demo)">
 </p>
@@ -101,6 +107,8 @@
   [chiave API Tankerkönig](https://creativecommons.tankerkoenig.de/) gratuita o l'integrazione Tankerkönig di Home
   Assistant. La mappa in sé non chiede chiavi: le posizioni di colonnine e distributori arrivano ovunque da
   OpenStreetMap; una chiave gratuita [Open Charge Map](https://openchargemap.org/) aggiunge solo dettagli.
+  Con la stessa chiave dell'integrazione Tankerkönig di Home Assistant si usano solo i suoi sensori; con una chiave
+  propria Tankerkönig viene chiesto al massimo una volta ogni 5 minuti.
 - **Facoltativi:** una presa o wallbox con sensore kWh; Nabu Casa o un indirizzo esterno per usare l'app del
   telefono fuori casa.
 

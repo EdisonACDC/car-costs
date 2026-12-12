@@ -1051,10 +1051,19 @@ function keysHtml(list) {
 
 /** Settings: which country has what, the optional keys, then every source of prices, its state,
  * and the words its licence asks for. */
+/** 053: "in 25 min", "in 1 h": when a source that refused is asked again. */
+export function waitLabel(until, now = Date.now()) {
+  const min = Math.max(1, Math.ceil((Date.parse(until) - now) / 60000));
+  return min < 60 ? t("src_wait_min", { n: min }) : t("src_wait_h", { n: Math.round(min / 60) });
+}
+const HELD = new Set(["blocked", "refused"]);
+
 export function sourcesHtml(list, coverage, keysPart = "") {
   if (!list?.length) return keysPart;
-  const state = (s) => (s.state === "unused" ? t("src_state_unused") : t(`src_state_${s.state}`, { time: s.at ? clockLabel(s.at) : "" }));
-  const line = (s) => `<div class="srcrow"><div class="srchead"><span>${esc(s.name)}<small>${esc(s.countries.join(", ") || t("src_everywhere"))} · ${esc(t(s.kind === "fuel" ? "map_fuel" : "map_chargers"))}</small></span><span class="vv ${s.state === "error" ? "neg" : ""}">${esc(state(s))}</span></div>
+  const state = (s) => (s.state === "unused" ? t("src_state_unused")
+    : HELD.has(s.state) ? t(`src_state_${s.state}`, { wait: s.until ? waitLabel(s.until) : "", said: s.said || "" })
+    : t(`src_state_${s.state}`, { time: s.at ? clockLabel(s.at) : "" }));
+  const line = (s) => `<div class="srcrow"><div class="srchead"><span>${esc(s.name)}<small>${esc(s.countries.join(", ") || t("src_everywhere"))} · ${esc(t(s.kind === "fuel" ? "map_fuel" : "map_chargers"))}</small></span><span class="vv ${s.state === "error" || HELD.has(s.state) ? "neg" : ""} ${HELD.has(s.state) || s.state === "ha_sensors" ? "held" : ""}">${esc(state(s))}</span></div>
     <a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.attribution)}</a><small>${esc(s.license)}</small></div>`;
   // an administrator types the keys here (keys.js); the others only see whether there is one
   return `${keysPart || keysHtml(list)}${coverageHtml(coverage)}<section class="group glass" id="sources"><h3>${esc(t("src_title"))}</h3>${list.map(line).join("")}<div class="footnote">${esc(t("src_note"))}</div></section>`;
