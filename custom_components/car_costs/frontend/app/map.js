@@ -233,9 +233,20 @@ export function whenLabel(iso) {
   const day = relativeDay(dateOnly ? iso.slice(0, 10) : isoDay(new Date(iso))).toLocaleLowerCase();
   return dateOnly ? day : t("map_at", { day, time: clockLabel(iso) });
 }
+/** 052b2: whole days since the prices were taken; more than OLD_DAYS is said in orange. */
+const OLD_DAYS = 2;
+export function daysOld(iso, now = new Date()) {
+  if (!iso) return 0;
+  const day = (d) => Date.UTC(d.getFullYear(), d.getMonth(), d.getDate());
+  return Math.round((day(now) - day(new Date(iso))) / 86400000);
+}
+const isOld = (iso) => daysOld(iso) > OLD_DAYS;
+const oldText = (iso) => t("map_prices_days", { n: daysOld(iso) });
 const hasPrice = (kind, item) => (kind === "fuel" ? Object.values(item.prices).some((p) => p != null) : item.price != null || !!item.price_text);
 const priceTime = (kind, item) => (hasPrice(kind, item) && item.price_at ? t("map_prices_from", { when: whenLabel(item.price_at) }) : "");
-const metaLine = (kind, item) => `<div class="d meta"><span class="src">${esc(origin(item))}</span>${esc(priceTime(kind, item))}</div>`;
+const priceTimeHtml = (kind, item) => (hasPrice(kind, item) && item.price_at && isOld(item.price_at)
+  ? `<span class="oldprice">${esc(oldText(item.price_at))}</span>` : esc(priceTime(kind, item)));
+const metaLine = (kind, item) => `<div class="d meta"><span class="src">${esc(origin(item))}</span>${priceTimeHtml(kind, item)}</div>`;
 
 /** The fuels that have a price around here; where none has, the usual three. */
 function grades() {
@@ -548,11 +559,13 @@ function bar() {
   const times = ["chargers", "fuel"].filter((k) => view[k]).map((k) => data.updated?.[k]).filter(Boolean).sort();
   const names = [...new Set(shownSources().map((p) => p.name))];   // OpenStreetMap gives both kinds
   const today = times.length && isoDay(new Date(times[0])) === isoDay(new Date());
-  const since = !times.length ? "" : today ? t("map_updated", { time: clockLabel(times[0]) }) : t("map_updated_on", { when: whenLabel(times[0]) });
+  const old = times.length && isOld(times[0]);   // 052b2: older than two days, in orange
+  const since = !times.length || old ? "" : today ? t("map_updated", { time: clockLabel(times[0]) }) : t("map_updated_on", { when: whenLabel(times[0]) });
   const text = [since, ...names].filter(Boolean).join(" · ");
+  const oldHtml = old ? `<span class="oldprice" title="${esc(t("map_updated_on", { when: whenLabel(times[0]) }))}">${esc(oldText(times[0]))}</span>${names.length ? " · " : ""}` : "";
   const coming = [...new Set(["chargers", "fuel"].filter((k) => view[k]).flatMap(pendingIds).map((id) => provider(id).name))];
   const more = coming.length ? `<span class="coming" id="map-coming"><span class="spin small"></span>${esc(t("map_coming", { names: coming.join(", ") }))}</span>` : "";
-  return `<div class="pricebar"><span id="map-updated">${esc(text)}</span>${more}<button class="chip ${busy ? "turning" : ""}" data-refresh aria-label="${esc(t("map_refresh"))}" title="${esc(t("map_refresh"))}" ${busy ? "disabled" : ""}><span>↻</span></button></div>`;
+  return `<div class="pricebar"><span id="map-updated">${oldHtml}${esc(text)}</span>${more}<button class="chip ${busy ? "turning" : ""}" data-refresh aria-label="${esc(t("map_refresh"))}" title="${esc(t("map_refresh"))}" ${busy ? "disabled" : ""}><span>↻</span></button></div>`;
 }
 function drawBar() { const el = $("#mapbar"); if (el) el.innerHTML = bar(); }
 
@@ -941,7 +954,7 @@ function details(kind, item, { highlight = null } = {}) {
     item.hours && item.hours !== "24/7" && [t("map_hours"), item.hours],
     item.hours === "24/7" && [t("map_hours"), "24/7"],
     item.price_sources?.kwh && [t("map_price_from"), provider(item.price_sources.kwh).name],
-    hasPrice(kind, item) && item.price_at && [t("map_time"), whenLabel(item.price_at)],
+    hasPrice(kind, item) && item.price_at && [t("map_time"), isOld(item.price_at) ? `${oldText(item.price_at)} · ${whenLabel(item.price_at)}` : whenLabel(item.price_at)],
     [t("map_source"), origin(item)],
     item.credit && [t("map_credit"), item.credit],
   ];

@@ -1,6 +1,9 @@
 """Italy: MIMIT "Osservaprezzi carburanti", the open data of the Ministry (IODL 2.0).
 
-Two files a day, the prices as they were at 8 in the morning. Since 10 February 2026 the fields
+Two files a day, the prices as they were at 8 in the morning. The file of a day comes out the
+next morning, at about a quarter to nine: read once a day after 9:30, never kept longer than a
+day, and asked again every two hours while it is older than that (0.5.2b2: a file kept on the way,
+or not yet out, kept the prices of a week before). Since 10 February 2026 the fields
 are separated by "|"; the separator is read from the header, so the older ";" still works.
 """
 
@@ -25,6 +28,8 @@ ZONE = "Europe/Rome"
 # premium and special products are left out: they are not what the filters mean
 GRADES = {"benzina": "e5", "gasolio": "diesel", "gpl": "lpg", "metano": "cng"}
 TOO_OLD = timedelta(days=30)
+OUT_AT = (9, 30)  # the morning's file is out by then (it usually comes at about 8:45)
+NO_CACHE = {"Cache-Control": "no-cache", "Pragma": "no-cache"}
 
 
 def read_csv(path: Path) -> tuple[str | None, Iterator[dict[str, str]]]:
@@ -90,20 +95,41 @@ def parse(prices_file: Path, stations_file: Path) -> tuple[list[Any], str | None
 
 
 async def fetch(hass: HomeAssistant, work: Path) -> None:
-    await download(hass, PRICES, work / "prices.csv")
-    await download(hass, STATIONS, work / "stations.csv")
+    await download(hass, PRICES, work / "prices.csv", NO_CACHE)
+    await download(hass, STATIONS, work / "stations.csv", NO_CACHE)
+
+
+def _out(now: float) -> datetime:
+    """When the newest file came out: this morning after OUT_AT, else yesterday's."""
+    local = datetime.fromtimestamp(now, ZoneInfo(ZONE))
+    out = local.replace(hour=OUT_AT[0], minute=OUT_AT[1], second=0, microsecond=0)
+    return out if local >= out else out - timedelta(days=1)
 
 
 def due(fetched: float, now: float) -> bool:
     """Once a day, after the morning's file is out."""
-    local = datetime.fromtimestamp(now, ZoneInfo(ZONE))
-    out = local.replace(hour=8, minute=30, second=0, microsecond=0)
-    if local < out:
-        out -= timedelta(days=1)
-    return fetched < out.timestamp()
+    return fetched < _out(now).timestamp()
 
 
-DATA = National("mimit", fetch, lambda work: parse(work / "prices.csv", work / "stations.csv"), due)
+def behind(at: str | None, now: float) -> bool:
+    """The kept prices are older than the newest file (of the day before it came out)."""
+    if not at:
+        return True
+    try:
+        day = datetime.fromisoformat(at).date()
+    except ValueError:
+        return True
+    return day < _out(now).date() - timedelta(days=1)
+
+
+DATA = National(
+    "mimit",
+    fetch,
+    lambda work: parse(work / "prices.csv", work / "stations.csv"),
+    due,
+    behind,
+    max_keep=24 * 3600,
+)
 
 
 async def mimit(tracker: Any, lat: float, lon: float, radius: int, force: bool) -> Answer:

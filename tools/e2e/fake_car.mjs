@@ -140,10 +140,10 @@ export const COVERAGE = [
 
 /** Italy (0.5.1b1: Vercelli): yesterday's prices at 8, LPG and CNG; the charging stations only
  * OpenStreetMap knows, without prices (demo data, invented). */
-function italy(url, now, ocmBad = false) {
+function italy(url, now, ocmBad = false, priceDays = 1) {
   const radius = Number(url.searchParams.get("radius") || 10);
   const home = { lat: 45.3206, lon: 8.4187 };
-  const morning = new Date(); morning.setDate(morning.getDate() - 1); morning.setHours(8, 0, 0, 0);
+  const morning = new Date(); morning.setDate(morning.getDate() - priceDays); morning.setHours(8, 0, 0, 0);  // 052b2: station.priceDays
   const pump = (id, name, dlat, km, prices, served = {}) => ({ id, name, address: "Via Esempio 1, Vercelli", lat: home.lat + dlat, lon: home.lon + dlat, km, open: null, prices, served, source: "mimit", provider: "mimit", country: "IT", currency: "EUR", price_at: morning.toISOString() });
   const osm = (id, dlat, dlon, km, o) => ({ id, name: null, operator: null, address: "", lat: home.lat + dlat, lon: home.lon + dlon, km, total: 2, free: null, price: null, extra_fees: false, price_text: null, fee: null, customers: false, hours: null,
     source: "openstreetmap", provider: "openstreetmap", country: "IT", currency: "EUR", price_at: null, credit: "© OpenStreetMap contributors, ODbL", ac_kw: null, dc_kw: null, plugs: [], mine: null, fit: null, kw_car: null, points: [], cards: [], qr: [], ...o });
@@ -188,7 +188,7 @@ export function mapData(url, log, station = {}, db = {}) {
 }
 
 function aroundHome(url, log, station, db) {
-  if (station.italy) return slowOsm(italy(url, new Date().toISOString(), !!station.ocmBad), station);
+  if (station.italy) return slowOsm(italy(url, new Date().toISOString(), !!station.ocmBad, station.priceDays ?? 1), station);
   const radius = Number(url.searchParams.get("radius") || 10);
   const kind = url.searchParams.get("center") === "home" ? "home" : "car";
   const home = { lat: 51.623, lon: 10.69 }, car = { lat: 51.621, lon: 10.662, at: new Date(new Date().setHours(0, 5, 0, 0)).toISOString(), status: "parked" };

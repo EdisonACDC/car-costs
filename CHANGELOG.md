@@ -1,5 +1,41 @@
 # Changelog
 
+## 0.5.2b2
+
+Beta: the Italian prices stood still. In Vercelli on 12 December the map still said *Prezzi di 6 dic alle 08:00*: the MIMIT file had not been read again for six days, and nothing said how old the prices were.
+
+### English
+
+- **MIMIT once a day, for sure:** the file of the Ministry comes out at about 8:45 with the prices of the day before. It is read after 9:30 (it was 8:30, sometimes before the new file was out), never kept longer than 24 hours, and while the file is older than it should be it is asked again every two hours, without any cache on the way.
+- **A download that never ends is started again:** after 30 minutes it is stopped and started anew, with a line in the log; meanwhile the map shows the prices it has.
+- **Old prices are said, in orange:** prices older than two days show *prices from 6 days ago* in orange, in the bar of the map and in the list; the date is in the station's details. Yesterday's MIMIT prices (the usual) stay as before.
+- **The other daily sources:** France and Spain are asked live (every 5 and 30 minutes), Portugal every 6 hours and now never kept longer than 24 hours.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Italiano
+
+- **MIMIT una volta al giorno, davvero:** il file del Ministero esce verso le 8:45 con i prezzi del giorno prima. Viene letto dopo le 9:30 (prima alle 8:30, a volte prima che uscisse il file nuovo), non resta mai in memoria più di 24 ore, e finché il file è più vecchio del dovuto viene richiesto ogni due ore, senza cache intermedie.
+- **Un download che non finisce riparte:** dopo 30 minuti viene fermato e ricominciato, con una riga nel log; intanto la mappa mostra i prezzi che ha.
+- **I prezzi vecchi si vedono, in arancione:** i prezzi con più di due giorni mostrano *prezzi di 6 giorni fa* in arancione, nella barra della mappa e nella lista; la data è nei dettagli del distributore. I prezzi MIMIT di ieri (il caso normale) restano come prima.
+- **Le altre fonti giornaliere:** Francia e Spagna vengono chieste in diretta (ogni 5 e 30 minuti), il Portogallo ogni 6 ore e ora mai tenuto oltre 24 ore.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Deutsch
+
+- **MIMIT einmal am Tag, sicher:** die Datei des Ministeriums erscheint gegen 8:45 mit den Preisen des Vortags. Sie wird nach 9:30 gelesen (vorher 8:30, manchmal bevor die neue Datei da war), nie länger als 24 Stunden behalten, und solange die Datei älter ist als sie sein sollte, wird sie alle zwei Stunden neu angefragt, ohne Zwischenspeicher.
+- **Ein Download, der nicht endet, startet neu:** nach 30 Minuten wird er abgebrochen und neu begonnen, mit einer Zeile im Log; derweil zeigt die Karte die vorhandenen Preise.
+- **Alte Preise werden gesagt, in Orange:** Preise älter als zwei Tage zeigen *Preise von vor 6 Tagen* in Orange, in der Leiste der Karte und in der Liste; das Datum steht in den Details der Tankstelle. Die MIMIT-Preise von gestern (der Normalfall) bleiben wie bisher.
+- **Die anderen täglichen Quellen:** Frankreich und Spanien werden live gefragt (alle 5 und 30 Minuten), Portugal alle 6 Stunden und jetzt nie länger als 24 Stunden behalten.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Čeština
+
+- **MIMIT jednou denně, spolehlivě:** soubor ministerstva vychází kolem 8:45 s cenami předchozího dne. Čte se po 9:30 (dříve v 8:30, někdy dřív, než nový soubor vyšel), nikdy se neuchovává déle než 24 hodin a dokud je soubor starší, než má být, stahuje se znovu každé dvě hodiny, bez mezipaměti po cestě.
+- **Stahování, které neskončí, se spustí znovu:** po 30 minutách se zastaví a začne znovu, s řádkem v logu; mapa mezitím ukazuje ceny, které má.
+- **Staré ceny se ohlásí oranžově:** ceny starší než dva dny ukazují *ceny staré 6 dní* oranžově, v liště mapy i v seznamu; datum je v podrobnostech stanice. Včerejší ceny MIMIT (běžný stav) zůstávají jako dosud.
+- **Ostatní denní zdroje:** Francie a Španělsko se ptají živě (každých 5 a 30 minut), Portugalsko každých 6 hodin a nyní se nikdy neuchovává déle než 24 hodin.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
 ## 0.5.2b1
 
 Beta: the map's data from Geofabrik, in a repository of its own. The weekly export of OpenStreetMap now runs in [car-costs-data](https://github.com/EdisonACDC/car-costs-data) and is published in its release *data*: in car-costs there is no release of data and no workflow of data, so HACS only ever sees the versions of the integration.
