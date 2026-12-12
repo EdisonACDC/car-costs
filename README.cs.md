@@ -25,6 +25,12 @@
 </p>
 
 <p align="center">
+  <img src="docs/images/v053-tankerkoenig-bloccata.png" width="150" alt="Nastavení: Tankerkönig zablokoval klíč, s důvodem a dalším pokusem (ukázka)">
+</p>
+
+<p align="center"><sub>0.5.3: klíč zablokovaný Tankerkönigem, s dalším pokusem. Ukázková data.</sub></p>
+
+<p align="center">
   <img src="docs/images/v052-estrazione.png" width="150" alt="Mapa: den výpisu MIMIT (ukázka)">
   <img src="docs/images/v0522-prezzi-vecchi.png" width="150" alt="Mapa: ceny starší než dva dny oranžově (ukázka)">
 </p>

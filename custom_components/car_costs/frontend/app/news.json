@@ -1,39 +1,27 @@
 {
- "version": "0.5.2",
+ "version": "0.5.3",
  "en": [
-  "The map's data from car-costs-data: every week the charging and petrol stations of each European country are taken from Geofabrik's OpenStreetMap extracts and published as squares of 2° in the release *data* of car-costs-data. The map downloads only the squares around it, without waiting for Overpass; Overpass is asked only where the squares have nothing. In this repository there is no release of data, so HACS only ever sees versions.",
-  "Open Charge Map without a key: the squares can carry the Open Charge Map points under CC BY 4.0, with their attribution; with a key of your own Open Charge Map itself is asked, as before.",
-  "MIMIT every morning: the file of the Ministry comes out between 8 and 10 with the prices of the day before. It is read from 8; while it is older than yesterday's it is asked again every hour until noon, with *If-Modified-Since* (an unchanged file is not downloaded again); it is never kept longer than 24 hours. A download that does not end in 30 minutes is started again.",
-  "The day of the extraction: the Italian prices say *Extract of 11/12*, the day of the MIMIT file, no longer an hour that the file does not have.",
-  "Old prices in orange: prices older than two days say *prices from 6 days ago* in orange, in the bar of the map and in the list.",
-  "Portugal is never kept longer than 24 hours; France and Spain are asked live, as before.",
+  "Tankerkönig no longer blocks the key: the map asked Tankerkönig at every move, and the key, also used by Home Assistant's own Tankerkönig integration, was blocked for too many requests. Now: - with the same key as Home Assistant's Tankerkönig integration only its sensors are used, and Tankerkönig is not asked; - with a key of its own, at most one request every 5 minutes, once for 25 km around (only list.php), kept; - after a refusal, not again for 15 minutes, then 30, then every hour.",
+  "Tankerkönig's own words: the log writes what Tankerkönig answered (without the key), and *Settings → Sources* says *key blocked for too many requests, trying again in 25 min*, or the words of the refusal.",
+  "MIMIT, the day of the extraction: after the update the map could still say *Prices of 10 Dec at 08:00* from the data kept by an older version. Now it always says *Extract of 11/12*, the day of the MIMIT file, and data kept by an older version is downloaded again at once.",
   "☕ ko-fi.com/edisonacdc"
  ],
  "it": [
-  "I dati della mappa da car-costs-data: ogni settimana colonnine e distributori di ogni paese europeo vengono presi dagli estratti OpenStreetMap di Geofabrik e pubblicati come quadrati di 2° nella release *data* di car-costs-data. La mappa scarica solo i quadrati intorno, senza aspettare Overpass; Overpass viene chiesto solo dove i quadrati non hanno niente. In questa repository non ci sono release di dati, quindi HACS vede solo versioni.",
-  "Open Charge Map senza chiave: i quadrati possono contenere i punti di Open Charge Map in CC BY 4.0, con la loro attribuzione; con una chiave propria si chiede a Open Charge Map stesso, come prima.",
-  "MIMIT ogni mattina: il file del Ministero esce tra le 8 e le 10 con i prezzi del giorno prima. Viene letto dalle 8; finché è più vecchio di quello di ieri viene richiesto ogni ora fino alle 12, con *If-Modified-Since* (un file non cambiato non viene riscaricato); non resta mai in memoria più di 24 ore. Un download che non finisce in 30 minuti riparte.",
-  "La data dell'estrazione: i prezzi italiani dicono *Estrazione del 11/12*, il giorno del file MIMIT, non più un'ora che il file non ha.",
-  "Prezzi vecchi in arancione: i prezzi con più di due giorni dicono *prezzi di 6 giorni fa* in arancione, nella barra della mappa e nella lista.",
-  "Il Portogallo non resta mai in memoria più di 24 ore; Francia e Spagna vengono chieste in diretta, come prima.",
+  "Tankerkönig non blocca più la chiave: la mappa chiedeva a Tankerkönig a ogni spostamento, e la chiave, usata anche dall'integrazione Tankerkönig di Home Assistant, veniva bloccata per troppe richieste. Ora: - con la stessa chiave dell'integrazione Tankerkönig di Home Assistant si usano solo i suoi sensori, e Tankerkönig non viene chiesto; - con una chiave propria, al massimo una richiesta ogni 5 minuti, una volta per 25 km intorno (solo list.php), tenuta in memoria; - dopo un rifiuto, non prima di 15 minuti, poi 30, poi ogni ora.",
+  "Le parole di Tankerkönig: il log scrive cosa ha risposto Tankerkönig (senza la chiave), e *Impostazioni → Fonti* dice *chiave bloccata per troppe richieste, riprovo tra 25 min*, oppure le parole del rifiuto.",
+  "MIMIT, la data dell'estrazione: dopo l'aggiornamento la mappa poteva ancora dire *Prezzi di 10 dic alle 08:00* dai dati tenuti da una versione precedente. Ora dice sempre *Estrazione del 11/12*, il giorno del file MIMIT, e i dati di una versione precedente vengono riscaricati subito.",
   "☕ ko-fi.com/edisonacdc"
  ],
  "de": [
-  "Die Kartendaten von car-costs-data: jede Woche werden die Ladesäulen und Tankstellen jedes europäischen Landes aus den OpenStreetMap-Auszügen von Geofabrik genommen und als Quadrate von 2° im Release *data* von car-costs-data veröffentlicht. Die Karte lädt nur die Quadrate ringsum, ohne auf Overpass zu warten; Overpass wird nur gefragt, wo die Quadrate nichts haben. In diesem Repository gibt es kein Release mit Daten, HACS sieht also nur Versionen.",
-  "Open Charge Map ohne Schlüssel: die Quadrate können die Punkte von Open Charge Map unter CC BY 4.0 enthalten, mit Namensnennung; mit eigenem Schlüssel wird wie bisher Open Charge Map selbst gefragt.",
-  "MIMIT jeden Morgen: die Datei des Ministeriums erscheint zwischen 8 und 10 Uhr mit den Preisen des Vortags. Sie wird ab 8 Uhr gelesen; solange sie älter ist als die von gestern, wird sie bis 12 Uhr stündlich neu angefragt, mit *If-Modified-Since* (eine unveränderte Datei wird nicht erneut geladen); sie wird nie länger als 24 Stunden behalten. Ein Download, der nicht in 30 Minuten endet, startet neu.",
-  "Der Tag des Auszugs: die italienischen Preise sagen *Stand vom 11.12.*, den Tag der MIMIT-Datei, nicht mehr eine Uhrzeit, die die Datei nicht hat.",
-  "Alte Preise in Orange: Preise älter als zwei Tage sagen *Preise von vor 6 Tagen* in Orange, in der Leiste der Karte und in der Liste.",
-  "Portugal wird nie länger als 24 Stunden behalten; Frankreich und Spanien werden wie bisher live gefragt.",
+  "Tankerkönig sperrt den Schlüssel nicht mehr: die Karte fragte Tankerkönig bei jeder Bewegung, und der Schlüssel, den auch die Tankerkönig-Integration von Home Assistant nutzt, wurde wegen zu vieler Anfragen gesperrt. Jetzt: - mit demselben Schlüssel wie die Tankerkönig-Integration von Home Assistant werden nur deren Sensoren genutzt, Tankerkönig wird nicht gefragt; - mit eigenem Schlüssel höchstens eine Anfrage alle 5 Minuten, einmal für 25 km ringsum (nur list.php), gespeichert; - nach einer Ablehnung erst wieder nach 15 Minuten, dann 30, dann stündlich.",
+  "Tankerkönigs eigene Worte: das Log schreibt, was Tankerkönig geantwortet hat (ohne den Schlüssel), und *Einstellungen → Quellen* sagt *Schlüssel wegen zu vieler Anfragen gesperrt, neuer Versuch in 25 Min.* oder die Worte der Ablehnung.",
+  "MIMIT, der Tag des Auszugs: nach dem Update konnte die Karte noch *Preise vom 10. Dez. um 08:00* aus den Daten einer früheren Version zeigen. Jetzt zeigt sie immer *Stand vom 11.12.*, den Tag der MIMIT-Datei, und Daten einer früheren Version werden sofort neu geladen.",
   "☕ ko-fi.com/edisonacdc"
  ],
  "cs": [
-  "Data mapy z car-costs-data: každý týden se nabíjecí a čerpací stanice každé evropské země berou z výřezů OpenStreetMap od Geofabriku a zveřejňují jako čtverce 2° ve vydání *data* repozitáře car-costs-data. Mapa stahuje jen čtverce kolem sebe, bez čekání na Overpass; Overpass se ptá jen tam, kde čtverce nic nemají. V tomto repozitáři nejsou vydání s daty, takže HACS vidí jen verze.",
-  "Open Charge Map bez klíče: čtverce mohou obsahovat body Open Charge Map pod CC BY 4.0, s uvedením autorů; s vlastním klíčem se jako dosud ptá přímo Open Charge Map.",
-  "MIMIT každé ráno: soubor ministerstva vychází mezi 8. a 10. hodinou s cenami předchozího dne. Čte se od 8 hodin; dokud je starší než včerejší, stahuje se znovu každou hodinu do poledne, s *If-Modified-Since* (nezměněný soubor se znovu nestahuje); nikdy se neuchovává déle než 24 hodin. Stahování, které neskončí do 30 minut, se spustí znovu.",
-  "Den výpisu: italské ceny říkají *Výpis z 11. 12.*, den souboru MIMIT, už ne hodinu, kterou soubor nemá.",
-  "Staré ceny oranžově: ceny starší než dva dny říkají *ceny staré 6 dní* oranžově, v liště mapy i v seznamu.",
-  "Portugalsko se nikdy neuchovává déle než 24 hodin; Francie a Španělsko se jako dosud ptají živě.",
+  "Tankerkönig už klíč neblokuje: mapa se ptala Tankerkönigu při každém posunu a klíč, který používá i integrace Tankerkönig v Home Assistantu, byl zablokován kvůli příliš mnoha dotazům. Nyní: - se stejným klíčem jako integrace Tankerkönig v Home Assistantu se používají jen její senzory a Tankerkönig se neptá; - s vlastním klíčem nejvýše jeden dotaz za 5 minut, jednou pro 25 km kolem (jen list.php), uložený; - po odmítnutí znovu až za 15 minut, pak za 30, pak každou hodinu.",
+  "Vlastní slova Tankerkönigu: log zapíše, co Tankerkönig odpověděl (bez klíče), a *Nastavení → Zdroje* říká *klíč zablokován kvůli příliš mnoha dotazům, další pokus za 25 min*, nebo slova odmítnutí.",
+  "MIMIT, den výpisu: po aktualizaci mohla mapa ještě ukazovat *Ceny z 10. pro. v 08:00* z dat starší verze. Nyní vždy říká *Výpis z 11. 12.*, den souboru MIMIT, a data starší verze se hned stáhnou znovu.",
   "☕ ko-fi.com/edisonacdc"
  ]
 }

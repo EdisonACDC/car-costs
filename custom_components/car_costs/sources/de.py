@@ -2,19 +2,26 @@
 
 from __future__ import annotations
 
+import json
 import logging
+import time
+from datetime import UTC, datetime
 from typing import Any
 
+import aiohttp
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.util import dt as dt_util
 
 from ..const import CONF_TANKERKOENIG_KEY, DOMAIN
 from .base import (
     CHARGER_TTL,
-    FUEL_TTL,
     SLOW_TIMEOUT,
     TIMEOUT,
+    USER_AGENT,
     Answer,
+    Held,
     Provider,
     SourceError,
     area,
@@ -38,6 +45,14 @@ MOBIDATA = "https://api.mobidata-bw.de/ocpdb/api/public/ocpi/3.0"
 TANKERKOENIG = "https://creativecommons.tankerkoenig.de/json/list.php"
 
 _PRICES = f"{DOMAIN}_charging_prices"
+_TK = f"{DOMAIN}_tankerkoenig"
+# 0.5.3: one key is good for a limited number of requests; asked for every move of the map it
+# was blocked. At most one request every 5 minutes, for 25 km around; after a refusal not
+# again for 15 minutes, then 30, then an hour.
+TK_GAP = 5 * 60
+TK_RADIUS = 25
+TK_WAITS = (15 * 60, 30 * 60, 60 * 60)
+BLOCKED = ("too many", "rate", "limit", "block", "sperr", "zu viele", "quota")
 
 
 # ----------------------------------------------------------------- MobiData BW
@@ -251,29 +266,111 @@ def parse_tankerkoenig(data: dict[str, Any]) -> list[dict[str, Any]]:
     return result
 
 
+class Refused(SourceError):
+    """Tankerkönig answered, but without the stations: its words, without the key."""
+
+    def __init__(self, said: str, status: int) -> None:
+        super().__init__(said)
+        self.said, self.status = said, status
+
+
+def ha_keys(hass: HomeAssistant) -> set[str]:
+    """The keys of Home Assistant's own Tankerkönig integration."""
+    return {
+        str(entry.data.get("api_key") or "").strip()
+        for entry in hass.config_entries.async_entries("tankerkoenig")
+    }
+
+
+async def _list(hass: HomeAssistant, key: str, lat: float, lon: float) -> list[dict[str, Any]]:
+    params: dict[str, str | float] = {
+        "lat": lat,
+        "lng": lon,
+        "rad": TK_RADIUS,
+        "sort": "dist",
+        "type": "all",
+        "apikey": key,
+    }
+    session = async_get_clientsession(hass)
+    try:
+        async with session.get(
+            TANKERKOENIG,
+            params=params,
+            headers={"User-Agent": USER_AGENT, "Accept": "application/json"},
+            timeout=TIMEOUT,
+        ) as response:
+            status, body = response.status, await response.text()
+    except (aiohttp.ClientError, TimeoutError, UnicodeDecodeError) as err:
+        raise SourceError(type(err).__name__) from None  # the address carries the key
+    try:
+        data = json.loads(body)
+    except ValueError:
+        data = None
+    if status == 200 and isinstance(data, dict) and data.get("ok"):
+        return parse_tankerkoenig(data)
+    said = data.get("message") if isinstance(data, dict) else None
+    words = " ".join(str(said or f"HTTP {status}").split())[:200]
+    raise Refused(words.replace(key, "***") if key else words, status)
+
+
 async def tankerkoenig(tracker: Any, lat: float, lon: float, radius: int, force: bool) -> Answer:
     hass = tracker.hass
     key = str(tracker.opt(CONF_TANKERKOENIG_KEY) or "").strip()
+    if key in ha_keys(hass):
+        # the same key as Home Assistant's integration: its sensors are used, nothing is asked
+        raise Held("ha_sensors")
+    kept: dict[str, Any] = hass.data.setdefault(
+        _TK,
+        {"lat": None, "lon": None, "items": [], "at": None, "last": 0.0, "until": 0.0, "fails": 0},
+    )
+    now = time.time()
+    covers = (
+        kept["lat"] is not None and km((kept["lat"], kept["lon"]), lat, lon) + radius <= TK_RADIUS
+    )
 
-    async def fetch() -> list[Any]:
-        data = await get_json(
-            hass,
-            TANKERKOENIG,
-            {
-                "lat": lat,
-                "lng": lon,
-                "rad": min(25, radius + 1),
-                "sort": "dist",
-                "type": "all",
-                "apikey": key,
-            },
+    def iso(moment: float) -> str:
+        return datetime.fromtimestamp(moment, UTC).isoformat(timespec="seconds")
+
+    def held() -> Held:
+        state = "blocked" if kept.get("blocked") else "refused"
+        return Held(state, iso(kept["until"]), kept.get("said"))
+
+    if now < kept["until"]:  # refused a while ago: not asked again before then
+        if kept["items"]:
+            return Answer(kept["items"], kept["at"], True, held())
+        raise held()
+    if now - kept["last"] < TK_GAP:  # at most once every 5 minutes, wherever the map is
+        if kept["items"] or covers:
+            return Answer(kept["items"], kept["at"])
+        raise Held(None, iso(kept["last"] + TK_GAP))
+    kept["last"] = now
+    try:
+        items = await _list(hass, key, lat, lon)
+    except Refused as err:
+        kept["fails"] += 1
+        wait = TK_WAITS[min(kept["fails"], len(TK_WAITS)) - 1]
+        blocked = err.status in (429, 503) or any(w in err.said.casefold() for w in BLOCKED)
+        kept.update(until=now + wait, said=err.said, blocked=blocked)
+        _LOGGER.warning(
+            "Tankerkönig not available: %s (HTTP %s); asked again in %d minutes",
+            err.said,
+            err.status,
+            wait // 60,
         )
-        if not isinstance(data, dict) or not data.get("ok"):
-            raise SourceError("refused")
-        return parse_tankerkoenig(data)
-
-    value, at = await cached(hass, ("fuel", lat, lon, radius), FUEL_TTL, fetch, force)
-    return Answer(list(value), at)
+        if kept["items"]:
+            return Answer(kept["items"], kept["at"], True, held())
+        raise held() from None
+    kept.update(
+        lat=lat,
+        lon=lon,
+        items=items,
+        at=dt_util.utcnow().isoformat(timespec="seconds"),
+        fails=0,
+        until=0.0,
+        said=None,
+        blocked=False,
+    )
+    return Answer(items, kept["at"])
 
 
 def ha_stations(hass: HomeAssistant) -> list[dict[str, Any]]:

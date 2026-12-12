@@ -41,6 +41,21 @@ GRADES = {"benzina": "e5", "gasolio": "diesel", "gpl": "lpg", "metano": "cng"}
 TOO_OLD = timedelta(days=30)
 OUT_AT = (8, 0)  # the morning's file comes out between 8 and 10
 UNTIL = 12  # an old file is asked again every hour until noon
+VERSION = 2  # 0.5.3: the day of the extraction, without an hour
+
+
+def day_of(at: str | None) -> str | None:
+    """The day of the extraction, said without an hour: also for data kept by 0.5.2b2 or
+    earlier ("…T08:00"), that the map showed as "Prezzi di 10 dic alle 08:00"."""
+    if not at:
+        return at
+    try:
+        found = datetime.fromisoformat(at)
+    except ValueError:
+        return at
+    return local_iso(found.date().isoformat(), "%Y-%m-%d", ZONE)
+
+
 NO_CACHE = {"Cache-Control": "no-cache", "Pragma": "no-cache"}
 
 
@@ -108,9 +123,14 @@ def parse(prices_file: Path, stations_file: Path) -> tuple[list[Any], str | None
 
 async def fetch(hass: HomeAssistant, work: Path) -> None:
     kept = await hass.async_add_executor_job(read_meta, DATA.path(hass))
+    same = kept is not None and int(kept.get("version") or 1) == VERSION
     try:
         modified = await download(
-            hass, PRICES, work / "prices.csv", NO_CACHE, since=(kept or {}).get("modified")
+            hass,
+            PRICES,
+            work / "prices.csv",
+            NO_CACHE,
+            since=kept.get("modified") if same and kept else None,
         )
     except NotModified:
         raise Unchanged from None
@@ -154,6 +174,8 @@ DATA = National(
     behind,
     max_keep=24 * 3600,
     retry=3600,
+    shown=day_of,
+    version=VERSION,
 )
 
 

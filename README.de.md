@@ -36,6 +36,12 @@
 </p>
 
 <p align="center">
+  <img src="docs/images/v053-tankerkoenig-bloccata.png" width="150" alt="Einstellungen: Tankerkönig hat den Schlüssel gesperrt, mit Grund und neuem Versuch (Demo)">
+</p>
+
+<p align="center"><sub>0.5.3: ein von Tankerkönig gesperrter Schlüssel, mit dem nächsten Versuch. Demodaten.</sub></p>
+
+<p align="center">
   <img src="docs/images/v052-estrazione.png" width="150" alt="Karte: der Tag des MIMIT-Auszugs (Demo)">
   <img src="docs/images/v0522-prezzi-vecchi.png" width="150" alt="Karte: Preise älter als zwei Tage in Orange (Demo)">
 </p>
@@ -101,6 +107,8 @@
   [Tankerkönig-API-Schlüssel](https://creativecommons.tankerkoenig.de/) oder die Tankerkönig-Integration von Home
   Assistant. Die Karte selbst braucht keinen Schlüssel: Positionen von Ladesäulen und Tankstellen kommen überall
   von OpenStreetMap; ein kostenloser [Open-Charge-Map](https://openchargemap.org/)-Schlüssel ergänzt nur Details.
+  Mit demselben Schlüssel wie die Tankerkönig-Integration von Home Assistant werden nur deren Sensoren genutzt; mit
+  eigenem Schlüssel wird Tankerkönig höchstens alle 5 Minuten gefragt.
 - **Optional:** Steckdose oder Wallbox mit kWh-Sensor; Nabu Casa oder eine externe Adresse, um die Handy-App
   unterwegs zu nutzen.
 

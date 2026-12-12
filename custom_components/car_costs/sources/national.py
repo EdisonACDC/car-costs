@@ -166,6 +166,8 @@ class National:
         behind: Callable[[str | None, float], bool] | None = None,
         max_keep: float | None = None,
         retry: float = RETRY_BEHIND,
+        shown: Callable[[str | None], str | None] | None = None,
+        version: int = 1,
     ) -> None:
         self.source = source
         self.fetch = fetch
@@ -176,10 +178,14 @@ class National:
         self.behind = behind
         self.max_keep = max_keep  # never kept longer than this, whatever `due` says
         self.retry = retry
+        # 0.5.3: how the data's time is said (MIMIT: the day of the extraction), also for data
+        # kept by an older version; a different `version` downloads the file again at once
+        self.shown = shown or (lambda at: at)
+        self.version = version
 
     def wanted(self, meta: dict[str, Any] | None, now: float) -> bool:
         """Whether to download again: due, kept too long, or older than it should be."""
-        if meta is None:
+        if meta is None or int(meta.get("version") or 1) != self.version:
             return True
         age = now - float(meta.get("fetched") or 0)
         if self.due(float(meta.get("fetched") or 0), now):
@@ -208,7 +214,7 @@ class National:
 
             def build() -> dict[str, Any]:
                 rows, at = self.parse(work)
-                meta = {"fetched": time.time(), "at": at}
+                meta = {"fetched": time.time(), "at": at, "version": self.version}
                 extra = work / "meta.json"  # 0.5.2: what `fetch` kept, e.g. the Last-Modified
                 if extra.exists():
                     meta.update(json.loads(extra.read_text("utf-8")))
@@ -284,4 +290,8 @@ class National:
         except (sqlite3.Error, ValueError, OSError) as err:
             self.state(hass)["meta"] = None
             raise SourceError(type(err).__name__) from None
-        return Answer(items, meta.get("at"), stale)
+        at = self.shown(meta.get("at"))
+        for item in items:
+            if item.get("price_at"):
+                item["price_at"] = self.shown(item["price_at"])
+        return Answer(items, at, stale)

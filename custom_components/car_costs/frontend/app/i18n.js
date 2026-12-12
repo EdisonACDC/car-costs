@@ -2988,3 +2988,9 @@ Object.assign(DICT.it, { map_extract: "Estrazione del {date}" });
 Object.assign(DICT.de, { map_extract: "Stand vom {date}" });
 Object.assign(DICT.en, { map_extract: "Extract of {date}" });
 Object.assign(DICT.cs, { map_extract: "Výpis z {date}" });
+
+// 053: Tankerkönig refusing or blocking the key, or left to Home Assistant's own integration
+Object.assign(DICT.it, { src_state_blocked: "chiave bloccata per troppe richieste, riprovo tra {wait}", src_state_refused: "rifiutata: «{said}», riprovo tra {wait}", src_state_ha_sensors: "uso i sensori dell'integrazione Tankerkönig di Home Assistant (stessa chiave)", src_wait_min: "{n} min", src_wait_h: "{n} h" });
+Object.assign(DICT.de, { src_state_blocked: "Schlüssel wegen zu vieler Anfragen gesperrt, neuer Versuch in {wait}", src_state_refused: "abgelehnt: „{said}“, neuer Versuch in {wait}", src_state_ha_sensors: "nutzt die Sensoren der Tankerkönig-Integration von Home Assistant (gleicher Schlüssel)", src_wait_min: "{n} Min.", src_wait_h: "{n} Std." });
+Object.assign(DICT.en, { src_state_blocked: "key blocked for too many requests, trying again in {wait}", src_state_refused: "refused: “{said}”, trying again in {wait}", src_state_ha_sensors: "uses the sensors of Home Assistant's Tankerkönig integration (same key)", src_wait_min: "{n} min", src_wait_h: "{n} h" });
+Object.assign(DICT.cs, { src_state_blocked: "klíč zablokován kvůli příliš mnoha dotazům, další pokus za {wait}", src_state_refused: "odmítnuto: „{said}“, další pokus za {wait}", src_state_ha_sensors: "používá senzory integrace Tankerkönig v Home Assistantu (stejný klíč)", src_wait_min: "{n} min", src_wait_h: "{n} h" });

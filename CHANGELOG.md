@@ -1,5 +1,49 @@
 # Changelog
 
+## 0.5.3
+
+Stable: two fixes found on a real Home Assistant with 0.5.2. From 0.5.2 the update keeps every setting and every entry.
+
+### English
+
+- **Tankerkönig no longer blocks the key:** the map asked Tankerkönig at every move, and the key, also used by Home Assistant's own Tankerkönig integration, was blocked for too many requests. Now:
+  - with the same key as Home Assistant's Tankerkönig integration only its sensors are used, and Tankerkönig is not asked;
+  - with a key of its own, at most one request every 5 minutes, once for 25 km around (only `list.php`), kept;
+  - after a refusal, not again for 15 minutes, then 30, then every hour.
+- **Tankerkönig's own words:** the log writes what Tankerkönig answered (without the key), and *Settings → Sources* says *key blocked for too many requests, trying again in 25 min*, or the words of the refusal.
+- **MIMIT, the day of the extraction:** after the update the map could still say *Prices of 10 Dec at 08:00* from the data kept by an older version. Now it always says *Extract of 11/12*, the day of the MIMIT file, and data kept by an older version is downloaded again at once.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Italiano
+
+- **Tankerkönig non blocca più la chiave:** la mappa chiedeva a Tankerkönig a ogni spostamento, e la chiave, usata anche dall'integrazione Tankerkönig di Home Assistant, veniva bloccata per troppe richieste. Ora:
+  - con la stessa chiave dell'integrazione Tankerkönig di Home Assistant si usano solo i suoi sensori, e Tankerkönig non viene chiesto;
+  - con una chiave propria, al massimo una richiesta ogni 5 minuti, una volta per 25 km intorno (solo `list.php`), tenuta in memoria;
+  - dopo un rifiuto, non prima di 15 minuti, poi 30, poi ogni ora.
+- **Le parole di Tankerkönig:** il log scrive cosa ha risposto Tankerkönig (senza la chiave), e *Impostazioni → Fonti* dice *chiave bloccata per troppe richieste, riprovo tra 25 min*, oppure le parole del rifiuto.
+- **MIMIT, la data dell'estrazione:** dopo l'aggiornamento la mappa poteva ancora dire *Prezzi di 10 dic alle 08:00* dai dati tenuti da una versione precedente. Ora dice sempre *Estrazione del 11/12*, il giorno del file MIMIT, e i dati di una versione precedente vengono riscaricati subito.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Deutsch
+
+- **Tankerkönig sperrt den Schlüssel nicht mehr:** die Karte fragte Tankerkönig bei jeder Bewegung, und der Schlüssel, den auch die Tankerkönig-Integration von Home Assistant nutzt, wurde wegen zu vieler Anfragen gesperrt. Jetzt:
+  - mit demselben Schlüssel wie die Tankerkönig-Integration von Home Assistant werden nur deren Sensoren genutzt, Tankerkönig wird nicht gefragt;
+  - mit eigenem Schlüssel höchstens eine Anfrage alle 5 Minuten, einmal für 25 km ringsum (nur `list.php`), gespeichert;
+  - nach einer Ablehnung erst wieder nach 15 Minuten, dann 30, dann stündlich.
+- **Tankerkönigs eigene Worte:** das Log schreibt, was Tankerkönig geantwortet hat (ohne den Schlüssel), und *Einstellungen → Quellen* sagt *Schlüssel wegen zu vieler Anfragen gesperrt, neuer Versuch in 25 Min.* oder die Worte der Ablehnung.
+- **MIMIT, der Tag des Auszugs:** nach dem Update konnte die Karte noch *Preise vom 10. Dez. um 08:00* aus den Daten einer früheren Version zeigen. Jetzt zeigt sie immer *Stand vom 11.12.*, den Tag der MIMIT-Datei, und Daten einer früheren Version werden sofort neu geladen.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Čeština
+
+- **Tankerkönig už klíč neblokuje:** mapa se ptala Tankerkönigu při každém posunu a klíč, který používá i integrace Tankerkönig v Home Assistantu, byl zablokován kvůli příliš mnoha dotazům. Nyní:
+  - se stejným klíčem jako integrace Tankerkönig v Home Assistantu se používají jen její senzory a Tankerkönig se neptá;
+  - s vlastním klíčem nejvýše jeden dotaz za 5 minut, jednou pro 25 km kolem (jen `list.php`), uložený;
+  - po odmítnutí znovu až za 15 minut, pak za 30, pak každou hodinu.
+- **Vlastní slova Tankerkönigu:** log zapíše, co Tankerkönig odpověděl (bez klíče), a *Nastavení → Zdroje* říká *klíč zablokován kvůli příliš mnoha dotazům, další pokus za 25 min*, nebo slova odmítnutí.
+- **MIMIT, den výpisu:** po aktualizaci mohla mapa ještě ukazovat *Ceny z 10. pro. v 08:00* z dat starší verze. Nyní vždy říká *Výpis z 11. 12.*, den souboru MIMIT, a data starší verze se hned stáhnou znovu.
+- ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
 ## 0.5.2
 
 Stable: everything of the betas 0.5.2b1 and b2, checked on a real Home Assistant, and the day of the MIMIT file. From 0.5.1 or from a 0.5.2 beta the update keeps every setting and every entry.
