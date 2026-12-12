@@ -72,6 +72,7 @@ DATA = National(
     fetch,
     lambda work: (parse(work / "pt.json"), None),
     lambda fetched, now: now - fetched >= 6 * 3600,
+    max_keep=24 * 3600,
 )
 
 

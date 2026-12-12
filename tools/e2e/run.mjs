@@ -19,6 +19,7 @@ import { kmB2Checks } from "./km_b2_checks.mjs";
 import { alertsB2Checks } from "./alerts_b2_checks.mjs";
 import { settingsB4Checks } from "./settings_b4_checks.mjs";
 import { mapB5Checks } from "./map_b5_checks.mjs";
+import { prices052Checks } from "./prices_052_checks.mjs";
 import { keys051Checks, carLink051Checks } from "./keys_051_checks.mjs";
 import { rc4Checks } from "./rc4_checks.mjs";
 import { rc5Checks } from "./rc5_checks.mjs";
@@ -26,6 +27,8 @@ import { rc6Checks } from "./rc6_checks.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.join(here, "shots");
+// 052: MIMIT's prices say the day of the extraction, yesterday's in the made-up data
+const YESTERDAY_DM = (() => { const d = new Date(); d.setDate(d.getDate() - 1); return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`; })();
 fs.mkdirSync(OUT, { recursive: true });
 
 let failures = 0;
@@ -1575,8 +1578,8 @@ for (const scheme of ["light", "dark"]) {
   await page.click(".sheet .x"); await page.waitForSelector(".sheet", { state: "detached" });
   await pullList(page);
   const list = await page.locator("#list-fuel").innerText();
-  ok(list.includes("IT · MIMIT") && list.includes("prezzi di ieri alle 08:00") && list.includes("1,719 €"), `country, source, currency and time of each price: ${list.replace(/\n/g, " ")}`);
-  ok(/Prezzi di ieri alle 08:00 · MIMIT/.test(await page.locator("#map-updated").innerText()), "the bar says the prices are yesterday's");
+  ok(list.includes("IT · MIMIT") && list.includes(`Estrazione del ${YESTERDAY_DM}`) && list.includes("1,719 €"), `country, source, currency and time of each price: ${list.replace(/\n/g, " ")}`);
+  ok(new RegExp(`Estrazione del ${YESTERDAY_DM} · MIMIT`).test(await page.locator("#map-updated").innerText()), "the bar says the day of the extraction");
   const all = await page.locator("#maplist").innerText();
   // 0.5.1b1: no national source of chargers and no key: OpenStreetMap's stations, without prices
   const chargerList = await page.locator("#list-chargers").innerText();
@@ -2185,6 +2188,7 @@ await kmB2Checks({ browser, fake, ok, OUT });
 await alertsB2Checks({ browser, fake, ok, OUT });
 await settingsB4Checks({ browser, fake, ok, OUT });
 await mapB5Checks({ browser, fake, ok, OUT });
+await prices052Checks({ browser, fake, ok, OUT });
 await keys051Checks({ fake, ok, OUT });
 await carLink051Checks({ browser, fake, ok, OUT });
 await rc4Checks({ browser, fake, ok, OUT });

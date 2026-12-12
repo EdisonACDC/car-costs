@@ -2,20 +2,20 @@
 
 One evening all the public Overpass instances were down at once (502, timeouts, "runtime error:
 open64 … osm3s_osm_base") and Italy had no charging station on the map. Now a weekly workflow
-publishes squares of 2° (tools/osm_export.py) and the integration downloads only the ones around
-the map. fixtures/osm_tiles/ is the square of Vercelli made by the export from the recorded
-Overpass answer of tests/fixtures/overpass/vercelli.json.
+publishes squares of 2° and the integration downloads only the ones around the map. 0.5.2b1: from
+Geofabrik's extracts, in the release "data" of EdisonACDC/car-costs-data (test_osm_data.py).
+fixtures/osm_tiles/ is the square of Vercelli made by car-costs-data's export from the stations of
+the recorded Overpass answer of tests/fixtures/overpass/vercelli.json.
 """
 
 from __future__ import annotations
 
 import gzip
 import hashlib
-import importlib.util
 import json
 import re
 from dataclasses import replace
-from datetime import UTC, datetime, timedelta
+from datetime import timedelta
 from pathlib import Path
 
 import pytest
@@ -31,15 +31,8 @@ from .test_osm import MAIN, OTHER, VERCELLI, _fixture, _moved, _posts, _tracker,
 
 TILES = Path(__file__).parent / "fixtures" / "osm_tiles"
 INDEX = json.loads((TILES / "index.json").read_text("utf-8"))
-SQUARE = (TILES / "tiles" / "n44_e008.geojson.gz").read_bytes()
+SQUARE = (TILES / "n44_e008.geojson.gz").read_bytes()
 EVERY = re.compile(re.escape(osm.DATA_URL) + ".*")
-
-_spec = importlib.util.spec_from_file_location(
-    "osm_export", Path(__file__).parents[1] / "tools" / "osm_export.py"
-)
-assert _spec and _spec.loader
-export = importlib.util.module_from_spec(_spec)
-_spec.loader.exec_module(export)
 
 
 @pytest.fixture
@@ -52,47 +45,17 @@ def osm_on(monkeypatch):
 
 def _github(aioclient_mock, index: dict | None = None, square: bytes = SQUARE) -> None:
     aioclient_mock.get(osm.DATA_URL + "index.json", text=json.dumps(index or INDEX))
-    aioclient_mock.get(osm.DATA_URL + "tiles/n44_e008.geojson.gz", content=square)
+    aioclient_mock.get(osm.DATA_URL + "n44_e008.geojson.gz", content=square)
 
 
 def _gets(aioclient_mock) -> list[str]:
     return [str(c[1]) for c in aioclient_mock.mock_calls if str(c[1]).startswith(osm.DATA_URL)]
 
 
-# ----------------------------------------------------------------------- the export
-def test_the_squares_are_named_as_the_integration_names_them() -> None:
-    for lat, lon in [VERCELLI, (48.78, 9.18), (40.4, -3.7), (-0.5, -0.5), (64.1, -21.9)]:
-        assert export.tile_name(lat, lon) == osm.tile_name(lat, lon)
+# ----------------------------------------------------------------------- the squares
+def test_the_squares_are_named_as_the_export_names_them() -> None:
     assert osm.tile_name(*VERCELLI) == "n44_e008"
-    assert export.tile_box("n44_e008") == (44, 8, 46, 10)
-    assert export.tile_box("n38_w010") == (38, -10, 40, -8)
-    assert export.tiles_of_box(44, 8, 48, 12) == ["n44_e008", "n44_e010", "n46_e008", "n46_e010"]
-
-
-def test_only_the_tags_the_app_reads() -> None:
-    element = {
-        "type": "way",
-        "id": 7,
-        "center": {"lat": 45.3, "lon": 8.4},
-        "tags": {
-            "amenity": "charging_station",
-            "socket:type2": "2",
-            "socket:type2:output": "22 kW",
-            "operator": "Esempio",
-            "phone": "+39 000",
-            "website": "https://example.org",
-            "description": "a long text",
-        },
-    }
-    found = export.feature(element)
-    assert found["id"] == "way/7" and found["geometry"]["coordinates"] == [8.4, 45.3]
-    assert set(found["properties"]) == {
-        "amenity",
-        "socket:type2",
-        "socket:type2:output",
-        "operator",
-    }
-    assert export.feature({"type": "node", "id": 1, "tags": {"amenity": "fuel"}}) is None
+    assert osm.tile_name(40.4, -3.7) == "n40_w004" and osm.tile_name(-0.5, -0.5) == "s02_w002"
 
 
 def test_the_square_of_vercelli_says_where_it_comes_from() -> None:
@@ -105,72 +68,6 @@ def test_the_square_of_vercelli_says_where_it_comes_from() -> None:
     from_overpass = osm.parse(_fixture("vercelli.json")["elements"])
     assert {c["id"] for c in from_square[0]} == {c["id"] for c in from_overpass[0]}
     assert len(from_square[0]) == 12 and len(from_square[1]) == 19
-
-
-class _Asker:
-    """Overpass as the test says: a box answers, or fails the first times."""
-
-    def __init__(self, failing: dict[tuple, int] | None = None, always: set | None = None):
-        self.failing = dict(failing or {})
-        self.always = always or set()
-        self.asked: list[tuple] = []
-
-    def ask(self, body: str) -> list:
-        box = tuple(int(float(v)) for v in re.search(r"\(([-\d.,]+)\)", body)[1].split(","))
-        self.asked.append(box)
-        if box in self.always or self.failing.get(box, 0) > 0:
-            self.failing[box] = self.failing.get(box, 0) - 1
-            raise export.Failed("HTTP 502")
-        if box[:2] == (44, 8):  # the box with Vercelli in it
-            return _fixture("vercelli.json")["elements"]
-        return []
-
-
-def test_a_box_that_fails_is_asked_again_and_then_in_squares(tmp_path) -> None:
-    area = (44, 8, 48, 12)
-    asker = _Asker(always={(44, 8, 48, 12)})
-    index = export.run(tmp_path, area, asker, rounds=2, round_wait=0)
-    # the 4° box failed, then its four squares of 2° were asked one by one
-    assert asker.asked == [(44, 8, 48, 12), (44, 8, 46, 10), (44, 10, 46, 12), (46, 8, 48, 10),
-                           (46, 10, 48, 12)]  # fmt: skip
-    assert index["failed"] == [] and index["tiles"]["n44_e008"]["chargers"] == 13
-    assert (tmp_path / "tiles" / "n44_e008.geojson.gz").exists()
-    assert not (tmp_path / "tiles" / "n46_e010.geojson.gz").exists()  # empty: no file
-    assert index["tiles"]["n46_e010"] == {
-        "updated": index["generated"],
-        "chargers": 0,
-        "fuel": 0,
-        "bytes": 0,
-        "sha256": None,
-    }
-    assert index["attribution"] == "© OpenStreetMap contributors"
-
-
-def test_what_failed_keeps_last_weeks_file_and_is_asked_the_next_night(tmp_path) -> None:
-    area = (44, 8, 46, 10)
-    monday = datetime(2026, 12, 7, 2, 17, tzinfo=UTC)
-    first = export.run(tmp_path, area, _Asker(), rounds=1, now=monday)
-    before = (tmp_path / "tiles" / "n44_e008.geojson.gz").read_bytes()
-    # next Monday the instances are down: last week's file stays, the square is "failed"
-    later = monday + timedelta(days=7)
-    down = export.run(tmp_path, area, _Asker(always={area}), rounds=2, round_wait=0, now=later)
-    assert down["failed"] == ["n44_e008"]
-    assert (tmp_path / "tiles" / "n44_e008.geojson.gz").read_bytes() == before
-    assert down["tiles"]["n44_e008"] == first["tiles"]["n44_e008"]
-    # the night after, only what failed is asked
-    asker = _Asker()
-    again = export.run(tmp_path, (44, 8, 48, 12), asker, rounds=1, now=later + timedelta(days=1))
-    assert asker.asked == [(44, 8, 46, 10)] and again["failed"] == []
-    # and then nothing until the week is over
-    asker = _Asker()
-    export.run(tmp_path, area, asker, rounds=1, now=later + timedelta(days=2))
-    assert asker.asked == []
-
-
-def test_the_same_data_gives_the_same_file(tmp_path) -> None:
-    one = export.collection("n44_e008", [], "2026-12-07T02:30:00+00:00")
-    two = export.collection("n44_e008", [], "2026-12-07T02:30:00+00:00")
-    assert one == two  # no time in the gzip header: nothing to publish when nothing changed
 
 
 # ---------------------------------------------------------------- the integration
@@ -187,7 +84,7 @@ async def test_vercelli_from_github_with_overpass_down(
     assert _posts(aioclient_mock) == []  # Overpass not asked
     assert _gets(aioclient_mock) == [
         osm.DATA_URL + "index.json",
-        osm.DATA_URL + "tiles/n44_e008.geojson.gz",
+        osm.DATA_URL + "n44_e008.geojson.gz",
     ]  # one square for both kinds
 
 
@@ -251,7 +148,7 @@ async def test_kept_a_week_and_a_newer_square_in_the_background(
     found, *_ = await osm.state(hass).around(*VERCELLI, 10)
     assert len(found) == 12  # last week's, without waiting
     await hass.async_block_till_done()
-    assert osm.DATA_URL + "tiles/n44_e008.geojson.gz" in _gets(aioclient_mock)
+    assert osm.DATA_URL + "n44_e008.geojson.gz" in _gets(aioclient_mock)
     found, *_ = await sources.around(_tracker(hass), "charger", *VERCELLI, 10)
     assert len(found) < 12  # the newer square
     assert _posts(aioclient_mock) == []
@@ -276,16 +173,7 @@ async def test_a_square_not_as_the_index_says_is_not_used(
     assert len(found) == 12 and len(_posts(aioclient_mock)) == 1  # Overpass instead
 
 
-async def test_a_square_that_failed_in_the_export_is_asked_to_overpass(
-    hass: HomeAssistant, aioclient_mock, osm_on
-) -> None:
-    _github(aioclient_mock)  # n46_e008 is in the index's "failed"
-    aioclient_mock.post(MAIN, json={"elements": []})
-    await sources.around(_tracker(hass), "charger", 46.5, 8.9, 5)
-    assert len(_posts(aioclient_mock)) == 1
-
-
-async def test_a_square_with_nothing_is_not_downloaded(
+async def test_a_square_not_in_the_index_has_nothing(
     hass: HomeAssistant, aioclient_mock, osm_on
 ) -> None:
     _github(aioclient_mock)

@@ -1,10 +1,11 @@
 """OpenStreetMap: where the charging and petrol stations are, everywhere, with no key and no
 account.
 
-0.5.1b3: first from GitHub. Once a week a workflow of this repository asks Overpass for the whole
-of Europe and publishes squares of 2° (tools/osm_export.py, branch "osm-data"); the integration
-downloads only the squares around the map, keeps them a week and checks in the background whether
-a newer one is there. Overpass itself is only the last resort, when GitHub has nothing.
+First from GitHub: once a week the repository EdisonACDC/car-costs-data takes the stations of
+Europe from Geofabrik's extracts (with the Open Charge Map points under CC BY 4.0) and publishes
+squares of 2° in its release "data"; the integration downloads only the squares around the map,
+keeps them a week and checks in the background whether a newer one is there. Overpass itself is
+only the last resort, when GitHub has nothing.
 
 The base layer of the map: positions, plugs and opening hours, never prices. Overpass is a free
 public service, so it is asked politely: one query for the whole circle (both kinds at once),
@@ -35,6 +36,7 @@ from homeassistant.util import dt as dt_util
 from ..const import DOMAIN
 from .base import USER_AGENT, Answer, Provider, SourceError, charger, km, number, text
 from .countries import country_of
+from .ocm import parse_ocm
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -60,8 +62,9 @@ CREDIT = "© OpenStreetMap contributors, ODbL"
 SOURCE = "openstreetmap"
 _STATE = f"{DOMAIN}_osm"
 
-# 0.5.1b3: the squares published by .github/workflows/osm-data.yml
-DATA_URL = "https://raw.githubusercontent.com/EdisonACDC/car-costs/osm-data/"
+# 0.5.2b1: in a repository of their own, so that HACS never sees a release of data as a version
+# of the integration: the assets of the release "data" of EdisonACDC/car-costs-data
+DATA_URL = "https://github.com/EdisonACDC/car-costs-data/releases/download/data/"
 TILE = 2  # degrees: one file
 TILE_KEEP = 7 * 24 * 3600  # a square is checked against the index after a week
 INDEX_EVERY = 6 * 3600  # the index is read again at most this often
@@ -69,8 +72,10 @@ INDEX_AFTER_FAILURE = 15 * 60  # seconds before GitHub is asked again after it f
 DOWNLOAD_TIMEOUT = 60  # a square, in the background of the map
 INDEX_TIMEOUT = 8  # the index: GitHub that does not answer is not waited for long
 MAX_TILES = 8
-TILES_STORE_KEY = f"{DOMAIN}.osm_tiles"
-FORMAT = 1
+TILES_STORE_KEY = f"{DOMAIN}.osm_tiles2"
+FORMAT = 2
+OCM_DATA = "openchargemap_data"
+OCM_CREDIT = "© Open Charge Map contributors, CC BY 4.0"
 
 # the sockets of OpenStreetMap, as the rest of the app names them: (name, DC)
 SOCKETS = {
@@ -278,7 +283,7 @@ class Busy(SourceError):
 
 # ------------------------------------------------- the squares of 2° published on GitHub
 def tile_name(lat: float, lon: float) -> str:
-    """As tools/osm_export.py: "n44_e008" covers 44–46° N, 8–10° E."""
+    """As car-costs-data's tools/osm_export.py: "n44_e008" covers 44–46° N, 8–10° E."""
     south = math.floor(lat / TILE + 1e-9) * TILE
     west = math.floor(lon / TILE + 1e-9) * TILE
     return (
@@ -377,8 +382,8 @@ class _Tiles:
         entry: dict[str, Any] = {"at": now, "used": now, "sha256": line.get("sha256")}
         entry["updated"] = line.get("updated")
         if not line.get("sha256"):  # nothing there
-            return entry | {"chargers": [], "fuel": []}
-        raw = await self._get(f"tiles/{name}.geojson.gz")
+            return entry | {"chargers": [], "fuel": [], "ocm": []}
+        raw = await self._get(f"{name}.geojson.gz")
         if hashlib.sha256(raw).hexdigest() != line["sha256"]:
             raise SourceError(f"{name}: not the file of the index")
         try:
@@ -386,11 +391,14 @@ class _Tiles:
         except (OSError, ValueError, EOFError):
             raise SourceError(f"{name}: not readable") from None
         chargers, fuel = parse(elements_of(data))
-        return entry | {"chargers": chargers, "fuel": fuel}
+        points = data.get("ocm") if isinstance(data, dict) else None
+        found = parse_ocm(points) if isinstance(points, list) else []
+        return entry | {"chargers": chargers, "fuel": fuel, "ocm": found}
 
     async def need(self, names: list[str]) -> dict[str, dict[str, Any]] | None:
         """The squares, downloaded when missing; None when one of them can not be had (GitHub
-        down, or the square failed in the export): then Overpass is asked."""
+        down): then Overpass is asked. A square the index does not list has nothing (the sea);
+        one of a country that failed keeps its file of last time."""
         await self.load()
         now = time.time()
         missing = [n for n in names if n not in self.tiles]
@@ -400,7 +408,7 @@ class _Tiles:
                 return None
             try:
                 for name in missing:
-                    line = index["tiles"].get(name)
+                    line = index["tiles"].get(name, {})  # 0.5.1b6: not there: nothing there
                     if not isinstance(line, dict):
                         return None
                     self.tiles[name] = await self._download(name, line, now)
@@ -547,6 +555,18 @@ class _Osm:
         _LOGGER.warning("Overpass not available (%s)", "; ".join(said))
         raise SourceError("Overpass not available: " + "; ".join(said))
 
+    async def ocm_around(
+        self, lat: float, lon: float, radius: int
+    ) -> tuple[list[dict[str, Any]], float] | None:
+        """The Open Charge Map points of the squares around, and when they were downloaded."""
+        async with self.lock:
+            tiles = await self.tiles.need(tiles_around(lat, lon, radius))
+        if tiles is None:
+            return None
+        squares = list(tiles.values())
+        points = [dict(i) for t in squares for i in t.get("ocm") or []]
+        return points, min(t["at"] for t in squares)
+
     def _expired(self, key: str, now: float) -> bool:
         square = self.cells.get(key)
         if square is None:
@@ -638,6 +658,21 @@ def _iso(at: float | None) -> str | None:
     return dt_util.utc_from_timestamp(at).isoformat(timespec="seconds")
 
 
+async def ocm_data(tracker: Any, lat: float, lon: float, radius: int, force: bool) -> Answer:
+    """0.5.1b6: the Open Charge Map points of the weekly squares, for who has no key of their
+    own; never Overpass. Squares not available: nothing, and nothing said."""
+    found = await state(tracker.hass).ocm_around(lat, lon, radius)
+    if found is None:
+        return Answer([])
+    points, at = found
+    near = [
+        {**i, "credit": i.get("credit") or OCM_CREDIT}
+        for i in points
+        if km((lat, lon), i["lat"], i["lon"]) <= radius
+    ]
+    return Answer(near, _iso(at))
+
+
 async def _around(tracker: Any, kind: str, lat: float, lon: float, radius: int) -> Answer:
     chargers, fuel, at, stale = await state(tracker.hass).around(lat, lon, radius)
     items = chargers if kind == "chargers" else fuel
@@ -652,6 +687,21 @@ async def osm_chargers(tracker: Any, lat: float, lon: float, radius: int, force:
 async def osm_fuel(tracker: Any, lat: float, lon: float, radius: int, force: bool) -> Answer:
     return await _around(tracker, "fuel", lat, lon, radius)
 
+
+# 0.5.1b6: asked only without a key of one's own (sources.collect), before OpenStreetMap
+OCM_PROVIDERS = (
+    Provider(
+        id=OCM_DATA,
+        kind="charger",
+        countries=(),
+        name="Open Charge Map (CC BY 4.0)",
+        url="https://openchargemap.org",
+        license="CC BY 4.0",
+        attribution=OCM_CREDIT,
+        around=ocm_data,
+        updates="weekly",
+    ),
+)
 
 PROVIDERS = (
     Provider(

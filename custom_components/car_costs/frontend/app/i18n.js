@@ -2976,3 +2976,15 @@ Object.assign(DICT.it, { car_link_auth: "{name} non collegata (accesso {maker} n
 Object.assign(DICT.de, { car_link_auth: "{name} nicht verbunden (Anmeldung bei {maker} fehlgeschlagen) – die Daten des Autos kommen von selbst zurück.", car_link_auth_plain: "{name} nicht verbunden (Anmeldung fehlgeschlagen) – die Daten des Autos kommen von selbst zurück.", car_link_down: "{name} antwortet nicht – die Daten des Autos kommen von selbst zurück." });
 Object.assign(DICT.en, { car_link_auth: "{name} not connected ({maker} sign-in failed) – the car's data will come back by itself.", car_link_auth_plain: "{name} not connected (sign-in failed) – the car's data will come back by itself.", car_link_down: "{name} is not answering – the car's data will come back by itself." });
 Object.assign(DICT.cs, { car_link_auth: "{name} není připojeno (přihlášení {maker} se nezdařilo) – data auta se vrátí sama.", car_link_auth_plain: "{name} není připojeno (přihlášení se nezdařilo) – data auta se vrátí sama.", car_link_down: "{name} neodpovídá – data auta se vrátí sama." });
+
+// 052b2: prices older than two days, said in orange
+Object.assign(DICT.it, { map_prices_days: "prezzi di {n} giorni fa" });
+Object.assign(DICT.de, { map_prices_days: "Preise von vor {n} Tagen" });
+Object.assign(DICT.en, { map_prices_days: "prices from {n} days ago" });
+Object.assign(DICT.cs, { map_prices_days: "ceny staré {n} dní" });
+
+// 052: the day of a file's extraction (MIMIT)
+Object.assign(DICT.it, { map_extract: "Estrazione del {date}" });
+Object.assign(DICT.de, { map_extract: "Stand vom {date}" });
+Object.assign(DICT.en, { map_extract: "Extract of {date}" });
+Object.assign(DICT.cs, { map_extract: "Výpis z {date}" });
