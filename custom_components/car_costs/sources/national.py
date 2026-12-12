@@ -29,6 +29,9 @@ _LOGGER = logging.getLogger(__package__)
 
 FIRST_WAIT = 20.0  # how long the very first download is waited for by the map
 BACKOFF = (60, 300, 900, 3600)  # after the first, second, third... failure
+# 0.5.2b2: a file that came older than the source should have it is asked again after this long
+RETRY_BEHIND = 2 * 3600
+STUCK = 30 * 60  # a download still running after this long is stopped and started again
 SCHEMA = 1  # raise when the kept items change their shape
 
 _STATE = f"{DOMAIN}_national"
@@ -160,11 +163,28 @@ class National:
         fetch: Callable[[HomeAssistant, Path], Awaitable[None]],
         parse: Callable[[Path], tuple[Rows, str | None]],
         due: Callable[[float, float], bool],
+        behind: Callable[[str | None, float], bool] | None = None,
+        max_keep: float | None = None,
     ) -> None:
         self.source = source
         self.fetch = fetch
         self.parse = parse
         self.due = due  # (fetched at, now), both in seconds since 1970
+        # 0.5.2b2: (the data's own time, now): older than the source should have by now; then
+        # asked again every RETRY_BEHIND, as a file kept somewhere on the way can be an old one
+        self.behind = behind
+        self.max_keep = max_keep  # never kept longer than this, whatever `due` says
+
+    def wanted(self, meta: dict[str, Any] | None, now: float) -> bool:
+        """Whether to download again: due, kept too long, or older than it should be."""
+        if meta is None:
+            return True
+        age = now - float(meta.get("fetched") or 0)
+        if self.due(float(meta.get("fetched") or 0), now):
+            return True
+        if self.max_keep is not None and age >= self.max_keep:
+            return True
+        return bool(self.behind and self.behind(meta.get("at"), now) and age >= RETRY_BEHIND)
 
     def path(self, hass: HomeAssistant) -> Path:
         return folder(hass) / f"{self.source}.db"
@@ -172,7 +192,7 @@ class National:
     def state(self, hass: HomeAssistant) -> dict[str, Any]:
         states: dict[str, dict[str, Any]] = hass.data.setdefault(_STATE, {})
         return states.setdefault(
-            self.source, {"task": None, "failed": 0.0, "fails": 0, "meta": None}
+            self.source, {"task": None, "started": 0.0, "failed": 0.0, "fails": 0, "meta": None}
         )
 
     async def _refresh(self, hass: HomeAssistant) -> None:
@@ -192,6 +212,13 @@ class National:
 
             state["meta"] = await hass.async_add_executor_job(build)
             state.update(fails=0, failed=0.0)
+            if self.behind and self.behind(state["meta"].get("at"), time.time()):
+                _LOGGER.info(
+                    "The file of %s is still the one of %s: asked again in %d hours",
+                    self.source,
+                    state["meta"].get("at"),
+                    RETRY_BEHIND // 3600,
+                )
         except Unchanged:
             now = time.time()
             await hass.async_add_executor_job(touch, self.path(hass), now)
@@ -205,9 +232,10 @@ class National:
                 err if isinstance(err, SourceError) else type(err).__name__,
             )
         finally:
+            if state["task"] is asyncio.current_task():  # not one started after it was stuck
+                state["task"] = None
             if work is not None:
                 await hass.async_add_executor_job(lambda: shutil.rmtree(work, True))
-            state["task"] = None
 
     async def ensure(self, hass: HomeAssistant) -> tuple[dict[str, Any], bool]:
         """(what is known about the kept data, whether it is old because fetching failed)."""
@@ -216,9 +244,20 @@ class National:
         if meta is None:
             meta = state["meta"] = await hass.async_add_executor_job(read_meta, self.path(hass))
         now = time.time()
-        wanted = meta is None or self.due(meta["fetched"], now)
+        wanted = self.wanted(meta, now)
+        running = state["task"]
+        if running is not None and now - state["started"] >= STUCK:
+            # 0.5.2b2: a download that never ended kept the prices of a week before
+            _LOGGER.warning(
+                "The download of %s did not end in %d minutes: started again",
+                self.source,
+                STUCK // 60,
+            )
+            running.cancel()
+            state["task"] = None
         wait = BACKOFF[min(state["fails"], len(BACKOFF)) - 1] if state["fails"] else 0
         if wanted and state["task"] is None and now - state["failed"] >= wait:
+            state["started"] = now
             state["task"] = hass.async_create_background_task(
                 self._refresh(hass), f"{DOMAIN}_{self.source}", eager_start=False
             )

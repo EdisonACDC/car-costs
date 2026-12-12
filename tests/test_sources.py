@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import gzip
 import io
 import json
@@ -98,10 +99,31 @@ def test_italy_is_fetched_once_a_day() -> None:
     def at(day: int, hour: int) -> float:
         return datetime(2026, 12, day, hour, tzinfo=ZoneInfo("Europe/Rome")).timestamp()
 
-    assert not it.due(at(3, 9), at(3, 23))
-    assert not it.due(at(3, 9), at(4, 8))  # the next morning's file is not out yet
-    assert it.due(at(3, 9), at(4, 9))
-    assert it.due(at(3, 7), at(3, 9))
+    assert not it.due(at(3, 10), at(3, 23))
+    assert not it.due(at(3, 10), at(4, 9))  # the next morning's file is not out yet (8:45)
+    assert it.due(at(3, 10), at(4, 10))
+    assert it.due(at(3, 7), at(3, 10))
+
+
+def test_italy_a_file_older_than_it_should_be_is_asked_again() -> None:
+    """0.5.2b2: on the 12th the map still said "Prezzi di 6 dic alle 08:00"."""
+
+    def at(day: int, hour: int) -> float:
+        return datetime(2026, 12, day, hour, tzinfo=ZoneInfo("Europe/Rome")).timestamp()
+
+    # the file of the 11th comes out on the 12th: until then the 10th's is the newest
+    assert not it.behind("2026-12-10T08:00:00+01:00", at(12, 9))
+    assert not it.behind("2026-12-11T08:00:00+01:00", at(12, 11))
+    assert it.behind("2026-12-10T08:00:00+01:00", at(12, 11))
+    assert it.behind("2026-12-06T08:00:00+01:00", at(12, 9)) and it.behind(None, at(12, 9))
+    data = it.DATA
+    kept = {"fetched": at(12, 10), "at": "2026-12-06T08:00:00+01:00"}
+    assert not data.wanted(kept, at(12, 11))  # just downloaded: not again at once
+    assert data.wanted(kept, at(12, 12))  # two hours later: again
+    fresh = {"fetched": at(12, 10), "at": "2026-12-11T08:00:00+01:00"}
+    assert not data.wanted(fresh, at(12, 22)) and data.wanted(fresh, at(13, 10))
+    # never kept longer than a day, whatever the day of the file says
+    assert data.wanted({"fetched": at(12, 10), "at": "2026-12-13T08:00:00+01:00"}, at(13, 10))
 
 
 # --------------------------------------------------------------------- France
@@ -437,6 +459,36 @@ async def test_the_map_in_italy_and_the_kept_file(
     await _map(hass_client, entry)
     await hass.async_block_till_done(wait_background_tasks=True)
     assert len(aioclient_mock.mock_calls) > asked
+
+
+async def test_a_download_that_never_ends_is_started_again(
+    hass: HomeAssistant, hass_client, aioclient_mock, monkeypatch, caplog
+) -> None:
+    """0.5.2b2: a download still running after half an hour is stopped and started again."""
+    hass.config.latitude, hass.config.longitude = MILAN
+    entry = await _setup(hass)
+    _italian(aioclient_mock)
+    await _map(hass_client, entry)
+    await hass.async_block_till_done(wait_background_tasks=True)
+    state = it.DATA.state(hass)
+    hung = asyncio.Event()
+
+    async def never(hass, work):
+        await hung.wait()
+
+    monkeypatch.setattr(it.DATA, "fetch", never)
+    monkeypatch.setattr(it.DATA, "due", lambda fetched, now: True)
+    await _map(hass_client, entry)
+    await asyncio.sleep(0)
+    stuck = state["task"]
+    assert stuck is not None and not stuck.done()
+    state["started"] -= national.STUCK + 1
+    monkeypatch.setattr(it.DATA, "fetch", it.fetch)
+    data = await _map(hass_client, entry)
+    assert data["fuel"]  # the kept prices meanwhile
+    await hass.async_block_till_done(wait_background_tasks=True)
+    assert stuck.cancelled() and state["task"] is None and state["fails"] == 0
+    assert "did not end in 30 minutes" in caplog.text
 
 
 async def test_a_country_file_that_never_came(
