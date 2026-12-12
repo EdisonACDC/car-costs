@@ -57,6 +57,8 @@ export async function prices052Checks({ browser, fake, ok, OUT }) {
   const d = new Date(); d.setDate(d.getDate() - 1);
   const dm = `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`;
   ok(!(await page.locator(".oldprice").count()) && bar.startsWith(`Estrazione del ${dm}`), `yesterday's extraction, no orange (${bar})`);
+  for (let i = 0; i < 3 && await page.locator(".mapside").getAttribute("data-state") !== "open"; i++) await page.click(".grip");
+  await wait(300);
   await page.screenshot({ path: path.join(OUT, "light-0522-extraction.png") });
   await context.close();
 }
