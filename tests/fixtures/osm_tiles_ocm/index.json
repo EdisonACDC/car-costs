@@ -1,0 +1,42 @@
+{
+ "attribution": "\u00a9 OpenStreetMap contributors",
+ "failed": [],
+ "format": 2,
+ "generated": "2026-12-07T02:30:00+00:00",
+ "kept": [],
+ "license": "ODbL-1.0",
+ "license_url": "https://opendatacommons.org/licenses/odbl/1-0/",
+ "ocm": {
+  "attribution": "\u00a9 Open Charge Map contributors and their data providers",
+  "failed": [
+   "DE"
+  ],
+  "license": "CC-BY-4.0",
+  "license_url": "https://creativecommons.org/licenses/by/4.0/",
+  "state": "ok"
+ },
+ "source": "OpenStreetMap extracts of Geofabrik (download.geofabrik.de)",
+ "tile_degrees": 2,
+ "tiles": {
+  "n44_e008": {
+   "bytes": 586,
+   "chargers": 1,
+   "countries": [
+    "italy"
+   ],
+   "fuel": 0,
+   "ocm": 1,
+   "sha256": "0dd45f05c2c58c24a0f8d1c6f613a36b34d5416173fcabd58d23e352850b32ba",
+   "updated": "2026-12-07T02:30:00+00:00"
+  },
+  "n46_e006": {
+   "bytes": 525,
+   "chargers": 0,
+   "countries": [],
+   "fuel": 0,
+   "ocm": 1,
+   "sha256": "62aa0489e09b7c3ac9da57c9d6908a29efed9c4ef4fa2a4af047da9d86cf1547",
+   "updated": "2026-12-07T02:30:00+00:00"
+  }
+ }
+}

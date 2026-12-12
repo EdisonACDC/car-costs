@@ -35,6 +35,7 @@ PROVIDERS: tuple[Provider, ...] = (
     *fi.PROVIDERS,
     *(p for p in de.PROVIDERS if p.id == "home_assistant"),
     *ocm.PROVIDERS,
+    *osm.OCM_PROVIDERS,  # 0.5.1b6: Open Charge Map's weekly points, without a key of one's own
     *osm.PROVIDERS,  # last: where any other source has the station, its data stays
 )
 BY_ID = {p.id: p for p in PROVIDERS}
@@ -354,14 +355,19 @@ async def collect(
         for p in PROVIDERS
         if p.kind == kind and p.id != FALLBACK and (not p.countries or near & set(p.countries))
     ]
+    other = BY_ID[FALLBACK]
+    may_ocm = kind == "charger" and FALLBACK not in off and _has_key(tracker, other)
     usable = [
-        p for p in covering if p.id not in off and (not p.key_required or _has_key(tracker, p))
+        p
+        for p in covering
+        if p.id not in off
+        and (not p.key_required or _has_key(tracker, p))
+        # with a key of one's own Open Charge Map itself is asked, fresher
+        and not (p.id == osm.OCM_DATA and may_ocm)
     ]
     national = [p for p in covering if p.countries]
     # is there a source of the country the position is in, and may it be asked?
     here_covered = any(p in usable and (here is None or here in p.countries) for p in national)
-    other = BY_ID[FALLBACK]
-    may_ocm = kind == "charger" and FALLBACK not in off and _has_key(tracker, other)
     # Open Charge Map asked with the others where it is wanted whatever they find
     ocm_now = may_ocm and (not here_covered or here == ALSO_IN)
     asked = [*usable, other] if ocm_now else list(usable)
@@ -391,7 +397,7 @@ async def collect(
                 errors.append("osm_unavailable" if kind == "charger" else "osm_fuel_unavailable")
             elif isinstance(answer, SourceError):
                 errors.append(f"{prefix}_failed")
-            elif provider.id != "home_assistant" or answer.items:
+            elif provider.id not in ("home_assistant", osm.OCM_DATA) or answer.items:
                 sources.append(provider.id)
                 lists[provider.id] = answer.items
                 if provider.id in OSM:  # no prices: its time and age are not theirs

@@ -476,6 +476,7 @@ async def test_coverage(hass: HomeAssistant, with_osm) -> None:
     assert rows["AT"]["fuel_prices"] == [] and rows["AT"]["charger_places"] == []
     assert [s["id"] for s in rows["*"]["everywhere"]] == [
         "openchargemap",
+        "openchargemap_data",
         "openstreetmap",
         "openstreetmap_fuel",
     ]
