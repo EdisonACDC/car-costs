@@ -50,11 +50,23 @@ class Loading(SourceError):
     """A whole country's data is still being fetched for the first time."""
 
 
+class Held(SourceError):
+    """0.5.3: a source not asked on purpose. `state` is said in the settings (None: nothing
+    new to say), `until` is when it is asked again, `said` what the source answered."""
+
+    def __init__(
+        self, state: str | None, until: str | None = None, said: str | None = None
+    ) -> None:
+        super().__init__(said or state or "held")
+        self.state, self.until, self.said = state, until, said
+
+
 @dataclass
 class Answer:
     items: list[dict[str, Any]]
     at: str | None = None  # when the data is from
     stale: bool = False  # old, because asking again failed
+    held: Held | None = None  # 0.5.3: kept data given while the source is not asked
 
 
 @dataclass(frozen=True)

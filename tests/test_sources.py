@@ -118,15 +118,24 @@ def test_italy_an_old_file_is_asked_again_every_hour_until_noon() -> None:
     assert it.behind(None, at(12, 9)) and it.behind("2026-12-06T00:00:00+01:00", at(12, 11))
     assert not it.behind(older, at(12, 12))  # after noon: tomorrow's file
     data = it.DATA
-    kept = {"fetched": at(12, 8, 5), "at": older}
+    kept = {"fetched": at(12, 8, 5), "at": older, "version": it.VERSION}
     assert not data.wanted(kept, at(12, 8, 50))
     assert data.wanted(kept, at(12, 9, 5))  # an hour later: again
-    assert not data.wanted({"fetched": at(12, 11, 30), "at": older}, at(12, 13))
-    assert data.wanted({"fetched": at(12, 11, 30), "at": older}, at(13, 8))
-    fresh = {"fetched": at(12, 9), "at": yesterday}
+    assert not data.wanted(
+        {"fetched": at(12, 11, 30), "at": older, "version": it.VERSION}, at(12, 13)
+    )
+    assert data.wanted({"fetched": at(12, 11, 30), "at": older, "version": it.VERSION}, at(13, 8))
+    fresh = {"fetched": at(12, 9), "at": yesterday, "version": it.VERSION}
     assert not data.wanted(fresh, at(12, 23)) and data.wanted(fresh, at(13, 8))
+    # data kept by 0.5.2 or earlier ("…T08:00") is downloaded again at once, whatever the hour
+    assert data.wanted({"fetched": at(12, 13), "at": "2026-12-10T08:00:00+01:00"}, at(12, 13, 1))
+    assert it.day_of("2026-12-10T08:00:00+01:00") == "2026-12-10T00:00:00+01:00"
+    assert it.day_of(None) is None
     # never kept longer than a day, whatever the day of the file says
-    assert data.wanted({"fetched": at(12, 9), "at": "2026-12-13T00:00:00+01:00"}, at(13, 9, 1))
+    assert data.wanted(
+        {"fetched": at(12, 9), "at": "2026-12-13T00:00:00+01:00", "version": it.VERSION},
+        at(13, 9, 1),
+    )
 
 
 async def test_italy_an_unchanged_file_is_not_downloaded(

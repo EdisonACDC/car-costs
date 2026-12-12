@@ -120,6 +120,8 @@ export const PICTURE = `<svg xmlns="http://www.w3.org/2000/svg" width="640" heig
 
 // ------------------------------------------------------------------- the map
 const source = (id, kind, countries, name, attribution, state = "ok", more = {}) => ({ id, kind, countries, name, url: "https://example.org/", license: "open data", attribution, state, at: state === "ok" ? new Date().toISOString() : null, prices: false, live: false, key: false, key_required: false, ...more });
+/** 053: Tankerkönig as the settings show it: "blocked" | "refused" | "ha_sensors" (made up). */
+export const withHeld = (list, held) => list.map((s) => (held && s.id === "tankerkoenig" ? { ...s, state: held, said: held === "blocked" ? "Rate limit exceeded" : held === "refused" ? "apikey not found" : null, until: held === "ha_sensors" ? null : new Date(Date.now() + 25 * 60000).toISOString() } : s));
 export const SOURCES = [
   source("mobidata", "charger", ["DE"], "MobiData BW", "MobiData BW (AFIR, Bundesnetzagentur)", "ok", { prices: true, live: true }),
   source("tankerkoenig", "fuel", ["DE"], "Tankerkönig", "Daten: Tankerkönig / MTS-K, CC BY 4.0", "ok", { prices: true, key: true, key_required: true }),
@@ -140,7 +142,7 @@ export const COVERAGE = [
 
 /** Italy (0.5.1b1: Vercelli): yesterday's prices at 8, LPG and CNG; the charging stations only
  * OpenStreetMap knows, without prices (demo data, invented). */
-function italy(url, now, ocmBad = false, priceDays = 1) {
+function italy(url, now, ocmBad = false, priceDays = 1, tkHeld = null) {
   const radius = Number(url.searchParams.get("radius") || 10);
   const home = { lat: 45.3206, lon: 8.4187 };
   const morningDay = new Date(); morningDay.setDate(morningDay.getDate() - priceDays);  // 052b2: station.priceDays
@@ -163,7 +165,8 @@ function italy(url, now, ocmBad = false, priceDays = 1) {
       { id: "osmn9", name: "Benzina Demo", address: "Corso Esempio 5, Vercelli", lat: home.lat - 0.004, lon: home.lon + 0.009, km: 0.8, open: null, prices: {}, grades: ["e5", "diesel", "lpg"], hours: "Mo-Sa 07:00-19:30", source: "openstreetmap", provider: "openstreetmap_fuel", country: "IT", currency: "EUR", price_at: null, credit: "© OpenStreetMap contributors, ODbL" }],
     updated: { chargers: null, fuel: morning.toISOString() }, stale: { chargers: null, fuel: null },
     sources: ["mimit", "openstreetmap", "openstreetmap_fuel"], errors: ocmBad ? ["ocm_bad_key"] : [], coverage: COVERAGE,
-    providers: SOURCES.map((s) => ({ ...s, at: now, ...(ocmBad && s.id === "openchargemap" ? { state: "bad_key", at: null } : {}) })),
+    providers: SOURCES.map((s) => ({ ...s, at: now, ...(ocmBad && s.id === "openchargemap" ? { state: "bad_key", at: null } : {}),
+ })).map((s) => withHeld([s], tkHeld)[0]),
   };
 }
 
@@ -192,7 +195,7 @@ export function mapData(url, log, station = {}, db = {}) {
 }
 
 function aroundHome(url, log, station, db) {
-  if (station.italy) return slowOsm(italy(url, new Date().toISOString(), !!station.ocmBad, station.priceDays ?? 1), station);
+  if (station.italy) return slowOsm(italy(url, new Date().toISOString(), !!station.ocmBad, station.priceDays ?? 1, station.tkHeld), station);
   const radius = Number(url.searchParams.get("radius") || 10);
   const kind = url.searchParams.get("center") === "home" ? "home" : "car";
   const home = { lat: 51.623, lon: 10.69 }, car = { lat: 51.621, lon: 10.662, at: new Date(new Date().setHours(0, 5, 0, 0)).toISOString(), status: "parked" };

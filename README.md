@@ -36,6 +36,12 @@
 </p>
 
 <p align="center">
+  <img src="docs/images/v053-tankerkoenig-bloccata.png" width="150" alt="Settings: Tankerkönig blocked the key, said why and when it is asked again (demo)">
+</p>
+
+<p align="center"><sub>0.5.3: a key blocked by Tankerkönig, with when it is asked again. Demo data.</sub></p>
+
+<p align="center">
   <img src="docs/images/v052-estrazione.png" width="150" alt="Map: the day of the MIMIT extraction (demo)">
   <img src="docs/images/v0522-prezzi-vecchi.png" width="150" alt="Map: prices older than two days, in orange (demo)">
 </p>
@@ -99,6 +105,8 @@
   Germany's petrol prices need a free [Tankerkönig API key](https://creativecommons.tankerkoenig.de/) or Home
   Assistant's Tankerkönig integration. The map itself needs no key: positions of charging and petrol stations
   come from OpenStreetMap everywhere; a free [Open Charge Map](https://openchargemap.org/) key only adds details.
+  With the same key as Home Assistant's Tankerkönig integration only its sensors are used; with a key of its own
+  Tankerkönig is asked at most once every 5 minutes.
 - **Optional:** a plug or wallbox with a kWh sensor; Nabu Casa or an external URL to use the phone app away from home.
 
 ## Installation
