@@ -36,6 +36,13 @@
 </p>
 
 <p align="center">
+  <img src="docs/images/v052-estrazione.png" width="150" alt="Mappa: la data dell'estrazione MIMIT (demo)">
+  <img src="docs/images/v0522-prezzi-vecchi.png" width="150" alt="Mappa: prezzi con più di due giorni in arancione (demo)">
+</p>
+
+<p align="center"><sub>0.5.2: la data dell'estrazione MIMIT · prezzi con più di due giorni in arancione. Dati demo.</sub></p>
+
+<p align="center">
   <img src="docs/images/v051-km.png" width="150" alt="Scheda km (demo)">
   <img src="docs/images/v051-vercelli.png" width="150" alt="Mappa a Vercelli (demo)">
   <img src="docs/images/v051-chiavi-http.png" width="150" alt="Chiavi in http (demo)">
@@ -325,7 +332,7 @@ registro delle colonnine, si usa anche quello.
 | Paese | Distributori | Colonnine | Chiave |
 |---|---|---|---|
 | Germania | prezzo ✓ [Tankerkönig](https://creativecommons.tankerkoenig.de/) con la tua chiave gratuita o l'integrazione di Home Assistant; senza: posizione ✓ (OpenStreetMap), senza prezzo | posizione ✓ (OpenStreetMap, [MobiData BW](https://www.mobidata-bw.de/), [Ladesäulenregister](https://www.bundesnetzagentur.de/DE/Fachthemen/ElektrizitaetundGas/E-Mobilitaet/Ladesaeulenkarte/start.html) della Bundesnetzagentur) · prezzo ✓ dove pubblicato · stato ✓ (MobiData BW) | chiave gratuita Tankerkönig per i prezzi del carburante · chiave Open Charge Map facoltativa |
-| Italia | prezzo ✓ [MIMIT Osservaprezzi](https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti) (prezzi delle 8:00, una volta al giorno) | posizione ✓ (OpenStreetMap) · prezzo – · stato – | distributori: nessuna · colonnine: chiave Open Charge Map (gratuita, facoltativa) per averne di più |
+| Italia | prezzo ✓ [MIMIT Osservaprezzi](https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti) (l'estrazione del giorno prima, esce tra le 8 e le 10: letta ogni mattina, con la data mostrata) | posizione ✓ (OpenStreetMap) · prezzo – · stato – | distributori: nessuna · colonnine: chiave Open Charge Map (gratuita, facoltativa) per averne di più |
 | Francia | prezzo ✓ [Prix des carburants](https://www.data.gouv.fr/datasets/prix-des-carburants-en-france-flux-instantane-v2-amelioree) (circa ogni 10 minuti) | posizione ✓ (OpenStreetMap, [registro IRVE](https://www.data.gouv.fr/datasets/beta-bases-nationales-des-points-de-recharge-pour-vehicules-electriques-en-france-irve)) · prezzo solo come testo del gestore · stato – | distributori: nessuna · colonnine: chiave Open Charge Map (gratuita, facoltativa) per averne di più |
 | Spagna | prezzo ✓ [servizio del Ministero](https://datos.gob.es/es/catalogo/e05068001-precio-de-carburantes-en-las-gasolineras-espanolas) (ogni 30 minuti) | posizione ✓ (OpenStreetMap) · prezzo – · stato – | distributori: nessuna · colonnine: chiave Open Charge Map (gratuita, facoltativa) per averne di più |
 | Portogallo (continente) | prezzo ✓ [DGEG](https://precoscombustiveis.dgeg.gov.pt/) | posizione ✓ (OpenStreetMap) · prezzo – · stato – | distributori: nessuna · colonnine: chiave Open Charge Map (gratuita, facoltativa) per averne di più |

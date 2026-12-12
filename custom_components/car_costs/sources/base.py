@@ -111,15 +111,27 @@ async def patient(ask: Callable[[], Awaitable[Any]]) -> Any:
     raise SourceError("no attempt")  # not reached
 
 
+class NotModified(SourceError):
+    """The file is the one already kept (HTTP 304): nothing was downloaded."""
+
+
 async def download(
-    hass: HomeAssistant, url: str, path: Path, headers: dict[str, str] | None = None
-) -> None:
-    """A large file, written to disk piece by piece."""
+    hass: HomeAssistant,
+    url: str,
+    path: Path,
+    headers: dict[str, str] | None = None,
+    since: str | None = None,
+) -> str | None:
+    """A large file, written to disk piece by piece; its Last-Modified. With `since` (a
+    Last-Modified kept from before) an unchanged file is not downloaded: NotModified."""
     session = async_get_clientsession(hass)
+    asked = {"User-Agent": USER_AGENT, **(headers or {})}
+    if since:
+        asked["If-Modified-Since"] = since
     try:
-        async with session.get(
-            url, headers={"User-Agent": USER_AGENT, **(headers or {})}, timeout=FILE_TIMEOUT
-        ) as response:
+        async with session.get(url, headers=asked, timeout=FILE_TIMEOUT) as response:
+            if since and response.status == 304:
+                raise NotModified("not modified")
             if response.status != 200:
                 raise SourceError(f"HTTP {response.status}")
             handle = await hass.async_add_executor_job(path.open, "wb")
@@ -132,6 +144,7 @@ async def download(
                     await hass.async_add_executor_job(handle.write, chunk)
             finally:
                 await hass.async_add_executor_job(handle.close)
+            return response.headers.get("Last-Modified")
     except (aiohttp.ClientError, TimeoutError, OSError) as err:
         raise SourceError(type(err).__name__) from None
 

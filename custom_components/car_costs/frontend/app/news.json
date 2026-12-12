@@ -1,31 +1,39 @@
 {
- "version": "0.5.2b2",
+ "version": "0.5.2",
  "en": [
-  "MIMIT once a day, for sure: the file of the Ministry comes out at about 8:45 with the prices of the day before. It is read after 9:30 (it was 8:30, sometimes before the new file was out), never kept longer than 24 hours, and while the file is older than it should be it is asked again every two hours, without any cache on the way.",
-  "A download that never ends is started again: after 30 minutes it is stopped and started anew, with a line in the log; meanwhile the map shows the prices it has.",
-  "Old prices are said, in orange: prices older than two days show *prices from 6 days ago* in orange, in the bar of the map and in the list; the date is in the station's details. Yesterday's MIMIT prices (the usual) stay as before.",
-  "The other daily sources: France and Spain are asked live (every 5 and 30 minutes), Portugal every 6 hours and now never kept longer than 24 hours.",
+  "The map's data from car-costs-data: every week the charging and petrol stations of each European country are taken from Geofabrik's OpenStreetMap extracts and published as squares of 2° in the release *data* of car-costs-data. The map downloads only the squares around it, without waiting for Overpass; Overpass is asked only where the squares have nothing. In this repository there is no release of data, so HACS only ever sees versions.",
+  "Open Charge Map without a key: the squares can carry the Open Charge Map points under CC BY 4.0, with their attribution; with a key of your own Open Charge Map itself is asked, as before.",
+  "MIMIT every morning: the file of the Ministry comes out between 8 and 10 with the prices of the day before. It is read from 8; while it is older than yesterday's it is asked again every hour until noon, with *If-Modified-Since* (an unchanged file is not downloaded again); it is never kept longer than 24 hours. A download that does not end in 30 minutes is started again.",
+  "The day of the extraction: the Italian prices say *Extract of 11/12*, the day of the MIMIT file, no longer an hour that the file does not have.",
+  "Old prices in orange: prices older than two days say *prices from 6 days ago* in orange, in the bar of the map and in the list.",
+  "Portugal is never kept longer than 24 hours; France and Spain are asked live, as before.",
   "☕ ko-fi.com/edisonacdc"
  ],
  "it": [
-  "MIMIT una volta al giorno, davvero: il file del Ministero esce verso le 8:45 con i prezzi del giorno prima. Viene letto dopo le 9:30 (prima alle 8:30, a volte prima che uscisse il file nuovo), non resta mai in memoria più di 24 ore, e finché il file è più vecchio del dovuto viene richiesto ogni due ore, senza cache intermedie.",
-  "Un download che non finisce riparte: dopo 30 minuti viene fermato e ricominciato, con una riga nel log; intanto la mappa mostra i prezzi che ha.",
-  "I prezzi vecchi si vedono, in arancione: i prezzi con più di due giorni mostrano *prezzi di 6 giorni fa* in arancione, nella barra della mappa e nella lista; la data è nei dettagli del distributore. I prezzi MIMIT di ieri (il caso normale) restano come prima.",
-  "Le altre fonti giornaliere: Francia e Spagna vengono chieste in diretta (ogni 5 e 30 minuti), il Portogallo ogni 6 ore e ora mai tenuto oltre 24 ore.",
+  "I dati della mappa da car-costs-data: ogni settimana colonnine e distributori di ogni paese europeo vengono presi dagli estratti OpenStreetMap di Geofabrik e pubblicati come quadrati di 2° nella release *data* di car-costs-data. La mappa scarica solo i quadrati intorno, senza aspettare Overpass; Overpass viene chiesto solo dove i quadrati non hanno niente. In questa repository non ci sono release di dati, quindi HACS vede solo versioni.",
+  "Open Charge Map senza chiave: i quadrati possono contenere i punti di Open Charge Map in CC BY 4.0, con la loro attribuzione; con una chiave propria si chiede a Open Charge Map stesso, come prima.",
+  "MIMIT ogni mattina: il file del Ministero esce tra le 8 e le 10 con i prezzi del giorno prima. Viene letto dalle 8; finché è più vecchio di quello di ieri viene richiesto ogni ora fino alle 12, con *If-Modified-Since* (un file non cambiato non viene riscaricato); non resta mai in memoria più di 24 ore. Un download che non finisce in 30 minuti riparte.",
+  "La data dell'estrazione: i prezzi italiani dicono *Estrazione del 11/12*, il giorno del file MIMIT, non più un'ora che il file non ha.",
+  "Prezzi vecchi in arancione: i prezzi con più di due giorni dicono *prezzi di 6 giorni fa* in arancione, nella barra della mappa e nella lista.",
+  "Il Portogallo non resta mai in memoria più di 24 ore; Francia e Spagna vengono chieste in diretta, come prima.",
   "☕ ko-fi.com/edisonacdc"
  ],
  "de": [
-  "MIMIT einmal am Tag, sicher: die Datei des Ministeriums erscheint gegen 8:45 mit den Preisen des Vortags. Sie wird nach 9:30 gelesen (vorher 8:30, manchmal bevor die neue Datei da war), nie länger als 24 Stunden behalten, und solange die Datei älter ist als sie sein sollte, wird sie alle zwei Stunden neu angefragt, ohne Zwischenspeicher.",
-  "Ein Download, der nicht endet, startet neu: nach 30 Minuten wird er abgebrochen und neu begonnen, mit einer Zeile im Log; derweil zeigt die Karte die vorhandenen Preise.",
-  "Alte Preise werden gesagt, in Orange: Preise älter als zwei Tage zeigen *Preise von vor 6 Tagen* in Orange, in der Leiste der Karte und in der Liste; das Datum steht in den Details der Tankstelle. Die MIMIT-Preise von gestern (der Normalfall) bleiben wie bisher.",
-  "Die anderen täglichen Quellen: Frankreich und Spanien werden live gefragt (alle 5 und 30 Minuten), Portugal alle 6 Stunden und jetzt nie länger als 24 Stunden behalten.",
+  "Die Kartendaten von car-costs-data: jede Woche werden die Ladesäulen und Tankstellen jedes europäischen Landes aus den OpenStreetMap-Auszügen von Geofabrik genommen und als Quadrate von 2° im Release *data* von car-costs-data veröffentlicht. Die Karte lädt nur die Quadrate ringsum, ohne auf Overpass zu warten; Overpass wird nur gefragt, wo die Quadrate nichts haben. In diesem Repository gibt es kein Release mit Daten, HACS sieht also nur Versionen.",
+  "Open Charge Map ohne Schlüssel: die Quadrate können die Punkte von Open Charge Map unter CC BY 4.0 enthalten, mit Namensnennung; mit eigenem Schlüssel wird wie bisher Open Charge Map selbst gefragt.",
+  "MIMIT jeden Morgen: die Datei des Ministeriums erscheint zwischen 8 und 10 Uhr mit den Preisen des Vortags. Sie wird ab 8 Uhr gelesen; solange sie älter ist als die von gestern, wird sie bis 12 Uhr stündlich neu angefragt, mit *If-Modified-Since* (eine unveränderte Datei wird nicht erneut geladen); sie wird nie länger als 24 Stunden behalten. Ein Download, der nicht in 30 Minuten endet, startet neu.",
+  "Der Tag des Auszugs: die italienischen Preise sagen *Stand vom 11.12.*, den Tag der MIMIT-Datei, nicht mehr eine Uhrzeit, die die Datei nicht hat.",
+  "Alte Preise in Orange: Preise älter als zwei Tage sagen *Preise von vor 6 Tagen* in Orange, in der Leiste der Karte und in der Liste.",
+  "Portugal wird nie länger als 24 Stunden behalten; Frankreich und Spanien werden wie bisher live gefragt.",
   "☕ ko-fi.com/edisonacdc"
  ],
  "cs": [
-  "MIMIT jednou denně, spolehlivě: soubor ministerstva vychází kolem 8:45 s cenami předchozího dne. Čte se po 9:30 (dříve v 8:30, někdy dřív, než nový soubor vyšel), nikdy se neuchovává déle než 24 hodin a dokud je soubor starší, než má být, stahuje se znovu každé dvě hodiny, bez mezipaměti po cestě.",
-  "Stahování, které neskončí, se spustí znovu: po 30 minutách se zastaví a začne znovu, s řádkem v logu; mapa mezitím ukazuje ceny, které má.",
-  "Staré ceny se ohlásí oranžově: ceny starší než dva dny ukazují *ceny staré 6 dní* oranžově, v liště mapy i v seznamu; datum je v podrobnostech stanice. Včerejší ceny MIMIT (běžný stav) zůstávají jako dosud.",
-  "Ostatní denní zdroje: Francie a Španělsko se ptají živě (každých 5 a 30 minut), Portugalsko každých 6 hodin a nyní se nikdy neuchovává déle než 24 hodin.",
+  "Data mapy z car-costs-data: každý týden se nabíjecí a čerpací stanice každé evropské země berou z výřezů OpenStreetMap od Geofabriku a zveřejňují jako čtverce 2° ve vydání *data* repozitáře car-costs-data. Mapa stahuje jen čtverce kolem sebe, bez čekání na Overpass; Overpass se ptá jen tam, kde čtverce nic nemají. V tomto repozitáři nejsou vydání s daty, takže HACS vidí jen verze.",
+  "Open Charge Map bez klíče: čtverce mohou obsahovat body Open Charge Map pod CC BY 4.0, s uvedením autorů; s vlastním klíčem se jako dosud ptá přímo Open Charge Map.",
+  "MIMIT každé ráno: soubor ministerstva vychází mezi 8. a 10. hodinou s cenami předchozího dne. Čte se od 8 hodin; dokud je starší než včerejší, stahuje se znovu každou hodinu do poledne, s *If-Modified-Since* (nezměněný soubor se znovu nestahuje); nikdy se neuchovává déle než 24 hodin. Stahování, které neskončí do 30 minut, se spustí znovu.",
+  "Den výpisu: italské ceny říkají *Výpis z 11. 12.*, den souboru MIMIT, už ne hodinu, kterou soubor nemá.",
+  "Staré ceny oranžově: ceny starší než dva dny říkají *ceny staré 6 dní* oranžově, v liště mapy i v seznamu.",
+  "Portugalsko se nikdy neuchovává déle než 24 hodin; Francie a Španělsko se jako dosud ptají živě.",
   "☕ ko-fi.com/edisonacdc"
  ]
 }

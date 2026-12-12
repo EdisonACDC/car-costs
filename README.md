@@ -36,6 +36,13 @@
 </p>
 
 <p align="center">
+  <img src="docs/images/v052-estrazione.png" width="150" alt="Map: the day of the MIMIT extraction (demo)">
+  <img src="docs/images/v0522-prezzi-vecchi.png" width="150" alt="Map: prices older than two days, in orange (demo)">
+</p>
+
+<p align="center"><sub>0.5.2: the day of the MIMIT extraction · prices older than two days in orange. Demo data.</sub></p>
+
+<p align="center">
   <img src="docs/images/v051-km.png" width="150" alt="Km card (demo)">
   <img src="docs/images/v051-vercelli.png" width="150" alt="Map in Vercelli (demo)">
   <img src="docs/images/v051-chiavi-http.png" width="150" alt="Keys over http (demo)">
@@ -312,7 +319,7 @@ that is used too.
 | Country | Petrol stations | Charging stations | Key |
 |---|---|---|---|
 | Germany | price ✓ [Tankerkönig](https://creativecommons.tankerkoenig.de/) with your free key or Home Assistant's integration; without it: position ✓ (OpenStreetMap), no price | position ✓ (OpenStreetMap, [MobiData BW](https://www.mobidata-bw.de/), the Bundesnetzagentur's [Ladesäulenregister](https://www.bundesnetzagentur.de/DE/Fachthemen/ElektrizitaetundGas/E-Mobilitaet/Ladesaeulenkarte/start.html)) · price ✓ where published · status ✓ (MobiData BW) | free Tankerkönig key for petrol prices · Open Charge Map key optional |
-| Italy | price ✓ [MIMIT Osservaprezzi](https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti) (prices at 8:00, once a day) | position ✓ (OpenStreetMap) · price – · status – | petrol: none · chargers: Open Charge Map key (free, optional) for more |
+| Italy | price ✓ [MIMIT Osservaprezzi](https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti) (the extraction of the day before, out between 8 and 10: read every morning, the day shown) | position ✓ (OpenStreetMap) · price – · status – | petrol: none · chargers: Open Charge Map key (free, optional) for more |
 | France | price ✓ [Prix des carburants](https://www.data.gouv.fr/datasets/prix-des-carburants-en-france-flux-instantane-v2-amelioree) (about every 10 minutes) | position ✓ (OpenStreetMap, [IRVE register](https://www.data.gouv.fr/datasets/beta-bases-nationales-des-points-de-recharge-pour-vehicules-electriques-en-france-irve)) · price only as the operator's text · status – | petrol: none · chargers: Open Charge Map key (free, optional) for more |
 | Spain | price ✓ [Ministry's service](https://datos.gob.es/es/catalogo/e05068001-precio-de-carburantes-en-las-gasolineras-espanolas) (every 30 minutes) | position ✓ (OpenStreetMap) · price – · status – | petrol: none · chargers: Open Charge Map key (free, optional) for more |
 | Portugal (mainland) | price ✓ [DGEG](https://precoscombustiveis.dgeg.gov.pt/) | position ✓ (OpenStreetMap) · price – · status – | petrol: none · chargers: Open Charge Map key (free, optional) for more |

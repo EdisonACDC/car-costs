@@ -36,6 +36,13 @@
 </p>
 
 <p align="center">
+  <img src="docs/images/v052-estrazione.png" width="150" alt="Karte: der Tag des MIMIT-Auszugs (Demo)">
+  <img src="docs/images/v0522-prezzi-vecchi.png" width="150" alt="Karte: Preise älter als zwei Tage in Orange (Demo)">
+</p>
+
+<p align="center"><sub>0.5.2: der Tag des MIMIT-Auszugs · Preise älter als zwei Tage in Orange. Demodaten.</sub></p>
+
+<p align="center">
   <img src="docs/images/v051-km.png" width="150" alt="Km-Karte (demo)">
   <img src="docs/images/v051-vercelli.png" width="150" alt="Karte in Vercelli (demo)">
   <img src="docs/images/v051-chiavi-http.png" width="150" alt="Schlüssel über http (demo)">
@@ -324,7 +331,7 @@ ein Land ein eigenes Ladesäulenregister veröffentlicht, wird es ebenfalls genu
 | Land | Tankstellen | Ladesäulen | Schlüssel |
 |---|---|---|---|
 | Deutschland | Preis ✓ [Tankerkönig](https://creativecommons.tankerkoenig.de/) mit deinem kostenlosen Schlüssel oder der Home-Assistant-Integration; ohne: Position ✓ (OpenStreetMap), kein Preis | Position ✓ (OpenStreetMap, [MobiData BW](https://www.mobidata-bw.de/), [Ladesäulenregister](https://www.bundesnetzagentur.de/DE/Fachthemen/ElektrizitaetundGas/E-Mobilitaet/Ladesaeulenkarte/start.html) der Bundesnetzagentur) · Preis ✓ wo veröffentlicht · Status ✓ (MobiData BW) | kostenloser Tankerkönig-Schlüssel für Spritpreise · Open-Charge-Map-Schlüssel freiwillig |
-| Italien | Preis ✓ [MIMIT Osservaprezzi](https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti) (Preise von 8:00 Uhr, einmal täglich) | Position ✓ (OpenStreetMap) · Preis – · Status – | Tankstellen: keiner · Ladesäulen: Open-Charge-Map-Schlüssel (kostenlos, freiwillig) für mehr |
+| Italien | Preis ✓ [MIMIT Osservaprezzi](https://www.mimit.gov.it/it/open-data/elenco-dataset/carburanti-prezzi-praticati-e-anagrafica-degli-impianti) (der Auszug vom Vortag, erscheint zwischen 8 und 10 Uhr: jeden Morgen gelesen, mit dem Datum angezeigt) | Position ✓ (OpenStreetMap) · Preis – · Status – | Tankstellen: keiner · Ladesäulen: Open-Charge-Map-Schlüssel (kostenlos, freiwillig) für mehr |
 | Frankreich | Preis ✓ [Prix des carburants](https://www.data.gouv.fr/datasets/prix-des-carburants-en-france-flux-instantane-v2-amelioree) (etwa alle 10 Minuten) | Position ✓ (OpenStreetMap, [IRVE-Register](https://www.data.gouv.fr/datasets/beta-bases-nationales-des-points-de-recharge-pour-vehicules-electriques-en-france-irve)) · Preis nur als Text des Betreibers · Status – | Tankstellen: keiner · Ladesäulen: Open-Charge-Map-Schlüssel (kostenlos, freiwillig) für mehr |
 | Spanien | Preis ✓ [Dienst des Ministeriums](https://datos.gob.es/es/catalogo/e05068001-precio-de-carburantes-en-las-gasolineras-espanolas) (alle 30 Minuten) | Position ✓ (OpenStreetMap) · Preis – · Status – | Tankstellen: keiner · Ladesäulen: Open-Charge-Map-Schlüssel (kostenlos, freiwillig) für mehr |
 | Portugal (Festland) | Preis ✓ [DGEG](https://precoscombustiveis.dgeg.gov.pt/) | Position ✓ (OpenStreetMap) · Preis – · Status – | Tankstellen: keiner · Ladesäulen: Open-Charge-Map-Schlüssel (kostenlos, freiwillig) für mehr |

@@ -143,7 +143,11 @@ export const COVERAGE = [
 function italy(url, now, ocmBad = false, priceDays = 1) {
   const radius = Number(url.searchParams.get("radius") || 10);
   const home = { lat: 45.3206, lon: 8.4187 };
-  const morning = new Date(); morning.setDate(morning.getDate() - priceDays); morning.setHours(8, 0, 0, 0);  // 052b2: station.priceDays
+  const morningDay = new Date(); morningDay.setDate(morningDay.getDate() - priceDays);  // 052b2: station.priceDays
+  // 052: MIMIT's time is the day of the extraction, without an hour, as Home Assistant gives it
+  const pad = (n) => String(n).padStart(2, "0");
+  const extracted = `${morningDay.getFullYear()}-${pad(morningDay.getMonth() + 1)}-${pad(morningDay.getDate())}T00:00:00+01:00`;
+  const morning = { toISOString: () => extracted };
   const pump = (id, name, dlat, km, prices, served = {}) => ({ id, name, address: "Via Esempio 1, Vercelli", lat: home.lat + dlat, lon: home.lon + dlat, km, open: null, prices, served, source: "mimit", provider: "mimit", country: "IT", currency: "EUR", price_at: morning.toISOString() });
   const osm = (id, dlat, dlon, km, o) => ({ id, name: null, operator: null, address: "", lat: home.lat + dlat, lon: home.lon + dlon, km, total: 2, free: null, price: null, extra_fees: false, price_text: null, fee: null, customers: false, hours: null,
     source: "openstreetmap", provider: "openstreetmap", country: "IT", currency: "EUR", price_at: null, credit: "© OpenStreetMap contributors, ODbL", ac_kw: null, dc_kw: null, plugs: [], mine: null, fit: null, kw_car: null, points: [], cards: [], qr: [], ...o });
