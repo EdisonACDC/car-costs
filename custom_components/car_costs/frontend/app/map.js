@@ -243,7 +243,11 @@ export function daysOld(iso, now = new Date()) {
 const isOld = (iso) => daysOld(iso) > OLD_DAYS;
 const oldText = (iso) => t("map_prices_days", { n: daysOld(iso) });
 const hasPrice = (kind, item) => (kind === "fuel" ? Object.values(item.prices).some((p) => p != null) : item.price != null || !!item.price_text);
-const priceTime = (kind, item) => (hasPrice(kind, item) && item.price_at ? t("map_prices_from", { when: whenLabel(item.price_at) }) : "");
+/** 052: a day without a time (MIMIT) is the day of the file's extraction, said as such. */
+const dayOnly = (iso) => /T00:00:00/.test(iso || "");
+const extractText = (iso) => t("map_extract", { date: shortDate(iso.slice(0, 10)) });
+const priceTime = (kind, item) => (!hasPrice(kind, item) || !item.price_at ? ""
+  : dayOnly(item.price_at) ? extractText(item.price_at) : t("map_prices_from", { when: whenLabel(item.price_at) }));
 const priceTimeHtml = (kind, item) => (hasPrice(kind, item) && item.price_at && isOld(item.price_at)
   ? `<span class="oldprice">${esc(oldText(item.price_at))}</span>` : esc(priceTime(kind, item)));
 const metaLine = (kind, item) => `<div class="d meta"><span class="src">${esc(origin(item))}</span>${priceTimeHtml(kind, item)}</div>`;
@@ -560,9 +564,9 @@ function bar() {
   const names = [...new Set(shownSources().map((p) => p.name))];   // OpenStreetMap gives both kinds
   const today = times.length && isoDay(new Date(times[0])) === isoDay(new Date());
   const old = times.length && isOld(times[0]);   // 052b2: older than two days, in orange
-  const since = !times.length || old ? "" : today ? t("map_updated", { time: clockLabel(times[0]) }) : t("map_updated_on", { when: whenLabel(times[0]) });
+  const since = !times.length || old ? "" : dayOnly(times[0]) ? extractText(times[0]) : today ? t("map_updated", { time: clockLabel(times[0]) }) : t("map_updated_on", { when: whenLabel(times[0]) });
   const text = [since, ...names].filter(Boolean).join(" · ");
-  const oldHtml = old ? `<span class="oldprice" title="${esc(t("map_updated_on", { when: whenLabel(times[0]) }))}">${esc(oldText(times[0]))}</span>${names.length ? " · " : ""}` : "";
+  const oldHtml = old ? `<span class="oldprice" title="${esc(dayOnly(times[0]) ? extractText(times[0]) : t("map_updated_on", { when: whenLabel(times[0]) }))}">${esc(oldText(times[0]))}</span>${names.length ? " · " : ""}` : "";
   const coming = [...new Set(["chargers", "fuel"].filter((k) => view[k]).flatMap(pendingIds).map((id) => provider(id).name))];
   const more = coming.length ? `<span class="coming" id="map-coming"><span class="spin small"></span>${esc(t("map_coming", { names: coming.join(", ") }))}</span>` : "";
   return `<div class="pricebar"><span id="map-updated">${oldHtml}${esc(text)}</span>${more}<button class="chip ${busy ? "turning" : ""}" data-refresh aria-label="${esc(t("map_refresh"))}" title="${esc(t("map_refresh"))}" ${busy ? "disabled" : ""}><span>↻</span></button></div>`;
@@ -954,7 +958,7 @@ function details(kind, item, { highlight = null } = {}) {
     item.hours && item.hours !== "24/7" && [t("map_hours"), item.hours],
     item.hours === "24/7" && [t("map_hours"), "24/7"],
     item.price_sources?.kwh && [t("map_price_from"), provider(item.price_sources.kwh).name],
-    hasPrice(kind, item) && item.price_at && [t("map_time"), isOld(item.price_at) ? `${oldText(item.price_at)} · ${whenLabel(item.price_at)}` : whenLabel(item.price_at)],
+    hasPrice(kind, item) && item.price_at && [t("map_time"), [isOld(item.price_at) && oldText(item.price_at), dayOnly(item.price_at) ? extractText(item.price_at) : whenLabel(item.price_at)].filter(Boolean).join(" · ")],
     [t("map_source"), origin(item)],
     item.credit && [t("map_credit"), item.credit],
   ];

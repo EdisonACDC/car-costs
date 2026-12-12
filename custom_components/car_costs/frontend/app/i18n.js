@@ -2982,3 +2982,9 @@ Object.assign(DICT.it, { map_prices_days: "prezzi di {n} giorni fa" });
 Object.assign(DICT.de, { map_prices_days: "Preise von vor {n} Tagen" });
 Object.assign(DICT.en, { map_prices_days: "prices from {n} days ago" });
 Object.assign(DICT.cs, { map_prices_days: "ceny staré {n} dní" });
+
+// 052: the day of a file's extraction (MIMIT)
+Object.assign(DICT.it, { map_extract: "Estrazione del {date}" });
+Object.assign(DICT.de, { map_extract: "Stand vom {date}" });
+Object.assign(DICT.en, { map_extract: "Extract of {date}" });
+Object.assign(DICT.cs, { map_extract: "Výpis z {date}" });

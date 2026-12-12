@@ -165,6 +165,7 @@ class National:
         due: Callable[[float, float], bool],
         behind: Callable[[str | None, float], bool] | None = None,
         max_keep: float | None = None,
+        retry: float = RETRY_BEHIND,
     ) -> None:
         self.source = source
         self.fetch = fetch
@@ -174,6 +175,7 @@ class National:
         # asked again every RETRY_BEHIND, as a file kept somewhere on the way can be an old one
         self.behind = behind
         self.max_keep = max_keep  # never kept longer than this, whatever `due` says
+        self.retry = retry
 
     def wanted(self, meta: dict[str, Any] | None, now: float) -> bool:
         """Whether to download again: due, kept too long, or older than it should be."""
@@ -184,7 +186,7 @@ class National:
             return True
         if self.max_keep is not None and age >= self.max_keep:
             return True
-        return bool(self.behind and self.behind(meta.get("at"), now) and age >= RETRY_BEHIND)
+        return bool(self.behind and self.behind(meta.get("at"), now) and age >= self.retry)
 
     def path(self, hass: HomeAssistant) -> Path:
         return folder(hass) / f"{self.source}.db"
@@ -207,6 +209,9 @@ class National:
             def build() -> dict[str, Any]:
                 rows, at = self.parse(work)
                 meta = {"fetched": time.time(), "at": at}
+                extra = work / "meta.json"  # 0.5.2: what `fetch` kept, e.g. the Last-Modified
+                if extra.exists():
+                    meta.update(json.loads(extra.read_text("utf-8")))
                 write(self.path(hass), rows, meta)
                 return {**meta, "schema": SCHEMA}
 
@@ -214,10 +219,10 @@ class National:
             state.update(fails=0, failed=0.0)
             if self.behind and self.behind(state["meta"].get("at"), time.time()):
                 _LOGGER.info(
-                    "The file of %s is still the one of %s: asked again in %d hours",
+                    "The file of %s is still the one of %s: asked again in %d minutes",
                     self.source,
                     state["meta"].get("at"),
-                    RETRY_BEHIND // 3600,
+                    self.retry // 60,
                 )
         except Unchanged:
             now = time.time()

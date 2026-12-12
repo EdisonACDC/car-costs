@@ -1,4 +1,4 @@
-// 0.5.2b2: in Vercelli the map said "Prezzi di 6 dic alle 08:00" on the 12th. Prices older than
+// 0.5.2: MIMIT's day is the day of the extraction ("Estrazione del 11/12"). 0.5.2b2: in Vercelli the map said "Prezzi di 6 dic alle 08:00" on the 12th. Prices older than
 // two days now say how old they are, in orange: "prezzi di 6 giorni fa", in the bar and in the
 // list; yesterday's MIMIT prices (the usual) stay as before. 390×844, light and dark. Run by
 // run.mjs, or alone: node prices_052_checks.mjs. All the data is made up.
@@ -54,7 +54,12 @@ export async function prices052Checks({ browser, fake, ok, OUT }) {
   fake.station.priceDays = 1;
   const { context, page } = await openMap(browser, fake, "light");
   const bar = flat(await page.locator("#map-updated").textContent());
-  ok(!(await page.locator(".oldprice").count()) && /Prezzi di ieri alle 08:00/.test(bar), `yesterday's: no orange (${bar})`);
+  const d = new Date(); d.setDate(d.getDate() - 1);
+  const dm = `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`;
+  ok(!(await page.locator(".oldprice").count()) && bar.startsWith(`Estrazione del ${dm}`), `yesterday's extraction, no orange (${bar})`);
+  for (let i = 0; i < 3 && await page.locator(".mapside").getAttribute("data-state") !== "open"; i++) await page.click(".grip");
+  await wait(300);
+  await page.screenshot({ path: path.join(OUT, "light-0522-extraction.png") });
   await context.close();
 }
 

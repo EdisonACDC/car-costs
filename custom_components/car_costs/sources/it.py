@@ -1,15 +1,16 @@
 """Italy: MIMIT "Osservaprezzi carburanti", the open data of the Ministry (IODL 2.0).
 
 Two files a day, the prices as they were at 8 in the morning. The file of a day comes out the
-next morning, at about a quarter to nine: read once a day after 9:30, never kept longer than a
-day, and asked again every two hours while it is older than that (0.5.2b2: a file kept on the way,
-or not yet out, kept the prices of a week before). Since 10 February 2026 the fields
-are separated by "|"; the separator is read from the header, so the older ";" still works.
+next morning, between 8 and 10: read once a day from 8, never kept longer than a day, and while
+it is older than yesterday's asked again every hour until noon, with If-Modified-Since, so an
+unchanged file is not downloaded again (0.5.2: a file kept on the way, or not yet out, kept the
+prices of a week before). The day shown is the day of the extraction.
 """
 
 from __future__ import annotations
 
 import csv
+import json
 import re
 from collections.abc import Iterator
 from datetime import datetime, timedelta
@@ -19,8 +20,18 @@ from zoneinfo import ZoneInfo
 
 from homeassistant.core import HomeAssistant
 
-from .base import Answer, Provider, SourceError, download, local_iso, number, price, text
-from .national import National
+from .base import (
+    Answer,
+    NotModified,
+    Provider,
+    SourceError,
+    download,
+    local_iso,
+    number,
+    price,
+    text,
+)
+from .national import National, Unchanged, read_meta
 
 PRICES = "https://www.mimit.gov.it/images/exportCSV/prezzo_alle_8.csv"
 STATIONS = "https://www.mimit.gov.it/images/exportCSV/anagrafica_impianti_attivi.csv"
@@ -28,7 +39,8 @@ ZONE = "Europe/Rome"
 # premium and special products are left out: they are not what the filters mean
 GRADES = {"benzina": "e5", "gasolio": "diesel", "gpl": "lpg", "metano": "cng"}
 TOO_OLD = timedelta(days=30)
-OUT_AT = (9, 30)  # the morning's file is out by then (it usually comes at about 8:45)
+OUT_AT = (8, 0)  # the morning's file comes out between 8 and 10
+UNTIL = 12  # an old file is asked again every hour until noon
 NO_CACHE = {"Cache-Control": "no-cache", "Pragma": "no-cache"}
 
 
@@ -49,7 +61,7 @@ def read_csv(path: Path) -> tuple[str | None, Iterator[dict[str, str]]]:
 
 def parse(prices_file: Path, stations_file: Path) -> tuple[list[Any], str | None]:
     day, rows = read_csv(prices_file)
-    at = local_iso(f"{day} 08:00", "%Y-%m-%d %H:%M", ZONE) if day else None
+    at = local_iso(day, "%Y-%m-%d", ZONE) if day else None  # the day of the extraction
     limit = (datetime.strptime(day, "%Y-%m-%d") if day else datetime.now()) - TOO_OLD
     found: dict[str, dict[str, dict[str, float]]] = {}
     for row in rows:
@@ -95,8 +107,17 @@ def parse(prices_file: Path, stations_file: Path) -> tuple[list[Any], str | None
 
 
 async def fetch(hass: HomeAssistant, work: Path) -> None:
-    await download(hass, PRICES, work / "prices.csv", NO_CACHE)
+    kept = await hass.async_add_executor_job(read_meta, DATA.path(hass))
+    try:
+        modified = await download(
+            hass, PRICES, work / "prices.csv", NO_CACHE, since=(kept or {}).get("modified")
+        )
+    except NotModified:
+        raise Unchanged from None
     await download(hass, STATIONS, work / "stations.csv", NO_CACHE)
+    if modified:
+        text = json.dumps({"modified": modified})
+        await hass.async_add_executor_job((work / "meta.json").write_text, text, "utf-8")
 
 
 def _out(now: float) -> datetime:
@@ -112,14 +133,17 @@ def due(fetched: float, now: float) -> bool:
 
 
 def behind(at: str | None, now: float) -> bool:
-    """The kept prices are older than the newest file (of the day before it came out)."""
+    """Worth asking again: before noon, the kept extraction is older than yesterday's."""
+    local = datetime.fromtimestamp(now, ZoneInfo(ZONE))
+    if local.hour >= UNTIL:
+        return False
     if not at:
         return True
     try:
         day = datetime.fromisoformat(at).date()
     except ValueError:
         return True
-    return day < _out(now).date() - timedelta(days=1)
+    return day < local.date() - timedelta(days=1)
 
 
 DATA = National(
@@ -129,6 +153,7 @@ DATA = National(
     due,
     behind,
     max_keep=24 * 3600,
+    retry=3600,
 )
 
 

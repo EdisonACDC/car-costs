@@ -25,6 +25,13 @@
 </p>
 
 <p align="center">
+  <img src="docs/images/v052-estrazione.png" width="150" alt="Mapa: den výpisu MIMIT (ukázka)">
+  <img src="docs/images/v0522-prezzi-vecchi.png" width="150" alt="Mapa: ceny starší než dva dny oranžově (ukázka)">
+</p>
+
+<p align="center"><sub>0.5.2: den výpisu MIMIT · ceny starší než dva dny oranžově. Ukázková data.</sub></p>
+
+<p align="center">
   <img src="docs/images/v051-km.png" width="150" alt="Karta km (ukázková data)">
   <img src="docs/images/v051-vercelli.png" width="150" alt="Mapa (ukázková data)">
   <img src="docs/images/v051-chiavi-http.png" width="150" alt="Klíče přes http (ukázková data)">
