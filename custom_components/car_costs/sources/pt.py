@@ -12,14 +12,24 @@ from typing import Any
 
 from homeassistant.core import HomeAssistant
 
-from .base import Answer, Provider, SourceError, download, local_iso, number, price, text
+from .base import (
+    TZ_LISBON,
+    Answer,
+    Provider,
+    SourceError,
+    download,
+    local_iso,
+    number,
+    price,
+    text,
+)
 from .national import National
 
 SERVICE = (
     "https://precoscombustiveis.dgeg.gov.pt/api/PrecoComb/PesquisarPostos"
     "?idsTiposComb=3201%2C3400%2C2101%2C1120&qtdPorPagina=20000&pagina=1"
 )
-ZONE = "Europe/Lisbon"
+ZONE = TZ_LISBON
 GRADES = {
     "gasolina simples 95": "e5",
     "gasolina 98": "p98",

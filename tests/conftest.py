@@ -52,3 +52,14 @@ def without_openstreetmap(monkeypatch):
         "PROVIDERS",
         tuple(p for p in sources.PROVIDERS if p.id not in (*sources.OSM, osm.OCM_DATA)),
     )
+
+
+@pytest.fixture(autouse=True)
+def nothing_blocks_the_event_loop(caplog):
+    """Home Assistant watches for file, disk and clock-zone calls on its event loop (blocking
+    detection is on in tests): any such call in the integration fails the test (0.5.4b1)."""
+    yield
+    blocked = [
+        r.getMessage()[:300] for r in caplog.records if "Detected blocking call" in r.getMessage()
+    ]
+    assert not blocked, blocked

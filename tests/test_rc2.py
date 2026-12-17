@@ -179,10 +179,10 @@ async def test_the_operators_page_is_asked_after_start_and_pay(
     entry = await _car(hass)
     data = entry.runtime_data.data
     data[charge_qr.KEY] = [
-        {"id": "q1", "url": "https://laden.example.test/start/A1", "domain": "laden.example.test"},
+        {"id": "q1", "url": "https://pay.ionity.eu/start/A1", "domain": "pay.ionity.eu"},
         {"id": "q2", "url": "https://192.168.1.9/start", "domain": "192.168.1.9"},
     ]
-    aioclient_mock.get("https://laden.example.test/start/A1", status=status)
+    aioclient_mock.get("https://pay.ionity.eu/start/A1", status=status)
     client = await hass_client()
     r = await client.get(
         "/api/car_costs/qr_check", params={"config_entry_id": entry.entry_id, "qr": "q1"}
@@ -200,6 +200,6 @@ async def test_a_page_that_does_not_answer_is_not_called_gone(
 ) -> None:
     entry = await _car(hass)
     data = entry.runtime_data.data
-    data[charge_qr.KEY] = [{"id": "q1", "url": "https://laden.example.test/x", "domain": "x"}]
-    aioclient_mock.get("https://laden.example.test/x", exc=aiohttp.ClientError())
+    data[charge_qr.KEY] = [{"id": "q1", "url": "https://pay.ionity.eu/x", "domain": "x"}]
+    aioclient_mock.get("https://pay.ionity.eu/x", exc=aiohttp.ClientError())
     assert await charge_qr.probe(hass, data, "q1") == {"known": True, "status": None, "gone": False}

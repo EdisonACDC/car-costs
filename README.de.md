@@ -107,17 +107,18 @@
   [Tankerkönig-API-Schlüssel](https://creativecommons.tankerkoenig.de/) oder die Tankerkönig-Integration von Home
   Assistant. Die Karte selbst braucht keinen Schlüssel: Positionen von Ladesäulen und Tankstellen kommen überall
   von OpenStreetMap; ein kostenloser [Open-Charge-Map](https://openchargemap.org/)-Schlüssel ergänzt nur Details.
-  Mit demselben Schlüssel wie die Tankerkönig-Integration von Home Assistant werden nur deren Sensoren genutzt; mit
-  eigenem Schlüssel wird Tankerkönig höchstens alle 5 Minuten gefragt.
+  Die Tankerkönig-Integration von Home Assistant wird nur über ihre Sensoren genutzt: Car Costs liest nie deren
+  Schlüssel. Mit eigenem Schlüssel wird Tankerkönig höchstens alle 5 Minuten gefragt.
 - **Optional:** Steckdose oder Wallbox mit kWh-Sensor; Nabu Casa oder eine externe Adresse, um die Handy-App
   unterwegs zu nutzen.
 
 ## Installation
 
-1. **Integration installieren.** Car Costs steht noch nicht in der offiziellen HACS-Liste, füge es daher
-   als benutzerdefiniertes Repository hinzu: Öffne in HACS **⋮ → Benutzerdefinierte Repositories**, füge
-   `https://github.com/EdisonACDC/car-costs` als **Integration** hinzu, installiere **Car Costs** und starte
+1. **Integration installieren.** Suche in HACS nach **Car Costs**, öffne es, wähle **Herunterladen** und starte
    Home Assistant neu.
+   *Solange es nicht in der Standardliste von HACS steht, oder für eine Beta:* öffne **⋮ → Benutzerdefinierte
+   Repositories**, füge `https://github.com/EdisonACDC/car-costs` als **Integration** hinzu und installiere
+   **Car Costs** wie oben.
 2. **Hinzufügen.** Gehe zu **Einstellungen → Geräte & Dienste → Integration hinzufügen → Car Costs** und
    folge den Schritten.
 3. **„Autokosten" öffnen**, im Seitenmenü. Das Panel erscheint von selbst.

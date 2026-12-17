@@ -26,7 +26,7 @@ from .car_api import TILE_HEADERS, car_picture, map_query, parse_command, phone_
 from .const import DOMAIN, VERSION
 from .devices import ADD, EDIT, REQUEST_MINUTES, VIEW, DeviceHub, PhoneError, allows, hub_of
 from .lang import language
-from .receipt import MIME_BY_SUFFIX, image_path
+from .receipt import async_image_path, async_read_image
 from .tracker import CarCostTracker
 
 LOGGER = logging.getLogger(__name__)
@@ -312,16 +312,13 @@ class ImageView(_PhoneView):
             item = next((e for e in entry.runtime_data.data["log"] if e["id"] == entry_id), None)
             if item:
                 break
-        path = image_path(hass, item.get("image")) if item else None
-        if path is None:
+        found = await async_read_image(hass, item.get("image")) if item else None
+        if found is None:
             return _fail(PhoneError("not_found", 404))
-        try:
-            body = await hass.async_add_executor_job(path.read_bytes)
-        except OSError:
-            return _fail(PhoneError("not_found", 404))
+        body, content_type = found
         return web.Response(
             body=body,
-            content_type=MIME_BY_SUFFIX.get(path.suffix.lower(), "image/jpeg"),
+            content_type=content_type,
             headers={**SECURITY_HEADERS, "Cache-Control": "private, max-age=86400"},
         )
 
@@ -365,7 +362,7 @@ class ServiceView(_PhoneView):
             return _fail(err)
         data = {**data, "config_entry_id": tracker.entry.entry_id}
         remove = service == "update_entry" and data.get("image", "") is None
-        if "image" in data and not remove and image_path(hass, data["image"]) is None:
+        if "image" in data and not remove and await async_image_path(hass, data["image"]) is None:
             data.pop("image")  # only a photo that is in <media>/car_costs
         try:
             result = await hass.services.async_call(

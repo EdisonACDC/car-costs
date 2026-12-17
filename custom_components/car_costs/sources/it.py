@@ -16,11 +16,11 @@ from collections.abc import Iterator
 from datetime import datetime, timedelta
 from pathlib import Path
 from typing import Any
-from zoneinfo import ZoneInfo
 
 from homeassistant.core import HomeAssistant
 
 from .base import (
+    TZ_ROME,
     Answer,
     NotModified,
     Provider,
@@ -35,7 +35,7 @@ from .national import National, Unchanged, read_meta
 
 PRICES = "https://www.mimit.gov.it/images/exportCSV/prezzo_alle_8.csv"
 STATIONS = "https://www.mimit.gov.it/images/exportCSV/anagrafica_impianti_attivi.csv"
-ZONE = "Europe/Rome"
+ZONE = TZ_ROME
 # premium and special products are left out: they are not what the filters mean
 GRADES = {"benzina": "e5", "gasolio": "diesel", "gpl": "lpg", "metano": "cng"}
 TOO_OLD = timedelta(days=30)
@@ -142,7 +142,7 @@ async def fetch(hass: HomeAssistant, work: Path) -> None:
 
 def _out(now: float) -> datetime:
     """When the newest file came out: this morning after OUT_AT, else yesterday's."""
-    local = datetime.fromtimestamp(now, ZoneInfo(ZONE))
+    local = datetime.fromtimestamp(now, ZONE)
     out = local.replace(hour=OUT_AT[0], minute=OUT_AT[1], second=0, microsecond=0)
     return out if local >= out else out - timedelta(days=1)
 
@@ -154,7 +154,7 @@ def due(fetched: float, now: float) -> bool:
 
 def behind(at: str | None, now: float) -> bool:
     """Worth asking again: before noon, the kept extraction is older than yesterday's."""
-    local = datetime.fromtimestamp(now, ZoneInfo(ZONE))
+    local = datetime.fromtimestamp(now, ZONE)
     if local.hour >= UNTIL:
         return False
     if not at:

@@ -107,17 +107,17 @@
   [chiave API Tankerkönig](https://creativecommons.tankerkoenig.de/) gratuita o l'integrazione Tankerkönig di Home
   Assistant. La mappa in sé non chiede chiavi: le posizioni di colonnine e distributori arrivano ovunque da
   OpenStreetMap; una chiave gratuita [Open Charge Map](https://openchargemap.org/) aggiunge solo dettagli.
-  Con la stessa chiave dell'integrazione Tankerkönig di Home Assistant si usano solo i suoi sensori; con una chiave
-  propria Tankerkönig viene chiesto al massimo una volta ogni 5 minuti.
+  L'integrazione Tankerkönig di Home Assistant si usa solo tramite i suoi sensori: Car Costs non legge mai la sua
+  chiave. Con una chiave propria Tankerkönig viene chiesto al massimo una volta ogni 5 minuti.
 - **Facoltativi:** una presa o wallbox con sensore kWh; Nabu Casa o un indirizzo esterno per usare l'app del
   telefono fuori casa.
 
 ## Installazione
 
-1. **Installa l'integrazione.** Car Costs non è ancora nell'elenco ufficiale di HACS, quindi aggiungilo
-   come repository personalizzato: in HACS apri **⋮ → Repository personalizzati**, aggiungi
-   `https://github.com/EdisonACDC/car-costs` come **Integrazione**, installa **Car Costs** e riavvia
+1. **Installa l'integrazione.** In HACS cerca **Car Costs**, aprilo, scegli **Scarica** e riavvia
    Home Assistant.
+   *Finché non è nell'elenco predefinito di HACS, o per provare una beta:* apri **⋮ → Repository personalizzati**,
+   aggiungi `https://github.com/EdisonACDC/car-costs` come **Integrazione**, poi installa **Car Costs** come sopra.
 2. **Aggiungila.** Vai in **Impostazioni → Dispositivi e servizi → Aggiungi integrazione → Car Costs** e
    segui i passi.
 3. **Apri "Costi Auto"** dal menu laterale. Il pannello compare da solo.

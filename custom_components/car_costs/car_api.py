@@ -21,7 +21,7 @@ from homeassistant.helpers.http import HomeAssistantView
 
 from . import charge_qr, places, search, vehicle
 from .lang import text
-from .receipt import MIME_BY_SUFFIX, async_save_image, image_path
+from .receipt import async_read_image, async_save_image
 from .tracker import CarCostTracker
 
 MAX_PHOTO = 10 * 1024 * 1024
@@ -51,14 +51,9 @@ def parse_command(body: Any) -> tuple[str, Any, str | None]:
 async def car_picture(hass: HomeAssistant, tracker: CarCostTracker) -> tuple[bytes, str] | None:
     """The uploaded photo, or what the car's image entity shows."""
     if photo := tracker.data.get("car_photo"):
-        path = image_path(hass, photo)
-        if path is not None:
-            try:
-                body = await hass.async_add_executor_job(path.read_bytes)
-            except OSError:
-                pass
-            else:
-                return body, MIME_BY_SUFFIX.get(path.suffix.lower(), "image/jpeg")
+        found = await async_read_image(hass, photo)
+        if found is not None:
+            return found
     entity_id = vehicle.roles_of(tracker).get("image")
     if not entity_id:
         return None
