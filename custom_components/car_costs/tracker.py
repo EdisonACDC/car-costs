@@ -434,7 +434,7 @@ class CarCostTracker:
 
         A photo that still waits to be read is kept until it is saved or thrown away.
         """
-        used: set[Path] = set()
+        wanted: list[Any] = []
         for config_entry in self.hass.config_entries.async_entries(DOMAIN):
             tracker = getattr(config_entry, "runtime_data", None)
             if tracker is None:
@@ -442,13 +442,11 @@ class CarCostTracker:
                 return
             photos = [item.get("image") for item in tracker.data["log"]]
             photos += [p["image"] for p in tracker.data.get("pending_receipts", [])]
-            for media_id in [*photos, tracker.data.get("car_photo")]:
-                path = image_path(self.hass, media_id)
-                if path is not None:
-                    used.add(path)
+            photos.append(tracker.data.get("car_photo"))
+            wanted.extend(photos)
         _, folder = media_dir(self.hass)
         cutoff = (dt_util.utcnow() - ORPHAN_MAX_AGE).timestamp()
-        await self.hass.async_add_executor_job(_delete_orphans, folder, used, cutoff)
+        await self.hass.async_add_executor_job(_delete_orphans, folder, self.hass, wanted, cutoff)
 
     @callback
     def _on_state_change(self, event: Event[EventStateChangedData]) -> None:
@@ -1433,12 +1431,14 @@ class CarCostTracker:
         """Delete a photo, unless another entry still uses it."""
         if any(e.get("image") == media_id and e["id"] != keep_for for e in self.data["log"]):
             return
-        path = image_path(self.hass, media_id)
-        if path is not None:
-            self.hass.async_create_task(self._async_unlink(path))
+        self.hass.async_create_task(self._async_unlink(media_id))
 
-    async def _async_unlink(self, path: Path) -> None:
-        await self.hass.async_add_executor_job(_unlink, path)
+    async def _async_unlink(self, media_id: str) -> None:
+        def _job() -> None:
+            if (path := image_path(self.hass, media_id)) is not None:
+                _unlink(path)
+
+        await self.hass.async_add_executor_job(_job)
 
     def delete(self, item_id: str) -> bool:
         item = next((e for e in self.data["log"] if e["id"] == item_id), None)
@@ -1997,7 +1997,9 @@ def _unlink(path: Path) -> None:
         _LOGGER.warning("Could not delete %s: %s", path, err)
 
 
-def _delete_orphans(folder: Path, used: set[Path], cutoff: float) -> None:
+def _delete_orphans(folder: Path, hass: HomeAssistant, wanted: list[Any], cutoff: float) -> None:
+    """In an executor job: the files in use are looked up here, where the disk may be touched."""
+    used = {p for p in (image_path(hass, media_id) for media_id in wanted) if p is not None}
     if not folder.is_dir():
         return
     for path in folder.iterdir():

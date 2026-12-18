@@ -5,7 +5,7 @@ from __future__ import annotations
 import itertools
 from datetime import timedelta
 
-from homeassistant.core import HomeAssistant, ServiceCall
+from homeassistant.core import Context, HomeAssistant, ServiceCall
 from homeassistant.util import dt as dt_util
 
 from custom_components.car_costs.devices import HUB_KEY, REQUESTS_PER_HOUR
@@ -83,7 +83,15 @@ async def test_request_then_accept_from_the_panel(
     assert [e["event"] for e in hub.log] == ["created", "approved"]
 
 
-async def test_accept_and_reject_from_the_notification(hass: HomeAssistant, hass_client_no_auth):
+def _press(hass: HomeAssistant, action: str, user=None) -> None:
+    """The button of a notification, pressed by `user` (nobody when None)."""
+    context = Context(user_id=user.id) if user is not None else Context()
+    hass.bus.async_fire("mobile_app_notification_action", {"action": action}, context=context)
+
+
+async def test_accept_and_reject_from_the_notification(
+    hass: HomeAssistant, hass_client_no_auth, hass_admin_user
+):
     await _setup(hass)
     sent: list[ServiceCall] = []
     hass.services.async_register("notify", "mobile_app_anna", lambda call: sent.append(call))
@@ -97,12 +105,12 @@ async def test_accept_and_reject_from_the_notification(hass: HomeAssistant, hass
     first = sent[0].data
     assert body["code"] in first["message"] and first["title"] == "Car Costs"
     assert first["data"]["tag"] == rid
-    assert [a["action"] for a in first["data"]["actions"]] == [
-        f"CAR_COSTS_ACCEPT_{rid}",
-        f"CAR_COSTS_REJECT_{rid}",
-    ]
+    # the buttons carry an id of their own: the phone that asked does not know it
+    accept, reject = (a["action"] for a in first["data"]["actions"])
+    assert rid not in accept and rid not in reject
+    assert accept.startswith("CAR_COSTS_ACCEPT_") and reject.startswith("CAR_COSTS_REJECT_")
 
-    hass.bus.async_fire("mobile_app_notification_action", {"action": f"CAR_COSTS_ACCEPT_{rid}"})
+    _press(hass, accept, hass_admin_user)
     await hass.async_block_till_done()
     state = await (await client.get(f"{APP}/request/{rid}")).json()
     assert state["status"] == "approved"
@@ -111,36 +119,68 @@ async def test_accept_and_reject_from_the_notification(hass: HomeAssistant, hass
     assert sent[-1].data["data"] == {"tag": rid}  # the notice is closed
 
     _res, body = await _ask(client, "Android")
-    hass.bus.async_fire(
-        "mobile_app_notification_action", {"action": f"CAR_COSTS_REJECT_{body['request_id']}"}
-    )
+    other = hub.requests[body["request_id"]]["action"]
+    _press(hass, f"CAR_COSTS_REJECT_{other}", hass_admin_user)
     await hass.async_block_till_done()
     state = await (await client.get(f"{APP}/request/{body['request_id']}")).json()
     assert state == {"status": "rejected"}
 
 
+async def test_only_an_administrator_answers_from_a_notification(
+    hass: HomeAssistant, hass_client_no_auth, hass_admin_user, hass_read_only_user
+):
+    await _setup(hass)
+    hub = hass.data[HUB_KEY]
+    client = await hass_client_no_auth()
+    _res, body = await _ask(client)
+    rid = body["request_id"]
+    action = hub.requests[rid]["action"]
+
+    for who in (None, hass_read_only_user):  # nobody, then a user who is not an administrator
+        for verb in ("ACCEPT", "REJECT"):
+            _press(hass, f"CAR_COSTS_{verb}_{action}", who)
+    # what the phone itself knows is no key to the buttons
+    _press(hass, f"CAR_COSTS_ACCEPT_{rid}", hass_admin_user)
+    await hass.async_block_till_done()
+    assert not hub.devices
+    assert (await (await client.get(f"{APP}/request/{rid}")).json())["status"] == "pending"
+
+    # an administrator who was switched off is not one either
+    await hass.auth.async_update_user(hass_admin_user, is_active=False)
+    _press(hass, f"CAR_COSTS_ACCEPT_{action}", hass_admin_user)
+    await hass.async_block_till_done()
+    assert not hub.devices
+    await hass.auth.async_update_user(hass_admin_user, is_active=True)
+
+    _press(hass, f"CAR_COSTS_ACCEPT_{action}", hass_admin_user)
+    await hass.async_block_till_done()
+    assert len(hub.devices) == 1
+    assert (await (await client.get(f"{APP}/request/{rid}")).json())["status"] == "approved"
+
+
 async def test_unknown_or_used_notification_actions_are_ignored(
-    hass: HomeAssistant, hass_client_no_auth
+    hass: HomeAssistant, hass_client_no_auth, hass_admin_user
 ):
     await _setup(hass)
     client = await hass_client_no_auth()
     _res, body = await _ask(client)
     rid = body["request_id"]
     hub = hass.data[HUB_KEY]
-    for action in (
+    action = hub.requests[rid]["action"]
+    for odd in (
         "CAR_COSTS_ACCEPT_unknownunknown",
         "CAR_COSTS_ACCEPT_",
         "OTHER",
-        f"CAR_COSTS_ACCEPT_{rid}x",
+        f"CAR_COSTS_ACCEPT_{action}x",
     ):
-        hass.bus.async_fire("mobile_app_notification_action", {"action": action})
+        _press(hass, odd, hass_admin_user)
     await hass.async_block_till_done()
     assert not hub.devices
     assert (await (await client.get(f"{APP}/request/{rid}")).json())["status"] == "pending"
 
-    hass.bus.async_fire("mobile_app_notification_action", {"action": f"CAR_COSTS_REJECT_{rid}"})
+    _press(hass, f"CAR_COSTS_REJECT_{action}", hass_admin_user)
     await hass.async_block_till_done()
-    hass.bus.async_fire("mobile_app_notification_action", {"action": f"CAR_COSTS_ACCEPT_{rid}"})
+    _press(hass, f"CAR_COSTS_ACCEPT_{action}", hass_admin_user)
     await hass.async_block_till_done()
     assert not hub.devices  # a request that was decided cannot be reopened
 

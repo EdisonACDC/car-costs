@@ -190,6 +190,26 @@ def image_path(hass: HomeAssistant, media_id: Any) -> Path | None:
     return candidate
 
 
+async def async_image_path(hass: HomeAssistant, media_id: Any) -> Path | None:
+    """image_path() touches the disk (resolve): never on the event loop."""
+    return await hass.async_add_executor_job(image_path, hass, media_id)
+
+
+def _read_image(hass: HomeAssistant, media_id: Any) -> tuple[bytes, str] | None:
+    path = image_path(hass, media_id)
+    if path is None:
+        return None
+    try:
+        return path.read_bytes(), MIME_BY_SUFFIX.get(path.suffix.lower(), "image/jpeg")
+    except OSError:
+        return None
+
+
+async def async_read_image(hass: HomeAssistant, media_id: Any) -> tuple[bytes, str] | None:
+    """A stored receipt photo and its type: the path and the reading in one job."""
+    return await hass.async_add_executor_job(_read_image, hass, media_id)
+
+
 async def async_save_image(
     hass: HomeAssistant, content: bytes, filename: str, entry_id: str
 ) -> tuple[str, str]:
@@ -319,8 +339,11 @@ async def async_discard_pending(tracker: CarCostTracker, image: str) -> bool:
 
 
 async def async_delete_file(hass: HomeAssistant, image: str) -> None:
-    if path := image_path(hass, image):
-        await hass.async_add_executor_job(lambda: path.unlink(missing_ok=True))
+    def _unlink() -> None:
+        if path := image_path(hass, image):
+            path.unlink(missing_ok=True)
+
+    await hass.async_add_executor_job(_unlink)
 
 
 def _num(value: Any) -> float | None:

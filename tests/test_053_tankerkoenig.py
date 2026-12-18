@@ -88,16 +88,20 @@ async def test_another_refusal_is_not_called_blocked(hass: HomeAssistant, aiocli
     assert (shown["state"], shown["said"]) == ("refused", "apikey")
 
 
-async def test_the_key_of_home_assistants_integration_is_left_to_it(
+async def test_the_key_of_another_integration_is_never_read(
     hass: HomeAssistant, aioclient_mock
 ) -> None:
-    MockConfigEntry(domain="tankerkoenig", data={"api_key": KEY}).add_to_hass(hass)
+    """HACS review, point 5: Home Assistant's own Tankerkönig integration may be there, with a key
+    in its entry; Car Costs asks only with the key it was given itself."""
+    entry = MockConfigEntry(domain="tankerkoenig", data={"api_key": KEY})
+    entry.add_to_hass(hass)
     aioclient_mock.get(re.compile(r".*tankerkoenig.*"), json=FUEL)
-    tracker = _tracker(hass)
-    answer = await sources._ask(tracker, PROVIDER, *BERLIN, 5, True)
-    assert isinstance(answer, Held) and aioclient_mock.call_count == 0
-    assert _state(tracker)["state"] == "ha_sensors"
-    # a key of its own is asked, within the same limits
-    other = _tracker(hass, "99999999-8888-7777-6666-555555555555")
-    answer = await sources._ask(other, PROVIDER, *BERLIN, 5, False)
+    mine = "99999999-8888-7777-6666-555555555555"
+    answer = await sources._ask(_tracker(hass, mine), PROVIDER, *BERLIN, 5, False)
     assert answer.items and aioclient_mock.call_count == 1
+    assert aioclient_mock.mock_calls[0][1].query["apikey"] == mine
+    # no key of its own: nothing is borrowed from the other integration
+    tracker = _tracker(hass, "")
+    await sources._ask(tracker, PROVIDER, *BERLIN, 5, False)
+    assert aioclient_mock.call_count == 1
+    assert _state(tracker)["state"] == "needs_key"

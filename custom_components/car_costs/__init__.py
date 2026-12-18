@@ -30,6 +30,7 @@ from homeassistant.core import (
 )
 from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers.http import HomeAssistantView
+from homeassistant.helpers.service import async_register_admin_service
 from homeassistant.helpers.storage import Store
 from homeassistant.helpers.typing import ConfigType
 from homeassistant.util import dt as dt_util
@@ -121,15 +122,14 @@ from .lang import language, text
 from .network import app_link
 from .panel import async_sync_panel
 from .receipt import (
-    MIME_BY_SUFFIX,
     PDF,
     AiError,
     async_delete_file,
     async_discard_pending,
     async_keep_pending,
+    async_read_image,
     async_read_receipt,
     async_save_image,
-    image_path,
     pending_receipt,
     pending_receipts,
 )
@@ -175,7 +175,7 @@ _COMMON: dict[Any, Any] = {
 }
 _LEVEL = vol.All(vol.Coerce(float), vol.Range(min=0, max=100))
 _ZERO_UP = vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0, max=100_000)))
-_ON_A_CARD = {
+_ON_A_CARD: dict[Any, Any] = {
     vol.Optional(ATTR_CARD): vol.Any(None, cv.string),
     vol.Optional(ATTR_CARD_NETWORK): vol.Any(None, vol.In(cards.NETWORKS)),
     vol.Optional(ATTR_CURRENT): vol.Any(None, vol.In(cards.CURRENTS)),
@@ -801,7 +801,9 @@ def _register_services(hass: HomeAssistant) -> None:
         DOMAIN, SERVICE_REMOVE_CHARGE_QR, remove_charge_qr, REMOVE_QR_SCHEMA
     )
     hass.services.async_register(DOMAIN, SERVICE_REPORT_QR_READ, report_qr_read, QR_READ_SCHEMA)
-    hass.services.async_register(
+    # What changes the settings is for administrators only (HACS review, point 6).
+    async_register_admin_service(
+        hass,
         DOMAIN,
         SERVICE_SET_CHARGE_QR_OPTIONS,
         set_charge_qr_options,
@@ -815,8 +817,8 @@ def _register_services(hass: HomeAssistant) -> None:
     hass.services.async_register(
         DOMAIN, SERVICE_SET_STATION_PENALTY, set_station_penalty, STATION_PENALTY_SCHEMA
     )
-    hass.services.async_register(
-        DOMAIN, SERVICE_SET_PAYMENT, set_payment, PAYMENT_SCHEMA, SupportsResponse.OPTIONAL
+    async_register_admin_service(
+        hass, DOMAIN, SERVICE_SET_PAYMENT, set_payment, PAYMENT_SCHEMA, SupportsResponse.OPTIONAL
     )
     hass.services.async_register(
         DOMAIN, SERVICE_ADD_REFUEL, add_refuel, REFUEL_SCHEMA, SupportsResponse.OPTIONAL
@@ -1163,16 +1165,13 @@ class ImageView(HomeAssistantView):
             )
             if item:
                 break
-        path = image_path(hass, item.get("image")) if item else None
-        if path is None:
+        found = await async_read_image(hass, item.get("image")) if item else None
+        if found is None:
             return self.json_message("Not found", 404)
-        try:
-            body = await hass.async_add_executor_job(path.read_bytes)
-        except OSError:
-            return self.json_message("Not found", 404)
+        body, content_type = found
         return web.Response(
             body=body,
-            content_type=MIME_BY_SUFFIX.get(path.suffix.lower(), "image/jpeg"),
+            content_type=content_type,
             headers={"Cache-Control": "private, max-age=86400"},
         )
 

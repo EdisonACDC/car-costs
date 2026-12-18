@@ -18,6 +18,7 @@ from homeassistant.core import HomeAssistant
 
 from .base import (
     FUEL_TTL,
+    TZ_PARIS,
     Answer,
     Provider,
     SourceError,
@@ -38,7 +39,7 @@ FUEL = (
     "prix-des-carburants-en-france-flux-instantane-v2/records"
 )
 IRVE = "https://www.data.gouv.fr/api/1/datasets/r/4ca78c71-4ea4-475d-bd3a-d4aef88f7bf8"
-ZONE = "Europe/Paris"
+ZONE = TZ_PARIS
 KEPT = (
     "nom_operateur",
     "nom_enseigne",

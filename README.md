@@ -105,16 +105,16 @@
   Germany's petrol prices need a free [Tankerkönig API key](https://creativecommons.tankerkoenig.de/) or Home
   Assistant's Tankerkönig integration. The map itself needs no key: positions of charging and petrol stations
   come from OpenStreetMap everywhere; a free [Open Charge Map](https://openchargemap.org/) key only adds details.
-  With the same key as Home Assistant's Tankerkönig integration only its sensors are used; with a key of its own
-  Tankerkönig is asked at most once every 5 minutes.
+  Home Assistant's Tankerkönig integration is used through its sensors only: Car Costs never reads its key. With a key
+  of its own, Tankerkönig is asked at most once every 5 minutes.
 - **Optional:** a plug or wallbox with a kWh sensor; Nabu Casa or an external URL to use the phone app away from home.
 
 ## Installation
 
-1. **Install the integration.** Car Costs is not in the official HACS list yet, so add it as a custom
-   repository: in HACS, open **⋮ → Custom repositories**, add
-   `https://github.com/EdisonACDC/car-costs` as an **Integration**, install **Car Costs**, then restart
+1. **Install the integration.** In HACS, search for **Car Costs**, open it, choose **Download**, then restart
    Home Assistant.
+   *Until it is in HACS's default list, or to try a beta:* open **⋮ → Custom repositories**, add
+   `https://github.com/EdisonACDC/car-costs` as an **Integration**, then install **Car Costs** as above.
 2. **Add it.** Go to **Settings → Devices & services → Add integration → Car Costs** and follow the steps.
 3. **Open "Car Costs"** from the side menu. The panel appears by itself.
 

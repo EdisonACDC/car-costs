@@ -1,5 +1,49 @@
 # Changelog
 
+## 0.5.4
+
+Stable: the fixes asked for by the HACS review (security first). Nothing to set up; every setting and every entry stays.
+
+### English
+
+- **Only an administrator answers an access request.** The Accept / Reject buttons of the notification now count only when pressed by an active administrator of Home Assistant (anyone else, and the phone that asked, is ignored), and carry an id of their own that the phone does not know.
+- **No more addresses asked on a saved link's behalf.** A saved QR link is checked only when it is https, on the usual port, and under the domain of a known operator; redirects are followed by hand (4 at most), each one checked the same way. Any other link stays saved but is never contacted: *not verified*.
+- **Names are text.** A car, station, note or card called `Passat "B8" <img …>` is shown as typed in the charts and everywhere else; nothing in it runs.
+- **Nothing blocks Home Assistant any more:** receipt photos are looked up and read off the main loop, a downloaded map square is checked and read in one background job, and the time zones of the sources are built once.
+- **Other integrations' keys are never read.** Home Assistant's Tankerkönig integration is used through its sensors only; with a key of its own, Car Costs asks Tankerkönig as before.
+- **Settings services for administrators only:** `set_payment_plan` and `set_charge_qr_options`. Adding or changing costs and receipts stays open.
+- **README:** installing by searching *Car Costs* in HACS comes first; the custom repository is the second way. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Italiano
+
+- **Solo un amministratore risponde a una richiesta di accesso.** I pulsanti Accetta / Rifiuta della notifica valgono solo se premuti da un amministratore attivo di Home Assistant (chiunque altro, e il telefono che ha chiesto, è ignorato) e portano un id proprio che il telefono non conosce.
+- **Niente più indirizzi chiesti per conto di un link salvato.** Un link QR salvato viene controllato solo se è https, sulla porta solita e sotto il dominio di un operatore noto; i reindirizzamenti si seguono a mano (al massimo 4), ognuno controllato allo stesso modo. Ogni altro link resta salvato ma non viene mai contattato: *non verificato*.
+- **I nomi sono testo.** Un'auto, una stazione, una nota o una carta chiamata `Passat "B8" <img …>` si vede com'è scritta nei grafici e ovunque; niente di ciò che contiene viene eseguito.
+- **Niente blocca più Home Assistant:** le foto degli scontrini si cercano e si leggono fuori dal ciclo principale, un quadrato di mappa scaricato si controlla e si legge in un solo lavoro in background, e i fusi orari delle fonti si creano una volta sola.
+- **Le chiavi di altre integrazioni non si leggono mai.** L'integrazione Tankerkönig di Home Assistant si usa solo tramite i suoi sensori; con una chiave propria, Car Costs chiede a Tankerkönig come prima.
+- **Servizi delle impostazioni solo per amministratori:** `set_payment_plan` e `set_charge_qr_options`. Aggiungere o modificare spese e scontrini resta aperto.
+- **README:** per prima l'installazione cercando *Car Costs* in HACS; il repository personalizzato è la seconda strada. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Deutsch
+
+- **Nur ein Administrator beantwortet eine Zugriffsanfrage.** Die Annehmen/Ablehnen-Knöpfe der Benachrichtigung zählen nur, wenn ein aktiver Administrator von Home Assistant sie drückt (jeder andere und das anfragende Handy werden ignoriert), und tragen eine eigene ID, die das Handy nicht kennt.
+- **Keine Adressen mehr im Auftrag eines gespeicherten Links.** Ein gespeicherter QR-Link wird nur geprüft, wenn er https ist, den üblichen Port nutzt und unter der Domain eines bekannten Betreibers liegt; Weiterleitungen werden von Hand verfolgt (höchstens 4), jede gleich geprüft. Jeder andere Link bleibt gespeichert, wird aber nie angefragt: *nicht geprüft*.
+- **Namen sind Text.** Ein Auto, eine Station, eine Notiz oder Karte namens `Passat "B8" <img …>` wird in den Diagrammen und überall so angezeigt, wie sie getippt wurde; nichts darin wird ausgeführt.
+- **Nichts blockiert Home Assistant mehr:** Belegfotos werden außerhalb der Hauptschleife gesucht und gelesen, ein geladenes Kartenquadrat wird in einem Hintergrundjob geprüft und gelesen, und die Zeitzonen der Quellen werden einmal angelegt.
+- **Schlüssel anderer Integrationen werden nie gelesen.** Die Tankerkönig-Integration von Home Assistant wird nur über ihre Sensoren genutzt; mit eigenem Schlüssel fragt Car Costs Tankerkönig wie bisher.
+- **Einstellungsdienste nur für Administratoren:** `set_payment_plan` und `set_charge_qr_options`. Kosten und Belege hinzufügen oder ändern bleibt offen.
+- **README:** Zuerst die Installation über die Suche nach *Car Costs* in HACS; das benutzerdefinierte Repository ist der zweite Weg. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
+### Čeština
+
+- **Žádost o přístup vyřizuje jen správce.** Tlačítka Přijmout / Odmítnout v oznámení platí jen tehdy, když je stiskne aktivní správce Home Assistantu (kdokoli jiný i telefon, který žádal, se ignoruje), a nesou vlastní id, které telefon nezná.
+- **Žádné adresy na objednávku uloženého odkazu.** Uložený QR odkaz se ověřuje jen tehdy, je-li https, na běžném portu a pod doménou známého provozovatele; přesměrování se následují ručně (nejvýše 4), každé se kontroluje stejně. Jiný odkaz zůstane uložen, ale nikdy se nekontaktuje: *neověřeno*.
+- **Jména jsou text.** Auto, stanice, poznámka nebo karta s názvem `Passat "B8" <img …>` se v grafech i jinde zobrazí tak, jak je napsána; nic z toho se nespustí.
+- **Nic už neblokuje Home Assistant:** fotografie účtenek se hledají a čtou mimo hlavní smyčku, stažený čtverec mapy se ověřuje a čte v jedné úloze na pozadí a časová pásma zdrojů se vytvářejí jednou.
+- **Klíče jiných integrací se nikdy nečtou.** Integrace Tankerkönig z Home Assistantu se používá jen přes její senzory; s vlastním klíčem se Car Costs Tankerkönigu ptá jako dřív.
+- **Služby nastavení jen pro správce:** `set_payment_plan` a `set_charge_qr_options`. Přidávání a úpravy nákladů a účtenek zůstává otevřené.
+- **README:** na prvním místě instalace vyhledáním *Car Costs* v HACS; vlastní repozitář je druhá cesta. ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
 ## 0.5.3
 
 Stable: two fixes found on a real Home Assistant with 0.5.2. From 0.5.2 the update keeps every setting and every entry.

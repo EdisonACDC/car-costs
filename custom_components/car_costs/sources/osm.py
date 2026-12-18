@@ -316,6 +316,20 @@ def elements_of(data: Any) -> list[dict[str, Any]]:
     return elements
 
 
+def _read_square(name: str, raw: bytes, sha256: str) -> dict[str, Any]:
+    """A downloaded square checked against the index and parsed (blocking: run in an executor)."""
+    if hashlib.sha256(raw).hexdigest() != sha256:
+        raise SourceError(f"{name}: not the file of the index")
+    try:
+        data = json.loads(gzip.decompress(raw))
+    except (OSError, ValueError, EOFError):
+        raise SourceError(f"{name}: not readable") from None
+    chargers, fuel = parse(elements_of(data))
+    points = data.get("ocm") if isinstance(data, dict) else None
+    found = parse_ocm(points) if isinstance(points, list) else []
+    return {"chargers": chargers, "fuel": fuel, "ocm": found}
+
+
 class _Tiles:
     """The squares downloaded from GitHub, kept in Home Assistant's storage for every phone."""
 
@@ -384,16 +398,9 @@ class _Tiles:
         if not line.get("sha256"):  # nothing there
             return entry | {"chargers": [], "fuel": [], "ocm": []}
         raw = await self._get(f"{name}.geojson.gz")
-        if hashlib.sha256(raw).hexdigest() != line["sha256"]:
-            raise SourceError(f"{name}: not the file of the index")
-        try:
-            data = json.loads(gzip.decompress(raw))
-        except (OSError, ValueError, EOFError):
-            raise SourceError(f"{name}: not readable") from None
-        chargers, fuel = parse(elements_of(data))
-        points = data.get("ocm") if isinstance(data, dict) else None
-        found = parse_ocm(points) if isinstance(points, list) else []
-        return entry | {"chargers": chargers, "fuel": fuel, "ocm": found}
+        # hashing, unpacking and parsing a whole square: one job, off the event loop
+        found = await self.hass.async_add_executor_job(_read_square, name, raw, line["sha256"])
+        return entry | found
 
     async def need(self, names: list[str]) -> dict[str, dict[str, Any]] | None:
         """The squares, downloaded when missing; None when one of them can not be had (GitHub

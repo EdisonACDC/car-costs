@@ -436,7 +436,8 @@ class DeviceHub:
         wanted = _NOT_TEXT.sub("", _NAME_CLEAN.sub(" ", str(name or ""))).strip()[:MAX_NAME]
         now = _now()
         request: dict[str, Any] = {
-            "id": secrets.token_urlsafe(16),  # 128 bits
+            "id": secrets.token_urlsafe(16),  # 128 bits: what the phone polls with
+            "action": secrets.token_urlsafe(16),  # what the buttons of the notification carry
             "name": wanted or text(self.hass, "phone"),
             "code": f"{secrets.randbelow(10000):04d}",
             "label": describe_device(user_agent)[:60],
@@ -536,8 +537,8 @@ class DeviceHub:
             "data": {
                 "tag": request["id"],
                 "actions": [
-                    {"action": f"CAR_COSTS_ACCEPT_{request['id']}", "title": accept},
-                    {"action": f"CAR_COSTS_REJECT_{request['id']}", "title": reject},
+                    {"action": f"CAR_COSTS_ACCEPT_{request['action']}", "title": accept},
+                    {"action": f"CAR_COSTS_REJECT_{request['action']}", "title": reject},
                 ],
             },
         }
@@ -696,9 +697,20 @@ async def async_setup_devices(hass: HomeAssistant) -> DeviceHub:
         match = ACTION.match(str(event.data.get("action", "")))
         if match is None:
             return
+        # Any user of the Companion app can fire this event, the phone asking too: only an
+        # active administrator decides, and the id on the buttons is not the one the phone knows.
+        user_id = event.context.user_id
+        user = await hass.auth.async_get_user(user_id) if user_id else None
+        if user is None or not user.is_active or not user.is_admin:
+            _LOGGER.debug("Ignored an answer to an access request from a non-administrator")
+            return
+        wanted = match.group(2)
+        found = next((r["id"] for r in hub.requests.values() if r.get("action") == wanted), None)
+        if found is None:
+            return
         entries = [c["id"] for c in _cars(hass)]
         try:
-            await hub.async_decide(match.group(2), match.group(1) == "ACCEPT", ADD, entries)
+            await hub.async_decide(found, match.group(1) == "ACCEPT", ADD, entries)
         except PhoneError:
             return  # unknown, used up or expired: ignored
 

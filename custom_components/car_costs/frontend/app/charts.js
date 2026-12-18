@@ -1,6 +1,7 @@
 /* Small SVG charts (no libraries): bars, lines, donut. Colours come from CSS variables. */
 
 import { eur, num, monthLabel, dateLabel, parseDay } from "./i18n.js?v=__VERSION__";
+import { esc } from "./ui.js?v=__VERSION__";
 
 let uid = 0;
 const W = 320;
@@ -16,13 +17,13 @@ export function barsChart(months, { height = 120, a, b }) {
   const y = (v) => pad + (h - pad - 6) * (1 - v / max);
   const rects = months.map((m, i) => {
     const cx = gw * i + gw / 2;
-    const tip = `${monthLabel(m.month)} · ${a.label} ${eur(m[a.key])} · ${b.label} ${eur(m[b.key])}`;
+    const tip = esc(`${monthLabel(m.month)} · ${a.label} ${eur(m[a.key])} · ${b.label} ${eur(m[b.key])}`);
     const bar = (v, x, fill) => `<rect x="${x}" y="${y(v)}" width="${bw}" height="${Math.max(2, h - 6 - y(v))}" rx="6" fill="${fill}"/>`;
     return `<g class="tap" data-tip="${tip}"><rect x="${gw * i}" y="0" width="${gw}" height="${h}" fill="transparent"/>
       ${bar(m[a.key], cx - bw - 2, a.fill)}${bar(m[b.key], cx + 2, b.fill)}
       <text x="${cx}" y="${h + 12}" text-anchor="middle" class="axis">${monthLabel(m.month, false)}</text></g>`;
   }).join("");
-  return `<svg viewBox="0 0 ${W} ${h + 18}" role="img" aria-label="${a.label} / ${b.label}">
+  return `<svg viewBox="0 0 ${W} ${h + 18}" role="img" aria-label="${esc(`${a.label} / ${b.label}`)}">
     <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#7ee8fa"/><stop offset="1" stop-color="#5ef0a0"/></linearGradient></defs>
     ${rects.replaceAll("url(#new)", `url(#${id})`)}</svg>`;
 }
@@ -39,7 +40,7 @@ export function stackChart(months, parts, { height = 120, name = (m) => monthLab
   const bars = months.map((m, i) => {
     const cx = gw * i + gw / 2;
     let top = h - 6;
-    const tip = `${name(m)} · ${parts.map((p) => `${p.label} ${fmt(m[p.key] || 0)}`).join(" · ")}`;
+    const tip = esc(`${name(m)} · ${parts.map((p) => `${p.label} ${fmt(m[p.key] || 0)}`).join(" · ")}`);
     const rects = parts.map((p) => {
       const v = scale(m[p.key] || 0);
       if (v <= 0) return "";
@@ -49,7 +50,7 @@ export function stackChart(months, parts, { height = 120, name = (m) => monthLab
     return `<g class="tap" data-tip="${tip}"><rect x="${gw * i}" y="0" width="${gw}" height="${h}" fill="transparent"/>${rects}
       <text x="${cx}" y="${h + 12}" text-anchor="middle" class="axis">${tick(m)}</text></g>`;
   }).join("");
-  return `<svg viewBox="0 0 ${W} ${h + 18}" role="img" aria-label="${parts.map((p) => p.label).join(" / ")}">${bars}</svg>`;
+  return `<svg viewBox="0 0 ${W} ${h + 18}" role="img" aria-label="${esc(parts.map((p) => p.label).join(" / "))}">${bars}</svg>`;
 }
 
 /** Lines over time. series: [{points:[{t:Date,y}], color, dash?, area?}], goal: {y,label} */
@@ -76,7 +77,7 @@ export function lineChart(series, { height = 150, goal = null, yFmt = (v) => num
   }).join("");
   const goalLine = goal
     ? `<line x1="${L}" x2="${W - R}" y1="${y(goal.y)}" y2="${y(goal.y)}" style="stroke:var(--gold)" stroke-width="1.5" stroke-dasharray="4 4"/>
-       <text x="${W - R}" y="${y(goal.y) - 4}" text-anchor="end" class="axis" style="fill:var(--gold);opacity:1">${goal.label}</text>` : "";
+       <text x="${W - R}" y="${y(goal.y) - 4}" text-anchor="end" class="axis" style="fill:var(--gold);opacity:1">${esc(goal.label)}</text>` : "";
   const iso = (t) => new Date(t).toISOString().slice(0, 10);
   const lastX = x(t1), lastP = series[0].points.at(-1);
   return `<svg viewBox="0 0 ${W} ${h}" role="img">${grid}${goalLine}${paths}
@@ -93,7 +94,7 @@ export function donut(parts, centerTop, centerBottom) {
   let off = 0;
   const arcs = parts.filter((p) => p.value > 0).map((p) => {
     const len = (p.value / total) * c;
-    const el = `<circle cx="70" cy="70" r="${r}" fill="none" style="stroke:${p.color}" stroke-width="18" stroke-dasharray="${Math.max(0, len - 2)} ${c}" stroke-dashoffset="${-off}" class="tap" data-tip="${p.label} · ${eur(p.value)} · ${num((p.value / total) * 100, 0)}%"/>`;
+    const el = `<circle cx="70" cy="70" r="${r}" fill="none" style="stroke:${p.color}" stroke-width="18" stroke-dasharray="${Math.max(0, len - 2)} ${c}" stroke-dashoffset="${-off}" class="tap" data-tip="${esc(`${p.label} · ${eur(p.value)} · ${num((p.value / total) * 100, 0)}%`)}"/>`;
     off += len;
     return el;
   }).join("");
