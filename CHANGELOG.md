@@ -1,8 +1,8 @@
 # Changelog
 
-## 0.5.4b1
+## 0.5.4
 
-Beta: the fixes asked for by the HACS review (security first). Nothing to set up; every setting and every entry stays.
+Stable: the fixes asked for by the HACS review (security first). Nothing to set up; every setting and every entry stays.
 
 ### English
 

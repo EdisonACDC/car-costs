@@ -1,5 +1,5 @@
 {
- "version": "0.5.4b1",
+ "version": "0.5.4",
  "en": [
   "Only an administrator answers an access request. The Accept / Reject buttons of the notification now count only when pressed by an active administrator of Home Assistant (anyone else, and the phone that asked, is ignored), and carry an id of their own that the phone does not know.",
   "No more addresses asked on a saved link's behalf. A saved QR link is checked only when it is https, on the usual port, and under the domain of a known operator; redirects are followed by hand (4 at most), each one checked the same way. Any other link stays saved but is never contacted: *not verified*.",
