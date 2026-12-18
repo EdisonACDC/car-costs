@@ -62,8 +62,9 @@
 
 ## Instalace
 
-1. V HACS: **⋮ → Vlastní repozitáře**, přidejte `https://github.com/EdisonACDC/car-costs` jako **Integraci**,
-   nainstalujte **Car Costs** a restartujte Home Assistant.
+1. V HACS vyhledejte **Car Costs**, otevřete ho, zvolte **Stáhnout** a restartujte Home Assistant.
+   *Dokud není ve výchozím seznamu HACS, nebo pro vyzkoušení bety:* **⋮ → Vlastní repozitáře**, přidejte
+   `https://github.com/EdisonACDC/car-costs` jako **Integraci** a nainstalujte **Car Costs** jako výše.
 2. **Nastavení → Zařízení a služby → Přidat integraci → Car Costs**.
 3. Otevřete **Car Costs** v postranní nabídce.
 

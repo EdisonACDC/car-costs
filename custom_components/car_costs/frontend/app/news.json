@@ -1,27 +1,39 @@
 {
- "version": "0.5.3",
+ "version": "0.5.4b1",
  "en": [
-  "Tankerkönig no longer blocks the key: the map asked Tankerkönig at every move, and the key, also used by Home Assistant's own Tankerkönig integration, was blocked for too many requests. Now: - with the same key as Home Assistant's Tankerkönig integration only its sensors are used, and Tankerkönig is not asked; - with a key of its own, at most one request every 5 minutes, once for 25 km around (only list.php), kept; - after a refusal, not again for 15 minutes, then 30, then every hour.",
-  "Tankerkönig's own words: the log writes what Tankerkönig answered (without the key), and *Settings → Sources* says *key blocked for too many requests, trying again in 25 min*, or the words of the refusal.",
-  "MIMIT, the day of the extraction: after the update the map could still say *Prices of 10 Dec at 08:00* from the data kept by an older version. Now it always says *Extract of 11/12*, the day of the MIMIT file, and data kept by an older version is downloaded again at once.",
-  "☕ ko-fi.com/edisonacdc"
+  "Only an administrator answers an access request. The Accept / Reject buttons of the notification now count only when pressed by an active administrator of Home Assistant (anyone else, and the phone that asked, is ignored), and carry an id of their own that the phone does not know.",
+  "No more addresses asked on a saved link's behalf. A saved QR link is checked only when it is https, on the usual port, and under the domain of a known operator; redirects are followed by hand (4 at most), each one checked the same way. Any other link stays saved but is never contacted: *not verified*.",
+  "Names are text. A car, station, note or card called Passat \"B8\" <img …> is shown as typed in the charts and everywhere else; nothing in it runs.",
+  "Nothing blocks Home Assistant any more: receipt photos are looked up and read off the main loop, a downloaded map square is checked and read in one background job, and the time zones of the sources are built once.",
+  "Other integrations' keys are never read. Home Assistant's Tankerkönig integration is used through its sensors only; with a key of its own, Car Costs asks Tankerkönig as before.",
+  "Settings services for administrators only: set_payment_plan and set_charge_qr_options. Adding or changing costs and receipts stays open.",
+  "README: installing by searching *Car Costs* in HACS comes first; the custom repository is the second way. ☕ ko-fi.com/edisonacdc"
  ],
  "it": [
-  "Tankerkönig non blocca più la chiave: la mappa chiedeva a Tankerkönig a ogni spostamento, e la chiave, usata anche dall'integrazione Tankerkönig di Home Assistant, veniva bloccata per troppe richieste. Ora: - con la stessa chiave dell'integrazione Tankerkönig di Home Assistant si usano solo i suoi sensori, e Tankerkönig non viene chiesto; - con una chiave propria, al massimo una richiesta ogni 5 minuti, una volta per 25 km intorno (solo list.php), tenuta in memoria; - dopo un rifiuto, non prima di 15 minuti, poi 30, poi ogni ora.",
-  "Le parole di Tankerkönig: il log scrive cosa ha risposto Tankerkönig (senza la chiave), e *Impostazioni → Fonti* dice *chiave bloccata per troppe richieste, riprovo tra 25 min*, oppure le parole del rifiuto.",
-  "MIMIT, la data dell'estrazione: dopo l'aggiornamento la mappa poteva ancora dire *Prezzi di 10 dic alle 08:00* dai dati tenuti da una versione precedente. Ora dice sempre *Estrazione del 11/12*, il giorno del file MIMIT, e i dati di una versione precedente vengono riscaricati subito.",
-  "☕ ko-fi.com/edisonacdc"
+  "Solo un amministratore risponde a una richiesta di accesso. I pulsanti Accetta / Rifiuta della notifica valgono solo se premuti da un amministratore attivo di Home Assistant (chiunque altro, e il telefono che ha chiesto, è ignorato) e portano un id proprio che il telefono non conosce.",
+  "Niente più indirizzi chiesti per conto di un link salvato. Un link QR salvato viene controllato solo se è https, sulla porta solita e sotto il dominio di un operatore noto; i reindirizzamenti si seguono a mano (al massimo 4), ognuno controllato allo stesso modo. Ogni altro link resta salvato ma non viene mai contattato: *non verificato*.",
+  "I nomi sono testo. Un'auto, una stazione, una nota o una carta chiamata Passat \"B8\" <img …> si vede com'è scritta nei grafici e ovunque; niente di ciò che contiene viene eseguito.",
+  "Niente blocca più Home Assistant: le foto degli scontrini si cercano e si leggono fuori dal ciclo principale, un quadrato di mappa scaricato si controlla e si legge in un solo lavoro in background, e i fusi orari delle fonti si creano una volta sola.",
+  "Le chiavi di altre integrazioni non si leggono mai. L'integrazione Tankerkönig di Home Assistant si usa solo tramite i suoi sensori; con una chiave propria, Car Costs chiede a Tankerkönig come prima.",
+  "Servizi delle impostazioni solo per amministratori: set_payment_plan e set_charge_qr_options. Aggiungere o modificare spese e scontrini resta aperto.",
+  "README: per prima l'installazione cercando *Car Costs* in HACS; il repository personalizzato è la seconda strada. ☕ ko-fi.com/edisonacdc"
  ],
  "de": [
-  "Tankerkönig sperrt den Schlüssel nicht mehr: die Karte fragte Tankerkönig bei jeder Bewegung, und der Schlüssel, den auch die Tankerkönig-Integration von Home Assistant nutzt, wurde wegen zu vieler Anfragen gesperrt. Jetzt: - mit demselben Schlüssel wie die Tankerkönig-Integration von Home Assistant werden nur deren Sensoren genutzt, Tankerkönig wird nicht gefragt; - mit eigenem Schlüssel höchstens eine Anfrage alle 5 Minuten, einmal für 25 km ringsum (nur list.php), gespeichert; - nach einer Ablehnung erst wieder nach 15 Minuten, dann 30, dann stündlich.",
-  "Tankerkönigs eigene Worte: das Log schreibt, was Tankerkönig geantwortet hat (ohne den Schlüssel), und *Einstellungen → Quellen* sagt *Schlüssel wegen zu vieler Anfragen gesperrt, neuer Versuch in 25 Min.* oder die Worte der Ablehnung.",
-  "MIMIT, der Tag des Auszugs: nach dem Update konnte die Karte noch *Preise vom 10. Dez. um 08:00* aus den Daten einer früheren Version zeigen. Jetzt zeigt sie immer *Stand vom 11.12.*, den Tag der MIMIT-Datei, und Daten einer früheren Version werden sofort neu geladen.",
-  "☕ ko-fi.com/edisonacdc"
+  "Nur ein Administrator beantwortet eine Zugriffsanfrage. Die Annehmen/Ablehnen-Knöpfe der Benachrichtigung zählen nur, wenn ein aktiver Administrator von Home Assistant sie drückt (jeder andere und das anfragende Handy werden ignoriert), und tragen eine eigene ID, die das Handy nicht kennt.",
+  "Keine Adressen mehr im Auftrag eines gespeicherten Links. Ein gespeicherter QR-Link wird nur geprüft, wenn er https ist, den üblichen Port nutzt und unter der Domain eines bekannten Betreibers liegt; Weiterleitungen werden von Hand verfolgt (höchstens 4), jede gleich geprüft. Jeder andere Link bleibt gespeichert, wird aber nie angefragt: *nicht geprüft*.",
+  "Namen sind Text. Ein Auto, eine Station, eine Notiz oder Karte namens Passat \"B8\" <img …> wird in den Diagrammen und überall so angezeigt, wie sie getippt wurde; nichts darin wird ausgeführt.",
+  "Nichts blockiert Home Assistant mehr: Belegfotos werden außerhalb der Hauptschleife gesucht und gelesen, ein geladenes Kartenquadrat wird in einem Hintergrundjob geprüft und gelesen, und die Zeitzonen der Quellen werden einmal angelegt.",
+  "Schlüssel anderer Integrationen werden nie gelesen. Die Tankerkönig-Integration von Home Assistant wird nur über ihre Sensoren genutzt; mit eigenem Schlüssel fragt Car Costs Tankerkönig wie bisher.",
+  "Einstellungsdienste nur für Administratoren: set_payment_plan und set_charge_qr_options. Kosten und Belege hinzufügen oder ändern bleibt offen.",
+  "README: Zuerst die Installation über die Suche nach *Car Costs* in HACS; das benutzerdefinierte Repository ist der zweite Weg. ☕ ko-fi.com/edisonacdc"
  ],
  "cs": [
-  "Tankerkönig už klíč neblokuje: mapa se ptala Tankerkönigu při každém posunu a klíč, který používá i integrace Tankerkönig v Home Assistantu, byl zablokován kvůli příliš mnoha dotazům. Nyní: - se stejným klíčem jako integrace Tankerkönig v Home Assistantu se používají jen její senzory a Tankerkönig se neptá; - s vlastním klíčem nejvýše jeden dotaz za 5 minut, jednou pro 25 km kolem (jen list.php), uložený; - po odmítnutí znovu až za 15 minut, pak za 30, pak každou hodinu.",
-  "Vlastní slova Tankerkönigu: log zapíše, co Tankerkönig odpověděl (bez klíče), a *Nastavení → Zdroje* říká *klíč zablokován kvůli příliš mnoha dotazům, další pokus za 25 min*, nebo slova odmítnutí.",
-  "MIMIT, den výpisu: po aktualizaci mohla mapa ještě ukazovat *Ceny z 10. pro. v 08:00* z dat starší verze. Nyní vždy říká *Výpis z 11. 12.*, den souboru MIMIT, a data starší verze se hned stáhnou znovu.",
-  "☕ ko-fi.com/edisonacdc"
+  "Žádost o přístup vyřizuje jen správce. Tlačítka Přijmout / Odmítnout v oznámení platí jen tehdy, když je stiskne aktivní správce Home Assistantu (kdokoli jiný i telefon, který žádal, se ignoruje), a nesou vlastní id, které telefon nezná.",
+  "Žádné adresy na objednávku uloženého odkazu. Uložený QR odkaz se ověřuje jen tehdy, je-li https, na běžném portu a pod doménou známého provozovatele; přesměrování se následují ručně (nejvýše 4), každé se kontroluje stejně. Jiný odkaz zůstane uložen, ale nikdy se nekontaktuje: *neověřeno*.",
+  "Jména jsou text. Auto, stanice, poznámka nebo karta s názvem Passat \"B8\" <img …> se v grafech i jinde zobrazí tak, jak je napsána; nic z toho se nespustí.",
+  "Nic už neblokuje Home Assistant: fotografie účtenek se hledají a čtou mimo hlavní smyčku, stažený čtverec mapy se ověřuje a čte v jedné úloze na pozadí a časová pásma zdrojů se vytvářejí jednou.",
+  "Klíče jiných integrací se nikdy nečtou. Integrace Tankerkönig z Home Assistantu se používá jen přes její senzory; s vlastním klíčem se Car Costs Tankerkönigu ptá jako dřív.",
+  "Služby nastavení jen pro správce: set_payment_plan a set_charge_qr_options. Přidávání a úpravy nákladů a účtenek zůstává otevřené.",
+  "README: na prvním místě instalace vyhledáním *Car Costs* v HACS; vlastní repozitář je druhá cesta. ☕ ko-fi.com/edisonacdc"
  ]
 }

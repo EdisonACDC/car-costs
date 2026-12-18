@@ -26,7 +26,7 @@ import uuid
 from collections.abc import Callable
 from datetime import datetime
 from typing import Any
-from urllib.parse import unquote, urlsplit
+from urllib.parse import unquote, urljoin, urlsplit
 
 import aiohttp
 from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
@@ -422,27 +422,61 @@ def save(
 
 PROBE_TIMEOUT = aiohttp.ClientTimeout(total=8)
 GONE = (404, 410)
+MAX_HOPS = 4
+
+
+def probeable(url: str) -> bool:
+    """Whether Home Assistant may ask this address: https, a name under one of KNOWN_DOMAINS,
+    the usual port, nothing in front of the host. Anything else is never contacted."""
+    try:
+        parts = urlsplit(url)
+        host = (parts.hostname or "").lower()
+        port = parts.port
+    except ValueError:
+        return False
+    return (
+        parts.scheme.lower() == "https"
+        and "." in host
+        and port in (None, 443)
+        and not parts.username
+        and not parts.password
+        and not _host_is_address(host)
+        and "xn--" not in host
+        and _under(host, KNOWN_DOMAINS)
+    )
 
 
 async def probe(hass: HomeAssistant, data: dict[str, Any], qr_id: str) -> dict[str, Any]:
     """Whether the operator's page of a saved QR still answers, after "Start and pay": "gone" for
-    404/410 (the QR on the pillar may have changed). Only a saved https link to a name, never an
-    address of the network; nothing is sent but the request for the page."""
+    404/410 (the QR on the pillar may have changed). Only an https link to a known operator's
+    domain is asked, and a redirect only to another one of them (a few hops, each checked):
+    any other address is kept but never contacted ("unchecked"). Nothing is sent but the request
+    for the page."""
     item = next((q for q in saved(data) if q.get("id") == qr_id), None)
     if item is None:
         return {"known": False, "status": None, "gone": False}
     url = str(item.get("url") or "")
-    host = urlsplit(url).hostname or ""
-    if not url.lower().startswith("https://") or "." not in host or _host_is_address(host):
-        return {"known": True, "status": None, "gone": False}
-    try:
-        async with async_get_clientsession(hass).get(
-            url, headers={"User-Agent": USER_AGENT}, timeout=PROBE_TIMEOUT, allow_redirects=True
-        ) as response:
-            status = response.status
-    except (aiohttp.ClientError, TimeoutError):
-        return {"known": True, "status": None, "gone": False}
-    return {"known": True, "status": status, "gone": status in GONE}
+    unchecked = {"known": True, "status": None, "gone": False, "unchecked": True}
+    session = async_get_clientsession(hass)
+    for _hop in range(MAX_HOPS + 1):
+        if not probeable(url):
+            return unchecked
+        try:
+            async with session.get(
+                url,
+                headers={"User-Agent": USER_AGENT},
+                timeout=PROBE_TIMEOUT,
+                allow_redirects=False,
+            ) as response:
+                status = response.status
+                where = response.headers.get("Location")
+        except (aiohttp.ClientError, TimeoutError):
+            return {"known": True, "status": None, "gone": False}
+        if status in (301, 302, 303, 307, 308) and where:
+            url = urljoin(url, where)  # checked again at the top of the loop
+            continue
+        return {"known": True, "status": status, "gone": status in GONE}
+    return unchecked
 
 
 # ------------------------------------------------- the QR's own page (0.5.0rc5)

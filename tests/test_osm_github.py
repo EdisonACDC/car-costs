@@ -147,7 +147,7 @@ async def test_kept_a_week_and_a_newer_square_in_the_background(
     _github(aioclient_mock, index, newer)
     found, *_ = await osm.state(hass).around(*VERCELLI, 10)
     assert len(found) == 12  # last week's, without waiting
-    await hass.async_block_till_done()
+    await hass.async_block_till_done(wait_background_tasks=True)
     assert osm.DATA_URL + "n44_e008.geojson.gz" in _gets(aioclient_mock)
     found, *_ = await sources.around(_tracker(hass), "charger", *VERCELLI, 10)
     assert len(found) < 12  # the newer square

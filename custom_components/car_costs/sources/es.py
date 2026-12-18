@@ -15,6 +15,7 @@ from homeassistant.core import HomeAssistant
 
 from .base import (
     SLOW_TIMEOUT,
+    TZ_MADRID,
     Answer,
     Provider,
     SourceError,
@@ -34,7 +35,7 @@ SERVICE = (
     "https://energia.serviciosmin.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/"
     "EstacionesTerrestres/"
 )
-ZONE = "Europe/Madrid"
+ZONE = TZ_MADRID
 GRADES = {
     "Precio Gasolina 95 E10": "e10",
     "Precio Gasolina 95 E5": "e5",

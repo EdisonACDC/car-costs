@@ -107,7 +107,7 @@ async def _tariffs(hass: HomeAssistant, force: bool) -> dict[str, tuple[float | 
 
     value: dict[str, tuple[float | None, bool]]
     value, _at = await cached(hass, ("tariffs",), CHARGER_TTL, fetch, force)
-    return value
+    return dict(value)
 
 
 def parse_mobidata(
@@ -274,14 +274,6 @@ class Refused(SourceError):
         self.said, self.status = said, status
 
 
-def ha_keys(hass: HomeAssistant) -> set[str]:
-    """The keys of Home Assistant's own Tankerkönig integration."""
-    return {
-        str(entry.data.get("api_key") or "").strip()
-        for entry in hass.config_entries.async_entries("tankerkoenig")
-    }
-
-
 async def _list(hass: HomeAssistant, key: str, lat: float, lon: float) -> list[dict[str, Any]]:
     params: dict[str, str | float] = {
         "lat": lat,
@@ -316,9 +308,6 @@ async def _list(hass: HomeAssistant, key: str, lat: float, lon: float) -> list[d
 async def tankerkoenig(tracker: Any, lat: float, lon: float, radius: int, force: bool) -> Answer:
     hass = tracker.hass
     key = str(tracker.opt(CONF_TANKERKOENIG_KEY) or "").strip()
-    if key in ha_keys(hass):
-        # the same key as Home Assistant's integration: its sensors are used, nothing is asked
-        raise Held("ha_sensors")
     kept: dict[str, Any] = hass.data.setdefault(
         _TK,
         {"lat": None, "lon": None, "items": [], "at": None, "last": 0.0, "until": 0.0, "fails": 0},

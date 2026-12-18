@@ -9,7 +9,7 @@ import time
 from collections import OrderedDict
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import datetime, tzinfo
 from pathlib import Path
 from typing import Any
 from zoneinfo import ZoneInfo
@@ -287,13 +287,20 @@ def text(*parts: Any) -> str:
     return ", ".join(str(p).strip() for p in parts if p and str(p).strip())[:120]
 
 
-def local_iso(value: str, pattern: str, zone: str) -> str | None:
+# Built once, when the module is imported (in an executor): ZoneInfo() reads a file.
+TZ_MADRID = ZoneInfo("Europe/Madrid")
+TZ_PARIS = ZoneInfo("Europe/Paris")
+TZ_ROME = ZoneInfo("Europe/Rome")
+TZ_LISBON = ZoneInfo("Europe/Lisbon")
+
+
+def local_iso(value: str, pattern: str, zone: tzinfo) -> str | None:
     """A time as a source writes it, in its own time zone."""
     try:
         found = datetime.strptime(value.strip(), pattern)
     except (ValueError, AttributeError):
         return None
-    return found.replace(tzinfo=ZoneInfo(zone)).isoformat(timespec="seconds")
+    return found.replace(tzinfo=zone).isoformat(timespec="seconds")
 
 
 def plugs(connectors: list[tuple[str, float, bool]]) -> list[dict[str, Any]]:
