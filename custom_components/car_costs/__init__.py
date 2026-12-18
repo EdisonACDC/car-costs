@@ -175,7 +175,7 @@ _COMMON: dict[Any, Any] = {
 }
 _LEVEL = vol.All(vol.Coerce(float), vol.Range(min=0, max=100))
 _ZERO_UP = vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0, max=100_000)))
-_ON_A_CARD = {
+_ON_A_CARD: dict[Any, Any] = {
     vol.Optional(ATTR_CARD): vol.Any(None, cv.string),
     vol.Optional(ATTR_CARD_NETWORK): vol.Any(None, vol.In(cards.NETWORKS)),
     vol.Optional(ATTR_CURRENT): vol.Any(None, vol.In(cards.CURRENTS)),

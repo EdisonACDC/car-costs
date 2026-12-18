@@ -171,7 +171,8 @@ def _start(
     key = (entry, provider.id, lat, lon, radius)
     task = running.get(key)
     if task is not None and not task.done():
-        return task
+        found: asyncio.Task[Answer | SourceError] = task
+        return found
     task = hass.async_create_background_task(
         _ask(tracker, provider, lat, lon, radius, force), f"{DOMAIN} {provider.id}"
     )

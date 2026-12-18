@@ -158,7 +158,7 @@ async def find(hass: HomeAssistant, query: Any) -> list[dict[str, Any]]:
         known = kept.get(key)
         if known and known[0] > time.monotonic():
             kept.move_to_end(key)
-            return known[1]
+            return list(known[1])
         result = places_of(await _ask(hass, {"q": words, "limit": ASKED, "lang": language}))
         area = next((p for p in result if p["kind"] in ("province", "region")), None)
         if area is not None:  # a province or region: its chief town of the same name instead

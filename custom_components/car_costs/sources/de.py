@@ -107,7 +107,7 @@ async def _tariffs(hass: HomeAssistant, force: bool) -> dict[str, tuple[float | 
 
     value: dict[str, tuple[float | None, bool]]
     value, _at = await cached(hass, ("tariffs",), CHARGER_TTL, fetch, force)
-    return value
+    return dict(value)
 
 
 def parse_mobidata(
