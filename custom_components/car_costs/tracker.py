@@ -996,6 +996,7 @@ class CarCostTracker:
         replace: str | None = None,
         separate: bool = False,
         session: dict[str, str] | None = None,
+        place: str | None = None,
     ) -> dict[str, Any]:
         day = day or dt_util.now().date().isoformat()
         paid = total_cost is not None  # an amount that was really paid, not our estimate
@@ -1044,7 +1045,9 @@ class CarCostTracker:
         if estimate:
             fields.update(estimate)
             if location == LOCATION_HOME and not by_card:
-                fields["price_source"] = "home"
+                fields["price_source"] = "place" if place else "home"
+        if place:
+            fields["place"] = place
         if unpriced:
             fields["unpriced"] = True
         fields.update({k: v for k, v in (session or {}).items() if k in SESSION_FIELDS and v})
@@ -1316,6 +1319,10 @@ class CarCostTracker:
             if round(float(fields["total_cost"]), 2) != item.get("total_cost"):
                 item.pop("price_source", None)
                 item.pop("price", None)
+        left = fields.get("location", LOCATION_HOME) != LOCATION_HOME and item.pop("place", None)
+        if left and item.get("price_source") == "place":  # no longer at that home of mine
+            item.pop("price_source")
+            item.pop("price", None)
         renamed = "station" in fields and fields["station"] != item.get("station")
         if renamed:
             item.pop("place_rejected", None)

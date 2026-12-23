@@ -193,6 +193,14 @@ Der Modus lässt sich jederzeit unter **Konfigurieren** ändern: nichts geht ver
 Auto auf der Übersicht. Unter **Einstellungen → Startseite** wählt jedes Handy Auto, Übersicht, Karte oder *Zuletzt
 geöffnet*. Benachrichtigungen und direkte Links öffnen weiterhin ihre eigene Seite.
 
+## Preis pro kWh und weitere Zuhause-Orte
+
+**Im Formular einer Ladung** steht neben der Summe das Feld **€/kWh** (in deiner Währung). Preis eingeben, und die Summe wird berechnet (kWh × Preis); Summe eingeben, und du siehst den kWh-Preis. Gespeichert wird nur die Summe. Unter 0,10 pro kWh wird vor dem Speichern nachgefragt: Meist steht dann der Preis im Feld für die Summe.
+
+**Weitere Orte, die als Zuhause gelten** (Bei Mama, Zweitwohnung), jeder mit eigenem Preis: *Einstellungen → Preise → Weitere Zuhause-Orte*. Wähle, wo er ist: wo das Auto jetzt ist, oder eine Home-Assistant-Zone. Wird das Auto im Umkreis von 150 m beim Laden erkannt, wird die Ladung als Zuhause-Ladung zu diesem Preis unter dem Namen des Ortes gespeichert. Die Position bleibt in Home Assistant: Die App erhält nur Namen und Preise.
+
+☕ Wenn dir das nützt: [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
 ## Fahrzeugart, elektrische km, Währung
 
 - **Gemessene km.** Bei einem Plug-in-Hybrid mit Akku- und Tankstand des Autos (MySkoda u. ä.) und einem
@@ -555,6 +563,8 @@ Neustart, lädt dann die neue Version und zeigt einmal die Neuerungen. Bei offen
 | `car_costs.add_charge` | `kwh`, `total_cost` (leer = Hauspreis, bei öffentlicher Ladung der Ladesäulenpreis), `location` home/public |
 | `car_costs.scan_receipt` | `image` (Medien oder Dateipfad), `auto_add` |
 | `car_costs.set_payment_plan` | wie das Auto bezahlt wird (`pay_down`, `pay_down_old`, `pay_count`, `pay_amount`, `pay_first`, `pay_balloon`, `pay_balloon_old`) |
+| `car_costs.set_home_place` | ein weiterer Zuhause-Ort (`name`, `price` pro kWh, `from_car` oder `zone` oder `latitude` + `longitude`; `place_id` zum Ändern) |
+| `car_costs.delete_home_place` | `place_id` |
 | `car_costs.set_charge_card` | Ladekarte anlegen oder ändern (`card_id` zum Ändern, `name`, `network`, `monthly_fee`, `price_ac`, `price_dc`, `roaming_ac`, `roaming_dc`, `penalty_ac`, `grace_ac`, `penalty_dc`, `grace_dc`, `since`, `default`) |
 | `car_costs.delete_charge_card` | `card_id` |
 | `car_costs.set_station_penalty` | Blockiergebühr einer Säule: `station`, `penalty_per_min`, `grace_min` |

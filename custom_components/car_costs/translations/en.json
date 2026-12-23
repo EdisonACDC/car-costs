@@ -1021,6 +1021,58 @@
           "description": "Why the picture could not be opened."
         }
       }
+    },
+    "set_home_place": {
+      "name": "Set a home charging place",
+      "description": "Add or change another place that counts as home, with its own price per kWh.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Car",
+          "description": "Needed only if you track more than one car."
+        },
+        "place_id": {
+          "name": "Place",
+          "description": "The place to change; empty to add one."
+        },
+        "name": {
+          "name": "Name",
+          "description": "For example: Mum's house."
+        },
+        "price": {
+          "name": "Price per kWh",
+          "description": "What a kWh costs there."
+        },
+        "from_car": {
+          "name": "Where the car is now",
+          "description": "Take the position from the car."
+        },
+        "zone": {
+          "name": "Zone",
+          "description": "Or take the position of a Home Assistant zone."
+        },
+        "latitude": {
+          "name": "Latitude",
+          "description": "Latitude"
+        },
+        "longitude": {
+          "name": "Longitude",
+          "description": "Longitude"
+        }
+      }
+    },
+    "delete_home_place": {
+      "name": "Delete a home charging place",
+      "description": "Charges already saved keep their cost.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Car",
+          "description": "Needed only if you track more than one car."
+        },
+        "place_id": {
+          "name": "Place",
+          "description": "The place to change; empty to add one."
+        }
+      }
     }
   },
   "exceptions": {
@@ -1047,6 +1099,21 @@
     },
     "receipt_known": {
       "message": "This receipt is already registered."
+    },
+    "place_not_found": {
+      "message": "This charging place does not exist."
+    },
+    "place_name": {
+      "message": "Give the place a name."
+    },
+    "place_limit": {
+      "message": "Too many charging places."
+    },
+    "place_no_position": {
+      "message": "No position: choose where the place is."
+    },
+    "place_old_position": {
+      "message": "The car's position is old, it has moved since. Choose a zone or try again after parking."
     }
   }
 }

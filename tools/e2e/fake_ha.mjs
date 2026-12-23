@@ -228,6 +228,7 @@ export function startFake({ port = 0, ai = true, aiResult = null } = {}) {
     electricity_price: 0.32, ref_fuel_price: 1.65, ev_consumption: 22, vehicle_type: "phev", currency: station.currency, away_price: station.awayPrice, language: station.language, has_repairs: false, has_depreciation: false, has_home_meter: true, has_car: station.hasCar, car_position: station.hasCar, ai_task_available: station.ai, pending_receipts: station.pending || [], doubles: station.doubles || [],
     last_station: db.log.filter((e) => e.kind === "refuel" && e.station).sort((a, b) => b.date.localeCompare(a.date))[0]?.station || null,
     cards: db.cards || [], usual_card: (db.cards || []).find((c) => c.default && !c.off)?.id || null, station_penalties: db.penalties || {},
+    home_places: db.places || [], zones: [{ id: "zone.ufficio_demo", name: "Ufficio demo" }],
     charge_qr: (db.qr || []).map(completed), charge_qr_options: qrOptions(),
     summary: summary(), payment: { down: 7000, down_old: 4500, down_own: 2500, count: 36, paid_count: 2, amount: 350, first: iso(ago(61)), next: iso(ago(-29)), remaining_rates: 11900, balloon: 13400, balloon_old: 2500, balloon_own: 10900, balloon_date: "2029-12-28", balloon_paid: false, old_car: 7000, own_out: 3200, total: 33000, paid_total: 7700, progress_pct: 23.33, mismatch: {} }, entries: [...db.log].sort((a, b) => (b.date + b.created).localeCompare(a.date + a.created)),
   });
@@ -453,7 +454,14 @@ export function startFake({ port = 0, ai = true, aiResult = null } = {}) {
           Object.assign(card, Object.fromEntries(Object.entries(fields).filter(([, v]) => v !== null)));
           if (fields.active !== undefined) { card.off = fields.active ? undefined : iso(new Date()); delete card.active; if (card.off) delete card.default; }
           return send(res, 200, { changed_states: [], service_response: { card } });
-        } else if (m[1] === "delete_charge_card") db.cards = db.cards.filter((c) => c.id !== data.card_id);
+        } else if (m[1] === "set_home_place") {
+          db.places ||= [];
+          let place = db.places.find((x) => x.id === data.place_id);
+          if (!place) db.places.push((place = { id: `p${db.places.length + 1}` }));
+          Object.assign(place, { name: data.name, price: data.price });
+          return send(res, 200, { changed_states: [], service_response: { place } });
+        } else if (m[1] === "delete_home_place") db.places = db.places.filter((x) => x.id !== data.place_id);
+        else if (m[1] === "delete_charge_card") db.cards = db.cards.filter((c) => c.id !== data.card_id);
         else if (m[1] === "set_station_penalty") (db.penalties ||= {})[data.station.toLowerCase()] = { name: data.station, per_min: data.penalty_per_min, grace_min: data.grace_min };
         else if (m[1] === "update_entry") {
           const e = db.log.find((x) => x.id === data.entry_id);

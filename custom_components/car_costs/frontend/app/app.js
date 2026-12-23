@@ -16,6 +16,7 @@ import { initForms, openAdd, openDetail, openAt, askWhere, entryAction, settleDo
 import { initCar, carHtml, mountCar, leaveCar } from "./car.js?v=__VERSION__";
 import { APP_VERSION, startUpdates, checkVersion, isStarting, showNews } from "./update.js?v=__VERSION__";
 import { initCards, cardsBox, tapCards, cardStats } from "./cards.js?v=__VERSION__";
+import { initHomePlaces, homePlacesBox, tapHomePlaces } from "./homeplaces.js?v=__VERSION__";
 import { initMap, mapHtml, mountMap, setCenter, staleMap, putOnMap, savePlace, sourcesHtml } from "./map.js?v=__VERSION__";
 import { initQr, lookArrival, scanFromNotice, qrBox, tapQr, changeQr, drawBanner } from "./qr.js?v=__VERSION__";
 
@@ -268,6 +269,7 @@ async function refresh({ quiet = false } = {}) {
 const relogin = () => { showRequest("off"); };
 initForms({ state, refresh, relogin, putOnMap, savePlace });
 initCards({ state, relogin, refresh });
+initHomePlaces({ state, relogin, refresh });
 initCar({ state, relogin, go: (tab, options) => go(tab, options) });
 initMap({ state, relogin, refresh, record: (entry) => openAt(entry), go: (tab) => go(tab), askWhere });
 initQr({ state, relogin, refresh });
@@ -294,7 +296,7 @@ if (auth.EMBEDDED) {
 // ------------------------------------------------------------------ model
 function movements() {
   const items = state.ov.entries.map((e) => ({
-    id: e.id, kind: e.kind, home: e.location === "home", date: e.date, created: e.created || "", cost: e.unpriced ? 0 : e.total_cost, unpriced: !!e.unpriced,
+    id: e.id, kind: e.kind, home: e.location === "home", place: e.place, date: e.date, created: e.created || "", cost: e.unpriced ? 0 : e.total_cost, unpriced: !!e.unpriced,
     station: e.station, liters: e.liters, kwh: e.kwh, hasImage: e.has_image, entry: e,
   }));
   const meter = (state.hist.home_daily || []).map((h) => ({
@@ -305,7 +307,7 @@ function movements() {
 
 function rowHtml(m, { actions = false } = {}) {
   const refuel = m.kind === "refuel";
-  const title = refuel ? m.station || t("refuel") : m.home ? t("charge_home") : m.station || t("charge");
+  const title = refuel ? m.station || t("refuel") : m.home ? m.place || t("charge_home") : m.station || t("charge");
   const qty = refuel ? m.liters : m.kwh;
   const per = m.unpriced ? t("no_cost") : `${eur(m.cost / qty, 3)}/${refuel ? "L" : "kWh"}`;
   const unit = qty ? `${num(qty, 1)} ${refuel ? "L" : "kWh"} · ${per}` : "";
@@ -816,7 +818,7 @@ function settingsHtml() {
     prices: `<section class="group glass">
       <div class="row"><span class="k">${esc(t("s_power"))}</span><span class="vv">${num(ov.electricity_price, 3)}</span></div>
       ${mode() !== "none" ? `<div class="row"><span class="k">${esc(t("s_ref_fuel", { fuel }))}</span><span class="vv">${num(ov.ref_fuel_price, 3)}</span></div>` : ""}
-      <div class="footnote">${esc(t("s_prices_note"))}</div></section>`,
+      <div class="footnote">${esc(t("s_prices_note"))}</div></section>${homePlacesBox()}`,
     cards: cardsBox(),
     qr: qrBox(),
     alerts: alertsBox(),
@@ -1005,6 +1007,7 @@ document.addEventListener("click", (e) => {
   const foldHead = el.closest(".foldhead");
   if (foldHead) return showFold(foldHead.closest(".fold").dataset.fold, { toggle: true });
   if (tapCards(el)) return;
+  if (tapHomePlaces(el)) return;
   if (tapQr(el)) return;
   const where = el.closest("[data-askwhere]");
   if (where) return askWhere(where.dataset.askwhere);

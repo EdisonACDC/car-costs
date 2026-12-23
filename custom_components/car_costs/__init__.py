@@ -40,9 +40,11 @@ from . import (
     cards,
     charge_qr,
     geocode,
+    homeplaces,
     keys,
     kmmeter,
     ownership,
+    parking,
     payment,
     points,
     refuel_alert,
@@ -101,6 +103,7 @@ from .const import (
     SERVICE_ADD_REFUEL,
     SERVICE_DELETE_CARD,
     SERVICE_DELETE_ENTRY,
+    SERVICE_DELETE_HOME_PLACE,
     SERVICE_REMOVE_CHARGE_QR,
     SERVICE_REPORT_QR_READ,
     SERVICE_SAVE_CHARGE_QR,
@@ -108,6 +111,7 @@ from .const import (
     SERVICE_SET_CARD,
     SERVICE_SET_CHARGE_POINT,
     SERVICE_SET_CHARGE_QR_OPTIONS,
+    SERVICE_SET_HOME_PLACE,
     SERVICE_SET_PAYMENT,
     SERVICE_SET_POINT_PLUG,
     SERVICE_SET_STATION_PENALTY,
@@ -291,6 +295,20 @@ CHARGE_SCHEMA = vol.Schema(
         vol.Optional(ATTR_SEPARATE): cv.boolean,
     }
 )
+HOME_PLACE_SCHEMA = vol.Schema(
+    {
+        **_BASE,
+        vol.Optional("place_id"): cv.string,
+        vol.Required("name"): vol.All(cv.string, vol.Length(min=1, max=40)),
+        vol.Required("price"): vol.All(vol.Coerce(float), vol.Range(min=0, max=1000)),
+        # where it is: where the car is now, a zone of Home Assistant, or coordinates
+        vol.Optional("from_car"): cv.boolean,
+        vol.Optional("zone"): cv.entity_domain("zone"),
+        vol.Inclusive("latitude", "place"): cv.latitude,
+        vol.Inclusive("longitude", "place"): cv.longitude,
+    }
+)
+DELETE_HOME_PLACE_SCHEMA = vol.Schema({**_BASE, vol.Required("place_id"): cv.string})
 DELETE_SCHEMA = vol.Schema({**_BASE, vol.Required(ATTR_ENTRY_ID): cv.string})
 _NULLABLE_TEXT = vol.Any(None, cv.string)
 UPDATE_SCHEMA = vol.Schema(
@@ -473,6 +491,16 @@ async def async_unload_entry(hass: HomeAssistant, entry: CarCostsConfigEntry) ->
 
 
 # --------------------------------------------------------------------- helpers
+def _parked_at(tracker: CarCostTracker) -> tuple[float, float]:
+    """Where the car is now; an old position (it has moved since) is not used."""
+    kept = parking.record(tracker)
+    if kept is None:
+        raise ValueError("place_no_position")
+    if parking.outdated(kept):
+        raise ValueError("place_old_position")
+    return kept["lat"], kept["lon"]
+
+
 def _place_of(hass: HomeAssistant, tracker: CarCostTracker, data: Any) -> dict[str, Any]:
     """Where an entry happened: as given, else where the car (or the phone) is now."""
     if ATTR_LATITUDE in data:
@@ -713,6 +741,36 @@ def _register_services(hass: HomeAssistant) -> None:
             )
         tracker.changed()
 
+    async def set_home_place(call: ServiceCall) -> ServiceResponse:
+        d = call.data
+        tracker = get_tracker(hass, d.get(ATTR_CONFIG_ENTRY_ID))
+        position: tuple[float, float] | None = None
+        try:
+            if d.get("from_car"):
+                position = _parked_at(tracker)
+            elif zone := d.get("zone"):
+                state = hass.states.get(zone)
+                if state is None or "latitude" not in state.attributes:
+                    raise ValueError("place_no_position")
+                position = (state.attributes["latitude"], state.attributes["longitude"])
+            elif "latitude" in d:
+                position = (d["latitude"], d["longitude"])
+            item = homeplaces.save(tracker.data, d.get("place_id"), d["name"], d["price"], position)
+        except ValueError as err:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key=str(err)
+            ) from None
+        tracker.changed()
+        return {"place": {k: item[k] for k in ("id", "name", "price")}}
+
+    async def delete_home_place(call: ServiceCall) -> None:
+        tracker = get_tracker(hass, call.data.get(ATTR_CONFIG_ENTRY_ID))
+        if not homeplaces.delete(tracker.data, call.data["place_id"]):
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="place_not_found"
+            )
+        tracker.changed()
+
     async def set_station_penalty(call: ServiceCall) -> None:
         tracker = get_tracker(hass, call.data.get(ATTR_CONFIG_ENTRY_ID))
         d = call.data
@@ -825,6 +883,16 @@ def _register_services(hass: HomeAssistant) -> None:
     )
     hass.services.async_register(
         DOMAIN, SERVICE_ADD_CHARGE, add_charge, CHARGE_SCHEMA, SupportsResponse.OPTIONAL
+    )
+    hass.services.async_register(
+        DOMAIN,
+        SERVICE_SET_HOME_PLACE,
+        set_home_place,
+        HOME_PLACE_SCHEMA,
+        SupportsResponse.OPTIONAL,
+    )
+    hass.services.async_register(
+        DOMAIN, SERVICE_DELETE_HOME_PLACE, delete_home_place, DELETE_HOME_PLACE_SCHEMA
     )
     hass.services.async_register(DOMAIN, SERVICE_DELETE_ENTRY, delete_entry, DELETE_SCHEMA)
     hass.services.async_register(DOMAIN, SERVICE_SETTLE_DOUBLE, settle_double, SETTLE_SCHEMA)
@@ -1082,6 +1150,15 @@ def overview(tracker: CarCostTracker, limit: int = 50) -> dict[str, Any]:
         **ownership.of(tracker, s, plan),  # next_fixed, tco
         "cards": cards.held(tracker.data),  # also those switched off, marked "off"
         "station_penalties": tracker.data.get("station_penalties", {}),
+        "home_places": homeplaces.listing(tracker.data),
+        "zones": sorted(
+            (
+                {"id": s.entity_id, "name": s.name}
+                for s in tracker.hass.states.async_all("zone")
+                if s.entity_id != "zone.home"
+            ),
+            key=lambda z: z["name"].casefold(),
+        ),
         "usual_card": (cards.usual(tracker.data) or {}).get("id"),
         "entries": entries,
         "doubles": tracker.doubles(),
