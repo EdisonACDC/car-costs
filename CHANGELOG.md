@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.5.5b1
+
+Beta: the price per kWh in a charge's form, and other places that count as home. Nothing to set up; every setting and every entry stays.
+
+### English
+
+- **Price per kWh in a charge's form**, next to the total: type one and the other follows. Only the total is saved.
+- **A very low total is asked about:** under 0.10 per kWh on average, you confirm before it is saved.
+- **Other home places, each with its own price** (*Settings → Prices*): where the car is now or a Home Assistant zone. A charge the car is seen doing there is a home charge at that price. The position stays in Home Assistant.
+
+### Italiano
+
+- **Prezzo al kWh nel modulo di una ricarica**, accanto al totale: scrivi uno e l'altro segue. Si salva solo il totale.
+- **Un totale molto basso viene chiesto:** sotto 0,10 al kWh in media, confermi prima di salvare.
+- **Altri luoghi casa, ognuno col suo prezzo** (*Impostazioni → Prezzi*): dov'è l'auto ora o una zona di Home Assistant. Una ricarica vista dall'auto lì è di casa a quel prezzo. La posizione resta in Home Assistant.
+
+### Deutsch
+
+- **kWh-Preis im Formular einer Ladung**, neben der Summe: Eins eingeben, das andere folgt. Gespeichert wird nur die Summe.
+- **Eine sehr niedrige Summe wird nachgefragt:** unter 0,10 pro kWh im Schnitt bestätigst du vor dem Speichern.
+- **Weitere Zuhause-Orte mit eigenem Preis** (*Einstellungen → Preise*): wo das Auto jetzt ist oder eine Home-Assistant-Zone. Eine dort erkannte Ladung gilt als Zuhause-Ladung zu diesem Preis. Die Position bleibt in Home Assistant.
+
+### Čeština
+
+- **Cena za kWh ve formuláři nabíjení** vedle částky: zadáte jedno, druhé se doplní. Ukládá se jen částka.
+- **Velmi nízká částka se potvrzuje:** průměrně pod 0,10 za kWh.
+- **Další domácí místa s vlastní cenou** (*Nastavení → Ceny*): poloha auta nebo zóna Home Assistantu. Nabíjení zaznamenané tam je domácí za tuto cenu. Poloha zůstává v Home Assistantu.
+
 ## 0.5.4
 
 Stable: the fixes asked for by the HACS review (security first). Nothing to set up; every setting and every entry stays.

@@ -1021,6 +1021,58 @@
           "description": "Warum sich das Bild nicht öffnen ließ."
         }
       }
+    },
+    "set_home_place": {
+      "name": "Lade-Zuhause speichern",
+      "description": "Fügt einen weiteren Ort, der als Zuhause gilt, mit eigenem kWh-Preis hinzu oder ändert ihn.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Nur nötig, wenn mehrere Autos erfasst werden."
+        },
+        "place_id": {
+          "name": "Ort",
+          "description": "Der zu ändernde Ort; leer, um einen hinzuzufügen."
+        },
+        "name": {
+          "name": "Name",
+          "description": "Zum Beispiel: Bei Mama."
+        },
+        "price": {
+          "name": "Preis pro kWh",
+          "description": "Was eine kWh dort kostet."
+        },
+        "from_car": {
+          "name": "Wo das Auto jetzt ist",
+          "description": "Übernimmt die Position vom Auto."
+        },
+        "zone": {
+          "name": "Zone",
+          "description": "Oder die Position einer Home-Assistant-Zone."
+        },
+        "latitude": {
+          "name": "Breitengrad",
+          "description": "Breitengrad"
+        },
+        "longitude": {
+          "name": "Längengrad",
+          "description": "Längengrad"
+        }
+      }
+    },
+    "delete_home_place": {
+      "name": "Lade-Zuhause löschen",
+      "description": "Bereits gespeicherte Ladungen behalten ihre Kosten.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Nur nötig, wenn mehrere Autos erfasst werden."
+        },
+        "place_id": {
+          "name": "Ort",
+          "description": "Der zu ändernde Ort; leer, um einen hinzuzufügen."
+        }
+      }
     }
   },
   "exceptions": {
@@ -1047,6 +1099,21 @@
     },
     "receipt_known": {
       "message": "Dieser Beleg ist schon erfasst."
+    },
+    "place_not_found": {
+      "message": "Diesen Ladeort gibt es nicht."
+    },
+    "place_name": {
+      "message": "Gib dem Ort einen Namen."
+    },
+    "place_limit": {
+      "message": "Zu viele Ladeorte."
+    },
+    "place_no_position": {
+      "message": "Keine Position: Wähle, wo der Ort ist."
+    },
+    "place_old_position": {
+      "message": "Die Position des Autos ist alt, es wurde seitdem bewegt. Wähle eine Zone oder versuche es nach dem Parken erneut."
     }
   }
 }

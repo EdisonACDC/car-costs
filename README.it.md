@@ -192,6 +192,14 @@ La modalità si cambia quando vuoi da **Configura**: nessuna voce si perde, i ca
 sulla Panoramica se non c'è un'auto collegata. In **Impostazioni → Pagina iniziale** ogni telefono può scegliere
 Auto, Panoramica, Mappa o *Ultima aperta*. Notifiche e link diretti aprono sempre la loro pagina.
 
+## Prezzo al kWh e altri luoghi casa
+
+**Nel modulo di una ricarica** accanto al totale c'è il campo **€/kWh** (nella tua valuta). Scrivi il prezzo e il totale si calcola da solo (kWh × prezzo); scrivi il totale e vedi il prezzo al kWh. Si salva solo il totale. Se viene meno di 0,10 al kWh ti viene chiesta conferma: di solito è il prezzo scritto al posto del totale.
+
+**Altri luoghi che valgono come casa** (Casa mamma, la seconda casa), ognuno con il suo prezzo: *Impostazioni → Prezzi → Altri luoghi casa*. Scegli dove si trova: dov'è l'auto ora, oppure una zona di Home Assistant. Quando l'auto viene vista in carica entro 150 m, la ricarica è salvata come ricarica di casa a quel prezzo, col nome del luogo. La posizione resta in Home Assistant: l'app riceve solo nomi e prezzi.
+
+☕ Se ti è utile: [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
 ## Tipo di auto, km elettrici, valuta
 
 - **Km misurati.** Per un'ibrida plug-in con batteria e livello del serbatoio dell'auto (MySkoda e simili) e un
@@ -548,6 +556,8 @@ compilando un modulo. Venendo dalla 0.4.0b1 o precedenti, chiudi e riapri l'app 
 | `car_costs.add_charge` | `kwh`, `total_cost` (vuoto = prezzo di casa, o prezzo colonnina per una ricarica pubblica), `location` home/public |
 | `car_costs.scan_receipt` | `image` (media o percorso file), `auto_add` |
 | `car_costs.set_payment_plan` | come è pagata l'auto (`pay_down`, `pay_down_old`, `pay_count`, `pay_amount`, `pay_first`, `pay_balloon`, `pay_balloon_old`) |
+| `car_costs.set_home_place` | un altro luogo casa (`name`, `price` al kWh, `from_car` oppure `zone` oppure `latitude` + `longitude`; `place_id` per modificarlo) |
+| `car_costs.delete_home_place` | `place_id` |
 | `car_costs.set_charge_card` | aggiunge o cambia una tessera (`card_id` per cambiarla, `name`, `network`, `monthly_fee`, `price_ac`, `price_dc`, `roaming_ac`, `roaming_dc`, `penalty_ac`, `grace_ac`, `penalty_dc`, `grace_dc`, `since`, `default`) |
 | `car_costs.delete_charge_card` | `card_id` |
 | `car_costs.set_station_penalty` | penale di una colonnina: `station`, `penalty_per_min`, `grace_min` |

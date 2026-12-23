@@ -210,10 +210,24 @@ function field({ id, label, value = "", type = "text", cls = "", hint = "", list
 /** Price per kWh of a charge saved without an amount (0 = an amount is needed). */
 const emptyPrice = (home) => (home ? ctx.state.ov.electricity_price : ctx.state.ov.away_price || 0);
 
+/** The price per kWh that a total and a quantity make ("" without both). */
+const unitOf = (v) => {
+  const q = parseNum(v.qty), c = parseNum(v.total);
+  return q > 0 && c >= 0 ? String(Math.round((c / q) * 1000) / 1000) : "";
+};
+/** The total that a price per kWh makes; a price is never saved as the total. */
+const totalOf = (qty, unit) => {
+  const q = parseNum(qty), u = parseNum(unit);
+  return q > 0 && u >= 0 ? (Math.round(q * u * 100) / 100).toFixed(2) : "";
+};
+/** Under this average per kWh a total is most likely a price typed in its place. */
+const LOW_PER_KWH = 0.1;
+
 function formHtml(f) {
   const refuel = f.kind === "refuel";
   const home = !refuel && f.location === "home";
   const v = f.values;
+  if (!refuel && !f.unitTyped) v.unit = unitOf(v);
   const flag = (k) => (f.read.has(k) ? "read" : f.missing.has(k) ? "missing" : "");
   const title = f.mode === "edit" ? t("edit") : f.scan ? t("scan_check") : refuel ? t("add_refuel") : t("add_charge");
   const price = refuel ? 0 : emptyPrice(home);
@@ -229,10 +243,14 @@ function formHtml(f) {
       ${field({ id: "date", label: t("f_date"), value: v.date, type: "date" })}
       ${field({ id: "qty", label: refuel ? t("f_liters") : t("f_kwh"), value: v.qty, mode: "decimal", cls: flag("qty") })}
     </div>
-    <div class="two">
+    ${refuel ? `<div class="two">
       ${field({ id: "total", label: optional ? t("f_total_opt") : t("f_total"), value: v.total, mode: "decimal", cls: flag("total"), hint: card ? t("card_total_hint") : optional ? t(home ? "home_cost_hint" : "away_cost_hint", { price: num(price, 3) }) : "" })}
       ${field({ id: "km", label: t("f_km"), value: v.km ?? "", mode: "numeric" })}
+    </div>` : `<div class="two">
+      ${field({ id: "total", label: optional ? t("f_total_opt") : t("f_total"), value: v.total, mode: "decimal", cls: flag("total"), hint: card ? t("card_total_hint") : optional ? t(home ? "home_cost_hint" : "away_cost_hint", { price: num(price, 3) }) : "" })}
+      ${field({ id: "unit", label: t("f_unit"), value: v.unit ?? "", mode: "decimal" })}
     </div>
+    ${field({ id: "km", label: t("f_km"), value: v.km ?? "", mode: "numeric" })}`}
     ${home ? "" : field({ id: "station", label: t("f_station"), value: v.station, list: "stations", cls: flag("station") })}
     ${refuel || home ? "" : cardFields(ctx.state.ov, f)}
     ${refuel && ctx.state.ov.vehicle_type !== "electric" ? field({ id: "level", label: t("f_level"), value: v.level ?? "", mode: "decimal", hint: t("f_level_hint") }) : ""}
@@ -246,7 +264,7 @@ function formHtml(f) {
 }
 
 function collect(sheet, f) {
-  for (const k of ["date", "qty", "total", "km", "station", "level", ...CARD_KEYS]) {
+  for (const k of ["date", "qty", "total", "unit", "km", "station", "level", ...CARD_KEYS]) {
     const el = $(`#f_${k}`, sheet.el);
     if (el) f.values[k] = el.value;
   }
@@ -306,8 +324,12 @@ function openForm(sheet, init) {
     const form = $("form", sheet.el);
     const priceLine = () => {
       const q = parseNum($("#f_qty", sheet.el).value), c = parseNum($("#f_total", sheet.el).value);
-      $("#priceLine", sheet.el).textContent = q > 0 && c > 0 ? t(f.kind === "refuel" ? "price_l" : "price_kwh", { p: num(c / q, 3) }) : "";
+      // a charge has its own field for the price per kWh; a refuel says it under the form
+      $("#priceLine", sheet.el).textContent = f.kind === "refuel" && q > 0 && c > 0 ? t("price_l", { p: num(c / q, 3) }) : "";
+      const unit = $("#f_unit", sheet.el);
+      if (unit && !f.unitTyped) unit.value = unitOf({ qty: $("#f_qty", sheet.el).value, total: $("#f_total", sheet.el).value });
     };
+    const fromUnit = () => { $("#f_total", sheet.el).value = totalOf($("#f_qty", sheet.el).value, $("#f_unit", sheet.el).value); };
     const keep = () => f.totalTyped || f.read.has("total");   // typed over, or from the receipt
     const total = () => {   // from a card, or a price from the map: the total follows until typed over
       const charge = f.kind === "charge";
@@ -321,10 +343,15 @@ function openForm(sheet, init) {
     form.addEventListener("input", (e) => {
       if (e.target.id === "f_photo") return;
       e.target.closest(".field")?.classList.remove("read", "missing", "bad");
-      if (e.target.id === "f_total") f.totalTyped = e.target.value !== "";
+      if (e.target.id === "f_total") { f.totalTyped = e.target.value !== ""; f.unitTyped = false; }
+      if (e.target.id === "f_unit") {
+        f.unitTyped = f.totalTyped = e.target.value !== "";
+        fromUnit();
+        $("#f_total", sheet.el).closest(".field").classList.remove("read", "missing", "bad");
+      } else if (e.target.id === "f_qty" && f.unitTyped) fromUnit();
       if (e.target.id === "f_date") f.dateTyped = true;
       if (e.target.id === "f_station") cardAuto(ctx.state.ov, f, sheet.el);
-      if (["f_qty", "f_station", "f_duration_min", "f_penalty_per_min", "f_grace_min", "f_total"].includes(e.target.id)) total();
+      if (["f_qty", "f_station", "f_duration_min", "f_penalty_per_min", "f_grace_min", "f_total", "f_unit"].includes(e.target.id)) total();
       priceLine();
     });
     const select = $("#f_card", sheet.el);
@@ -387,6 +414,7 @@ async function submit(sheet, f) {
   if (!v.date) bad.push("date");
   const level = parseNum(v.level);
   const noLevel = String(v.level ?? "").trim() === "";
+  if (!refuel && f.unitTyped && !(parseNum(v.unit) >= 0)) bad.push("unit");
   if (refuel && !noLevel && !(level >= 0 && level <= 100)) bad.push("level");
   $$(".field", sheet.el).forEach((el) => el.classList.toggle("bad", bad.includes(el.dataset.f)));
   if (bad.length) { buzz([20, 30, 20]); sheet.el.classList.remove("shake"); void sheet.el.offsetWidth; $("form", sheet.el).classList.add("shake"); toast(t("err_required")); return; }
@@ -396,6 +424,13 @@ async function submit(sheet, f) {
   const data = { [refuel ? "liters" : "kwh"]: qty, date: v.date, station, odometer };
   if (!byCard && (!optional || Number.isFinite(total))) data.total_cost = total;
   if (!refuel) Object.assign(data, { location: f.location }, cardData(f, home), home ? {} : f.session);
+  if (!refuel && data.total_cost > 0 && data.total_cost / qty < LOW_PER_KWH) {
+    const yes = await confirmDialog({
+      title: t("low_q"), ok: t("low_ok"),
+      text: t("low_text", { total: eur(data.total_cost, 2), kwh: num(qty, 2), price: num(data.total_cost / qty, 3) }),
+    });
+    if (!yes) return;
+  }
   let into = null;   // the charge this receipt completes
   if (f.mode === "add" && !refuel && !home && f.session?.receipt_read) {
     const same = sameCharge(v.date, f.session, qty);
@@ -495,7 +530,7 @@ function estimateRows(e) {
   const price = e.price != null ? `${num(e.price, 3)} ${symbol()}/kWh` : "";
   return [
     e.estimated && e.soc && [t("est_label"), t("est_soc", { a: num(e.soc[0], 0), b: num(e.soc[1], 0) })],
-    e.price_source && [t("est_price"), t(`price_${e.price_source}`, { price })],
+    e.price_source && [t("est_price"), esc(t(`price_${e.price_source}`, { price }))],
     e.time_start && [t("f_session"), esc([e.time_start, e.time_end].filter(Boolean).join(" – "))],
     e.evse_id && [t("f_evse"), esc(e.evse_id)],
     e.receipt_no && [t("f_receipt_no"), `<span id="d_receiptno">${esc(e.receipt_no)}</span>`],
@@ -529,7 +564,7 @@ export async function settleDouble(auto, other, merge) {
 export function openDetail(m, { edit: editNow = false } = {}) {
   const e = m.entry;
   const refuel = e.kind === "refuel", home = e.location === "home";
-  const title = refuel ? e.station || t("refuel") : home ? t("charge_home") : e.station || t("charge");
+  const title = refuel ? e.station || t("refuel") : home ? e.place || t("charge_home") : e.station || t("charge");
   const qty = refuel ? `${num(e.liters, 2)} L` : `${num(e.kwh, 2)} kWh`;
   const unit = e.unpriced ? "—" : `${eur(e.total_cost / (refuel ? e.liters : e.kwh), 3)}/${refuel ? "L" : "kWh"}`;
   const rows = [

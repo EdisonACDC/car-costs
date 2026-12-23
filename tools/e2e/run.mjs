@@ -22,6 +22,7 @@ import { mapB5Checks } from "./map_b5_checks.mjs";
 import { prices052Checks } from "./prices_052_checks.mjs";
 import { sources053Checks } from "./sources_053_checks.mjs";
 import { review054Checks } from "./review_054_checks.mjs";
+import { homePlacesChecks } from "./home_places_checks.mjs";
 import { keys051Checks, carLink051Checks } from "./keys_051_checks.mjs";
 import { rc4Checks } from "./rc4_checks.mjs";
 import { rc5Checks } from "./rc5_checks.mjs";
@@ -2200,6 +2201,7 @@ await rc6Checks({ browser, fake, ok, OUT });
 await rc2QrChecks({ browser, fake, ok, OUT });
 await pointPopupCheck({ browser, fake, ok, OUT });
 await review054Checks({ browser, fake, ok, OUT });
+await homePlacesChecks({ browser, fake, ok, OUT });
 
 await browser.close();
 await fake.close();
