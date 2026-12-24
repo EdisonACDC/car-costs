@@ -222,6 +222,10 @@ const totalOf = (qty, unit) => {
 };
 /** Under this average per kWh a total is most likely a price typed in its place. */
 const LOW_PER_KWH = 0.1;
+/** A small figure in the total's field that is most likely the price per kWh: it makes next to
+ * nothing per kWh, or it is exactly the home price. */
+const isPrice = (qty, total, homePrice) =>
+  qty > 1.5 && total > 0 && total <= 2 && (total / qty < LOW_PER_KWH || Math.abs(total - homePrice) < 0.0005);
 
 function formHtml(f) {
   const refuel = f.kind === "refuel";
@@ -250,6 +254,7 @@ function formHtml(f) {
       ${field({ id: "total", label: optional ? t("f_total_opt") : t("f_total"), value: v.total, mode: "decimal", cls: flag("total"), hint: card ? t("card_total_hint") : optional ? t(home ? "home_cost_hint" : "away_cost_hint", { price: num(price, 3) }) : "" })}
       ${field({ id: "unit", label: t("f_unit"), value: v.unit ?? "", mode: "decimal" })}
     </div>
+    <div id="asPrice"></div>
     ${field({ id: "km", label: t("f_km"), value: v.km ?? "", mode: "numeric" })}`}
     ${home ? "" : field({ id: "station", label: t("f_station"), value: v.station, list: "stations", cls: flag("station") })}
     ${refuel || home ? "" : cardFields(ctx.state.ov, f)}
@@ -327,7 +332,22 @@ function openForm(sheet, init) {
       // a charge has its own field for the price per kWh; a refuel says it under the form
       $("#priceLine", sheet.el).textContent = f.kind === "refuel" && q > 0 && c > 0 ? t("price_l", { p: num(c / q, 3) }) : "";
       const unit = $("#f_unit", sheet.el);
+      const fix = $("#asPrice", sheet.el);
+      if (fix) {
+        const likely = f.kind === "charge" && !f.unitTyped && isPrice(q, c, ctx.state.ov.electricity_price);
+        fix.innerHTML = likely ? `<div class="note warn">${esc(t("as_price_q", { price: num(c, 3) }))}
+          <div class="btns"><button type="button" class="btn ghost">${esc(t("as_price_btn", { total: eur(Number(totalOf(q, c)), 2) }))}</button></div></div>` : "";
+        if (likely) $("button", fix).onclick = () => usePrice(c);
+      }
       if (unit && !f.unitTyped) unit.value = unitOf({ qty: $("#f_qty", sheet.el).value, total: $("#f_total", sheet.el).value });
+    };
+    /** What was typed as the total is the price per kWh. */
+    const usePrice = (price) => {
+      $("#f_unit", sheet.el).value = String(price);
+      f.unitTyped = f.totalTyped = true;
+      fromUnit();
+      priceLine();
+      buzz(6);
     };
     const fromUnit = () => { $("#f_total", sheet.el).value = totalOf($("#f_qty", sheet.el).value, $("#f_unit", sheet.el).value); };
     const keep = () => f.totalTyped || f.read.has("total");   // typed over, or from the receipt
@@ -424,7 +444,15 @@ async function submit(sheet, f) {
   const data = { [refuel ? "liters" : "kwh"]: qty, date: v.date, station, odometer };
   if (!byCard && (!optional || Number.isFinite(total))) data.total_cost = total;
   if (!refuel) Object.assign(data, { location: f.location }, cardData(f, home), home ? {} : f.session);
-  if (!refuel && data.total_cost > 0 && data.total_cost / qty < LOW_PER_KWH) {
+  if (!refuel && !f.unitTyped && isPrice(qty, data.total_cost, ctx.state.ov.electricity_price)) {
+    const whole = Number(totalOf(qty, data.total_cost));
+    const asPrice = await confirmDialog({
+      title: t("as_price_title"), ok: t("as_price_ok"), no: t("as_price_no"), danger: false,
+      text: t("as_price_text", { price: num(data.total_cost, 3), kwh: num(qty, 2), total: eur(whole, 2), typed: eur(data.total_cost, 2) }),
+    });
+    if (asPrice === null) return;
+    if (asPrice) data.total_cost = whole;
+  } else if (!refuel && data.total_cost > 0 && data.total_cost / qty < LOW_PER_KWH) {
     const yes = await confirmDialog({
       title: t("low_q"), ok: t("low_ok"),
       text: t("low_text", { total: eur(data.total_cost, 2), kwh: num(qty, 2), price: num(data.total_cost / qty, 3) }),

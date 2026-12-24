@@ -1,23 +1,19 @@
 {
- "version": "0.5.5b1",
+ "version": "0.5.5b2",
  "en": [
-  "Price per kWh in a charge's form, next to the total: type one and the other follows. Only the total is saved.",
-  "A very low total is asked about: under 0.10 per kWh on average, you confirm before it is saved.",
-  "Other home places, each with its own price (*Settings → Prices*): where the car is now or a Home Assistant zone. A charge the car is seen doing there is a home charge at that price. The position stays in Home Assistant."
+  "\"0.35\" typed as the total is noticed while you type: one tap turns it into the price per kWh and works out the total. Saving asks the same.",
+  "The field is now called *Total*. Entries already saved this way can be opened, edited and saved to put them right."
  ],
  "it": [
-  "Prezzo al kWh nel modulo di una ricarica, accanto al totale: scrivi uno e l'altro segue. Si salva solo il totale.",
-  "Un totale molto basso viene chiesto: sotto 0,10 al kWh in media, confermi prima di salvare.",
-  "Altri luoghi casa, ognuno col suo prezzo (*Impostazioni → Prezzi*): dov'è l'auto ora o una zona di Home Assistant. Una ricarica vista dall'auto lì è di casa a quel prezzo. La posizione resta in Home Assistant."
+  "«0,35» scritto nel totale viene riconosciuto mentre scrivi: con un tocco diventa il prezzo al kWh e il totale si calcola. Lo chiede anche al salvataggio.",
+  "Il campo ora si chiama *Totale*. Le voci già salvate così si correggono aprendole, Modifica e Salva."
  ],
  "de": [
-  "kWh-Preis im Formular einer Ladung, neben der Summe: Eins eingeben, das andere folgt. Gespeichert wird nur die Summe.",
-  "Eine sehr niedrige Summe wird nachgefragt: unter 0,10 pro kWh im Schnitt bestätigst du vor dem Speichern.",
-  "Weitere Zuhause-Orte mit eigenem Preis (*Einstellungen → Preise*): wo das Auto jetzt ist oder eine Home-Assistant-Zone. Eine dort erkannte Ladung gilt als Zuhause-Ladung zu diesem Preis. Die Position bleibt in Home Assistant."
+  "„0,35“ als Summe eingegeben wird beim Tippen erkannt: Ein Tipp macht daraus den kWh-Preis und berechnet die Summe. Beim Speichern wird dasselbe gefragt.",
+  "Das Feld heißt jetzt *Gesamt*. So gespeicherte Einträge lassen sich über Bearbeiten und Speichern korrigieren."
  ],
  "cs": [
-  "Cena za kWh ve formuláři nabíjení vedle částky: zadáte jedno, druhé se doplní. Ukládá se jen částka.",
-  "Velmi nízká částka se potvrzuje: průměrně pod 0,10 za kWh.",
-  "Další domácí místa s vlastní cenou (*Nastavení → Ceny*): poloha auta nebo zóna Home Assistantu. Nabíjení zaznamenané tam je domácí za tuto cenu. Poloha zůstává v Home Assistantu."
+  "„0,35“ zadané jako částka se pozná už při psaní: jedním klepnutím se z něj stane cena za kWh a částka se spočítá. Totéž se zeptá při ukládání.",
+  "Pole se nyní jmenuje *Celkem*. Takto uložené záznamy opravíte přes Upravit a Uložit."
  ]
 }

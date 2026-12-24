@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.5.5b2
+
+Beta: a price per kWh typed in the total's field is noticed and put right.
+
+### English
+
+- **"0.35" typed as the total** is noticed while you type: one tap turns it into the price per kWh and works out the total. Saving asks the same.
+- **The field is now called *Total*.** Entries already saved this way can be opened, edited and saved to put them right.
+
+### Italiano
+
+- **«0,35» scritto nel totale** viene riconosciuto mentre scrivi: con un tocco diventa il prezzo al kWh e il totale si calcola. Lo chiede anche al salvataggio.
+- **Il campo ora si chiama *Totale*.** Le voci già salvate così si correggono aprendole, Modifica e Salva.
+
+### Deutsch
+
+- **„0,35“ als Summe eingegeben** wird beim Tippen erkannt: Ein Tipp macht daraus den kWh-Preis und berechnet die Summe. Beim Speichern wird dasselbe gefragt.
+- **Das Feld heißt jetzt *Gesamt*.** So gespeicherte Einträge lassen sich über Bearbeiten und Speichern korrigieren.
+
+### Čeština
+
+- **„0,35“ zadané jako částka** se pozná už při psaní: jedním klepnutím se z něj stane cena za kWh a částka se spočítá. Totéž se zeptá při ukládání.
+- **Pole se nyní jmenuje *Celkem*.** Takto uložené záznamy opravíte přes Upravit a Uložit.
+
 ## 0.5.5b1
 
 Beta: the price per kWh in a charge's form, and other places that count as home. Nothing to set up; every setting and every entry stays.
