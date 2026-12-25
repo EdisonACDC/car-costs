@@ -997,6 +997,7 @@ class CarCostTracker:
         separate: bool = False,
         session: dict[str, str] | None = None,
         place: str | None = None,
+        icon: str | None = None,
     ) -> dict[str, Any]:
         day = day or dt_util.now().date().isoformat()
         paid = total_cost is not None  # an amount that was really paid, not our estimate
@@ -1048,6 +1049,8 @@ class CarCostTracker:
                 fields["price_source"] = "place" if place else "home"
         if place:
             fields["place"] = place
+        if icon:
+            fields["icon"] = icon
         if unpriced:
             fields["unpriced"] = True
         fields.update({k: v for k, v in (session or {}).items() if k in SESSION_FIELDS and v})
@@ -1355,7 +1358,7 @@ class CarCostTracker:
                 if value is None:
                     continue
                 value = round(float(value), 5)
-            elif key in CARD_FIELDS:
+            elif key in CARD_FIELDS or key == "icon":
                 if value in (None, ""):
                     item.pop(key, None)
                     continue
@@ -1943,7 +1946,7 @@ EDITABLE_COMMON = (
     "longitude",
 )
 EDITABLE_REFUEL = ("liters", "level_after")
-EDITABLE_CHARGE = ("kwh", "location", *SESSION_FIELDS, *CARD_FIELDS)
+EDITABLE_CHARGE = ("kwh", "location", "icon", *SESSION_FIELDS, *CARD_FIELDS)
 
 
 def _anchor(

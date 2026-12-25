@@ -199,6 +199,8 @@ geöffnet*. Benachrichtigungen und direkte Links öffnen weiterhin ihre eigene S
 
 **Weitere Orte, die als Zuhause gelten** (Bei Mama, Zweitwohnung), jeder mit eigenem Preis: *Einstellungen → Preise → Weitere Zuhause-Orte*. Wähle, wo er ist: wo das Auto jetzt ist, oder eine Home-Assistant-Zone. Wird das Auto im Umkreis von 150 m beim Laden erkannt, wird die Ladung als Zuhause-Ladung zu diesem Preis unter dem Namen des Ortes gespeichert. Die Position bleibt in Home Assistant: Die App erhält nur Namen und Preise.
 
+**Symbole.** Beim Eintragen oder Ändern einer Ladung kannst du ihr ein Symbol geben (Mama, Freunde, Familie, Arbeit, Urlaub, zweites Zuhause, Favorit): Im Verlauf steht es statt 🏠 oder 🔌.
+
 ☕ Wenn dir das nützt: [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
 
 ## Fahrzeugart, elektrische km, Währung

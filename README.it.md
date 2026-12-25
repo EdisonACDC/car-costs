@@ -198,6 +198,8 @@ Auto, Panoramica, Mappa o *Ultima aperta*. Notifiche e link diretti aprono sempr
 
 **Altri luoghi che valgono come casa** (Casa mamma, la seconda casa), ognuno con il suo prezzo: *Impostazioni → Prezzi → Altri luoghi casa*. Scegli dove si trova: dov'è l'auto ora, oppure una zona di Home Assistant. Quando l'auto viene vista in carica entro 150 m, la ricarica è salvata come ricarica di casa a quel prezzo, col nome del luogo. La posizione resta in Home Assistant: l'app riceve solo nomi e prezzi.
 
+**Icone.** Quando inserisci o modifichi una ricarica puoi darle un'icona (mamma, amici, famiglia, lavoro, vacanze, altra casa, preferito): nello storico compare al posto di 🏠 o 🔌.
+
 ☕ Se ti è utile: [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
 
 ## Tipo di auto, km elettrici, valuta

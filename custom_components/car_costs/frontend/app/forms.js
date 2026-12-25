@@ -227,6 +227,12 @@ const LOW_PER_KWH = 0.1;
 const isPrice = (qty, total, homePrice) =>
   qty > 1.5 && total > 0 && total <= 2 && (total / qty < LOW_PER_KWH || Math.abs(total - homePrice) < 0.0005);
 
+/** The icons a charge can be marked with (the same keys as the integration's). */
+export const CHARGE_ICONS = { mum: "👩", friends: "👥", family: "👵", work: "💼", holiday: "🏖️", house: "🏡", star: "⭐" };
+
+const iconPicker = (chosen) => `<div class="field" data-f="icon"><label>${esc(t("f_icon"))}</label><div class="chips iconpick">${["", ...Object.keys(CHARGE_ICONS)]
+  .map((k) => `<button type="button" class="chip ${(chosen || "") === k ? "on" : ""}" data-icon="${k}" aria-pressed="${(chosen || "") === k}" aria-label="${esc(t(k ? `icon_${k}` : "icon_none"))}">${k ? CHARGE_ICONS[k] : esc(t("icon_none"))}</button>`).join("")}</div></div>`;
+
 function formHtml(f) {
   const refuel = f.kind === "refuel";
   const home = !refuel && f.location === "home";
@@ -243,6 +249,7 @@ function formHtml(f) {
   <form class="form" novalidate>
     ${f.allowKind ? `<div class="seg" data-seg="kind"><button type="button" data-v="refuel" class="${refuel ? "on" : ""}">⛽ ${esc(t("add_refuel"))}</button><button type="button" data-v="charge" class="${refuel ? "" : "on"}">🔌 ${esc(t("add_charge"))}</button></div>` : ""}
     ${refuel ? "" : `<div class="seg" data-seg="location"><button type="button" data-v="home" class="${home ? "on" : ""}">🏠 ${esc(t("place_home"))}</button><button type="button" data-v="public" class="${home ? "" : "on"}">🔌 ${esc(t("place_public"))}</button></div>`}
+    ${refuel ? "" : iconPicker(v.icon)}
     <div class="two">
       ${field({ id: "date", label: t("f_date"), value: v.date, type: "date" })}
       ${field({ id: "qty", label: refuel ? t("f_liters") : t("f_kwh"), value: v.qty, mode: "decimal", cls: flag("qty") })}
@@ -398,6 +405,13 @@ function openForm(sheet, init) {
       } else f.location = b.dataset.v;
       buzz(6); render();
     }));
+    // only the buttons change: the rest of the form stays as typed
+    const icons = [...sheet.el.querySelectorAll("[data-icon]")];
+    icons.forEach((b) => (b.onclick = () => {
+      f.values.icon = b.dataset.icon;
+      icons.forEach((o) => { o.classList.toggle("on", o === b); o.setAttribute("aria-pressed", o === b); });
+      buzz(6);
+    }));
     form.onsubmit = (e) => { e.preventDefault(); if (!f.photoBusy) submit(sheet, f); };
   };
   /** "Receipt photo": attach it, and fill in what is still empty with what can be read. */
@@ -459,6 +473,7 @@ async function submit(sheet, f) {
     });
     if (!yes) return;
   }
+  if (!refuel && (v.icon || f.mode === "edit")) data.icon = v.icon || null;   // empty on a change: take it away
   let into = null;   // the charge this receipt completes
   if (f.mode === "add" && !refuel && !home && f.session?.receipt_read) {
     const same = sameCharge(v.date, f.session, qty);
@@ -592,7 +607,8 @@ export async function settleDouble(auto, other, merge) {
 export function openDetail(m, { edit: editNow = false } = {}) {
   const e = m.entry;
   const refuel = e.kind === "refuel", home = e.location === "home";
-  const title = refuel ? e.station || t("refuel") : home ? e.place || t("charge_home") : e.station || t("charge");
+  const mark = !refuel && CHARGE_ICONS[e.icon] ? `${CHARGE_ICONS[e.icon]} ` : "";
+  const title = mark + (refuel ? e.station || t("refuel") : home ? e.place || t("charge_home") : e.station || t("charge"));
   const qty = refuel ? `${num(e.liters, 2)} L` : `${num(e.kwh, 2)} kWh`;
   const unit = e.unpriced ? "—" : `${eur(e.total_cost / (refuel ? e.liters : e.kwh), 3)}/${refuel ? "L" : "kWh"}`;
   const rows = [
@@ -631,7 +647,7 @@ export function openDetail(m, { edit: editNow = false } = {}) {
   const name = $("#d_name", sheet.el);
   if (name) name.onclick = () => { sheet.close(); askWhere(e.id); };
   if (ctx.state.perm === "edit") {
-  const current = () => ({ date: e.date, qty: refuel ? e.liters : e.kwh, total: e.unpriced ? "" : e.total_cost, km: e.odometer ?? "", station: e.station || "", note: e.note || "",
+  const current = () => ({ date: e.date, qty: refuel ? e.liters : e.kwh, total: e.unpriced ? "" : e.total_cost, km: e.odometer ?? "", station: e.station || "", note: e.note || "", icon: e.icon || "",
     ...Object.fromEntries(CARD_KEYS.map((k) => [k, e[k] ?? ""])), hadCard: !!e.card });
   const edit = (extra = {}) => openForm(sheet, { mode: "edit", id: e.id, kind: e.kind, location: e.location || "public", image: e.image, values: current(),
     before: current(), chosen: new Set(e.card ? ["card_network", "current"] : []),

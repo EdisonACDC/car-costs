@@ -190,6 +190,8 @@ Notifications and direct links still open their own page.
 
 **Other places that count as home** (a parent's house, a second home), each with its own price: *Settings → Prices → Other home places*. Choose where it is: where the car is now, or a Home Assistant zone. When the car is seen charging within 150 m, the charge is saved as a home charge at that price, under the place's name. The position stays in Home Assistant: the app gets names and prices only.
 
+**Icons.** When you enter or change a charge you can give it an icon (mum, friends, family, work, holiday, other home, favourite): the history shows it instead of 🏠 or 🔌.
+
 ☕ If this is useful to you: [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
 
 ## Car type, electric km, currency
