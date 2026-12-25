@@ -1021,6 +1021,58 @@
           "description": "Perché l'immagine non si è aperta."
         }
       }
+    },
+    "set_home_place": {
+      "name": "Salva un luogo di ricarica di casa",
+      "description": "Aggiunge o modifica un altro luogo che vale come casa, con il suo prezzo al kWh.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Serve solo se segui più di un'auto."
+        },
+        "place_id": {
+          "name": "Luogo",
+          "description": "Il luogo da modificare; vuoto per aggiungerne uno."
+        },
+        "name": {
+          "name": "Nome",
+          "description": "Per esempio: Casa mamma."
+        },
+        "price": {
+          "name": "Prezzo al kWh",
+          "description": "Quanto costa un kWh lì."
+        },
+        "from_car": {
+          "name": "Dov'è l'auto ora",
+          "description": "Prende la posizione dall'auto."
+        },
+        "zone": {
+          "name": "Zona",
+          "description": "Oppure la posizione di una zona di Home Assistant."
+        },
+        "latitude": {
+          "name": "Latitudine",
+          "description": "Latitudine"
+        },
+        "longitude": {
+          "name": "Longitudine",
+          "description": "Longitudine"
+        }
+      }
+    },
+    "delete_home_place": {
+      "name": "Elimina un luogo di ricarica di casa",
+      "description": "Le ricariche già salvate tengono il loro costo.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Serve solo se segui più di un'auto."
+        },
+        "place_id": {
+          "name": "Luogo",
+          "description": "Il luogo da modificare; vuoto per aggiungerne uno."
+        }
+      }
     }
   },
   "exceptions": {
@@ -1047,6 +1099,21 @@
     },
     "receipt_known": {
       "message": "Questa ricevuta è già registrata."
+    },
+    "place_not_found": {
+      "message": "Questo luogo di ricarica non esiste."
+    },
+    "place_name": {
+      "message": "Dai un nome al luogo."
+    },
+    "place_limit": {
+      "message": "Troppi luoghi di ricarica."
+    },
+    "place_no_position": {
+      "message": "Nessuna posizione: scegli dove si trova il luogo."
+    },
+    "place_old_position": {
+      "message": "La posizione dell'auto è vecchia, da allora si è mossa. Scegli una zona o riprova dopo aver parcheggiato."
     }
   }
 }

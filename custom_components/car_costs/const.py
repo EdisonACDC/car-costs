@@ -103,6 +103,8 @@ CONF_PAY_FIRST = "pay_first"
 CONF_PAY_BALLOON = "pay_balloon"
 CONF_PAY_BALLOON_OLD = "pay_balloon_old"
 SERVICE_SET_PAYMENT = "set_payment_plan"
+SERVICE_SET_HOME_PLACE = "set_home_place"
+SERVICE_DELETE_HOME_PLACE = "delete_home_place"
 
 # --- yearly fixed costs --------------------------------------------------
 CONF_NEW_TAX = "new_tax"
@@ -184,6 +186,9 @@ ATTR_SEPARATE = "separate"  # another one, although it looks like a recognised o
 ATTR_ODOMETER = "odometer"
 ATTR_DATE = "date"
 ATTR_STATION = "station"
+ATTR_ICON = "icon"
+# the icons a charge can be marked with; the app and the card draw them
+CHARGE_ICONS = ("mum", "friends", "family", "work", "holiday", "house", "star")
 ATTR_NOTE = "note"
 ATTR_LOCATION = "location"
 ATTR_ENTRY_ID = "entry_id"

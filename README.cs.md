@@ -101,6 +101,14 @@ Vše zůstává ve vašem Home Assistantu. Mapa posílá zdrojům jen oblast kol
 Nápady na typ vozidla, elektrické/benzínové km, cenu veřejného nabíjení, měny a češtinu od
 [@ziat007](https://github.com/ziat007) ([PR #1](https://github.com/EdisonACDC/car-costs/pull/1)).
 
+## Cena za kWh a další domácí místa
+
+**Ve formuláři nabíjení** je vedle celkové částky pole **cena za kWh**. Zadáte-li cenu, částka se spočítá (kWh × cena); zadáte-li částku, uvidíte cenu za kWh. Ukládá se jen částka. Pod 0,10 za kWh se aplikace před uložením zeptá.
+
+**Další místa, která se počítají jako domov**, každé s vlastní cenou: *Nastavení → Ceny → Další domácí místa* (poloha auta nebo zóna Home Assistantu). Nabíjení zaznamenané do 150 m se uloží jako domácí za tuto cenu. Poloha zůstává v Home Assistantu.
+
+**Ikony.** Při zadání nebo úpravě nabíjení mu můžete dát ikonu (máma, přátelé, rodina, práce, dovolená, druhý domov, oblíbené): v historii se ukáže místo 🏠 nebo 🔌.
+
 ## ☕ Kupte mi kávu
 
 Pokud vám Car Costs pomáhá, můžete mi koupit kávu: **[ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)**

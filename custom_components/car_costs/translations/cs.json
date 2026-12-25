@@ -1021,6 +1021,58 @@
           "description": "Proč se obrázek nepodařilo otevřít."
         }
       }
+    },
+    "set_home_place": {
+      "name": "Uložit domácí nabíjecí místo",
+      "description": "Přidá nebo upraví další místo, které se počítá jako domov, s vlastní cenou za kWh.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Potřeba jen při sledování více aut."
+        },
+        "place_id": {
+          "name": "Místo",
+          "description": "Místo k úpravě; prázdné pro přidání."
+        },
+        "name": {
+          "name": "Název",
+          "description": "Například: U mámy."
+        },
+        "price": {
+          "name": "Cena za kWh",
+          "description": "Kolik tam stojí kWh."
+        },
+        "from_car": {
+          "name": "Kde je auto teď",
+          "description": "Vezme polohu z auta."
+        },
+        "zone": {
+          "name": "Zóna",
+          "description": "Nebo polohu zóny Home Assistantu."
+        },
+        "latitude": {
+          "name": "Zeměpisná šířka",
+          "description": "Zeměpisná šířka"
+        },
+        "longitude": {
+          "name": "Zeměpisná délka",
+          "description": "Zeměpisná délka"
+        }
+      }
+    },
+    "delete_home_place": {
+      "name": "Smazat domácí nabíjecí místo",
+      "description": "Už uložená nabíjení si ponechají cenu.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Potřeba jen při sledování více aut."
+        },
+        "place_id": {
+          "name": "Místo",
+          "description": "Místo k úpravě; prázdné pro přidání."
+        }
+      }
     }
   },
   "exceptions": {
@@ -1047,6 +1099,21 @@
     },
     "receipt_known": {
       "message": "Tato účtenka už je zaznamenaná."
+    },
+    "place_not_found": {
+      "message": "Toto nabíjecí místo neexistuje."
+    },
+    "place_name": {
+      "message": "Dejte místu název."
+    },
+    "place_limit": {
+      "message": "Příliš mnoho nabíjecích míst."
+    },
+    "place_no_position": {
+      "message": "Žádná poloha: vyberte, kde místo je."
+    },
+    "place_old_position": {
+      "message": "Poloha auta je stará, od té doby se pohnulo. Vyberte zónu nebo to zkuste po zaparkování."
     }
   }
 }

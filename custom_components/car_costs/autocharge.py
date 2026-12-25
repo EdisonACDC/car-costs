@@ -29,7 +29,7 @@ from homeassistant.helpers.event import (
 from homeassistant.util import dt as dt_util
 from homeassistant.util.location import distance
 
-from . import consumption, parking, places, vehicle
+from . import consumption, homeplaces, parking, places, vehicle
 from .const import (
     CONF_BATTERY_CAPACITY,
     CONF_CHARGE_EFFICIENCY,
@@ -241,7 +241,14 @@ class ChargeWatcher:
         if self.tracker.manual_charge_since(session["started"], (started, ended), kwh):
             return  # already entered by hand (or from its receipt) meanwhile
         spot = None if at_home else session.get("spot")
-        known = await self._known_price(spot) if spot else None
+        known: dict[str, Any] | None = None
+        # one of my other homes: a home charge at its own price, whatever the car's zone says
+        own = homeplaces.near(self.tracker.data, spot[0], spot[1]) if spot else None
+        if own:
+            at_home, spot = True, None
+            known = {"price": own["price"], "station": None, "source": "place"}
+        else:
+            known = await self._known_price(spot) if spot else None
         estimate: dict[str, Any] = {
             "estimated": True,
             "soc": [round(start, 1), round(end, 1)],
@@ -262,8 +269,10 @@ class ChargeWatcher:
             latitude=spot[0] if spot else None,
             longitude=spot[1] if spot else None,
             estimate=estimate,
+            place=own["name"] if own else None,
         )
-        places.look_later(self.tracker, item)
+        if not own:
+            places.look_later(self.tracker, item)
         await notify_charge(self.hass, self.tracker, item)
 
     async def _known_price(self, spot: list[float]) -> dict[str, Any] | None:

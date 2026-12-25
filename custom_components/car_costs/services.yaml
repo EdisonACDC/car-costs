@@ -233,6 +233,48 @@ scan_receipt:
       selector:
         boolean:
 
+set_home_place:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: car_costs
+    place_id:
+      selector:
+        text:
+    name:
+      required: true
+      selector:
+        text:
+    price:
+      required: true
+      selector:
+        number: {min: 0, max: 1000, step: 0.001, mode: box}
+    from_car:
+      selector:
+        boolean:
+    zone:
+      selector:
+        entity:
+          domain: zone
+    latitude:
+      selector:
+        number: {min: -90, max: 90, step: any, mode: box}
+    longitude:
+      selector:
+        number: {min: -180, max: 180, step: any, mode: box}
+
+delete_home_place:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: car_costs
+    place_id:
+      required: true
+      selector:
+        text:
+
 set_payment_plan:
   fields:
     config_entry_id:

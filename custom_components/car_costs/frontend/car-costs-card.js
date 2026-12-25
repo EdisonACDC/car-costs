@@ -16,7 +16,7 @@ const I18N = {
     incomplete: "Non ho letto tutto: completa i campi mancanti", history: "Ultime voci",
     empty: "Nessuna voce ancora. Aggiungi il primo rifornimento o scatta la foto di uno scontrino.",
     del_confirm: "Eliminare questa voce?", err: "Errore", home_auto: "A casa i kWh arrivano già dalla presa: inserisci a mano solo le ricariche fuori casa.",
-    cost_auto: "vuoto = prezzo di casa", cost_away: "vuoto = prezzo colonnina", days: "giorni", fuel: "benzina", electricity: "corrente",
+    unit: "{cur}/kWh", low: "Il totale è molto basso ({price} {cur}/kWh): forse hai scritto il prezzo al kWh come totale. Salvo lo stesso?", cost_auto: "vuoto = prezzo di casa", cost_away: "vuoto = prezzo colonnina", icon: "Icona", icons: "Automatica,Mamma,Amici,Famiglia,Lavoro,Vacanze,Altra casa,Preferito", days: "giorni", fuel: "benzina", electricity: "corrente",
   },
   en: {
     vs: "compared with", paid_back: "paid back", saved: "Saved", of: "of",
@@ -30,7 +30,7 @@ const I18N = {
     incomplete: "Could not read everything: fill in the missing fields", history: "Latest entries",
     empty: "No entries yet. Add your first refuel or take a photo of a receipt.",
     del_confirm: "Delete this entry?", err: "Error", home_auto: "Home kWh already come from the plug: only add charges away from home.",
-    cost_auto: "empty = home price", cost_away: "empty = public price", days: "days", fuel: "fuel", electricity: "electricity",
+    unit: "{cur}/kWh", low: "The total is very low ({price} {cur}/kWh): the price per kWh may have been typed as the total. Save anyway?", cost_auto: "empty = home price", cost_away: "empty = public price", icon: "Icon", icons: "Automatic,Mum,Friends,Family,Work,Holiday,Other home,Favourite", days: "days", fuel: "fuel", electricity: "electricity",
   },
   de: {
     vs: "im Vergleich zu", paid_back: "amortisiert", saved: "Gespart", of: "von",
@@ -44,7 +44,7 @@ const I18N = {
     incomplete: "Nicht alles lesbar: fehlende Felder ergänzen", history: "Letzte Einträge",
     empty: "Noch keine Einträge. Ersten Tankvorgang hinzufügen oder einen Beleg fotografieren.",
     del_confirm: "Diesen Eintrag löschen?", err: "Fehler", home_auto: "kWh zu Hause kommen schon von der Steckdose: nur Ladungen unterwegs eintragen.",
-    cost_auto: "leer = Hauspreis", cost_away: "leer = Säulenpreis", days: "Tage", fuel: "Kraftstoff", electricity: "Strom",
+    unit: "{cur}/kWh", low: "Der Gesamtbetrag ist sehr niedrig ({price} {cur}/kWh): Vielleicht steht der kWh-Preis im Feld für die Summe. Trotzdem speichern?", cost_auto: "leer = Hauspreis", cost_away: "leer = Säulenpreis", icon: "Symbol", icons: "Automatisch,Mama,Freunde,Familie,Arbeit,Urlaub,Zweites Zuhause,Favorit", days: "Tage", fuel: "Kraftstoff", electricity: "Strom",
   },
   cs: {
     vs: "ve srovnání s", paid_back: "splaceno", saved: "Ušetřeno", of: "z",
@@ -58,9 +58,12 @@ const I18N = {
     incomplete: "Nepřečetl jsem vše: doplňte chybějící pole", history: "Poslední záznamy",
     empty: "Zatím žádné záznamy. Přidejte první tankování nebo vyfoťte účtenku.",
     del_confirm: "Smazat tento záznam?", err: "Chyba", home_auto: "Domácí kWh už přicházejí ze zásuvky: ručně přidávejte jen nabíjení mimo domov.",
-    cost_auto: "prázdné = domácí cena", cost_away: "prázdné = veřejná cena", days: "dní", fuel: "palivo", electricity: "elektřina",
+    unit: "{cur}/kWh", low: "Celková částka je velmi nízká ({price} {cur}/kWh): možná je jako celkem zadána cena za kWh. Přesto uložit?", cost_auto: "prázdné = domácí cena", cost_away: "prázdné = veřejná cena", icon: "Ikona", icons: "Automaticky,Máma,Přátelé,Rodina,Práce,Dovolená,Druhý domov,Oblíbené", days: "dní", fuel: "palivo", electricity: "elektřina",
   },
 };
+
+// the same keys as the integration's
+const ICONS = { mum: "👩", friends: "👥", family: "👵", work: "💼", holiday: "🏖️", house: "🏡", star: "⭐" };
 
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
@@ -231,9 +234,9 @@ class CarCostsCard extends HTMLElement {
     const icon = refuel ? "mdi:gas-station" : e.location === "home" ? "mdi:home-lightning-bolt" : "mdi:ev-station";
     const qty = refuel ? `${this._num(e.liters, 2)} L` : `${this._num(e.kwh, 2)} kWh`;
     const unit = e.unpriced ? null : refuel ? (e.liters ? e.total_cost / e.liters : null) : (e.kwh ? e.total_cost / e.kwh : null);
-    const extra = [e.station, e.note].filter(Boolean).join(" · ");
+    const extra = [e.place, e.station, e.note].filter(Boolean).join(" · ");
     return `<div class="row">
-      <ha-icon icon="${icon}"></ha-icon>
+      ${!refuel && ICONS[e.icon] ? `<span class="sign">${ICONS[e.icon]}</span>` : `<ha-icon icon="${icon}"></ha-icon>`}
       <div class="rm"><div>${qty} · <b>${e.unpriced ? "—" : this._eur(e.total_cost)}</b>${unit ? ` <span class="muted">(${this._num(unit, 3)} ${SYMBOLS[this._currency]}/${refuel ? "L" : "kWh"})</span>` : ""}</div>
       <div class="muted">${this._date(e.date)}${extra ? " · " + esc(extra) : ""}${e.source === "receipt" ? ' · <ha-icon class="mini" icon="mdi:receipt-text-check"></ha-icon>' : ""}</div></div>
       <button class="x" data-del="${esc(e.id)}" title="${esc(t.del_confirm)}"><ha-icon icon="mdi:delete-outline"></ha-icon></button>
@@ -253,12 +256,14 @@ class CarCostsCard extends HTMLElement {
       <div class="fields">
         ${refuel ? input("liters", t.liters) : input("kwh", t.kwh)}
         ${input("total_cost", t.total, "number", "0.01", refuel ? "" : (f.location === "home" ? t.cost_auto : this._data.away_price > 0 ? t.cost_away : ""))}
+        ${refuel ? "" : input("unit", t.unit.replace("{cur}", SYMBOLS[this._currency]), "number", "0.001")}
         ${input("date", t.date, "date")}
         ${input("odometer", t.odometer, "number", "1")}
         ${input("station", t.station, "text")}
         ${refuel ? "" : `<label>${esc(t.where)}<select name="location">
             <option value="public" ${f.location !== "home" ? "selected" : ""}>${esc(t.public)}</option>
-            <option value="home" ${f.location === "home" ? "selected" : ""}>${esc(t.home)}</option></select></label>`}
+            <option value="home" ${f.location === "home" ? "selected" : ""}>${esc(t.home)}</option></select></label>
+          <label>${esc(t.icon)}<select name="icon">${["", ...Object.keys(ICONS)].map((k, i) => `<option value="${k}" ${(f.icon || "") === k ? "selected" : ""}>${k ? `${ICONS[k]} ` : ""}${esc(t.icons.split(",")[i])}</option>`).join("")}</select></label>`}
       </div>
       ${!refuel && this._data.has_home_meter ? `<div class="muted small">${esc(t.home_auto)}</div>` : ""}
       <div class="factions"><button data-act="cancel">${esc(t.cancel)}</button><button data-act="save" class="accent">${esc(t.save)}</button></div>
@@ -270,9 +275,28 @@ class CarCostsCard extends HTMLElement {
     root.querySelectorAll("button[data-act]").forEach((b) => b.addEventListener("click", () => this._action(b.dataset.act)));
     root.querySelectorAll("button[data-del]").forEach((b) => b.addEventListener("click", () => this._delete(b.dataset.del)));
     root.querySelectorAll(".form input, .form select").forEach((el) =>
-      el.addEventListener("input", () => { this._form[el.name] = el.value; }));
+      el.addEventListener("input", () => { this._form[el.name] = el.value; this._price(el.name); }));
     const file = root.querySelector("input[type=file]");
     file?.addEventListener("change", () => { if (file.files[0]) this._scan(file.files[0]); });
+  }
+
+  /** A charge's total and price per kWh follow each other; the price is never saved as a total. */
+  _price(changed) {
+    if (this._mode !== "charge" || !["kwh", "total_cost", "unit"].includes(changed)) return;
+    const f = this._form;
+    const num = (v) => (v === "" || v === undefined || v === null ? NaN : Number(String(v).replace(",", ".")));
+    const kwh = num(f.kwh), total = num(f.total_cost), unit = num(f.unit);
+    if (changed === "unit") f.typedUnit = unit >= 0;
+    if (changed === "total_cost") f.typedUnit = false;
+    if (changed === "unit" || (changed === "kwh" && f.typedUnit)) {
+      f.total_cost = kwh > 0 && unit >= 0 ? (Math.round(kwh * unit * 100) / 100).toFixed(2) : "";
+    } else {
+      f.unit = kwh > 0 && total >= 0 ? String(Math.round((total / kwh) * 1000) / 1000) : "";
+    }
+    for (const name of ["total_cost", "unit"]) {
+      const input = this.shadowRoot.querySelector(`.form input[name=${name}]`);
+      if (input && name !== changed) input.value = f[name] ?? "";
+    }
   }
 
   _action(act) {
@@ -329,7 +353,7 @@ class CarCostsCard extends HTMLElement {
     const f = this._form, refuel = this._mode === "refuel";
     const num = (v) => (v === "" || v === undefined || v === null ? undefined : Number(String(v).replace(",", ".")));
     const data = { config_entry_id: this._data.config_entry_id };
-    if (refuel) { data.liters = num(f.liters); } else { data.kwh = num(f.kwh); data.location = f.location || "public"; }
+    if (refuel) { data.liters = num(f.liters); } else { data.kwh = num(f.kwh); data.location = f.location || "public"; if (f.icon) data.icon = f.icon; }
     const total = num(f.total_cost);
     if (total !== undefined) data.total_cost = total;
     if (num(f.odometer)) data.odometer = num(f.odometer);
@@ -340,6 +364,8 @@ class CarCostsCard extends HTMLElement {
     if (!(refuel ? data.liters : data.kwh) || (refuel && data.total_cost === undefined)) {
       this._msg = this._t.incomplete; this._render(); return;
     }
+    if (!refuel && data.total_cost > 0 && data.total_cost / data.kwh < 0.1
+      && !confirm(this._t.low.replace("{price}", this._num(data.total_cost / data.kwh, 3)).replace("{cur}", this._currency))) return;
     try {
       await this._hass.callService("car_costs", refuel ? "add_refuel" : "add_charge", data);
       this._mode = null; this._form = {}; this._stale = false;
@@ -398,7 +424,7 @@ class CarCostsCard extends HTMLElement {
       .form:has(.spin) { text-align: center; }
       .hist { padding: 4px 16px 16px; }
       .row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--divider-color, #eee); }
-      .row > ha-icon { color: var(--cc-acc); } .rm { flex: 1; min-width: 0; }
+      .row > ha-icon { color: var(--cc-acc); } .sign { width: 24px; text-align: center; font-size: 20px; } .rm { flex: 1; min-width: 0; }
       .rm .muted { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
       ha-icon.mini { --mdc-icon-size: 14px; }
       button.x { border: none; padding: 6px; color: var(--secondary-text-color); }

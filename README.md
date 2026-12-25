@@ -184,6 +184,16 @@ The mode can be changed at any time under **Configure**: nothing entered is lost
 without a linked car. Under **Settings → Start page** each phone can choose Car, Overview, Map or *Last opened*.
 Notifications and direct links still open their own page.
 
+## Price per kWh and other home places
+
+**In a charge's form** there is a **€/kWh** field next to the total (your currency). Type the price and the total is worked out (kWh × price); type the total and you see the price per kWh. Only the total is saved. If it comes to less than 0.10 per kWh you are asked before saving: most likely a price was typed as the total.
+
+**Other places that count as home** (a parent's house, a second home), each with its own price: *Settings → Prices → Other home places*. Choose where it is: where the car is now, or a Home Assistant zone. When the car is seen charging within 150 m, the charge is saved as a home charge at that price, under the place's name. The position stays in Home Assistant: the app gets names and prices only.
+
+**Icons.** When you enter or change a charge you can give it an icon (mum, friends, family, work, holiday, other home, favourite): the history shows it instead of 🏠 or 🔌.
+
+☕ If this is useful to you: [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
 ## Car type, electric km, currency
 
 - **Measured km.** For a plug-in hybrid with the car's battery and tank level (MySkoda and the like) and a km
@@ -529,6 +539,8 @@ From 0.4.0b1 or older, close and reopen the app once.
 | `car_costs.add_charge` | `kwh`, `total_cost` (empty = home price, or the public price for a public charge), `location` home/public |
 | `car_costs.scan_receipt` | `image` (media or file path), `auto_add` |
 | `car_costs.set_payment_plan` | how the car is paid (`pay_down`, `pay_down_old`, `pay_count`, `pay_amount`, `pay_first`, `pay_balloon`, `pay_balloon_old`) |
+| `car_costs.set_home_place` | another home place (`name`, `price` per kWh, `from_car` or `zone` or `latitude` + `longitude`; `place_id` to change one) |
+| `car_costs.delete_home_place` | `place_id` |
 | `car_costs.set_charge_card` | add or change a card (`card_id` to change, `name`, `network`, `monthly_fee`, `price_ac`, `price_dc`, `roaming_ac`, `roaming_dc`, `penalty_ac`, `grace_ac`, `penalty_dc`, `grace_dc`, `since`, `default`) |
 | `car_costs.delete_charge_card` | `card_id` |
 | `car_costs.set_station_penalty` | blocking fee of one station: `station`, `penalty_per_min`, `grace_min` |
