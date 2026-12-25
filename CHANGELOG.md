@@ -1,5 +1,37 @@
 # Changelog
 
+## 0.5.5
+
+Stable: the price per kWh in a charge's form, other places that count as home, and an icon for each charge. Nothing to set up; every setting and every entry stays.
+
+### English
+
+- **Price per kWh in a charge's form**, next to the total: type one and the other follows. Only the total is saved.
+- **A price typed as the total is noticed:** one tap turns it into the price per kWh and works out the total. A very low total is asked about before saving.
+- **Other home places, each with its own price** (*Settings → Prices*): a charge the car is seen doing there is a home charge at that price. The position stays in Home Assistant.
+- **An icon for each charge** (mum, friends, family, work, holiday, other home, favourite), chosen when you enter or change it. It shows in the history.
+
+### Italiano
+
+- **Prezzo al kWh nel modulo di una ricarica**, accanto al totale: scrivi uno e l'altro segue. Si salva solo il totale.
+- **Un prezzo scritto nel totale viene riconosciuto:** con un tocco diventa il prezzo al kWh e il totale si calcola. Un totale molto basso viene chiesto prima di salvare.
+- **Altri luoghi casa, ognuno col suo prezzo** (*Impostazioni → Prezzi*): una ricarica vista dall'auto lì è di casa a quel prezzo. La posizione resta in Home Assistant.
+- **Un'icona per ogni ricarica** (mamma, amici, famiglia, lavoro, vacanze, altra casa, preferito), scelta quando la inserisci o la modifichi. Compare nello storico.
+
+### Deutsch
+
+- **kWh-Preis im Formular einer Ladung**, neben der Summe: Eins eingeben, das andere folgt. Gespeichert wird nur die Summe.
+- **Ein als Summe eingegebener Preis wird erkannt:** Ein Tipp macht daraus den kWh-Preis und berechnet die Summe. Eine sehr niedrige Summe wird vor dem Speichern nachgefragt.
+- **Weitere Zuhause-Orte mit eigenem Preis** (*Einstellungen → Preise*): Eine vom Auto dort erkannte Ladung gilt als Zuhause-Ladung zu diesem Preis. Die Position bleibt in Home Assistant.
+- **Ein Symbol für jede Ladung** (Mama, Freunde, Familie, Arbeit, Urlaub, zweites Zuhause, Favorit), beim Eintragen oder Ändern gewählt. Es erscheint im Verlauf.
+
+### Čeština
+
+- **Cena za kWh ve formuláři nabíjení** vedle částky: zadáte jedno, druhé se doplní. Ukládá se jen částka.
+- **Cena zadaná jako částka se pozná:** jedním klepnutím se z ní stane cena za kWh a částka se spočítá. Velmi nízká částka se před uložením potvrzuje.
+- **Další domácí místa s vlastní cenou** (*Nastavení → Ceny*): nabíjení, které tam auto zaznamená, je domácí za tuto cenu. Poloha zůstává v Home Assistantu.
+- **Ikona pro každé nabíjení** (máma, přátelé, rodina, práce, dovolená, druhý domov, oblíbené), zvolená při zadání nebo úpravě. Zobrazí se v historii.
+
 ## 0.5.5b3
 
 Beta: choose an icon for a charge.
