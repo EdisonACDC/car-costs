@@ -1,4 +1,4 @@
-/* Other places that count as home, each with its own price (0.5.5): the list in Settings and its
+/* Other places that count as home, each with its own price: the list in Settings and its
  * form. A charge the car is seen doing there takes that price. The positions stay in Home
  * Assistant: the app gets names and prices only. */
 
