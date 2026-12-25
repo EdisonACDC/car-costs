@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.5.5b3
+
+Beta: choose an icon for a charge.
+
+### English
+
+- **An icon for each charge**: when you enter or change a charge, pick mum, friends, family, work, holiday, other home or favourite. It shows in the history.
+- **Charges recognised by the car** get one the same way: open the charge, tap *Edit*, choose and save.
+
+### Italiano
+
+- **Un'icona per ogni ricarica**: quando inserisci o modifichi una ricarica scegli mamma, amici, famiglia, lavoro, vacanze, altra casa o preferito. Compare nello storico.
+- **Le ricariche riconosciute dall'auto** si segnano allo stesso modo: apri la ricarica, tocca *Modifica*, scegli e salva.
+
+### Deutsch
+
+- **Ein Symbol für jede Ladung**: Beim Eintragen oder Ändern einer Ladung wählst du Mama, Freunde, Familie, Arbeit, Urlaub, zweites Zuhause oder Favorit. Es erscheint im Verlauf.
+- **Vom Auto erkannte Ladungen** bekommen es genauso: Ladung öffnen, *Bearbeiten*, wählen und speichern.
+
+### Čeština
+
+- **Ikona pro každé nabíjení**: při zadání nebo úpravě nabíjení vyberete mámu, přátele, rodinu, práci, dovolenou, druhý domov nebo oblíbené. Zobrazí se v historii.
+- **Nabíjení rozpoznaná autem** ji dostanou stejně: otevřete nabíjení, *Upravit*, vyberte a uložte.
+
 ## 0.5.5b2
 
 Beta: a price per kWh typed in the total's field is noticed and put right.

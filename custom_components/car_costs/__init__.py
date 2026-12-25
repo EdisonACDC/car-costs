@@ -61,6 +61,7 @@ from .const import (
     ATTR_DURATION,
     ATTR_ENTRY_ID,
     ATTR_GRACE,
+    ATTR_ICON,
     ATTR_IMAGE,
     ATTR_KWH,
     ATTR_LATITUDE,
@@ -79,6 +80,7 @@ from .const import (
     ATTR_TOTAL_COST,
     CARD_FIELDS,
     CARD_FILENAME,
+    CHARGE_ICONS,
     CONF_AI_TASK_BACKUP,
     CONF_AI_TASK_ENTITY,
     CONF_EV_CONSUMPTION,
@@ -284,6 +286,7 @@ CHARGE_SCHEMA = vol.Schema(
     {
         **_BASE,
         **_COMMON,
+        vol.Optional(ATTR_ICON): vol.In(CHARGE_ICONS),
         vol.Required(ATTR_KWH): vol.All(vol.Coerce(float), vol.Range(min=0.01)),
         vol.Optional(ATTR_TOTAL_COST): vol.All(vol.Coerce(float), vol.Range(min=0)),
         vol.Optional(ATTR_LOCATION, default=LOCATION_PUBLIC): vol.In(
@@ -328,6 +331,7 @@ UPDATE_SCHEMA = vol.Schema(
         vol.Inclusive(ATTR_LATITUDE, "place"): vol.Any(None, cv.latitude),
         vol.Inclusive(ATTR_LONGITUDE, "place"): vol.Any(None, cv.longitude),
         vol.Optional(ATTR_LEVEL_AFTER): vol.Any(None, _LEVEL),
+        vol.Optional(ATTR_ICON): vol.Any(None, vol.In(CHARGE_ICONS)),
         **_ON_A_CARD,
         **_SESSION,
     }
@@ -652,6 +656,7 @@ def _register_services(hass: HomeAssistant) -> None:
             session={k: d[k] for k in SESSION if k in d},
             replace=d.get(ATTR_REPLACE),
             separate=bool(d.get(ATTR_SEPARATE)),
+            icon=d.get(ATTR_ICON),
             **_place_of(hass, tracker, d),
         )
         geocode.locate_later(tracker)

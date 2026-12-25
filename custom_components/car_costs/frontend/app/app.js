@@ -12,7 +12,7 @@ import { $, $$, esc, buzz, toast, loadThumbs, confirmDialog, errorText, watchSet
 import { phoneBox, mountPhones, maybeWelcome } from "./phones.js?v=__VERSION__";
 import { alertsBox, mountAlerts } from "./alerts.js?v=__VERSION__";
 import { keysBox, mountKeys, typingKey } from "./keys.js?v=__VERSION__";
-import { initForms, openAdd, openDetail, openAt, askWhere, entryAction, settleDouble, openShared } from "./forms.js?v=__VERSION__";
+import { initForms, openAdd, openDetail, openAt, askWhere, entryAction, settleDouble, openShared, CHARGE_ICONS } from "./forms.js?v=__VERSION__";
 import { initCar, carHtml, mountCar, leaveCar } from "./car.js?v=__VERSION__";
 import { APP_VERSION, startUpdates, checkVersion, isStarting, showNews } from "./update.js?v=__VERSION__";
 import { initCards, cardsBox, tapCards, cardStats } from "./cards.js?v=__VERSION__";
@@ -314,9 +314,10 @@ function rowHtml(m, { actions = false } = {}) {
   const sub = [relativeDay(m.date), unit, m.meter ? t("from_meter") : ""].filter(Boolean).join(" · ");
   const wait = m.entry?.confirm ? `<span class="waitbadge">${esc(t("to_confirm"))}</span>`
     : m.entry?.check === "small" ? `<span class="waitbadge check">${esc(t("to_check"))}</span>` : "";
-  const icon = refuel ? "⛽" : m.home ? "🏠" : "🔌";
+  const mine = refuel ? undefined : CHARGE_ICONS[m.entry?.icon];
+  const icon = refuel ? "⛽" : mine || (m.home ? "🏠" : "🔌");
   const lead = m.hasImage ? `<div class="thumb" data-img="${esc(m.id)}">🧾</div>` : `<div class="badge">${icon}</div>`;
-  const body = `${lead}<div class="m"><div class="t">${esc(title)}</div><div class="d">${wait}${esc(sub)}</div></div><div class="p">${m.unpriced ? "—" : eur(m.cost, 2)}</div>`;
+  const body = `${lead}<div class="m"><div class="t">${mine && m.hasImage ? `${mine} ` : ""}${esc(title)}</div><div class="d">${wait}${esc(sub)}</div></div><div class="p">${m.unpriced ? "—" : eur(m.cost, 2)}</div>`;
   if (m.meter) return `<div class="row">${body}</div>`;
   const row = `<button class="row" data-open="${esc(m.id)}">${body}</button>`;
   if (!(actions && m.entry.confirm && state.perm === "edit")) return row;

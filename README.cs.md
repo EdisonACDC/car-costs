@@ -107,6 +107,8 @@ Nápady na typ vozidla, elektrické/benzínové km, cenu veřejného nabíjení,
 
 **Další místa, která se počítají jako domov**, každé s vlastní cenou: *Nastavení → Ceny → Další domácí místa* (poloha auta nebo zóna Home Assistantu). Nabíjení zaznamenané do 150 m se uloží jako domácí za tuto cenu. Poloha zůstává v Home Assistantu.
 
+**Ikony.** Při zadání nebo úpravě nabíjení mu můžete dát ikonu (máma, přátelé, rodina, práce, dovolená, druhý domov, oblíbené): v historii se ukáže místo 🏠 nebo 🔌.
+
 ## ☕ Kupte mi kávu
 
 Pokud vám Car Costs pomáhá, můžete mi koupit kávu: **[ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)**

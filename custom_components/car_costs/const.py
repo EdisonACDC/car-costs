@@ -186,6 +186,9 @@ ATTR_SEPARATE = "separate"  # another one, although it looks like a recognised o
 ATTR_ODOMETER = "odometer"
 ATTR_DATE = "date"
 ATTR_STATION = "station"
+ATTR_ICON = "icon"
+# the icons a charge can be marked with; the app and the card draw them
+CHARGE_ICONS = ("mum", "friends", "family", "work", "holiday", "house", "star")
 ATTR_NOTE = "note"
 ATTR_LOCATION = "location"
 ATTR_ENTRY_ID = "entry_id"
