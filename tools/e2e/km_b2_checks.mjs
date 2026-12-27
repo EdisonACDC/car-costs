@@ -39,7 +39,7 @@ export const METER = {
     { start: at(0, 8, 5), end: at(0, 8, 31), km: 12, ev_km: 12, petrol_km: 0, kwh: 2.8, l: 0, kind: "ev", cost: 0.84, from: { home: true }, to: { name: "Città B", country: "DE" }, stops: 1, drive_min: 75, approx: false,
       legs: [{ start: at(0, 8, 5), end: at(0, 8, 15), km: 5, ev_km: 5, petrol_km: 0, kwh: 1.2, l: 0 }, { start: at(0, 8, 20), end: at(0, 8, 31), km: 7, ev_km: 7, petrol_km: 0, kwh: 1.6, l: 0 }] },
     { start: at(1, 17, 40), end: at(1, 18, 2), km: 9.6, ev_km: 0, petrol_km: 0, kwh: 0, l: 0, kind: "unknown", cost: null },
-    { start: at(1, 7, 50), end: at(1, 8, 20), km: 12.4, ev_km: 12.4, petrol_km: 0, kwh: 2.9, l: 0, kind: "ev", cost: 0.87 },
+    { start: at(1, 7, 50), end: at(0, 1, 20), km: 12.4, ev_km: 12.4, petrol_km: 0, kwh: 2.9, l: 0, kind: "ev", cost: 0.87, from: null, to: { home: true, country: "IT" } },
     { start: at(2, 12, 0), end: at(2, 12, 30), km: 9, ev_km: 6, petrol_km: 3, kwh: 1.4, l: 0.2, kind: "mixed", cost: 0.75 },
     { start: at(3, 9, 15), end: at(3, 10, 0), km: 21, ev_km: 0, petrol_km: 21, kwh: 0, l: 1.3, kind: "petrol", cost: 2.31 },
   ],
@@ -107,6 +107,8 @@ export async function kmB2Checks({ browser, fake, ok, OUT }) {
     await trips.nth(0).locator("[data-trip]").dispatchEvent("click");
     const opened = flat(await trips.nth(0).innerText());
     ok(opened.includes("Casa → Città B") && opened.includes("Guida: 1 h 15 min") && opened.includes("Soste: 1") && await trips.nth(0).locator(".leg").count() === 2, `a tapped trip shows towns, driving, stops and legs (${opened})`);
+    const half = flat(await trips.nth(2).innerText());
+    ok(half.includes("→ Casa (IT)") && !half.includes("?") && half.includes("07:50 → Oggi 01:20"), `an unknown departure is left out, another day of arrival is said (${half})`);
     await page.locator("#km-trips").scrollIntoViewIfNeeded();
     await shot(page, S("3-trips"));
 

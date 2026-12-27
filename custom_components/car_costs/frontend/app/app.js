@@ -503,7 +503,7 @@ function tripsHtml(trips) {
     const route = tripRoute(x);
     const open = state.openTrip === x.start;
     return `<div class="trip" data-kind="${esc(x.kind)}"><button type="button" class="head" data-trip="${esc(x.start)}" aria-expanded="${open}"><div class="badge">${mark}</div>
-      <div class="m"><div class="t">${esc(`${relativeDay(isoDay(start))} · ${about}${clock(start)}${x.end ? ` → ${clock(new Date(x.end))}` : ""}`)} · <b>${esc(num(x.km, 1))} km</b></div>
+      <div class="m"><div class="t">${esc(`${relativeDay(isoDay(start))} · ${about}${clock(start)}${x.end ? ` → ${arrival(start, new Date(x.end))}` : ""}`)} · <b>${esc(num(x.km, 1))} km</b></div>
       ${route ? `<div class="route">${esc(route)}</div>` : ""}
       <div class="d">${esc([t(key), used].filter(Boolean).join(" · "))}${x.check ? " · ⚠️" : ""}</div></div>
       <div class="v">${x.cost != null ? eur(x.cost, 2) : "–"}</div></button>${open ? tripDetail(x) : ""}</div>`;
@@ -513,10 +513,20 @@ function tripsHtml(trips) {
 /** "Town A (IT) → Town B (DE)": the country only when it changes. */
 function tripRoute(x) {
   if (!x.from && !x.to) return "";
+  // one end unknown: only the other, with its country
+  if (!x.from || !x.to) {
+    const p = x.from || x.to;
+    const one = `${p.home ? t("trip_home") : p.name}${p.country ? ` (${p.country})` : ""}`;
+    return x.from ? `${one} →` : `→ ${one}`;
+  }
   const abroad = x.from?.country && x.to?.country && x.from.country !== x.to.country;
-  const name = (p) => (!p ? "?" : `${p.home ? t("trip_home") : p.name}${abroad && p.country ? ` (${p.country})` : ""}`);
+  const name = (p) => (`${p.home ? t("trip_home") : p.name}${abroad && p.country ? ` (${p.country})` : ""}`);
   return `${name(x.from)} → ${name(x.to)}`;
 }
+/** The time of arrival, with its day when it is not the day of departure. */
+const arrival = (start, end) => (isoDay(start) === isoDay(end) ? clock(end) : `${relativeDay(isoDay(end))} ${clock(end)}`);
+/** An end of the trip has no town: where the option for the towns is. */
+const townsLink = (x) => (auth.EMBEDDED && (!x.from || !x.to) ? `<p><a href="${auth.BASE}/config/integrations/integration/car_costs" target="_blank" rel="noopener">${esc(t("trip_towns"))} ↗</a></p>` : "");
 const duration = (min) => (min >= 60 ? `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")} min` : `${min} min`);
 
 /** What a tapped trip shows: driving, stops, the km of each kind and its legs. */
@@ -526,7 +536,7 @@ function tripDetail(x) {
   const times = [x.drive_min ? t("trip_drive", { time: duration(x.drive_min) }) : "", x.stops != null ? t("trip_stops", { n: x.stops }) : ""].filter(Boolean).join(" · ");
   const legs = (x.legs || []).length > 1 ? `<div class="legs">${x.legs.map((l) => `<div class="leg"><span>${esc(`${clock(new Date(l.start))} → ${clock(new Date(l.end))}`)} · ${esc(num(l.km, 0))} km</span><span>${esc([l.kwh >= 0.05 ? `${num(l.kwh, 1)} kWh` : "", l.l >= 0.05 ? `${num(l.l, 1)} L` : ""].filter(Boolean).join(" · "))}</span></div>`).join("")}</div>` : "";
   return `<div class="more">${times ? line(times) : ""}${x.ev_km != null ? line(km(x)) : ""}
-    ${x.approx ? line(t("trip_approx"), "muted") : ""}${x.check ? line(t("trip_check", { car: num(x.car_l, 1), ours: num(x.l, 1) }), "warn") : ""}${legs}</div>`;
+    ${x.approx ? line(t("trip_approx"), "muted") : ""}${x.check ? line(t("trip_check", { car: num(x.car_l, 1), ours: num(x.l, 1) }), "warn") : ""}${legs}${townsLink(x)}</div>`;
 }
 const clock = (d) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 

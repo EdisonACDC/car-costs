@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.5.6b2
+
+### English
+- Trips: short drives on different days are no longer joined into one, and a long journey is no longer cut when the car's trip counter comes late. A trip is now recognised by the km its counter started from.
+- Times: each leg starts where the one before ends or when the car left again, trips never overlap, and an arrival on another day shows its date.
+- The warning about the litres appears only when the difference is over 15 % and over 3 % of the tank.
+- A departure that is not known is no longer shown as "?", and a link leads to the option for town names.
+- The trips of the days Home Assistant still remembers are worked out again by themselves; older days stay as they are.
+
+### Italiano
+- Viaggi: i giri corti di giorni diversi non vengono più uniti e un viaggio lungo non si divide più quando il contatore del viaggio arriva in ritardo. Ora il viaggio si riconosce dal km da cui è partito il contatore.
+- Orari: ogni tratto comincia dove finisce il precedente o alla ripartenza, i viaggi non si sovrappongono e l'arrivo in un altro giorno mostra la data.
+- L'avviso sui litri compare solo se la differenza supera il 15 % e il 3 % del serbatoio.
+- Una partenza sconosciuta non è più un «?», e un collegamento porta all'opzione delle località.
+- I viaggi dei giorni che Home Assistant ricorda ancora si ricalcolano da soli; i giorni più vecchi restano come sono.
+
+### Deutsch
+- Fahrten: Kurze Fahrten verschiedener Tage werden nicht mehr zusammengelegt, und eine lange Reise wird nicht mehr geteilt, wenn der Fahrtzähler spät kommt. Eine Fahrt wird nun an dem km erkannt, bei dem ihr Zähler begann.
+- Zeiten: Jeder Abschnitt beginnt, wo der vorige endet oder beim Weiterfahren, Fahrten überschneiden sich nicht, und eine Ankunft an einem anderen Tag zeigt ihr Datum.
+- Der Hinweis zu den Litern erscheint nur, wenn der Unterschied über 15 % und über 3 % des Tanks liegt.
+- Ein unbekannter Startort erscheint nicht mehr als „?“, und ein Link führt zur Option für Ortsnamen.
+- Die Fahrten der Tage, die Home Assistant noch kennt, werden von selbst neu berechnet; ältere Tage bleiben.
+
+### Čeština
+- Jízdy: krátké jízdy z různých dnů se už nespojují a dlouhá cesta se nerozdělí, když počítadlo jízdy dorazí pozdě. Jízda se nyní pozná podle km, na kterém její počítadlo začalo.
+- Časy: každý úsek začíná tam, kde končí předchozí, nebo po přestávce, jízdy se nepřekrývají a příjezd v jiný den ukazuje datum.
+- Upozornění na litry se objeví, jen když je rozdíl větší než 15 % a než 3 % nádrže.
+- Neznámé místo odjezdu už není „?“ a odkaz vede k možnosti názvů obcí.
+- Jízdy z dnů, které si Home Assistant ještě pamatuje, se přepočítají samy; starší dny zůstávají.
+
 ## 0.5.6b1
 
 Beta: petrol and electric km of long journeys, and one journey as one trip. Nothing to set up; spending totals do not change.

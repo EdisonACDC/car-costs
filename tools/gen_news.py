@@ -16,7 +16,9 @@ LANGUAGES = {"English": "en", "Italiano": "it", "Deutsch": "de", "Čeština": "c
 
 def _plain(text: str) -> str:
     text = re.sub(r"\[([^\]]+)\]\([^)]+\)", r"\1", text)
-    return re.sub(r"\s+", " ", text.replace("**", "").replace("`", "")).strip()
+    text = text.replace("**", "").replace("`", "")
+    text = re.sub(r"(?<![\w*])\*([^*]+)\*(?![\w*])", r"\1", text)  # *italics*: plain text
+    return re.sub(r"\s+", " ", text).strip()
 
 
 def news(changelog: str) -> dict[str, object]:
