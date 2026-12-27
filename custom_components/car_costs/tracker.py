@@ -6,7 +6,7 @@ import logging
 import uuid
 from collections.abc import Callable
 from copy import deepcopy
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
 from typing import Any, cast
@@ -160,6 +160,8 @@ class Summary:
     battery_value: float | None = None
     tank_delivered_l: float | None = None  # in the car when it came: not paid
     tank_estimated: bool = False  # the litres left are worked out, not read
+    account_check: list[str] = field(default_factory=list)  # why the account is to be checked
+    fuel_unassigned_l: float = 0.0  # used, on no drive
     ref_fuel_price: float | None = None  # of the other car now
     ref_fuel_price_since: str | None = None
     fixed_not_included: bool = False  # compared with no insurance and maintenance of the old car
@@ -216,6 +218,7 @@ class CarCostTracker:
 
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         self.hass = hass
+        self._checked: list[str] = []
         self.entry = entry
         self._store: Store[dict[str, Any]] = Store(
             hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}"
@@ -1670,8 +1673,13 @@ class CarCostTracker:
             today=dt_util.now().date().isoformat(),
             rises=rises,
             begun=self.start_date.isoformat(),
+            tank=self._num(CONF_TANK_CAPACITY),
+            battery=self._num(CONF_BATTERY_CAPACITY),
+            board=None if self.vehicle_type == TYPE_ELECTRIC else self.board_fuel(),
+            km=km,
         )
         self._book = book
+        self._say_check(book)
         real_cost = book.real_cost
         home_entries = sum(e["kwh"] for e in charges if e.get("location") == LOCATION_HOME)
         self._keep_before(fuel, electricity)
@@ -1719,6 +1727,8 @@ class CarCostTracker:
                 share = 1.0
             if share is None and km >= 1:
                 share = self._share_by_energy(km, book.fuel.used, book.electricity.used)
+        if book.check:  # no date is promised on an account that is to be checked
+            break_even = None
         ev_km = None if share is None else km * share
         if share is not None and meter.get("fields"):
             # "since always" tells the same km as the box: with km sensors, theirs
@@ -1791,6 +1801,8 @@ class CarCostTracker:
             tank_liters=_round(book.fuel.stored, 1),
             tank_value=book.fuel.stored_value,
             tank_estimated=book.fuel.estimated,
+            account_check=book.check,
+            fuel_unassigned_l=round(book.fuel.unassigned, 2),
             ref_fuel_price=None if mode == COMPARE_NONE else self.ref_fuel_price,
             ref_fuel_price_since=None if mode == COMPARE_NONE else self.data.get("ref_price_since"),
             fixed_not_included=mode == COMPARE_OLD
@@ -1942,6 +1954,21 @@ class CarCostTracker:
                 "trips": trips,
             },
         }
+
+    def _say_check(self, book: ledger.Book) -> None:
+        """A warning with the values, once each time what is wrong changes."""
+        if book.check and book.check != self._checked:
+            _LOGGER.warning(
+                "%s: account to be checked (%s): worked out %s; tank %s L, level %s L, "
+                "board %s L/100 km. The levels of the car are used instead",
+                self.entry.title,
+                ", ".join(book.check),
+                book.worked_out,
+                self._num(CONF_TANK_CAPACITY),
+                _round(book.fuel.stored, 1),
+                self.board_fuel(),
+            )
+        self._checked = book.check
 
     def _merge_names(self) -> None:
         """One spelling for a place; that of a place of my own wins."""

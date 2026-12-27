@@ -6,7 +6,7 @@ const LOCALES = { it: "it-IT", de: "de-DE", en: "en-GB", cs: "cs-CZ" };
 const I18N = {
   it: {
     vs: "rispetto a", paid_back: "ammortizzato", saved: "Risparmiato", of: "su",
-    break_even: "Pareggio previsto", never: "non ancora prevedibile", reached: "raggiunto!",
+    break_even: "Pareggio previsto", account_check: "conto da verificare", never: "non ancora prevedibile", reached: "raggiunto!",
     spent: "Speso (benzina + corrente)", real: "Costo reale dei km", tank: "in serbatoio", battery: "in batteria", ref_would: "{ref} avrebbe speso", energy_sav: "Risparmio carburante",
     fixed_sav: "Costi fissi", per100: "{cur}/100 km", km: "km percorsi", month: "al mese",
     refuel: "Rifornimento", charge: "Ricarica", receipt: "Scontrino",
@@ -20,7 +20,7 @@ const I18N = {
   },
   en: {
     vs: "compared with", paid_back: "paid back", saved: "Saved", of: "of",
-    break_even: "Expected break-even", never: "not predictable yet", reached: "reached!",
+    break_even: "Expected break-even", account_check: "account to be checked", never: "not predictable yet", reached: "reached!",
     spent: "Spent (fuel + electricity)", real: "Real cost of the km", tank: "in the tank", battery: "in the battery", ref_would: "{ref} would have spent", energy_sav: "Fuel savings",
     fixed_sav: "Fixed costs", per100: "{cur}/100 km", km: "km driven", month: "per month",
     refuel: "Refuel", charge: "Charge", receipt: "Receipt",
@@ -34,7 +34,7 @@ const I18N = {
   },
   de: {
     vs: "im Vergleich zu", paid_back: "amortisiert", saved: "Gespart", of: "von",
-    break_even: "Voraussichtlicher Break-even", never: "noch nicht absehbar", reached: "erreicht!",
+    break_even: "Voraussichtlicher Break-even", account_check: "Rechnung bitte prüfen", never: "noch nicht absehbar", reached: "erreicht!",
     spent: "Ausgegeben (Kraftstoff + Strom)", real: "Echte Kosten der km", tank: "im Tank", battery: "in der Batterie", ref_would: "{ref} hätte gekostet", energy_sav: "Ersparnis Energie",
     fixed_sav: "Fixkosten", per100: "{cur}/100 km", km: "gefahrene km", month: "pro Monat",
     refuel: "Tanken", charge: "Laden", receipt: "Beleg",
@@ -48,7 +48,7 @@ const I18N = {
   },
   cs: {
     vs: "ve srovnání s", paid_back: "splaceno", saved: "Ušetřeno", of: "z",
-    break_even: "Očekávaná návratnost", never: "zatím nelze odhadnout", reached: "dosaženo!",
+    break_even: "Očekávaná návratnost", account_check: "účet je třeba zkontrolovat", never: "zatím nelze odhadnout", reached: "dosaženo!",
     spent: "Utraceno (palivo + elektřina)", real: "Skutečné náklady na km", tank: "v nádrži", battery: "v baterii", ref_would: "{ref} by stálo", energy_sav: "Úspora na energii",
     fixed_sav: "Pevné náklady", per100: "{cur}/100 km", km: "ujeté km", month: "měsíčně",
     refuel: "Tankování", charge: "Nabíjení", receipt: "Účtenka",
@@ -159,6 +159,8 @@ class CarCostsCard extends HTMLElement {
     const today = new Date().toISOString().slice(0, 10);
     let be = t.never;
     if (s.break_even_date) be = s.break_even_date <= today ? t.reached : this._date(s.break_even_date);
+    const toCheck = !!s.account_check?.length;
+    if (toCheck) be = t.account_check;
     // beta 10: only my car (no other car), or a reference car with nothing to pay back
     const mode = d.compare || "old_car";
     const recover = mode === "old_car" || s.investment > 0;
@@ -168,7 +170,7 @@ class CarCostsCard extends HTMLElement {
         </div>
         <div class="hero-txt">
           <div class="lbl">${esc(t.saved)}</div>
-          <div class="big ${savClass}">${this._eur(s.total_savings)}</div>
+          <div class="big ${savClass}">${toCheck ? "≈ " : ""}${this._eur(s.total_savings)}</div>
           <div class="muted">${esc(t.of)} ${this._eur(s.investment, 0)}</div>
           <div class="muted">${this._eur(s.savings_per_month)} ${esc(t.month)}</div>
           <div class="be"><ha-icon icon="mdi:flag-checkered"></ha-icon>${esc(t.break_even)}: <b>${esc(be)}</b></div>
