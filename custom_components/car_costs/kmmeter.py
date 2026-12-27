@@ -10,8 +10,9 @@ Between two readings of the car (MySkoda and the like) in which the km went up:
 * km in which nothing went down, or more km than the battery can have driven, wait for the tank
   and are divided with it; litres are never thrown away;
 * a sudden 0 % of the battery that no km explain is not believed until it lasts;
-* one journey is one trip: by the car's own trip counter, else by its movement sensor (short
-  stops with no charge stay in it), else by the readings, with the times marked as approximate;
+* one journey is one trip: by the km the car's own trip counter started from, else by its
+  movement sensor (short stops with no charge stay in it), else by the readings, with the times
+  marked as approximate;
 * the battery that goes down while the km stay the same went to the climate or to standing:
   "Climate and stops", never to the km (with the climate on: the climate).
 
@@ -56,7 +57,10 @@ CHECK_L = 0.15  # litres further than this from the car's own average are pointe
 USUAL_KMH = 80.0  # to guess how long a leg took
 MAX_KMH = 130.0  # never show a trip faster than this: its start is then a guess
 MAX_FILLS = 12  # fills remembered, to measure the tank
-VERSION = 3  # the rules above (0.5.6): a store of another version is rebuilt from the recorder
+CHECK_TANK = 0.03  # ... and further than this part of the tank: less is the sensor's precision
+SAME_ORIGIN = 1.0  # km: the trip counter started from the same km
+ROUNDING = 2.0  # km: a start this far behind the end of the trip before is only rounding
+VERSION = 4  # the rules above (0.5.6b2): a store of another version is rebuilt from the recorder
 
 
 @dataclass
@@ -118,6 +122,9 @@ def start(meter: dict[str, Any], r: Reading) -> bool:
             "pos": list(r.pos) if r.pos else None,
         }
     )
+    if r.trip_km is not None:
+        origin = r.odometer - r.trip_km
+        meter["car_trip"] = {"origin": origin, "value": r.trip_km, "end": r.odometer}
     return True
 
 
@@ -151,15 +158,17 @@ def saw_motion(meter: dict[str, Any], at: datetime, moving: bool) -> None:
         del drives[:-MAX_DRIVES]
         return
     drives[-1][1] = at.isoformat()
-    for trip in meter.get("trips", [])[-1:]:  # the stop that came after the last km
-        for used in trip.get("drive", []):
-            if used[0] == drives[-1][0]:
-                used[1] = drives[-1][1]
+    for trip in meter.get("trips", [])[-3:]:  # the stop that came after the last km
+        for part in (trip, *trip.get("legs", [])):
+            for used in part.get("drive", []):
+                if used[0] == drives[-1][0]:
+                    used[1] = drives[-1][1]
 
 
 def _drives(meter: dict[str, Any], since: str, until: datetime) -> list[list[Any]]:
-    """The times of driving that fall between the km before (`since`) and these."""
-    began = datetime.fromisoformat(since)
+    """The times of driving that fall between the km before (`since`) and these. One that ends
+    within SETTLE of `since` belongs to the trip before."""
+    began = datetime.fromisoformat(since) + timedelta(seconds=SETTLE)
     return [
         list(d)
         for d in meter.get("drive", [])
@@ -294,13 +303,14 @@ def step(meter: dict[str, Any], r: Reading, sizes: Sizes) -> None:
         meter["km_at"] = r.at.isoformat()
         _trip(meter, since, r, moved, bool(meter.pop("charged", False)))
         meter["km_moving"] = r.moving
-        meter["counter"] = r.trip_km
         if waiting and waiting[-1][0] == day:
             waiting[-1] = [day, waiting[-1][1] + moved, _held(waiting[-1]) + kwh]
         else:
             waiting.append([day, moved, kwh])
     elif kwh > 0:
         _standing(meter, r, last, kwh)
+    _by_counter(meter, r)
+    meter["tank_l"] = sizes.tank_l
     _divide(meter, day, liters, mark is not None, sizes)
     meter["last"] = _last(r, mark)
     meter["last"]["battery"] = battery
@@ -366,31 +376,20 @@ def _late(meter: dict[str, Any], day: str, liters: float, sizes: Sizes) -> None:
     into["petrol_km"] -= moved
 
 
-def _counter_says(meter: dict[str, Any], r: Reading, km: float) -> bool | None:
-    """By the car's trip counter: True the same trip, False a new one, None it cannot tell."""
-    before = meter.get("counter")
-    if r.trip_km is None or before is None:
-        return None
-    near = max(3.0, km * 0.1)
-    if abs((r.trip_km - before) - km) <= near:
-        return True  # it grew with the odometer
-    if r.trip_km < before or abs(r.trip_km - km) <= near:
-        return False  # it started again
-    return None
-
-
 def _trip(meter: dict[str, Any], since: str, r: Reading, km: float, charged: bool) -> None:
     """The km between two readings, as a leg of a trip. `since`: when the car was last seen at
-    the km before. Readings of the battery alone neither end nor start a trip. Which legs are
-    one trip: the car's trip counter; else the movement sensor (a stop under DRIVE_STOP_HOURS
-    with no charge does not end it); else the readings, guessing the stop from the usual speed.
-    Without the movement sensor the times are "approx" and never faster than MAX_KMH."""
+    the km before. Readings of the battery alone neither end nor start a trip. A leg starts where
+    the one before ends, or when the car left again after a stop. Until the car's trip counter
+    says which trip it is (_by_counter), by the movement sensor (a stop under DRIVE_STOP_HOURS
+    with no charge does not end it), else by the readings, guessing the stop from the usual
+    speed. Without the movement sensor the times are "approx" and never faster than MAX_KMH."""
     trips_: list[dict[str, Any]] = meter.setdefault("trips", [])
     used = _drives(meter, since, r.at)
     driving = km / USUAL_KMH
     trip = trips_[-1] if trips_ else None
-    same = None if trip is None else _counter_says(meter, r, km)
-    if trip is not None and same is None:
+    same = False
+    # a trip of the counter, or one kept by an earlier version, is not extended by guessing
+    if trip is not None and "origin" not in trip and trip.get("v") == VERSION:
         if used and trip.get("drive"):
             stopped = trip["drive"][-1][1]
             gap = 0.0
@@ -401,43 +400,102 @@ def _trip(meter: dict[str, Any], since: str, r: Reading, km: float, charged: boo
             same = not charged and bool(
                 meter.get("km_moving") or _hours(trip["end"], r.at) - driving < STOP_HOURS
             )
-    start = used[0][0] if used else since
-    leg = {"start": start, "end": r.at.isoformat(), "km": km, "wait": km}
-    leg.update({"ev_km": 0.0, "petrol_km": 0.0, "kwh": 0.0, "l": 0.0})
+    start = since
+    if used and datetime.fromisoformat(used[0][0]) > datetime.fromisoformat(since):
+        start = used[0][0]
+    leg: dict[str, Any] = {"start": start, "end": r.at.isoformat(), "km": km, "wait": km}
+    leg.update({"ev_km": 0.0, "petrol_km": 0.0, "kwh": 0.0, "l": 0.0, "drive": used})
+    leg["to_km"] = float(r.odometer or 0.0)
+    leg["from_km"] = leg["to_km"] - km
+    if meter.get("pos"):
+        leg["from_pos"] = meter["pos"]
+    if r.pos is not None:
+        leg["to_pos"] = list(r.pos)
     if not used:
         leg["approx"] = True  # the car may have left any time in between
         if _hours(start, r.at) * MAX_KMH < km:
             leg["start"] = (r.at - timedelta(hours=driving)).isoformat()
     if trip is None or not same:
-        trip = {**leg, "km": 0.0, "wait": 0.0, "legs": [], "drive": []}
-        if meter.get("pos"):
-            trip["from_pos"] = meter["pos"]
+        trip = {"v": VERSION, "legs": []}
         trips_.append(trip)
         del trips_[:-MAX_TRIPS]
-    elif "legs" not in trip:  # a trip kept by an earlier version
-        trip["legs"] = [{k: v for k, v in trip.items() if k != "drive"}]
     trip["legs"].append(leg)
-    trip["end"] = leg["end"]
-    trip["km"] += km
-    trip["wait"] += km
-    known = {d[0] for d in trip.setdefault("drive", [])}
-    trip["drive"] += [d for d in used if d[0] not in known]
-    for d in trip["drive"]:
-        for now in used:
-            if d[0] == now[0]:
-                d[1] = now[1]
-    if not used:
+    _gather(trip)
+
+
+def _gather(trip: dict[str, Any]) -> None:
+    """A trip's figures from its legs."""
+    legs = trip["legs"]
+    for key in ("km", "wait", "ev_km", "petrol_km", "kwh", "l"):
+        trip[key] = sum(leg[key] for leg in legs)
+    trip["start"], trip["end"] = legs[0]["start"], legs[-1]["end"]
+    drive = {d[0]: list(d) for leg in legs for d in leg.get("drive", [])}
+    trip["drive"] = [drive[began] for began in sorted(drive)]
+    if from_pos := legs[0].get("from_pos"):
+        trip["from_pos"] = from_pos
+    if to := [leg["to_pos"] for leg in legs if "to_pos" in leg]:
+        trip["to_pos"] = to[-1]
+    trip.pop("approx", None)
+    if any(leg.get("approx") for leg in legs):
         trip["approx"] = True
-        if _hours(trip["start"], r.at) * MAX_KMH < trip["km"]:
-            trip["start"] = (r.at - timedelta(hours=trip["km"] / USUAL_KMH)).isoformat()
-    if r.pos is not None:
-        trip["to_pos"] = list(r.pos)
-    if r.trip_km is not None and abs(r.trip_km - trip["km"]) <= max(3.0, trip["km"] * 0.1):
-        # the counter is this trip's: its driving time and average are too
-        if r.trip_min:
-            trip["car_min"] = r.trip_min
-        if r.trip_l100:
-            trip["car_l100"] = r.trip_l100
+        end = datetime.fromisoformat(trip["end"])
+        if _hours(trip["start"], end) * MAX_KMH < trip["km"]:
+            trip["start"] = (end - timedelta(hours=trip["km"] / USUAL_KMH)).isoformat()
+
+
+def _by_counter(meter: dict[str, Any], r: Reading) -> None:
+    """Which km are one trip, by the car's trip counter: the km it started from (odometer minus
+    counter), looked at only when the counter changes. A start well behind the end of the trip
+    before, and not that trip's, means the counter came before the km: wait for the next one."""
+    if r.trip_km is None or r.odometer is None:
+        return
+    known = meter.get("car_trip")
+    if known is None or r.trip_km != known["value"]:
+        origin = r.odometer - r.trip_km
+        if known is not None:
+            same = abs(origin - known["origin"]) <= SAME_ORIGIN and r.trip_km >= known["value"]
+            if same:
+                origin = known["origin"]
+            elif origin < known["end"] - ROUNDING:
+                return
+        meter["car_trip"] = known = {"origin": origin, "value": r.trip_km, "end": r.odometer}
+        _cover(meter, origin)
+    for trip in reversed(meter.get("trips", [])):
+        if trip.get("origin") == known["origin"]:
+            # the counter is this trip's: its driving time and average are too
+            if abs(r.trip_km - trip["km"]) <= max(3.0, trip["km"] * 0.1):
+                if r.trip_min:
+                    trip["car_min"] = r.trip_min
+                if r.trip_l100:
+                    trip["car_l100"] = r.trip_l100
+            break
+
+
+def _cover(meter: dict[str, Any], origin: float) -> None:
+    """The legs still waiting for a counter that lie after `origin` go to the trip from there."""
+    trips_: list[dict[str, Any]] = meter.get("trips", [])
+    target = next((t for t in reversed(trips_) if t.get("origin") == origin), None)
+    found: list[dict[str, Any]] = []
+    for trip in [t for t in trips_ if "origin" not in t and t.get("v") == VERSION]:
+        mine = [leg for leg in trip["legs"] if (leg["from_km"] + leg["to_km"]) / 2 > origin]
+        if not mine:
+            continue
+        found += mine
+        trip["legs"] = [leg for leg in trip["legs"] if leg not in mine]
+        if trip["legs"]:
+            _gather(trip)
+        else:
+            trips_.remove(trip)
+    if not found:
+        return
+    if target is None:
+        target = {"v": VERSION, "origin": origin, "legs": []}
+        trips_.append(target)
+    target["legs"] = sorted(
+        target["legs"] + found, key=lambda leg: datetime.fromisoformat(leg["end"])
+    )
+    _gather(target)
+    trips_.sort(key=lambda t: datetime.fromisoformat(t["end"]))
 
 
 def _share_trips(meter: dict[str, Any], kwh: float, liters: float, share: float) -> None:
@@ -489,24 +547,56 @@ def _figures(t: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _spans(kept: list[dict[str, Any]]) -> list[tuple[datetime, datetime]]:
+    """When each trip began and ended (by the movement sensor when it says so). No two trips
+    overlap: one begins no earlier than the one before ends."""
+    out: list[tuple[datetime, datetime]] = []
+    for i, t in enumerate(kept):
+        start = datetime.fromisoformat(t["start"])
+        end = datetime.fromisoformat(t["end"])
+        if t.get("drive") and not t.get("approx"):
+            end = datetime.fromisoformat(t["drive"][-1][1] or t["end"])
+        if out:
+            start = max(start, out[-1][1])
+        if i + 1 < len(kept):
+            end = min(end, datetime.fromisoformat(kept[i + 1]["start"]))
+        out.append((start, max(start, end)))
+    return out
+
+
+def _legs(t: dict[str, Any], start: datetime) -> list[dict[str, Any]]:
+    """The legs, each beginning no earlier than the one before ends."""
+    out = []
+    before = start
+    for leg in t.get("legs", []):
+        began = max(datetime.fromisoformat(leg["start"]), before)
+        before = max(datetime.fromisoformat(leg["end"]), began)
+        out.append({**_figures(leg), "start": began.isoformat(), "end": before.isoformat()})
+    return out
+
+
 def trips(
     meter: dict[str, Any], limit: int = 20, place: Callable[[list[float]], Any] | None = None
 ) -> list[dict[str, Any]]:
     """The last trips, newest first, rounded. `place` turns a position into what the app may
     show of it (a town's name): the positions themselves are never given out."""
     out = []
-    for t in reversed(meter.get("trips", [])[-limit:]):
+    kept = meter.get("trips", [])
+    enough = CHECK_TANK * float(meter.get("tank_l", 0.0))
+    for t, (start, end) in reversed(list(zip(kept, _spans(kept), strict=True))[-limit:]):
         trip = _figures(t)
+        trip["start"], trip["end"] = start.isoformat(), end.isoformat()
         drive = t.get("drive") or []
         approx = bool(t.get("approx")) or not drive
         stops = drive_min = None
         if drive and not t.get("approx"):
-            trip["start"] = drive[0][0]
-            trip["end"] = drive[-1][1] or t["end"]
             stops = len(drive) - 1
-            drive_min = round(
-                sum(_hours(a, datetime.fromisoformat(b or t["end"])) for a, b in drive) * 60
-            )
+            seconds = 0.0
+            for began, stopped in drive:
+                first = max(datetime.fromisoformat(began), start)
+                last = min(datetime.fromisoformat(stopped), end) if stopped else end
+                seconds += max(0.0, (last - first).total_seconds())
+            drive_min = round(seconds / 60)
         if t.get("car_min"):
             drive_min = round(t["car_min"])
         car_l = t["car_l100"] * t["km"] / 100 if t.get("car_l100") else None
@@ -520,11 +610,10 @@ def trips(
                 "car_l": None if car_l is None else round(car_l, 1),
                 "check": bool(
                     car_l
-                    and car_l > 0.5
                     and not t.get("wait")
-                    and abs(t["l"] - car_l) > CHECK_L * car_l
+                    and abs(t["l"] - car_l) > max(CHECK_L * car_l, enough)
                 ),
-                "legs": [_figures(leg) for leg in t.get("legs", [])],
+                "legs": _legs(t, start),
             }
         )
         out.append(trip)
