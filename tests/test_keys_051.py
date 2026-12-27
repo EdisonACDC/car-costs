@@ -44,6 +44,10 @@ async def test_the_same_key_for_both_services_is_said(hass: HomeAssistant, hass_
     client = await _ws(hass, hass_ws_client)
     save = {"type": "car_costs/key_save", "config_entry_id": entry.entry_id}
     reply = await _ask(client, {**save, "source": "tankerkoenig", "key": OTHER_KEY})
+    assert reply["error"]["code"] == "same_key"  # 0.5.6b3: twice only when confirmed
+    reply = await _ask(
+        client, {**save, "source": "tankerkoenig", "key": OTHER_KEY, "confirm": True}
+    )
     await hass.async_block_till_done()
     assert reply["success"]  # saved, and said
     shown = {k["id"]: k for k in reply["result"]["keys"]}

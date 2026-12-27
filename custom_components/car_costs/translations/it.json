@@ -1074,6 +1074,10 @@
         "longitude": {
           "name": "Longitudine",
           "description": "Longitudine"
+        },
+        "from_entry": {
+          "name": "Ricarica del registro",
+          "description": "O prendi la posizione in cui è stata fatta una ricarica salvata (il suo ID)."
         }
       }
     },
@@ -1088,6 +1092,20 @@
         "place_id": {
           "name": "Luogo",
           "description": "Il luogo da modificare; vuoto per aggiungerne uno."
+        }
+      }
+    },
+    "mark_home_charges": {
+      "name": "Segna di casa le ricariche passate",
+      "description": "Le ricariche passate fatte in un luogo di casa contano come di casa; kWh e costi restano quelli salvati.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Serve solo se segui più di un'auto."
+        },
+        "place_id": {
+          "name": "Luogo",
+          "description": "Il luogo."
         }
       }
     }

@@ -7,8 +7,8 @@ from typing import Any
 import pytest
 from homeassistant.core import HomeAssistant
 
-from custom_components.car_costs import consumption, kmmeter, ledger
-from custom_components.car_costs.const import KIND_CHARGE, KIND_REFUEL
+from custom_components.car_costs import consumption, kmmeter, ledger, names
+from custom_components.car_costs.const import DOMAIN, KIND_CHARGE, KIND_REFUEL
 
 from .test_car_costs import BASE, _setup
 from .test_rc3 import _at
@@ -193,3 +193,50 @@ async def test_a_new_price_of_the_old_car_from_today_leaves_the_km_behind(
     assert tracker.summary().reference_cost == pytest.approx(before + 100 * 6 / 100 * 1.8)
     tracker = await save(ref_fuel_price=1.5, ref_price_scope="all")
     assert tracker.summary().reference_cost == pytest.approx(1100 * 6 / 100 * 1.5)
+
+
+def test_one_spelling_for_a_place_and_the_unusual_price() -> None:
+    log = [
+        {"id": str(i), "kind": KIND_CHARGE, "station": name, "kwh": 10, "total_cost": cost}
+        for i, (name, cost) in enumerate(
+            [
+                ("Haus, Nord", 4.0),
+                ("Haus nord", 4.1),
+                ("Haus Nord", 4.0),
+                ("EDEKA", 5),
+                ("Edeka", 9),
+            ]
+        )
+    ]
+    assert names.merge(log)
+    assert len({e["station"] for e in log[:3]}) == 1
+    assert {e["station"] for e in log[3:]} == {"Edeka"}
+    assert names.odd_prices(log) == set()  # only two at that place: no usual price yet
+    log[2]["total_cost"] = 6.0
+    assert names.odd_prices(log) == {"2"}
+    names.merge(log, ["Haus Nord"])
+    assert log[0]["station"] == "Haus Nord"  # a place of my own wins
+
+
+async def test_a_place_from_a_charge_and_the_past_charges_there(hass: HomeAssistant) -> None:
+    entry = await _setup(hass)
+    tracker = entry.runtime_data
+    made = tracker.add_charge(10, 4.0, location="public", latitude=10.0, longitude=20.0)
+    other = tracker.add_charge(5, 3.0, location="public", latitude=10.0, longitude=20.0005)
+    saved = await hass.services.async_call(
+        DOMAIN,
+        "set_home_place",
+        {"name": "Garden", "price": 0.25, "from_entry": made["id"]},
+        blocking=True,
+        return_response=True,
+    )
+    assert saved["past"] == 2
+    assert other["location"] == "public"  # nothing changes without a yes
+    await hass.services.async_call(
+        DOMAIN, "mark_home_charges", {"place_id": saved["place"]["id"]}, blocking=True
+    )
+    assert [(e["location"], e["total_cost"]) for e in tracker.data["log"]] == [
+        ("home", 4.0),
+        ("home", 3.0),
+    ]
+    assert tracker.summary().home_total_kwh >= 15

@@ -106,6 +106,7 @@ CONF_PAY_BALLOON_OLD = "pay_balloon_old"
 SERVICE_SET_PAYMENT = "set_payment_plan"
 SERVICE_SET_HOME_PLACE = "set_home_place"
 SERVICE_DELETE_HOME_PLACE = "delete_home_place"
+SERVICE_MARK_HOME_CHARGES = "mark_home_charges"
 
 # --- yearly fixed costs --------------------------------------------------
 CONF_NEW_TAX = "new_tax"

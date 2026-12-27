@@ -313,7 +313,8 @@ function rowHtml(m, { actions = false } = {}) {
   const unit = qty ? `${num(qty, 1)} ${refuel ? "L" : "kWh"} · ${per}` : "";
   const sub = [relativeDay(m.date), unit, m.meter ? t("from_meter") : ""].filter(Boolean).join(" · ");
   const wait = m.entry?.confirm ? `<span class="waitbadge">${esc(t("to_confirm"))}</span>`
-    : m.entry?.check === "small" ? `<span class="waitbadge check">${esc(t("to_check"))}</span>` : "";
+    : m.entry?.check === "small" ? `<span class="waitbadge check">${esc(t("to_check"))}</span>`
+    : m.entry?.odd_price ? `<span class="waitbadge check">${esc(t("odd_price"))}</span>` : "";
   const mine = refuel ? undefined : CHARGE_ICONS[m.entry?.icon];
   const icon = refuel ? "⛽" : mine || (m.home ? "🏠" : "🔌");
   const lead = m.hasImage ? `<div class="thumb" data-img="${esc(m.id)}">🧾</div>` : `<div class="badge">${icon}</div>`;
@@ -484,6 +485,7 @@ function kmPeriodsHtml(periods) {
   return `<div class="kmtabs" role="tablist" id="km-tabs">${keys.map(tab).join("")}</div>
     <div class="kmper" id="km-per" data-per="${on}">
       ${cell("km-per-ev", t("km_ev"), `${num(p.ev_km, 0)} km`)}${cell("km-per-petrol", t("km_petrol"), `${num(p.petrol_km, 0)} km`)}
+      ${p.other_km >= 0.5 ? cell("km-per-other", t("km_unassigned"), `${num(p.other_km, 0)} km`) : ""}
       ${cell("km-per-pct", t("km_per_pct"), p.ev_pct != null ? `${num(p.ev_pct, 0)} %` : "–")}
       ${cell("km-per-kwh", t("km_per_kwh"), `${num(p.kwh, 1)} kWh`)}${cell("km-per-l", t("km_per_l"), `${num(p.l, 1)} L`)}
       ${cell("km-per-cost", t("km_per_cost"), p.cost != null ? eur(p.cost, 2) : "–")}
@@ -574,7 +576,7 @@ function spendHtml() {
     ${realHtml(s)}
     <div class="grid">
       <div class="tile glass"><div class="ic">⛽</div><div class="v">${eur(s.fuel_cost)}</div><div class="s">${esc(t("tile_fuel"))} · ${esc(t("tile_fuel_sub", { l: num(s.fuel_liters, 0), c: num(s.avg_fuel_consumption, 1) }))}</div></div>
-      <div class="tile glass"><div class="ic">⚡</div><div class="v">${eur(s.electricity_cost)}</div><div class="s">${esc(t("tile_power"))} · ${esc(t("tile_power_sub", { kwh: num(s.electricity_kwh, 0) }))}<br>${esc(t("of_home", { kwh: num(s.home_kwh, 0) }))}</div></div>
+      <div class="tile glass"><div class="ic">⚡</div><div class="v">${eur(s.electricity_cost)}</div><div class="s">${esc(t("tile_power"))} · ${esc(t("tile_power_sub", { kwh: num(s.electricity_kwh, 0) }))}<br>${esc(t("of_home", { kwh: num(s.home_total_kwh ?? s.home_kwh, 0) }))}</div></div>
       <div class="tile glass" id="per100"><div class="ic">📏</div><div class="v">${s.cost_per_100km != null ? eur(s.cost_per_100km, 2) : "–"}</div><div class="s">${esc(t("per100_mix"))}${per100 ? `<br>${esc(per100)}` : ""}</div></div>
       ${nextFixedTile(ov)}
     </div>
@@ -599,7 +601,7 @@ function refHeroHtml(s) {
   return `<section class="hero glass spend" id="ref-hero"><div>
       <div class="lbl">${esc(t("ref_would", { ref: state.ov.ref_name }))}</div><div class="big">${eur(s.reference_cost)}</div>
       <div class="muted" id="ref-diff">${esc(t(diff >= 0 ? "ref_more" : "ref_less", { x: eur(Math.abs(diff)) }))}</div>
-      <div class="muted">${esc(t("ref_you", { x: eur(s.real_cost) }))}</div></div></section>`;
+      <div class="muted">${esc(t("ref_you", { x: eur(s.real_cost) }))}</div>${refNotesHtml(s)}</div></section>`;
 }
 
 function overviewHtml() {
@@ -634,7 +636,7 @@ function overviewHtml() {
       <div><div class="lbl">${esc(t("saved"))}</div><div class="big ${cls(s.total_savings)}">${signedEur(s.total_savings)}</div>
         <div class="muted">${esc(t("on_invested", { amount: eur(s.investment) }))}</div>
         ${ov.payment ? `<div class="muted" id="hero-own">${esc(t("pay_own_hero", { amount: eur(ov.payment.own_out) }))}</div>` : ""}
-        <div class="pill">🏁 ${esc(breakEvenText(s))}</div></div>
+        <div class="pill">🏁 ${esc(breakEvenText(s))}</div>${refNotesHtml(s)}</div>
     </section>`}
     <section class="vs glass"><div class="lbl">${esc(t("same_km", { km: num(s.km_driven, 0) }))}</div>
       <div class="vsrow"><div>🚙 ${esc(shortName(ov.title))}</div><div class="bar"><i data-w="${w(s.real_cost)}" style="background:linear-gradient(90deg,var(--pos),var(--acc))"></i></div><div class="n">${eur(s.real_cost)}</div></div>
@@ -645,7 +647,7 @@ function overviewHtml() {
     ${paymentHtml(ov)}
     <div class="grid">
       <div class="tile glass"><div class="ic">⛽</div><div class="v">${eur(s.fuel_cost)}</div><div class="s">${esc(t("tile_fuel"))} · ${esc(t("tile_fuel_sub", { l: num(s.fuel_liters, 0), c: num(s.avg_fuel_consumption, 1) }))}</div></div>
-      <div class="tile glass"><div class="ic">⚡</div><div class="v">${eur(s.electricity_cost)}</div><div class="s">${esc(t("tile_power"))} · ${esc(t("tile_power_sub", { kwh: num(s.electricity_kwh, 0) }))}<br>${esc(t("of_home", { kwh: num(s.home_kwh, 0) }))}</div></div>
+      <div class="tile glass"><div class="ic">⚡</div><div class="v">${eur(s.electricity_cost)}</div><div class="s">${esc(t("tile_power"))} · ${esc(t("tile_power_sub", { kwh: num(s.electricity_kwh, 0) }))}<br>${esc(t("of_home", { kwh: num(s.home_total_kwh ?? s.home_kwh, 0) }))}</div></div>
       <div class="tile glass"><div class="ic">📄</div><div class="v ${cls(s.fixed_cost_savings)}">${signedEur(s.fixed_cost_savings)}</div><div class="s">${esc(t("tile_fixed"))}</div></div>
       <div class="tile glass"><div class="ic">📈</div><div class="v ${cls(s.savings_per_month)}">${signedEur(s.savings_per_month)}</div><div class="s">${esc(t("tile_month"))}</div></div>
     </div>
@@ -760,6 +762,29 @@ function kmChartsHtml(card, none, dot) {
     ${idle ? card(t("ch_idle"), stackChart(groups, idleParts, opts("kWh", 1)), legend(idleParts)) : ""}`;
 }
 
+/** €/100 km in time: each day's true cost, averaged over 7 days; days under 10 km are left out.
+ *  Without the drives (no day costs) the totals so far. */
+function per100Days(hist, per) {
+  const rows = (hist.day_costs || []).filter((d) => d.km >= 10);
+  if (!rows.length) return per.map((p) => ({ t: parseDay(p.date), y: (p.real_cost / p.km) * 100 }));
+  return rows.map((d) => {
+    const at = parseDay(d.date);
+    const week = rows.filter((x) => { const back = (at - parseDay(x.date)) / 86400000; return back >= 0 && back < 6.5; });
+    const sum = (k) => week.reduce((a, x) => a + x[k], 0);
+    return { t: at, y: (sum("cost") / sum("km")) * 100 };
+  });
+}
+
+/** Next to the comparison: the price of the other car's fuel used, and since when; and what the
+ *  comparison leaves out, with where to add it. */
+function refNotesHtml(s) {
+  const link = auth.EMBEDDED ? ` <a href="${auth.BASE}/config/integrations/integration/car_costs" target="_blank" rel="noopener">${esc(t("add_them"))} ↗</a>` : "";
+  const price = s.ref_fuel_price != null && s.ref_fuel_price_since
+    ? `<div class="muted" id="ref-price">${esc(t("ref_price_used", { price: eur(s.ref_fuel_price, 3), date: dateLabel(s.ref_fuel_price_since) }))}</div>` : "";
+  const missing = s.fixed_not_included ? `<div class="muted" id="ref-nofixed">${esc(t("fixed_not_included"))}.${link}</div>` : "";
+  return price + missing;
+}
+
 function chartsHtml() {
   const { ov, hist } = state;
   const { months, daily } = rangeData();
@@ -775,9 +800,10 @@ function chartsHtml() {
     yFmt: (v) => (Math.abs(v) >= 1000 ? `${num(v / 1000, 1)}k` : num(v, 0)),
   });
   const per = daily.filter((p) => p.km >= 50);
+  const real100 = per100Days(hist, per);
   const per100 = lineChart([
     { points: per.map((p) => ({ t: parseDay(p.date), y: (p.reference_cost / p.km) * 100 })), color: "var(--neg)", dash: true },
-    { points: per.map((p) => ({ t: parseDay(p.date), y: (p.real_cost / p.km) * 100 })), color: "var(--pos)" },
+    { points: real100, color: "var(--pos)" },
   ], { yFmt: (v) => num(v, 1) });
   const sum = (k) => months.reduce((a, m) => a + m[k], 0);
   const split = [
@@ -792,7 +818,7 @@ function chartsHtml() {
       <div>${split.map((p) => `<div class="legend" style="margin:6px 0"><span>${dot(p.color)}${esc(p.label)} · <b>${eur(p.value)}</b></span></div>`).join("")}</div></div>` : none);
   if (mode() === "none") {
     // only my car: spending by kind, €/100 km and the prices paid, month by month
-    const mine = lineChart([{ points: per.map((p) => ({ t: parseDay(p.date), y: (p.real_cost / p.km) * 100 })), color: "var(--pos)" }], { yFmt: (v) => num(v, 1) });
+    const mine = lineChart([{ points: real100, color: "var(--pos)" }], { yFmt: (v) => num(v, 1) });
     const price = (cost, qty) => months.filter((m) => m[qty] > 0).map((m) => ({ t: parseDay(`${m.month}-15`), y: m[cost] / m[qty] }));
     const prices = [
       { points: price("fuel_cost", "fuel_liters"), color: "#ffb36b", label: t("legend_fuel_price") },
@@ -852,7 +878,7 @@ function settingsHtml() {
     prices: `<section class="group glass">
       <div class="row"><span class="k">${esc(t("s_power"))}</span><span class="vv">${num(ov.electricity_price, 3)}</span></div>
       ${mode() !== "none" ? `<div class="row"><span class="k">${esc(t("s_ref_fuel", { fuel }))}</span><span class="vv">${num(ov.ref_fuel_price, 3)}</span></div>` : ""}
-      <div class="footnote">${esc(t("s_prices_note"))}</div></section>${homePlacesBox()}`,
+      <div class="footnote">${esc(t("s_prices_note"))}</div>${auth.EMBEDDED ? `<a class="btn" id="s-prices-edit" href="${auth.BASE}/config/integrations/integration/car_costs" target="_top">${esc(t("s_prices_edit"))}</a><div class="footnote">${esc(t("s_prices_where"))}</div>` : ""}</section>${homePlacesBox()}`,
     cards: cardsBox(),
     qr: qrBox(),
     alerts: alertsBox(),

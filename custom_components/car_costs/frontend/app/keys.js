@@ -23,6 +23,23 @@ const masked = (text, k) => /…|\.\.\./.test(text) || (!!k?.masked && text === 
 const where = (k) => `${k.countries?.length ? k.countries.join(", ") : t("src_everywhere")} · ${t(k.kind === "fuel" ? "map_fuel" : "map_chargers")}`;
 const stateOf = (k) => (k.state === "bad_key" ? t("src_state_bad_key") : k.has_key ? t("k_saved_as", { key: k.masked }) : t("cov_key_none"));
 
+/** The same key saved for two services: the test says which one it belongs to. */
+function twin(k) {
+  if (!k.same_as) return "";
+  if (k.tested === "ok") return `<div class="keywarn ok" role="status">✅ ${esc(t("k_works"))}</div>`;
+  const text = k.tested === "refused" ? t("k_invalid") : t("k_same", { other: list.find((o) => o.id === k.same_as)?.name || k.same_as });
+  return `<div class="keywarn" role="alert">⚠️ ${esc(text)}</div>`;
+}
+
+/** Tries the twins not tried yet, so each says whether the key is its own. */
+async function testTwins() {
+  for (const k of list.filter((x) => x.same_as && !x.tested)) {
+    try { await auth.callWS({ type: "car_costs/key_test", config_entry_id: entry, source: k.id }); } catch { return; }
+  }
+  list = (await auth.callWS({ type: "car_costs/keys", config_entry_id: entry })).keys;
+  if (!typingKey()) draw();
+}
+
 function row(k) {
   const msg = said[k.id];
   return `<div class="keyrow" data-key="${esc(k.id)}">
@@ -30,7 +47,7 @@ function row(k) {
     <div class="keyline"><input type="password" autocomplete="off" autocapitalize="off" spellcheck="false" inputmode="text" maxlength="200"
       aria-label="${esc(t("k_field", { name: k.name }))}" placeholder="${esc(k.has_key ? k.masked : t("cov_key_none"))}" data-keyinput value="${esc(drafts[k.id] || "")}">
       <button type="button" class="chip" data-keyact="show" aria-pressed="false" aria-label="${esc(t("k_show"))}">👁</button></div>
-    ${k.same_as ? `<div class="keywarn" role="alert">⚠️ ${esc(t("k_same", { other: list.find((o) => o.id === k.same_as)?.name || k.same_as }))}</div>` : ""}
+    ${twin(k)}
     <div class="keybtns">${canPaste() ? `<button type="button" class="chip" data-keyact="paste">📋 ${esc(t("k_paste"))}</button>` : ""}<button type="button" class="chip" data-keyact="test">${esc(t("k_test"))}</button><button type="button" class="chip on" data-keyact="save">${esc(t("k_save"))}</button>${k.has_key ? `<button type="button" class="chip" data-keyact="remove">${esc(t("k_remove"))}</button>` : ""}</div>
     ${canPaste() ? "" : `<div class="keyhint">${esc(t("k_paste_keys"))}</div>`}
     <div class="keymsg ${msg ? msg.cls : ""}" role="status" aria-live="polite">${msg ? esc(msg.text) : ""}</div>
@@ -59,9 +76,9 @@ async function test(id, key) {
   } catch (e) { say(id, "bad", ""); fail(e, id); }
 }
 
-async function save(id, key) {
+async function save(id, key, confirm = false) {
   try {
-    const r = await auth.callWS({ type: "car_costs/key_save", config_entry_id: entry, source: id, key });
+    const r = await auth.callWS({ type: "car_costs/key_save", config_entry_id: entry, source: id, key, ...(confirm ? { confirm } : {}) });
     list = r.keys;
     delete drafts[id];
     said[id] = key ? { cls: "ok", text: t("k_saved") } : { cls: "", text: t("k_removed") };
@@ -69,7 +86,11 @@ async function save(id, key) {
     buzz(6);
     draw();
     after();
-  } catch (e) { fail(e, id); }
+    if (list.some((x) => x.same_as && !x.tested)) await testTwins();
+  } catch (e) {
+    if (e?.code !== "same_key") return fail(e, id);
+    if (await confirmDialog({ title: t("k_twice_q"), text: t("k_twice_t"), ok: t("k_save") })) await save(id, key, true);
+  }
 }
 
 function wire(box) {
@@ -124,5 +145,6 @@ export async function mountKeys(configEntry, then = () => {}) {
   try {
     list = (await auth.callWS({ type: "car_costs/keys", config_entry_id: entry })).keys;
     if (!typingKey()) draw();
+    if (list.some((x) => x.same_as && !x.tested)) await testTwins();
   } catch { box.hidden = true; }
 }

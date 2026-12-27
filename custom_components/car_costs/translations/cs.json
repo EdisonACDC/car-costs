@@ -1074,6 +1074,10 @@
         "longitude": {
           "name": "Zeměpisná délka",
           "description": "Zeměpisná délka"
+        },
+        "from_entry": {
+          "name": "Nabíjení ze záznamů",
+          "description": "Nebo vzít polohu uloženého nabíjení (jeho ID)."
         }
       }
     },
@@ -1088,6 +1092,20 @@
         "place_id": {
           "name": "Místo",
           "description": "Místo k úpravě; prázdné pro přidání."
+        }
+      }
+    },
+    "mark_home_charges": {
+      "name": "Označit dřívější nabíjení jako domácí",
+      "description": "Dřívější nabíjení na domácím místě se počítají jako domácí; kWh a náklady zůstávají.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Potřeba jen při sledování více aut."
+        },
+        "place_id": {
+          "name": "Místo",
+          "description": "Místo."
         }
       }
     }

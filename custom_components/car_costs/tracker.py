@@ -23,7 +23,7 @@ from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 from homeassistant.util.location import distance
 
-from . import cards, consumption, homeplaces, kmmeter, ledger, vehicle
+from . import cards, consumption, homeplaces, kmmeter, ledger, names, vehicle
 from .const import (
     CARD_FIELDS,
     COMPARE_MODES,
@@ -318,6 +318,7 @@ class CarCostTracker:
             async_track_time_change(self.hass, self._on_midnight, hour=0, minute=0, second=5)
         )
         self.data.setdefault("ref_inputs", self._ref_inputs())
+        self._merge_names()
         # Pick up values that changed while HA was down.
         self._sync_odometer()
         self._sync_home_energy()
@@ -1035,8 +1036,8 @@ class CarCostTracker:
 
             def again(km: float, cost: float) -> float:
                 if every or factor is None:
-                    return km * used / 100 * self.ref_fuel_price
-                return cost * factor
+                    return float(km * used / 100 * self.ref_fuel_price)
+                return float(cost * factor)
 
             if every or new["consumption"] != old["consumption"]:
                 self.data["ref_km"] = km = self.km_driven()
@@ -1061,6 +1062,7 @@ class CarCostTracker:
         item["created"] = dt_util.utcnow().isoformat()
         self.data["log"].append(item)
         self.data["log"].sort(key=lambda e: (e.get("date") or "", e["created"]))
+        self._merge_names()
         self._accrue_reference()
         self._sync_levels()
         self._save()
@@ -1284,6 +1286,7 @@ class CarCostTracker:
         if old_image and old_image != item.get("image"):
             self._remove_image(old_image, keep_for=item["id"])
         self.data["log"].sort(key=lambda e: (e.get("date") or "", e["created"]))
+        self._merge_names()
         self._accrue_reference()
         self._save()
         self._notify()
@@ -1517,6 +1520,7 @@ class CarCostTracker:
             elif waited:
                 item["confirm"] = True  # still no cost: still to be confirmed
         self.data["log"].sort(key=lambda e: (e.get("date") or "", e["created"]))
+        self._merge_names()
         if old_image and old_image != item.get("image"):
             self._remove_image(old_image, keep_for=item_id)
         self._accrue_reference()
@@ -1932,6 +1936,10 @@ class CarCostTracker:
             },
         }
 
+    def _merge_names(self) -> None:
+        """One spelling for a place; that of a place of my own wins."""
+        names.merge(self.data["log"], [p["name"] for p in homeplaces.held(self.data)])
+
     def recent(self, limit: int = 50) -> list[dict[str, Any]]:
         return list(reversed(self.data["log"]))[:limit]
 
@@ -2085,7 +2093,7 @@ class CarCostTracker:
             # 0.5.0rc3: electric and petrol km, kWh, L and "Climate and stops" measured each day
             "km_days": [
                 d
-                for d in kmmeter.by_day(self.data.get(kmmeter.KEY, {}))
+                for d in (ledger.by_day(book) if days else [])
                 if months <= 0 or not out or d["date"] >= out[0]["month"] + "-01"
             ],
         }

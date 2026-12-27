@@ -254,11 +254,12 @@ def build(
 
     # the km before the first reading of the levels
     start = str(fuel.since or electricity.since or today)
+
     def spread(until: str, amount: float, draw: Any) -> None:
         """Evenly over the days from the car's first one, so no day carries them all."""
         first, last = dt_util.parse_date(begun), dt_util.parse_date(until)
         days_ = (last - first).days if first and last else 0
-        if days_ < 1:
+        if first is None or days_ < 1:
             draw(until, amount)
             return
         for i in range(days_):
@@ -342,6 +343,25 @@ def trips(book: Book, place: Any = None) -> list[dict[str, Any]]:
     out = kmmeter.trips(book.meter, place=place)
     for trip in out:
         cost = trip.get("cost")
-        known = trip["kind"] != "unknown" and cost is not None
-        trip["cost"] = round(cost, 2) if known else None
+        unknown = trip["kind"] == "unknown" or cost is None
+        trip["cost"] = None if unknown else round(float(cost or 0.0), 2)
+    return out
+
+
+def by_day(book: Book) -> list[dict[str, Any]]:
+    """For the charts of the km and the consumption: the account's days, rounded."""
+    raw = book.meter.get("days", {})
+    out = []
+    for day, v in sorted(book.days.items()):
+        values = {
+            "km": v["km"],
+            "ev_km": v["ev_km"],
+            "petrol_km": v["petrol_km"],
+            "kwh": v["kwh"],
+            "l": v["l"],
+            "idle_kwh": v["idle_kwh"] + v["clim_kwh"],  # standing, the climate too
+            "climate_kwh": float(raw.get(day, {}).get("climate_kwh", 0.0)),
+        }
+        if any(values.values()):
+            out.append({"date": day, **{k: round(x, 2) for k, x in values.items()}})
     return out

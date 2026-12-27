@@ -1074,6 +1074,10 @@
         "longitude": {
           "name": "Longitude",
           "description": "Longitude"
+        },
+        "from_entry": {
+          "name": "Charge of the register",
+          "description": "Or take the position where a saved charge was made (its ID)."
         }
       }
     },
@@ -1088,6 +1092,20 @@
         "place_id": {
           "name": "Place",
           "description": "The place to change; empty to add one."
+        }
+      }
+    },
+    "mark_home_charges": {
+      "name": "Mark past charges as home",
+      "description": "The past charges made at a home place count as home; their kWh and costs stay as saved.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Car",
+          "description": "Needed only if you track more than one car."
+        },
+        "place_id": {
+          "name": "Place",
+          "description": "The place to change."
         }
       }
     }

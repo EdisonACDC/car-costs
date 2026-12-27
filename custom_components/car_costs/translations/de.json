@@ -1074,6 +1074,10 @@
         "longitude": {
           "name": "Längengrad",
           "description": "Längengrad"
+        },
+        "from_entry": {
+          "name": "Ladung aus dem Verlauf",
+          "description": "Oder die Position nehmen, an der eine gespeicherte Ladung war (ihre ID)."
         }
       }
     },
@@ -1088,6 +1092,20 @@
         "place_id": {
           "name": "Ort",
           "description": "Der zu ändernde Ort; leer, um einen hinzuzufügen."
+        }
+      }
+    },
+    "mark_home_charges": {
+      "name": "Frühere Ladungen als Zuhause markieren",
+      "description": "Die früheren Ladungen an einem Zuhause-Ort zählen als Zuhause; kWh und Kosten bleiben wie gespeichert.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Nur nötig, wenn du mehr als ein Auto verfolgst."
+        },
+        "place_id": {
+          "name": "Ort",
+          "description": "Der Ort."
         }
       }
     }

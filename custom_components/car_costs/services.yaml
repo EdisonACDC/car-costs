@@ -253,6 +253,9 @@ set_home_place:
     from_car:
       selector:
         boolean:
+    from_entry:
+      selector:
+        text:
     zone:
       selector:
         entity:
@@ -263,6 +266,17 @@ set_home_place:
     longitude:
       selector:
         number: {min: -180, max: 180, step: any, mode: box}
+
+mark_home_charges:
+  fields:
+    config_entry_id:
+      selector:
+        config_entry:
+          integration: car_costs
+    place_id:
+      required: true
+      selector:
+        text:
 
 delete_home_place:
   fields:
