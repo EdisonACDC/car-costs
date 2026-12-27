@@ -34,6 +34,8 @@
           "fuel_level": "Livello carburante",
           "fuel_average": "Consumo medio di carburante (computer di bordo)",
           "trip_fuel_average": "Consumo medio di carburante dell'ultimo viaggio",
+          "trip_km": "Km dell'ultimo viaggio (contatore dell'auto)",
+          "trip_time": "Tempo di guida dell'ultimo viaggio",
           "electric_average": "Consumo medio elettrico (computer di bordo)",
           "outside_temperature": "Temperatura esterna",
           "climate": "Climatizzatore",
@@ -139,6 +141,8 @@
           "fuel_level": "Livello carburante",
           "fuel_average": "Consumo medio di carburante (computer di bordo)",
           "trip_fuel_average": "Consumo medio di carburante dell'ultimo viaggio",
+          "trip_km": "Km dell'ultimo viaggio (contatore dell'auto)",
+          "trip_time": "Tempo di guida dell'ultimo viaggio",
           "electric_average": "Consumo medio elettrico (computer di bordo)",
           "outside_temperature": "Temperatura esterna",
           "climate": "Climatizzatore",
@@ -244,7 +248,7 @@
         "title": "🗺️ Mappa e avvisi",
         "description": "I QR delle colonnine e gli avvisi di rifornimento conveniente si impostano nell'app (Impostazioni → QR colonnine, Avvisi).",
         "data": {
-          "car_address": "Mostra l'indirizzo approssimato dell'auto parcheggiata (invia la sua posizione a OpenStreetMap/Nominatim)"
+          "car_address": "Mostra l'indirizzo approssimato dell'auto parcheggiata e le località dei viaggi (invia la sua posizione a OpenStreetMap/Nominatim)"
         }
       },
       "app": {

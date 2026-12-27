@@ -148,14 +148,17 @@ def record(tracker: CarCostTracker, roles: dict[str, Any] | None = None) -> dict
     return kept
 
 
+def says_moving(entity_id: str, value: str) -> bool:
+    """Whether a state of the movement entity means the car is driving."""
+    if entity_id.startswith("binary_sensor."):
+        return value == "on"
+    value = value.lower()
+    return "park" not in value and any(word in value for word in _DRIVING)
+
+
 def _moving(hass: HomeAssistant, roles: dict[str, Any]) -> bool:
     state = hass.states.get(str(roles.get("motion") or ""))
-    if state is None:
-        return False
-    if state.domain == "binary_sensor":
-        return state.state == "on"
-    value = state.state.lower()
-    return "park" not in value and any(word in value for word in _DRIVING)
+    return state is not None and says_moving(state.entity_id, state.state)
 
 
 def _last_trip(hass: HomeAssistant, roles: dict[str, Any]) -> datetime | None:

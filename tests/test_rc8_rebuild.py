@@ -37,6 +37,10 @@ def _rc5_store() -> dict[str, Any]:
     }
 
 
+async def nowhere(_hass, _entity_id, _start, _end):
+    return []
+
+
 def _recorder(monkeypatch, tracker) -> None:
     """The recorder's samples of the test sequence: battery, km 3 s later, tank 6 s later."""
     found = tracker._meter_entities()
@@ -58,6 +62,7 @@ def _recorder(monkeypatch, tracker) -> None:
 
     monkeypatch.setattr(consumption, "recorded", recorded)
     monkeypatch.setattr(consumption, "recorded_states", recorded_states)
+    monkeypatch.setattr(consumption, "recorded_positions", nowhere)
 
 
 async def test_a_store_of_the_old_rules_is_rebuilt_from_the_history(
@@ -108,6 +113,7 @@ async def test_no_history_changes_nothing(hass: HomeAssistant, monkeypatch) -> N
 
     monkeypatch.setattr(consumption, "recorded", nothing)
     monkeypatch.setattr(consumption, "recorded_states", no_states)
+    monkeypatch.setattr(consumption, "recorded_positions", no_states)
     done = await tracker.async_rebuild_from_history("test")
     assert done == {"rebuilt": False, "since": None}
     assert tracker.data[kmmeter.KEY] == _rc5_store()  # the old store stays as it is

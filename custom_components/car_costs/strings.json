@@ -34,6 +34,8 @@
           "fuel_level": "Fuel level",
           "fuel_average": "Average fuel consumption (board computer)",
           "trip_fuel_average": "Average fuel consumption of the last trip",
+          "trip_km": "Distance of the last trip (car's counter)",
+          "trip_time": "Driving time of the last trip",
           "electric_average": "Average electric consumption (board computer)",
           "outside_temperature": "Outside temperature",
           "climate": "Air conditioning",
@@ -139,6 +141,8 @@
           "fuel_level": "Fuel level",
           "fuel_average": "Average fuel consumption (board computer)",
           "trip_fuel_average": "Average fuel consumption of the last trip",
+          "trip_km": "Distance of the last trip (car's counter)",
+          "trip_time": "Driving time of the last trip",
           "electric_average": "Average electric consumption (board computer)",
           "outside_temperature": "Outside temperature",
           "climate": "Air conditioning",
@@ -244,7 +248,7 @@
         "title": "🗺️ Map and alerts",
         "description": "The QR codes of charging points and the cheap-refuel alerts are set in the app (Settings → QR codes, Alerts).",
         "data": {
-          "car_address": "Show the approximate address of the parked car (sends its position to OpenStreetMap/Nominatim)"
+          "car_address": "Show the approximate address of the parked car and the towns of trips (sends its position to OpenStreetMap/Nominatim)"
         }
       },
       "app": {

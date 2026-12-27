@@ -666,7 +666,12 @@ p.photokept { text-align: center; margin: 12px 4px 8px; }
 .kmper div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .kmper span { font-size: 12px; color: var(--t2); }
 .kmper b { font-size: 15px; font-variant-numeric: tabular-nums; }
-.trips .trip { display: flex; align-items: center; gap: 12px; padding: 12px 14px; }
+.trips .trip .head { display: flex; align-items: center; gap: 12px; padding: 12px 14px; width: 100%; text-align: left; color: inherit; }
+.trips .trip .route { font-size: 13px; overflow-wrap: anywhere; }
+.trips .trip .more { padding: 0 14px 12px 62px; font-size: 12px; color: var(--t2); }
+.trips .trip .more p { margin: 2px 0; }
+.trips .trip .more .warn { color: #ffb36b; }
+.trips .trip .leg { display: flex; justify-content: space-between; gap: 8px; padding: 4px 0; border-top: 1px solid var(--stroke); font-variant-numeric: tabular-nums; }
 .trips .trip + .trip { border-top: 1px solid var(--stroke); }
 .trips .trip .m { flex: 1; min-width: 0; }
 .trips .trip .t { font-size: 14px; }

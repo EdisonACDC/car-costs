@@ -36,7 +36,8 @@ export const METER = {
     all: period(day(5), 58, 14.4, 4.32, 132),
   },
   trips: [
-    { start: at(0, 8, 5), end: at(0, 8, 31), km: 12, ev_km: 12, petrol_km: 0, kwh: 2.8, l: 0, kind: "ev", cost: 0.84 },
+    { start: at(0, 8, 5), end: at(0, 8, 31), km: 12, ev_km: 12, petrol_km: 0, kwh: 2.8, l: 0, kind: "ev", cost: 0.84, from: { home: true }, to: { name: "Città B", country: "DE" }, stops: 1, drive_min: 75, approx: false,
+      legs: [{ start: at(0, 8, 5), end: at(0, 8, 15), km: 5, ev_km: 5, petrol_km: 0, kwh: 1.2, l: 0 }, { start: at(0, 8, 20), end: at(0, 8, 31), km: 7, ev_km: 7, petrol_km: 0, kwh: 1.6, l: 0 }] },
     { start: at(1, 17, 40), end: at(1, 18, 2), km: 9.6, ev_km: 0, petrol_km: 0, kwh: 0, l: 0, kind: "unknown", cost: null },
     { start: at(1, 7, 50), end: at(1, 8, 20), km: 12.4, ev_km: 12.4, petrol_km: 0, kwh: 2.9, l: 0, kind: "ev", cost: 0.87 },
     { start: at(2, 12, 0), end: at(2, 12, 30), km: 9, ev_km: 6, petrol_km: 3, kwh: 1.4, l: 0.2, kind: "mixed", cost: 0.75 },
@@ -103,6 +104,9 @@ export async function kmB2Checks({ browser, fake, ok, OUT }) {
     ok(mixed.includes("misto") && mixed.includes("9,0 km") && mixed.includes("1,4 kWh") && mixed.includes("0,2 L"), `a mixed trip says «misto» (${mixed})`);
     ok(flat(await trips.nth(4).innerText()).includes("benzina · 1,3 L"), "a petrol trip with its litres");
     ok(flat(await trips.nth(1).innerText()).includes("in attesa dei dati della batteria"), "a trip still waiting for the battery");
+    await trips.nth(0).locator("[data-trip]").dispatchEvent("click");
+    const opened = flat(await trips.nth(0).innerText());
+    ok(opened.includes("Casa → Città B") && opened.includes("Guida: 1 h 15 min") && opened.includes("Soste: 1") && await trips.nth(0).locator(".leg").count() === 2, `a tapped trip shows towns, driving, stops and legs (${opened})`);
     await page.locator("#km-trips").scrollIntoViewIfNeeded();
     await shot(page, S("3-trips"));
 

@@ -215,6 +215,10 @@ Notifications and direct links still open their own page.
 - **Public charging price:** used for a public charge entered (or read from a receipt) without an amount.
 - **Currency** (EUR, CZK, GBP) changes units and labels only. Amounts already saved are **not converted**.
 
+**Trips.** One journey is one trip: by the car's own trip counter, else its movement sensor (stops under an hour with no charge stay in it), else the readings, with the times marked ≈. Departure and arrival towns appear when *show the car's approximate address* is on (the position, rounded to about 100 m, goes to OpenStreetMap; home never does). Km wait until the tank and battery say what drove them.
+
+☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
 ## Your car and the map
 
 <p align="center">

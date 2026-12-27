@@ -467,6 +467,7 @@ function kmSplitHtml(s) {
       <b class="kmhead" id="km-head">${esc(head)}</b>${bar}
       ${before}${total}
       ${per100 ? line("km-per100", per100) : ""}${stand ? line("km-idle", stand) : ""}
+      ${s.tank_measured_l ? line("km-tank", t("tank_measured", { l: num(s.tank_measured_l, 1) }), "est") : ""}
       ${kmPeriodsHtml(periods)}</section>${tripsHtml(s.trips || [])}`;
 }
 
@@ -497,13 +498,35 @@ function tripsHtml(trips) {
   const row = (x) => {
     const [mark, key] = kinds[x.kind] || kinds.unknown;
     const start = new Date(x.start);
+    const about = x.approx ? "≈ " : "";
     const used = [x.kwh >= 0.05 ? `${num(x.kwh, 1)} kWh` : "", x.l >= 0.05 ? `${num(x.l, 1)} L` : ""].filter(Boolean).join(" · ");
-    return `<div class="trip" data-kind="${esc(x.kind)}"><div class="badge">${mark}</div>
-      <div class="m"><div class="t">${esc(`${relativeDay(isoDay(start))} · ${clock(start)}`)} · <b>${esc(num(x.km, 1))} km</b></div>
-      <div class="d">${esc([t(key), used].filter(Boolean).join(" · "))}</div></div>
-      <div class="v">${x.cost != null ? eur(x.cost, 2) : "–"}</div></div>`;
+    const route = tripRoute(x);
+    const open = state.openTrip === x.start;
+    return `<div class="trip" data-kind="${esc(x.kind)}"><button type="button" class="head" data-trip="${esc(x.start)}" aria-expanded="${open}"><div class="badge">${mark}</div>
+      <div class="m"><div class="t">${esc(`${relativeDay(isoDay(start))} · ${about}${clock(start)}${x.end ? ` → ${clock(new Date(x.end))}` : ""}`)} · <b>${esc(num(x.km, 1))} km</b></div>
+      ${route ? `<div class="route">${esc(route)}</div>` : ""}
+      <div class="d">${esc([t(key), used].filter(Boolean).join(" · "))}${x.check ? " · ⚠️" : ""}</div></div>
+      <div class="v">${x.cost != null ? eur(x.cost, 2) : "–"}</div></button>${open ? tripDetail(x) : ""}</div>`;
   };
   return `<div class="sec"><h2>${esc(t("trips_title"))}</h2></div><section class="list glass trips" id="km-trips">${shown.map(row).join("")}</section>`;
+}
+/** "Town A (IT) → Town B (DE)": the country only when it changes. */
+function tripRoute(x) {
+  if (!x.from && !x.to) return "";
+  const abroad = x.from?.country && x.to?.country && x.from.country !== x.to.country;
+  const name = (p) => (!p ? "?" : `${p.home ? t("trip_home") : p.name}${abroad && p.country ? ` (${p.country})` : ""}`);
+  return `${name(x.from)} → ${name(x.to)}`;
+}
+const duration = (min) => (min >= 60 ? `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")} min` : `${min} min`);
+
+/** What a tapped trip shows: driving, stops, the km of each kind and its legs. */
+function tripDetail(x) {
+  const line = (text, cls = "") => `<p class="${cls}">${esc(text)}</p>`;
+  const km = (y) => `⚡ ${num(y.ev_km, 0)} km · ⛽ ${num(y.petrol_km, 0)} km`;
+  const times = [x.drive_min ? t("trip_drive", { time: duration(x.drive_min) }) : "", x.stops != null ? t("trip_stops", { n: x.stops }) : ""].filter(Boolean).join(" · ");
+  const legs = (x.legs || []).length > 1 ? `<div class="legs">${x.legs.map((l) => `<div class="leg"><span>${esc(`${clock(new Date(l.start))} → ${clock(new Date(l.end))}`)} · ${esc(num(l.km, 0))} km</span><span>${esc([l.kwh >= 0.05 ? `${num(l.kwh, 1)} kWh` : "", l.l >= 0.05 ? `${num(l.l, 1)} L` : ""].filter(Boolean).join(" · "))}</span></div>`).join("")}</div>` : "";
+  return `<div class="more">${times ? line(times) : ""}${x.ev_km != null ? line(km(x)) : ""}
+    ${x.approx ? line(t("trip_approx"), "muted") : ""}${x.check ? line(t("trip_check", { car: num(x.car_l, 1), ours: num(x.l, 1) }), "warn") : ""}${legs}</div>`;
 }
 const clock = (d) => `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 
@@ -999,6 +1022,8 @@ document.addEventListener("click", (e) => {
   if (range) { state.range = Number(range.dataset.range); buzz(4); return render(); }
   const kmBy = el.closest("[data-kmby]");
   if (kmBy) { state.kmBy = kmBy.dataset.kmby; buzz(4); return render(); }
+  const trip = el.closest("[data-trip]");
+  if (trip) { state.openTrip = state.openTrip === trip.dataset.trip ? null : trip.dataset.trip; buzz(4); return render(); }
   const kmPer = el.closest("[data-kmper]");
   if (kmPer) { state.kmPeriod = kmPer.dataset.kmper; buzz(4); return render(); }
   const tip = el.closest("[data-tip]");
