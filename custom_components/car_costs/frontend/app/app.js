@@ -352,19 +352,20 @@ function realHtml(s) {
     if (!used && !measured(basis)) return "";
     const lines = [`${num(used, 1)} ${unit} · ${measured(basis) ? t(basis === "level" ? `from_${kind}_level` : "from_hand") : t("from_assumed")}${basis === "level" && since ? ` · ${t("from_since", { date: dateLabel(since) })}` : ""}`];
     // the tank says apart what was estimated before its first reading and what was measured after
-    if (kind === "tank" && basis === "level" && before != null && how && how !== "none" && since) {
+    if (kind === "tank" && basis === "level" && before != null && how && since) {
       lines.splice(0, 1, t("from_tank_split", { before: num(before, 1), how: t(`from_how_${how}`), date: dateLabel(since), after: num(Math.max(0, used - before), 1) }));
-    } else if (how === "none") lines.push(t("from_before_none", { km: num(km, 0) }));
-    else if (before != null && how) lines.push(`${t("from_before", { km: num(km, 0), amount: `${num(before, 1)} ${unit}` })}: ${t(`from_${how}`)}${how === "board" ? note : ""}`);
+    } else if (before != null && how) lines.push(`${t("from_before", { km: num(km, 0), amount: `${num(before, 1)} ${unit}` })}: ${t(`from_${how}`)}${how === "board" ? note : ""}`);
     return `<div class="origin" id="origin-${kind}"><b>${esc(t(`legend_${kind === "tank" ? "fuel" : "power"}`))}</b>${lines.map((l) => `<span>${esc(l)}</span>`).join("")}</div>`;
   };
+  const delivered = [s.tank_delivered_l >= 0.5 ? `${num(s.tank_delivered_l, 0)} L` : "", s.battery_delivered_kwh >= 0.5 ? `${num(s.battery_delivered_kwh, 1)} kWh` : ""].filter(Boolean).join(" · ");
   const fuel = state.ov.vehicle_type === "electric" ? "" : origin("tank", "L", s.fuel_used_l, s.fuel_basis, s.fuel_since, s.fuel_before_l, s.fuel_before_km, s.fuel_before_basis, s.fuel_board ? ` (${num(s.fuel_board, 1)} L/100 km${s.fuel_board_trips ? `, ${t("from_trips")}` : ""})` : "");
   const power = state.ov.vehicle_type === "combustion" ? "" : origin("battery", "kWh", s.electricity_used_kwh, s.electricity_basis, s.electricity_since, s.electricity_before_kwh, s.electricity_before_km, s.electricity_before_basis);
   return `<section class="real glass" id="realcost"><div class="kv">
       ${row("r-spent", t("real_spent"), eur(s.energy_cost, 2))}
-      ${row("r-real", t("real_cost"), eur(s.real_cost, 2))}
-      ${s.tank_liters != null ? row("r-tank", t("real_tank"), stored(`${num(s.tank_liters, 0)} L`, s.tank_value)) : ""}
-      ${s.battery_kwh != null ? row("r-battery", t("real_battery"), stored(`${num(s.battery_kwh, 1)} kWh`, s.battery_value)) : ""}
+      ${s.tank_liters != null ? row("r-tank", `− ${t("real_tank")}`, stored(`${num(s.tank_liters, 0)} L`, s.tank_value)) : ""}
+      ${s.battery_kwh != null ? row("r-battery", `− ${t("real_battery")}`, stored(`${num(s.battery_kwh, 1)} kWh`, s.battery_value)) : ""}
+      ${row("r-real", `= ${t("real_cost")}`, eur(s.real_cost, 2))}
+      ${delivered ? row("r-delivered", t("real_delivered"), delivered) : ""}
     </div>${fuel}${power}</section>`;
 }
 
@@ -505,7 +506,7 @@ function tripsHtml(trips) {
     return `<div class="trip" data-kind="${esc(x.kind)}"><button type="button" class="head" data-trip="${esc(x.start)}" aria-expanded="${open}"><div class="badge">${mark}</div>
       <div class="m"><div class="t">${esc(`${relativeDay(isoDay(start))} · ${about}${clock(start)}${x.end ? ` → ${arrival(start, new Date(x.end))}` : ""}`)} · <b>${esc(num(x.km, 1))} km</b></div>
       ${route ? `<div class="route">${esc(route)}</div>` : ""}
-      <div class="d">${esc([t(key), used].filter(Boolean).join(" · "))}${x.check ? " · ⚠️" : ""}</div></div>
+      <div class="d">${esc([t(key), used, x.clim_kwh >= 0.05 ? t("trip_clim", { kwh: num(x.clim_kwh, 1) }) : ""].filter(Boolean).join(" · "))}${x.check ? " · ⚠️" : ""}</div></div>
       <div class="v">${x.cost != null ? eur(x.cost, 2) : "–"}</div></button>${open ? tripDetail(x) : ""}</div>`;
   };
   return `<div class="sec"><h2>${esc(t("trips_title"))}</h2></div><section class="list glass trips" id="km-trips">${shown.map(row).join("")}</section>`;

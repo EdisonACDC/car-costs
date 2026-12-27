@@ -215,7 +215,7 @@ Notifications and direct links still open their own page.
 - **Public charging price:** used for a public charge entered (or read from a receipt) without an amount.
 - **Currency** (EUR, CZK, GBP) changes units and labels only. Amounts already saved are **not converted**.
 
-**Trips.** One journey is one trip: by the km the car's own trip counter started from, else its movement sensor (stops under an hour with no charge stay in it), else the readings, with the times marked ≈. Departure and arrival towns appear when *show the car's approximate address* is on (the position, rounded to about 100 m, goes to OpenStreetMap; home never does). Km wait until the tank and battery say what drove them.
+**Trips.** One journey is one trip: by the km the car's own trip counter started from, else its movement sensor (stops under an hour with no charge stay in it), else the readings, with the times marked ≈. Departure and arrival towns appear when *show the car's approximate address* is on (the position, rounded to about 100 m, goes to OpenStreetMap; home never does). Km wait until the tank and battery say what drove them. The climate on before leaving is not driving: it is in "Climate and stops", shown apart on the trip, and not in the kWh/100 km.
 
 ☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
 
@@ -417,8 +417,10 @@ notice comes when the car is parked, not while driving.
 ## What goes into the payback
 
 **Spent** is the money that went out. The comparison with the old car and the payback use the **real cost of the
-km driven**: the energy actually used, at the average price you paid. What is still in the tank or battery is shown
-apart.
+km driven**: **Spent − In the tank − In the battery = Real cost**, to the cent. What is left in the car is valued at
+the average price you paid. What the car came with was not paid: it is used first, shown apart and left out of the
+cost. Electricity bought before the first reading of the battery counts as used, but what was in the battery then
+(with the charging losses).
 
 - **The tank is never assumed full.** The starting point is the first real reading of the car's level sensor
   (Home Assistant's history counts too), or an earlier level you wrote in a refuel (*Tank after (%)*).

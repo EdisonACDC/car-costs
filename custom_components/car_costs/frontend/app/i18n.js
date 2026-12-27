@@ -1151,6 +1151,7 @@ Object.assign(DICT.it, {
   real_cost: "Costo reale dei km fatti",
   real_tank: "In serbatoio",
   real_battery: "In batteria",
+  real_delivered: "Già nell'auto alla consegna (non pagata)",
   spend_month: "Costo dei km al mese",
   ch_spend: "Costo dei km al mese",
   incl_energy: "L'energia usata per i km (registrata più la ricarica a casa dalla presa), al prezzo medio pagato. Quella ancora in serbatoio o in batteria non conta.",
@@ -1160,6 +1161,7 @@ Object.assign(DICT.de, {
   real_cost: "Echte Kosten der gefahrenen km",
   real_tank: "Im Tank",
   real_battery: "In der Batterie",
+  real_delivered: "Bei Übergabe schon im Auto (nicht bezahlt)",
   spend_month: "Kosten der km pro Monat",
   ch_spend: "Kosten der km pro Monat",
   incl_energy: "Die für die km verbrauchte Energie (erfasst plus Laden zu Hause laut Steckdose) zum bezahlten Durchschnittspreis. Was noch im Tank oder Akku ist, zählt nicht.",
@@ -1169,6 +1171,7 @@ Object.assign(DICT.en, {
   real_cost: "Real cost of the km driven",
   real_tank: "In the tank",
   real_battery: "In the battery",
+  real_delivered: "Already in the car at delivery (not paid)",
   spend_month: "Cost of the km per month",
   ch_spend: "Cost of the km per month",
   incl_energy: "The energy the km used (logged, plus home charging read from the plug) at the average price paid. What is still in the tank or battery does not count.",
@@ -1178,6 +1181,7 @@ Object.assign(DICT.cs, {
   real_cost: "Skutečné náklady na ujeté km",
   real_tank: "V nádrži",
   real_battery: "V baterii",
+  real_delivered: "V autě už při převzetí (neplaceno)",
   spend_month: "Náklady na km za měsíc",
   ch_spend: "Náklady na km za měsíc",
   incl_energy: "Energie spotřebovaná na ujeté km (zaznamenaná plus domácí nabíjení ze zásuvky) za průměrnou zaplacenou cenu. Co je ještě v nádrži nebo baterii, se nepočítá.",
@@ -1305,25 +1309,21 @@ Object.assign(DICT.cs, {
 
 // what is not counted, and support
 Object.assign(DICT.it, {
-  from_before_none: "Prima, {km} km: corrente non contata",
   from_trips: "media degli ultimi viaggi",
   ev_share_unknown: "km in elettrico: non misurati",
   s_coffee: "☕ Offrimi un caffè",
 });
 Object.assign(DICT.de, {
-  from_before_none: "Davor, {km} km: Strom nicht gezählt",
   from_trips: "Mittel der letzten Fahrten",
   ev_share_unknown: "elektrische km: nicht gemessen",
   s_coffee: "☕ Spendier mir einen Kaffee",
 });
 Object.assign(DICT.en, {
-  from_before_none: "Before, {km} km: electricity not counted",
   from_trips: "mean of the last trips",
   ev_share_unknown: "electric km: not measured",
   s_coffee: "☕ Buy me a coffee",
 });
 Object.assign(DICT.cs, {
-  from_before_none: "Předtím, {km} km: elektřina nezapočtena",
   from_trips: "průměr posledních jízd",
   ev_share_unknown: "elektrické km: neměřeno",
   s_coffee: "☕ Pozvěte mě na kávu",
@@ -3006,7 +3006,7 @@ Object.assign(DICT.it, {"f_icon": "Icona", "icon_none": "Automatica", "icon_mum"
 Object.assign(DICT.de, {"f_icon": "Symbol", "icon_none": "Automatisch", "icon_mum": "Mama", "icon_friends": "Freunde", "icon_family": "Familie", "icon_work": "Arbeit", "icon_holiday": "Urlaub", "icon_house": "Zweites Zuhause", "icon_star": "Favorit"});
 Object.assign(DICT.en, {"f_icon": "Icon", "icon_none": "Automatic", "icon_mum": "Mum", "icon_friends": "Friends", "icon_family": "Family", "icon_work": "Work", "icon_holiday": "Holiday", "icon_house": "Other home", "icon_star": "Favourite"});
 Object.assign(DICT.cs, {"f_icon": "Ikona", "icon_none": "Automaticky", "icon_mum": "Máma", "icon_friends": "Přátelé", "icon_family": "Rodina", "icon_work": "Práce", "icon_holiday": "Dovolená", "icon_house": "Druhý domov", "icon_star": "Oblíbené"});
-Object.assign(DICT.it, {"trip_home": "Casa", "trip_towns": "Per vedere le località, attiva l'opzione dell'indirizzo approssimato dell'auto", "trip_drive": "Guida: {time}", "trip_stops": "Soste: {n}", "trip_approx": "Orari approssimati: l'auto non dice quando è partita.", "trip_check": "Da controllare: l'auto indica {car} L, qui risultano {ours} L.", "tank_measured": "I pieni indicano un serbatoio di circa {l} L: controlla la capacità nelle opzioni dell'integrazione."});
-Object.assign(DICT.de, {"trip_home": "Zuhause", "trip_towns": "Für Ortsnamen die Option „ungefähre Adresse des Autos“ einschalten", "trip_drive": "Fahrzeit: {time}", "trip_stops": "Pausen: {n}", "trip_approx": "Zeiten ungefähr: Das Auto meldet nicht, wann es losfuhr.", "trip_check": "Bitte prüfen: Das Auto nennt {car} L, hier sind es {ours} L.", "tank_measured": "Die Tankfüllungen sprechen für einen Tank von etwa {l} L: Prüfe die Größe in den Optionen der Integration."});
-Object.assign(DICT.en, {"trip_home": "Home", "trip_towns": "To see town names, turn on the option for the car's approximate address", "trip_drive": "Driving: {time}", "trip_stops": "Stops: {n}", "trip_approx": "Times are approximate: the car does not say when it left.", "trip_check": "To check: the car says {car} L, here it is {ours} L.", "tank_measured": "The fills point to a tank of about {l} L: check the size in the integration's options."});
-Object.assign(DICT.cs, {"trip_home": "Doma", "trip_towns": "Pro názvy obcí zapněte možnost přibližné adresy auta", "trip_drive": "Jízda: {time}", "trip_stops": "Zastávky: {n}", "trip_approx": "Časy jsou přibližné: auto neříká, kdy vyjelo.", "trip_check": "Ke kontrole: auto uvádí {car} L, tady vychází {ours} L.", "tank_measured": "Plné nádrže ukazují na objem asi {l} L: zkontrolujte velikost v možnostech integrace."});
+Object.assign(DICT.it, {"trip_home": "Casa", "trip_clim": "+ {kwh} kWh clima prima di partire", "trip_towns": "Per vedere le località, attiva l'opzione dell'indirizzo approssimato dell'auto", "trip_drive": "Guida: {time}", "trip_stops": "Soste: {n}", "trip_approx": "Orari approssimati: l'auto non dice quando è partita.", "trip_check": "Da controllare: l'auto indica {car} L, qui risultano {ours} L.", "tank_measured": "I pieni indicano un serbatoio di circa {l} L: controlla la capacità nelle opzioni dell'integrazione."});
+Object.assign(DICT.de, {"trip_home": "Zuhause", "trip_clim": "+ {kwh} kWh Klima vor der Abfahrt", "trip_towns": "Für Ortsnamen die Option „ungefähre Adresse des Autos“ einschalten", "trip_drive": "Fahrzeit: {time}", "trip_stops": "Pausen: {n}", "trip_approx": "Zeiten ungefähr: Das Auto meldet nicht, wann es losfuhr.", "trip_check": "Bitte prüfen: Das Auto nennt {car} L, hier sind es {ours} L.", "tank_measured": "Die Tankfüllungen sprechen für einen Tank von etwa {l} L: Prüfe die Größe in den Optionen der Integration."});
+Object.assign(DICT.en, {"trip_home": "Home", "trip_clim": "+ {kwh} kWh climate before leaving", "trip_towns": "To see town names, turn on the option for the car's approximate address", "trip_drive": "Driving: {time}", "trip_stops": "Stops: {n}", "trip_approx": "Times are approximate: the car does not say when it left.", "trip_check": "To check: the car says {car} L, here it is {ours} L.", "tank_measured": "The fills point to a tank of about {l} L: check the size in the integration's options."});
+Object.assign(DICT.cs, {"trip_home": "Doma", "trip_clim": "+ {kwh} kWh klimatizace před odjezdem", "trip_towns": "Pro názvy obcí zapněte možnost přibližné adresy auta", "trip_drive": "Jízda: {time}", "trip_stops": "Zastávky: {n}", "trip_approx": "Časy jsou přibližné: auto neříká, kdy vyjelo.", "trip_check": "Ke kontrole: auto uvádí {car} L, tady vychází {ours} L.", "tank_measured": "Plné nádrže ukazují na objem asi {l} L: zkontrolujte velikost v možnostech integrace."});

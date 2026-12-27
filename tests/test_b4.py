@@ -68,7 +68,8 @@ async def test_no_full_tank_is_assumed(hass: HomeAssistant) -> None:
     assert (s.fuel_basis, s.fuel_before_basis, s.fuel_before_km) == ("level", "board", 132)
     assert s.fuel_used_l == round(8.83 * 132 / 100, 2)  # 11.7 L, nothing since: the same level
     assert s.avg_fuel_consumption == 8.83
-    assert s.fuel_used_cost == round(8.83 * 1.32 * 45.99 / 24.6, 2)
+    # 0.5.6b3: the tank holds more than was bought, so nothing paid has been burnt yet
+    assert (s.fuel_used_cost, s.tank_delivered_l) == (0, round(8.83 * 1.32 + 29.25 - 24.6, 2))
     assert (s.energy_cost, s.tank_liters) == (45.99, 29.2)
 
     # from there on it is measured, whatever is put in
@@ -158,14 +159,16 @@ async def test_the_battery_starts_at_its_first_reading_too(hass: HomeAssistant) 
          "total_cost": 8.21, "location": "public", "source": "manual"},
     ]  # fmt: skip
     s = tracker.summary()
-    assert (s.electricity_basis, s.electricity_before_basis) == ("level", "none")
-    assert (s.electricity_used_kwh, s.battery_kwh) == (0, 12.6)
+    # 0.5.6b3: charged before and not in the battery at the first reading: used
+    assert (s.electricity_basis, s.electricity_before_basis) == ("level", "assumed")
+    assert s.electricity_used_kwh == round(16.75 - 0.64 * 19.7 / 0.9, 2)
+    assert s.battery_kwh == 12.6
     hass.states.async_set("sensor.odo", "193")
     _set(hass, SOC, 24)
     await hass.async_block_till_done()
     s = tracker.summary()
-    # a hybrid: nothing is ever added for the km before, only what is measured since
-    assert (s.electricity_before_basis, s.electricity_used_kwh) == ("none", 7.88)
+    # all that was charged, less what is still in the battery (with the losses)
+    assert s.electricity_used_kwh == round(16.75 - 0.24 * 19.7 / 0.9, 2)
 
 
 def test_the_kodiaq_iv_is_the_default() -> None:

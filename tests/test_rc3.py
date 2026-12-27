@@ -77,9 +77,10 @@ def test_a_drop_the_km_follow_within_two_hours_was_driving() -> None:
     """MySkoda reports the km late: the battery that went down before them was driving."""
     t = kmmeter.totals(_measured(_readings()))
     assert t is not None
-    assert t["idle_kwh"] == 0 and t["climate_kwh"] == 0  # none of it stood for good
-    # % gone down while the km went up, the drops before them included
-    driving = (3 + 14 + 29) + (3 + 17 + 22 + 2 + 22) + (23 + 31)
+    # 0.5.6b3: the two warm-ups before leaving (3 % each) are climate, not driving
+    assert t["climate_kwh"] == t["idle_kwh"] == t["pre_kwh"] == pytest.approx(0.06 * 19.7)
+    # % gone down while the km went up, the other drops before them included
+    driving = (14 + 29) + (17 + 22 + 2 + 22) + (23 + 31)
     assert round(t["kwh"], 2) == round(driving / 100 * 19.7, 2)
 
 
@@ -135,6 +136,7 @@ def test_rebuilt_from_the_history_as_it_came() -> None:
         ]
         if r.climate:
             samples.append((r.at - timedelta(minutes=20), "climate", True))
+            samples.append((r.at, "climate", False))
     meter = kmmeter.replay(samples, SIZES)
     assert meter["days"] == _measured(_readings())["days"]
 
@@ -165,8 +167,11 @@ async def test_the_summary_uses_the_measured_km(hass: HomeAssistant) -> None:
     # 0.5.0rc9: the km before the first reading count in their month too: of the 5 days from
     # the start (29/11) to the first reading (02/12), 2 are in December → 0.4 of the estimate
     assert s.month_ev_km == round(53 + 76.1 * 0.4, 1) and s.month_petrol_km == round(55.9 * 0.4, 1)
-    assert s.idle_kwh == 0 and s.climate_kwh == 0  # the drops followed by km were driving
-    assert s.idle_week_cost == 0
+    # 0.5.6b3: only the two warm-ups are apart; the week's kWh still have them
+    assert s.idle_kwh == s.climate_kwh == round(0.06 * 19.7, 2)
+    assert s.km_periods["all"]["kwh"] == round(
+        (3 + 14 + 29 + 3 + 17 + 22 + 2 + 22 + 23 + 31) * 0.197, 2
+    )
 
 
 async def test_the_estimate_before_the_first_reading_stays(hass: HomeAssistant) -> None:
@@ -204,6 +209,7 @@ async def test_climate_on_marks_what_the_battery_loses_next(hass: HomeAssistant,
     tracker.meter_step()
     hass.states.async_set(CLIMATE, "heat_cool")
     await hass.async_block_till_done()
+    freezer.tick(timedelta(minutes=30))
     hass.states.async_set(CLIMATE, "off")
     _set(hass, SOC, 61)
     await hass.async_block_till_done()

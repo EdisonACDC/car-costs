@@ -1,31 +1,27 @@
 {
- "version": "0.5.6b2",
+ "version": "0.5.6b3",
  "en": [
-  "Trips: short drives on different days are no longer joined into one, and a long journey is no longer cut when the car's trip counter comes late. A trip is now recognised by the km its counter started from.",
-  "Times: each leg starts where the one before ends or when the car left again, trips never overlap, and an arrival on another day shows its date.",
-  "The warning about the litres appears only when the difference is over 15 % and over 3 % of the tank.",
-  "A departure that is not known is no longer shown as \"?\", and a link leads to the option for town names.",
-  "The trips of the days Home Assistant still remembers are worked out again by themselves; older days stay as they are."
+  "Real cost of the km is now what you spent less what is left of it in the tank and battery, shown in that order and adding up to the cent. What the car came with was not paid: it is shown apart and left out of the cost and of the comparison.",
+  "Electricity bought before the first reading counts as used, but what was in the battery then (with the charging losses). \"Electricity not counted\" is gone.",
+  "The climate on before leaving is no longer counted as driving: it goes to \"Climate and stops\", a trip shows it apart, and it is not in the kWh/100 km. Total kWh and cost do not change.",
+  "The days Home Assistant still remembers are worked out again by themselves."
  ],
  "it": [
-  "Viaggi: i giri corti di giorni diversi non vengono più uniti e un viaggio lungo non si divide più quando il contatore del viaggio arriva in ritardo. Ora il viaggio si riconosce dal km da cui è partito il contatore.",
-  "Orari: ogni tratto comincia dove finisce il precedente o alla ripartenza, i viaggi non si sovrappongono e l'arrivo in un altro giorno mostra la data.",
-  "L'avviso sui litri compare solo se la differenza supera il 15 % e il 3 % del serbatoio.",
-  "Una partenza sconosciuta non è più un «?», e un collegamento porta all'opzione delle località.",
-  "I viaggi dei giorni che Home Assistant ricorda ancora si ricalcolano da soli; i giorni più vecchi restano come sono."
+  "Il costo reale dei km ora è lo speso meno ciò che ne resta in serbatoio e batteria, mostrato in quest'ordine e con la somma al centesimo. L'energia già nell'auto alla consegna non è stata pagata: è in una riga a parte, fuori dal costo e dal confronto.",
+  "La corrente comprata prima della prima lettura conta come usata, tranne quella in batteria in quel momento (con le perdite di ricarica). «Corrente non contata» non c'è più.",
+  "Il clima acceso prima di partire non è più contato come guida: va in «Clima e soste», il viaggio lo mostra a parte e non entra nei kWh/100 km. kWh e spesa totali non cambiano.",
+  "I giorni che Home Assistant ricorda ancora si ricalcolano da soli."
  ],
  "de": [
-  "Fahrten: Kurze Fahrten verschiedener Tage werden nicht mehr zusammengelegt, und eine lange Reise wird nicht mehr geteilt, wenn der Fahrtzähler spät kommt. Eine Fahrt wird nun an dem km erkannt, bei dem ihr Zähler begann.",
-  "Zeiten: Jeder Abschnitt beginnt, wo der vorige endet oder beim Weiterfahren, Fahrten überschneiden sich nicht, und eine Ankunft an einem anderen Tag zeigt ihr Datum.",
-  "Der Hinweis zu den Litern erscheint nur, wenn der Unterschied über 15 % und über 3 % des Tanks liegt.",
-  "Ein unbekannter Startort erscheint nicht mehr als „?“, und ein Link führt zur Option für Ortsnamen.",
-  "Die Fahrten der Tage, die Home Assistant noch kennt, werden von selbst neu berechnet; ältere Tage bleiben."
+  "Die echten Kosten der km sind nun das Ausgegebene minus das, was davon noch in Tank und Batterie ist, in dieser Reihenfolge und auf den Cent genau. Was bei Übergabe schon im Auto war, wurde nicht bezahlt: Es steht getrennt und zählt weder bei den Kosten noch beim Vergleich.",
+  "Vor dem ersten Messwert gekaufter Strom zählt als verbraucht, außer dem damals in der Batterie (mit Ladeverlusten). „Strom nicht gezählt“ entfällt.",
+  "Die Klimaanlage vor der Abfahrt zählt nicht mehr als Fahren: Sie steht unter „Klima und Standzeit“, die Fahrt zeigt sie getrennt, und sie zählt nicht zu den kWh/100 km. Gesamt-kWh und Kosten ändern sich nicht.",
+  "Die Tage, die Home Assistant noch kennt, werden von selbst neu berechnet."
  ],
  "cs": [
-  "Jízdy: krátké jízdy z různých dnů se už nespojují a dlouhá cesta se nerozdělí, když počítadlo jízdy dorazí pozdě. Jízda se nyní pozná podle km, na kterém její počítadlo začalo.",
-  "Časy: každý úsek začíná tam, kde končí předchozí, nebo po přestávce, jízdy se nepřekrývají a příjezd v jiný den ukazuje datum.",
-  "Upozornění na litry se objeví, jen když je rozdíl větší než 15 % a než 3 % nádrže.",
-  "Neznámé místo odjezdu už není „?“ a odkaz vede k možnosti názvů obcí.",
-  "Jízdy z dnů, které si Home Assistant ještě pamatuje, se přepočítají samy; starší dny zůstávají."
+  "Skutečné náklady na km jsou nyní útrata minus to, co z ní zbývá v nádrži a baterii, v tomto pořadí a na haléř přesně. Co v autě bylo při převzetí, se neplatilo: je zvlášť a nepočítá se do nákladů ani do srovnání.",
+  "Elektřina koupená před prvním čtením se počítá jako spotřebovaná, kromě té, co byla tehdy v baterii (se ztrátami nabíjení). „Elektřina nezapočtena“ už není.",
+  "Klimatizace zapnutá před odjezdem se už nepočítá jako jízda: patří do „Klimatizace a stání“, jízda ji ukazuje zvlášť a nepočítá se do kWh/100 km. Celkové kWh a náklady se nemění.",
+  "Dny, které si Home Assistant ještě pamatuje, se přepočítají samy."
  ]
 }

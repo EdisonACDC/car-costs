@@ -80,8 +80,8 @@ async def test_a_store_of_the_old_rules_is_rebuilt_from_the_history(
         assert values.get("standby_kwh", 0.0) <= kmmeter.STANDBY_KW_DAY + 1e-9
     total = kmmeter.totals(meter)
     assert total is not None
-    # every battery drop of this sequence was followed by km within two hours: driving, no standing
-    assert total["idle_kwh"] == 0 and total["climate_kwh"] == 0
+    # followed by km within two hours: driving, but for the warm-up of 03/12 (0.5.6b3, 3 %)
+    assert total["idle_kwh"] == total["climate_kwh"] == total["pre_kwh"] == round(0.03 * 19.7, 3)
     assert total["l"] == 0  # the tank stayed at 64–65 %: no litres
     assert total["petrol_km"] == 0  # the km were driven on the battery
     assert round(total["ev_km"], 1) == 53  # the km of the sequence, all on the battery

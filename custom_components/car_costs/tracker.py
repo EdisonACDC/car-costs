@@ -34,6 +34,7 @@ from .const import (
     CONF_AWAY_PRICE,
     CONF_BATTERY_CAPACITY,
     CONF_CAR_ADDRESS,
+    CONF_CHARGE_EFFICIENCY,
     CONF_COMPARE,
     CONF_CURRENCY,
     CONF_ELECTRICITY_PRICE,
@@ -157,6 +158,8 @@ class Summary:
     tank_value: float | None = None
     battery_kwh: float | None = None  # still in the battery
     battery_value: float | None = None
+    tank_delivered_l: float | None = None  # in the car when it came: not paid
+    battery_delivered_kwh: float | None = None
     # 0.5.0rc3: the km measured from the car's readings (kmmeter.py)
     km_measured_since: str | None = None  # the first reading (date and time)
     ev_km_measured: float | None = None
@@ -738,8 +741,12 @@ class CarCostTracker:
                 )
         if entity_id == self._meter_entities().get("climate"):
             state = self.hass.states.get(entity_id)
-            if state and state.state not in ("off", STATE_UNAVAILABLE, STATE_UNKNOWN):
-                kmmeter.saw_climate(self.data.setdefault(kmmeter.KEY, {}))
+            if state:
+                kmmeter.saw_climate(
+                    self.data.setdefault(kmmeter.KEY, {}),
+                    dt_util.now(),
+                    state.state not in ("off", STATE_UNAVAILABLE, STATE_UNKNOWN),
+                )
         if self._meter_timer:
             self._meter_timer()
         self._meter_timer = async_call_later(self.hass, kmmeter.SETTLE, self._meter_settled)
@@ -756,7 +763,11 @@ class CarCostTracker:
         if not self._meter_on():
             return
         meter = self.data.setdefault(kmmeter.KEY, {})
-        kmmeter.step(meter, reading or self._meter_reading(), self._meter_sizes())
+        if reading is None:
+            reading = self._meter_reading()
+            if not reading.climate:  # an "off" that was missed (a restart)
+                kmmeter.saw_climate(meter, reading.at, False)
+        kmmeter.step(meter, reading, self._meter_sizes())
         self._freeze_before(meter)
 
     def _freeze_before(self, meter: dict[str, Any]) -> None:
@@ -1610,6 +1621,7 @@ class CarCostTracker:
                 rises=rises.get("battery", []),
                 board=self.data.get("board", {}).get("electric"),
                 price=self.electricity_price,
+                efficiency=(self._num(CONF_CHARGE_EFFICIENCY) or 100) / 100,
                 extra=home_kwh,
                 extra_cost=self.data.get("home_cost", 0.0),
                 extra_by_day=self.data.get("home_daily", {}),
@@ -1621,7 +1633,11 @@ class CarCostTracker:
             start_odometer=self.start_odometer,
             odometer=self.current_odometer(),
         )
-        real_cost = fuel.used_cost + electricity.used_cost
+        # spent, less what is left of it in the car: to the cent, as it is shown
+        real_cost = round(
+            round(energy_cost, 2) - (fuel.stored_value or 0.0) - (electricity.stored_value or 0.0),
+            2,
+        )
         self._keep_before(fuel, electricity)
 
         # compared with the old car: what the km used, not what is still in the tank
@@ -1658,10 +1674,8 @@ class CarCostTracker:
         share: float | None = None
         measured = False
         rates = {
-            "kwh": electricity.used_cost / electricity.used
-            if electricity.used > 0
-            else self.electricity_price,
-            "l": fuel.used_cost / fuel.used if fuel.used > 0 else None,
+            "kwh": el_cost / el_kwh if el_kwh > 0 else self.electricity_price,
+            "l": fuel_cost / fuel_liters if fuel_liters > 0 else None,
         }
         meter = self._meter_split(km, today, rates) if kind != TYPE_COMBUSTION else {}
         if kind != TYPE_COMBUSTION:
@@ -1739,6 +1753,8 @@ class CarCostTracker:
             tank_value=_round(fuel.stored_value),
             battery_kwh=_round(electricity.stored, 1),
             battery_value=_round(electricity.stored_value),
+            tank_delivered_l=_round(fuel.delivered),
+            battery_delivered_kwh=_round(electricity.delivered),
             # one electric consumption in the app: the measured one when there are the readings
             **{
                 "electric_consumption": per100_of(electricity.used, real_ev_km),
@@ -1819,9 +1835,10 @@ class CarCostTracker:
                 "ev_km": round(ev_km, 1),
                 "petrol_km": round(pe_km, 1),
                 "ev_pct": round(ev_km / (ev_km + pe_km) * 100) if ev_km + pe_km >= 1 else None,
-                "kwh": round(values["kwh"], 2),
+                # the climate before the drives was used too
+                "kwh": round(values["kwh"] + values["pre_kwh"], 2),
                 "l": round(values["l"], 2),
-                "cost": cost(values["kwh"], values["l"]),
+                "cost": cost(values["kwh"] + values["pre_kwh"], values["l"]),
                 "est_ev_km": 0.0,
                 "est_petrol_km": 0.0,
             }
@@ -1845,7 +1862,10 @@ class CarCostTracker:
             "all": period(all_days, min(self.start_date, since_day)),
         }
         trips = [
-            {**t, "cost": cost(t["kwh"], t["l"]) if t["kind"] != "unknown" else None}
+            {
+                **t,
+                "cost": cost(t["kwh"] + t["clim_kwh"], t["l"]) if t["kind"] != "unknown" else None,
+            }
             for t in kmmeter.trips(meter, place=self._trip_place)
         ]
 
