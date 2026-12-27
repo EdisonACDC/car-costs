@@ -18,6 +18,7 @@ from homeassistant.helpers.event import (
     async_call_later,
     async_track_state_change_event,
     async_track_time_change,
+    async_track_time_interval,
 )
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
@@ -25,6 +26,7 @@ from homeassistant.util.location import distance
 
 from . import cards, consumption, homeplaces, kmmeter, ledger, names, vehicle
 from .const import (
+    ATTR_REF_PRICE,
     CARD_FIELDS,
     COMPARE_MODES,
     COMPARE_NONE,
@@ -51,10 +53,12 @@ from .const import (
     CONF_PETROL_KM_ENTITY,
     CONF_PURCHASE_PRICE,
     CONF_REF_CONSUMPTION,
+    CONF_REF_FUEL,
     CONF_REF_FUEL_PRICE,
     CONF_REF_FUEL_PRICE_ENTITY,
     CONF_REF_INSURANCE,
     CONF_REF_MAINTENANCE,
+    CONF_REF_PRICE_MODE,
     CONF_REF_PRICE_SCOPE,
     CONF_REF_PURCHASE,
     CONF_REF_REPAIRS,
@@ -73,6 +77,7 @@ from .const import (
     KIND_REFUEL,
     LOCATION_HOME,
     MIN_SPLIT_KM,
+    PRICE_AUTO,
     SOURCE_AUTO,
     SOURCE_MANUAL,
     STORAGE_VERSION,
@@ -82,6 +87,7 @@ from .const import (
     VEHICLE_TYPES,
 )
 from .receipt import image_path, media_dir
+from .refprice import MANUAL, RefPrices, cost_at
 from .sources.base import km
 
 ORPHAN_MAX_AGE = timedelta(days=1)
@@ -161,6 +167,13 @@ class Summary:
     tank_delivered_l: float | None = None  # in the car when it came: not paid
     tank_estimated: bool = False  # the litres left are worked out, not read
     account_check: list[str] = field(default_factory=list)  # why the account is to be checked
+    ref_price_auto: bool = False  # the other car's fuel at the price of each entry
+    ref_price_avg: float | None = None
+    ref_auto_count: int = 0
+    ref_hand_count: int = 0
+    ref_price_approx: bool = False  # some km are divided between prices by the date
+    ref_key_missing: bool = False  # Germany without a Tankerkönig key
+    ref_fuel: str | None = None
     fuel_unassigned_l: float = 0.0  # used, on no drive
     ref_fuel_price: float | None = None  # of the other car now
     ref_fuel_price_since: str | None = None
@@ -219,6 +232,7 @@ class CarCostTracker:
     def __init__(self, hass: HomeAssistant, entry: ConfigEntry) -> None:
         self.hass = hass
         self._checked: list[str] = []
+        self.prices = RefPrices(self)
         self.entry = entry
         self._store: Store[dict[str, Any]] = Store(
             hass, STORAGE_VERSION, f"{DOMAIN}.{entry.entry_id}"
@@ -322,6 +336,12 @@ class CarCostTracker:
         )
         self.data.setdefault("ref_inputs", self._ref_inputs())
         self._merge_names()
+        self._unsubs.append(
+            async_track_time_interval(self.hass, self.prices.refresh, timedelta(hours=1))
+        )
+        if self.ref_auto:
+            self.prices.stamp_missing()
+            self.prices.refresh()
         # Pick up values that changed while HA was down.
         self._sync_odometer()
         self._sync_home_energy()
@@ -997,6 +1017,30 @@ class CarCostTracker:
             return 0.0
         return max(0.0, odo - self.start_odometer)
 
+    @property
+    def ref_auto(self) -> bool:
+        """The other car's fuel at the market price of each entry (0.5.7b1)."""
+        return self.compare != COMPARE_NONE and self.opt(CONF_REF_PRICE_MODE) == PRICE_AUTO
+
+    def _km_by_day(self, km: float) -> dict[str, float]:
+        """The km driven up to the end of each day: from the drives, else from the daily totals."""
+        book = self._book
+        days = book.days if book else {}
+        measured = sum(v["km"] for v in days.values())
+        if measured > 0:
+            result, done = {}, 0.0
+            for day in sorted(days):
+                done += days[day]["km"]
+                result[day] = km * done / measured
+            return result
+        return {p["date"]: float(p["km"]) for p in self.data.get("history", [])}
+
+    def _ref_events(self, km: float) -> tuple[list[tuple[float, float]], bool]:
+        return self.prices.events(km, self._km_by_day(km))
+
+    def _ref_cost_at(self, km: float, events: list[tuple[float, float]]) -> float:
+        return cost_at(km, events, self.prices.hand() or self.ref_fuel_price, self.prices.per_km)
+
     def _ref_inputs(self) -> dict[str, Any]:
         """The options the reference cost is made of."""
         return {
@@ -1055,6 +1099,8 @@ class CarCostTracker:
                 self.data["ref_price_since"] = self.start_date.isoformat()
         self.data["ref_inputs"] = new
         self._accrue_reference()
+        if self.ref_auto:
+            self.prices.stamp_missing()
         self._save()
         self._notify()
 
@@ -1068,6 +1114,8 @@ class CarCostTracker:
         self._merge_names()
         self._accrue_reference()
         self._sync_levels()
+        if self.ref_auto:
+            self.prices.stamp(item)
         self._save()
         self._notify()
         return item
@@ -1474,6 +1522,9 @@ class CarCostTracker:
             else:
                 item.pop("place_rejected", None)
                 self._answer_place(item, (fields["latitude"], fields["longitude"]))
+        if (litre := fields.get(ATTR_REF_PRICE)) is not None:  # by hand: never written over
+            item["ref_price"] = {"price": round(float(litre), 3), "basis": MANUAL}
+        day_before = item.get("date")
         for key, value in fields.items():
             if key not in allowed:
                 continue
@@ -1499,6 +1550,8 @@ class CarCostTracker:
                     continue
                 value = round(float(value), 1)
             item[key] = value
+        if self.ref_auto and item.get("date") != day_before:
+            self.prices.moved(item)
         if item.get("station") and item.pop("ask_station", None):
             item["named_here"] = True  # known from now on, also for the next charge there
         if item["kind"] == KIND_CHARGE:
@@ -1685,6 +1738,11 @@ class CarCostTracker:
         self._keep_before(fuel, electricity)
 
         # compared with the old car: what the km used, not what is still in the tank
+        approximate = False
+        if self.ref_auto:
+            self._book = book
+            events, approximate = self._ref_events(km)
+            ref_cost = self._ref_cost_at(km, events)
         energy_savings = ref_cost - real_cost
         total_savings = energy_savings + fixed_savings - card_fees
         if mode == COMPARE_OLD:
@@ -1802,6 +1860,7 @@ class CarCostTracker:
             tank_value=book.fuel.stored_value,
             tank_estimated=book.fuel.estimated,
             account_check=book.check,
+            **self._price_facts(km, ref_cost, approximate),
             fuel_unassigned_l=round(book.fuel.unassigned, 2),
             ref_fuel_price=None if mode == COMPARE_NONE else self.ref_fuel_price,
             ref_fuel_price_since=None if mode == COMPARE_NONE else self.data.get("ref_price_since"),
@@ -1955,6 +2014,21 @@ class CarCostTracker:
             },
         }
 
+    def _price_facts(self, km: float, cost: float, approximate: bool) -> dict[str, Any]:
+        if not self.ref_auto:
+            return {}
+        litres = km * self.prices.per_km
+        auto, hand = self.prices.counts()
+        return {
+            "ref_price_auto": True,
+            "ref_price_avg": round(cost / litres, 3) if litres > 0 else None,
+            "ref_auto_count": auto,
+            "ref_hand_count": hand,
+            "ref_price_approx": approximate,
+            "ref_key_missing": self.prices.key_missing(),
+            "ref_fuel": str(self.opt(CONF_REF_FUEL) or "diesel"),
+        }
+
     def _say_check(self, book: ledger.Book) -> None:
         """A warning with the values, once each time what is wrong changes."""
         if book.check and book.check != self._checked:
@@ -1980,13 +2054,17 @@ class CarCostTracker:
     # --------------------------------------------------------------- history
     def _point(self, day: date) -> dict[str, Any]:
         s = self.summary(day)
+        reference, savings = s.reference_cost, s.total_savings
+        if s.ref_price_auto:  # kept at the fixed price, priced again when read
+            reference = round(self.data.get("ref_cost", 0.0), 2)
+            savings = round(savings + reference - s.reference_cost, 2)
         return {
             "date": day.isoformat(),
             "km": s.km_driven,
             "energy_cost": s.energy_cost,
             "real_cost": s.real_cost,
-            "reference_cost": s.reference_cost,
-            "total_savings": s.total_savings,
+            "reference_cost": reference,
+            "total_savings": savings,
             "home_kwh": s.home_kwh,
             "home_cost": round(self.data.get("home_cost", 0.0), 2),
         }
@@ -2035,6 +2113,13 @@ class CarCostTracker:
         book = self._book
         days = book.days if any(v["km"] > 0 for v in book.days.values()) else {}
         daily = self._real_points(daily, days)
+        if self.ref_auto:
+            events, _ = self._ref_events(live["km"])
+            for point in daily:
+                cost = round(self._ref_cost_at(point["km"], events), 2)
+                savings = point["total_savings"] + cost - point["reference_cost"]
+                point["total_savings"] = round(savings, 2)
+                point["reference_cost"] = cost
 
         buckets: dict[str, dict[str, float]] = {}
 

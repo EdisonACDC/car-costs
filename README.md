@@ -458,6 +458,10 @@ If the receipts and the car's levels cannot both be right (more litres than the 
 the car shows, under half the board computer's average), the levels are used, **account to be checked** is shown
 and no break-even date is promised.
 
+**Price for the old car.** Fixed (the price you write) or automatic: each refuel and charge saves the average
+market price of the old car's fuel around that place, from the app's price sources. Old entries keep the fixed
+price, each entry can be corrected by hand, and where there is no source your price is used.
+
 ## Privacy
 
 **Stays in your Home Assistant:** every entry, amount, car figure, payment plan, charging card and receipt photo

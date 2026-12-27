@@ -202,7 +202,7 @@ class CarCostsCard extends HTMLElement {
       <div class="grid">
         ${this._tile("mdi:cash", t.spent, this._eur(s.energy_cost), `${this._eur(s.fuel_cost)} ${t.fuel} · ${this._eur(s.electricity_cost)} ${t.electricity}`)}
         ${this._tile("mdi:car-clock", t.real, this._eur(s.real_cost), [s.tank_liters != null ? `${t.tank}: ≈ ${this._num(s.tank_liters, 0)} L${s.tank_value != null ? ` · ${this._eur(s.tank_value)}` : ""}` : "", s.battery_kwh != null ? `${t.battery}: ${this._num(s.battery_kwh, 1)} kWh` : ""].filter(Boolean).map(esc).join("<br>"))}
-        ${compared ? this._tile("mdi:car-side", t.ref_would.replace("{ref}", d.ref_name), this._eur(s.reference_cost), `${this._num(d.ref_fuel_price, 3)} ${SYMBOLS[this._currency]}/L`) : ""}
+        ${compared ? this._tile("mdi:car-side", t.ref_would.replace("{ref}", d.ref_name), this._eur(s.reference_cost), s.ref_price_auto && s.ref_price_avg != null ? `⌀ ${this._num(s.ref_price_avg, 2)} ${SYMBOLS[this._currency]}/L · ${s.ref_auto_count} auto, ${s.ref_hand_count} ✎` : `${this._num(d.ref_fuel_price, 3)} ${SYMBOLS[this._currency]}/L`) : ""}
         ${compared ? this._tile("mdi:piggy-bank-outline", t.energy_sav, this._eur(s.energy_savings), "", s.energy_savings >= 0 ? "pos" : "neg") : ""}
         ${mode === "old_car" ? this._tile("mdi:file-document-outline", t.fixed_sav, this._eur(s.fixed_cost_savings), "", s.fixed_cost_savings >= 0 ? "pos" : "neg") : ""}
         ${this._tile("mdi:speedometer", t.per100, `${this._eur(s.cost_per_100km)}`, compared ? `${esc(d.ref_name)}: ${this._eur(s.reference_cost_per_100km)}` : "")}

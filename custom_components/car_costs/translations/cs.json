@@ -68,7 +68,8 @@
           "ref_consumption": "Skutečná spotřeba",
           "ref_fuel_price": "Cena paliva",
           "ref_fuel_price_entity": "Senzor ceny paliva (volitelný)",
-          "old_car_sale_price": "Prodejní cena starého auta"
+          "old_car_sale_price": "Prodejní cena starého auta",
+          "ref_price_mode": "Cena pro staré auto"
         }
       },
       "reference_car": {
@@ -80,7 +81,8 @@
           "ref_consumption": "Spotřeba",
           "ref_fuel_price": "Cena paliva",
           "ref_fuel_price_entity": "Senzor ceny paliva (např. Tankerkönig, volitelné)",
-          "ref_purchase_price": "Kupní cena k návratu (volitelné)"
+          "ref_purchase_price": "Kupní cena k návratu (volitelné)",
+          "ref_price_mode": "Cena pro staré auto"
         }
       }
     }
@@ -175,7 +177,8 @@
           "ref_consumption": "Skutečná spotřeba",
           "ref_fuel_price": "Cena paliva",
           "ref_fuel_price_entity": "Senzor ceny paliva (volitelný)",
-          "old_car_sale_price": "Prodejní cena starého auta"
+          "old_car_sale_price": "Prodejní cena starého auta",
+          "ref_price_mode": "Cena pro staré auto"
         }
       },
       "reference_car": {
@@ -187,7 +190,8 @@
           "ref_consumption": "Spotřeba",
           "ref_fuel_price": "Cena paliva",
           "ref_fuel_price_entity": "Senzor ceny paliva (např. Tankerkönig, volitelné)",
-          "ref_purchase_price": "Kupní cena k návratu (volitelné)"
+          "ref_purchase_price": "Kupní cena k návratu (volitelné)",
+          "ref_price_mode": "Cena pro staré auto"
         }
       },
       "purchase": {
@@ -312,6 +316,12 @@
       "options": {
         "today": "Ode dneška",
         "all": "Za celé období"
+      }
+    },
+    "price_mode": {
+      "options": {
+        "fixed": "Pevná (zapsaná výše)",
+        "auto": "Automatická (tržní průměr tam, kde tankuješ nebo nabíjíš)"
       }
     }
   },
@@ -706,6 +716,10 @@
         "evse_id": {
           "name": "ID nabíjecího bodu",
           "description": "EVSE ID podle účtenky."
+        },
+        "ref_price": {
+          "name": "Cena paliva ten den",
+          "description": "Cena za litr paliva druhého auta. Ručně zapsaná se nikdy nepřepíše."
         }
       }
     },

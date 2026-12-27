@@ -68,7 +68,8 @@
           "ref_consumption": "Realer Verbrauch",
           "ref_fuel_price": "Kraftstoffpreis",
           "ref_fuel_price_entity": "Kraftstoffpreis-Sensor (z. B. Tankerkönig, optional)",
-          "old_car_sale_price": "Verkaufspreis des alten Autos"
+          "old_car_sale_price": "Verkaufspreis des alten Autos",
+          "ref_price_mode": "Preis für das alte Auto"
         }
       },
       "reference_car": {
@@ -80,7 +81,8 @@
           "ref_consumption": "Verbrauch",
           "ref_fuel_price": "Kraftstoffpreis",
           "ref_fuel_price_entity": "Sensor Kraftstoffpreis (z. B. Tankerkönig, optional)",
-          "ref_purchase_price": "Zu deckender Kaufpreis (optional)"
+          "ref_purchase_price": "Zu deckender Kaufpreis (optional)",
+          "ref_price_mode": "Preis für das alte Auto"
         }
       }
     }
@@ -175,7 +177,8 @@
           "ref_consumption": "Realer Verbrauch",
           "ref_fuel_price": "Kraftstoffpreis",
           "ref_fuel_price_entity": "Kraftstoffpreis-Sensor (z. B. Tankerkönig, optional)",
-          "old_car_sale_price": "Verkaufspreis des alten Autos"
+          "old_car_sale_price": "Verkaufspreis des alten Autos",
+          "ref_price_mode": "Preis für das alte Auto"
         }
       },
       "reference_car": {
@@ -187,7 +190,8 @@
           "ref_consumption": "Verbrauch",
           "ref_fuel_price": "Kraftstoffpreis",
           "ref_fuel_price_entity": "Sensor Kraftstoffpreis (z. B. Tankerkönig, optional)",
-          "ref_purchase_price": "Zu deckender Kaufpreis (optional)"
+          "ref_purchase_price": "Zu deckender Kaufpreis (optional)",
+          "ref_price_mode": "Preis für das alte Auto"
         }
       },
       "purchase": {
@@ -312,6 +316,12 @@
       "options": {
         "today": "Ab heute",
         "all": "Für den ganzen Zeitraum"
+      }
+    },
+    "price_mode": {
+      "options": {
+        "fixed": "Fest (oben eingetragen)",
+        "auto": "Automatisch (Marktmittel dort, wo du tankst oder lädst)"
       }
     }
   },
@@ -706,6 +716,10 @@
         "evse_id": {
           "name": "Ladepunkt-ID",
           "description": "EVSE-ID wie auf dem Beleg."
+        },
+        "ref_price": {
+          "name": "Kraftstoffpreis an diesem Tag",
+          "description": "Preis pro Liter Kraftstoff des anderen Autos. Von Hand eingetragen wird er nie ersetzt."
         }
       }
     },

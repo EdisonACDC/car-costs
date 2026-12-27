@@ -75,6 +75,7 @@ from .const import (
     ATTR_PENALTY_PER_MIN,
     ATTR_PHONE_LATITUDE,
     ATTR_PHONE_LONGITUDE,
+    ATTR_REF_PRICE,
     ATTR_REPLACE,
     ATTR_SEPARATE,
     ATTR_STATION,
@@ -336,6 +337,8 @@ UPDATE_SCHEMA = vol.Schema(
         vol.Inclusive(ATTR_LONGITUDE, "place"): vol.Any(None, cv.longitude),
         vol.Optional(ATTR_LEVEL_AFTER): vol.Any(None, _LEVEL),
         vol.Optional(ATTR_ICON): vol.Any(None, vol.In(CHARGE_ICONS)),
+        # the other car's fuel that day, by hand: it is never written over
+        vol.Optional(ATTR_REF_PRICE): vol.All(vol.Coerce(float), vol.Range(min=0.01, max=1000)),
         **_ON_A_CARD,
         **_SESSION,
     }

@@ -63,6 +63,7 @@ from .const import (
     CONF_REF_INSURANCE,
     CONF_REF_MAINTENANCE,
     CONF_REF_NAME,
+    CONF_REF_PRICE_MODE,
     CONF_REF_PRICE_SCOPE,
     CONF_REF_PURCHASE,
     CONF_REF_REPAIRS,
@@ -80,6 +81,8 @@ from .const import (
     DEFAULTS,
     DOMAIN,
     FUEL_TYPES,
+    PRICE_AUTO,
+    PRICE_FIXED,
     VEHICLE_TYPES,
 )
 
@@ -160,6 +163,13 @@ def reference_schema(v: dict[str, Any]) -> dict[Any, Any]:
         _req(CONF_REF_CONSUMPTION, v): _number("L/100 km", 30, 0.1),
         _req(CONF_REF_FUEL_PRICE, v): _price(v, "L"),
         _opt(CONF_REF_FUEL_PRICE_ENTITY, v): _sensor(),
+        vol.Required(
+            CONF_REF_PRICE_MODE, default=v.get(CONF_REF_PRICE_MODE) or PRICE_FIXED
+        ): selector.SelectSelector(
+            selector.SelectSelectorConfig(
+                options=[PRICE_FIXED, PRICE_AUTO], translation_key="price_mode"
+            )
+        ),
     }
     if mode_of(v) == COMPARE_OLD:
         schema[_req(CONF_OLD_CAR_SALE_PRICE, v)] = _amount(v)
@@ -633,7 +643,11 @@ class CarCostsOptionsFlow(OptionsFlow):
         if user_input is not None:
             price = (CONF_REF_FUEL_PRICE, CONF_REF_FUEL_PRICE_ENTITY)
             before = [self._current().get(k) for k in price]
+            # "fixed" is what there is without the option: shown and saved as it was, not stored
+            unset = CONF_REF_PRICE_MODE not in self._current()
             self._store(user_input, schema)
+            if unset and user_input.get(CONF_REF_PRICE_MODE) == PRICE_FIXED:
+                del self._data[CONF_REF_PRICE_MODE]
             if before != [self._current().get(k) for k in price]:
                 return await self.async_step_price_scope()
             return self._save()
