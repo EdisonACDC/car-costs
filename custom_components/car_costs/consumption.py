@@ -302,3 +302,31 @@ async def recorded_states(
         True,
     )
     return [(s.last_updated, s.state) for s in states.get(entity_id.lower(), [])]
+
+
+async def recorded_positions(
+    hass: HomeAssistant, entity_id: str, start: datetime, end: datetime
+) -> list[tuple[datetime, tuple[float, float]]]:
+    """Where a tracker was, as the recorder has it, oldest first."""
+    if "recorder" not in hass.config.components or start >= end:
+        return []
+    from homeassistant.components.recorder import history  # noqa: PLC0415
+    from homeassistant.helpers.recorder import get_instance  # noqa: PLC0415
+
+    states = await get_instance(hass).async_add_executor_job(
+        history.state_changes_during_period,
+        hass,
+        dt_util.as_utc(start),
+        dt_util.as_utc(end),
+        entity_id,
+        False,  # with the attributes: the position is there
+        False,
+        None,
+        True,
+    )
+    result = []
+    for state in states.get(entity_id.lower(), []):
+        lat, lon = state.attributes.get("latitude"), state.attributes.get("longitude")
+        if isinstance(lat, int | float) and isinstance(lon, int | float):
+            result.append((state.last_updated, (float(lat), float(lon))))
+    return result

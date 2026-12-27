@@ -225,6 +225,10 @@ geöffnet*. Benachrichtigungen und direkte Links öffnen weiterhin ihre eigene S
 - **Währung** (EUR, CZK, GBP): ändert nur Einheiten und Beschriftungen. Gespeicherte Beträge werden **nicht
   umgerechnet**.
 
+**Fahrten.** Eine Reise ist eine Fahrt: nach dem Fahrtzähler des Autos, sonst nach dem Bewegungssensor (Pausen unter einer Stunde ohne Laden gehören dazu), sonst nur nach den Messwerten, mit ≈ markierten Zeiten. Start- und Zielort erscheinen, wenn *ungefähre Adresse des Autos anzeigen* aktiv ist (die auf etwa 100 m gerundete Position geht an OpenStreetMap; das Zuhause nie).
+
+☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
 ## Dein Auto und die Karte
 
 <p align="center">

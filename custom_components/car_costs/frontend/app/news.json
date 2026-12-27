@@ -1,27 +1,31 @@
 {
- "version": "0.5.5",
+ "version": "0.5.6b1",
  "en": [
-  "Price per kWh in a charge's form, next to the total: type one and the other follows. Only the total is saved.",
-  "A price typed as the total is noticed: one tap turns it into the price per kWh and works out the total. A very low total is asked about before saving.",
-  "Other home places, each with its own price (*Settings → Prices*): a charge the car is seen doing there is a home charge at that price. The position stays in Home Assistant.",
-  "An icon for each charge (mum, friends, family, work, holiday, other home, favourite), chosen when you enter or change it. It shows in the history."
+  "Litres are no longer lost on a long journey: km wait for the tank and are shared out between petrol and electric. Impossible electric km and a false 0 % of the battery are ignored.",
+  "One journey is one trip, by the car's trip counter or its movement sensor: departure and arrival, driving time, stops, litres, kWh and cost. Tap it to see the legs. Uncertain times are marked ≈.",
+  "Town names appear only if *show the car's approximate address* is on in the options; home is never looked up.",
+  "Recalculating keeps the days older than the recorder, and a copy of the old data is saved.",
+  "Tank size: if your fills point to a different capacity, you are told; nothing changes by itself."
  ],
  "it": [
-  "Prezzo al kWh nel modulo di una ricarica, accanto al totale: scrivi uno e l'altro segue. Si salva solo il totale.",
-  "Un prezzo scritto nel totale viene riconosciuto: con un tocco diventa il prezzo al kWh e il totale si calcola. Un totale molto basso viene chiesto prima di salvare.",
-  "Altri luoghi casa, ognuno col suo prezzo (*Impostazioni → Prezzi*): una ricarica vista dall'auto lì è di casa a quel prezzo. La posizione resta in Home Assistant.",
-  "Un'icona per ogni ricarica (mamma, amici, famiglia, lavoro, vacanze, altra casa, preferito), scelta quando la inserisci o la modifichi. Compare nello storico."
+  "I litri non si perdono più nei viaggi lunghi: i km aspettano il serbatoio e si dividono tra benzina ed elettrico. Km elettrici impossibili e falsi 0 % della batteria vengono ignorati.",
+  "Un viaggio è un solo viaggio, col contatore del viaggio dell'auto o col sensore di movimento: partenza e arrivo, tempo di guida, soste, litri, kWh e costo. Toccalo per vedere i tratti. Gli orari incerti hanno ≈.",
+  "I nomi delle località compaiono solo se nelle opzioni è attivo *mostra l'indirizzo approssimato dell'auto*; casa non viene mai cercata.",
+  "Il ricalcolo conserva i giorni più vecchi del recorder e salva una copia dei dati precedenti.",
+  "Serbatoio: se i pieni indicano una capacità diversa te lo dice; non cambia niente da solo."
  ],
  "de": [
-  "kWh-Preis im Formular einer Ladung, neben der Summe: Eins eingeben, das andere folgt. Gespeichert wird nur die Summe.",
-  "Ein als Summe eingegebener Preis wird erkannt: Ein Tipp macht daraus den kWh-Preis und berechnet die Summe. Eine sehr niedrige Summe wird vor dem Speichern nachgefragt.",
-  "Weitere Zuhause-Orte mit eigenem Preis (*Einstellungen → Preise*): Eine vom Auto dort erkannte Ladung gilt als Zuhause-Ladung zu diesem Preis. Die Position bleibt in Home Assistant.",
-  "Ein Symbol für jede Ladung (Mama, Freunde, Familie, Arbeit, Urlaub, zweites Zuhause, Favorit), beim Eintragen oder Ändern gewählt. Es erscheint im Verlauf."
+  "Liter gehen auf langen Fahrten nicht mehr verloren: Die km warten auf den Tank und werden auf Benzin und Strom aufgeteilt. Unmögliche E-km und ein falsches 0 % der Batterie werden ignoriert.",
+  "Eine Reise ist eine Fahrt, nach dem Fahrtzähler oder dem Bewegungssensor des Autos: Start und Ziel, Fahrzeit, Pausen, Liter, kWh und Kosten. Antippen zeigt die Abschnitte. Unsichere Zeiten haben ≈.",
+  "Ortsnamen erscheinen nur, wenn in den Optionen *ungefähre Adresse des Autos anzeigen* aktiv ist; das Zuhause wird nie nachgeschlagen.",
+  "Neu berechnen behält die Tage, die älter als der Recorder sind, und speichert eine Kopie der alten Daten.",
+  "Tankgröße: Sprechen die Tankfüllungen für eine andere Größe, wird es angezeigt; nichts ändert sich von selbst."
  ],
  "cs": [
-  "Cena za kWh ve formuláři nabíjení vedle částky: zadáte jedno, druhé se doplní. Ukládá se jen částka.",
-  "Cena zadaná jako částka se pozná: jedním klepnutím se z ní stane cena za kWh a částka se spočítá. Velmi nízká částka se před uložením potvrzuje.",
-  "Další domácí místa s vlastní cenou (*Nastavení → Ceny*): nabíjení, které tam auto zaznamená, je domácí za tuto cenu. Poloha zůstává v Home Assistantu.",
-  "Ikona pro každé nabíjení (máma, přátelé, rodina, práce, dovolená, druhý domov, oblíbené), zvolená při zadání nebo úpravě. Zobrazí se v historii."
+  "Litry se na dlouhých cestách už neztrácejí: km čekají na nádrž a dělí se mezi benzín a elektřinu. Nemožné elektrické km a falešná 0 % baterie se ignorují.",
+  "Jedna cesta je jedna jízda, podle počítadla jízdy nebo snímače pohybu: odkud a kam, doba jízdy, zastávky, litry, kWh a cena. Klepnutím uvidíte úseky. Nejisté časy mají ≈.",
+  "Názvy obcí se zobrazí, jen když je v možnostech zapnuto *zobrazit přibližnou adresu auta*; domov se nikdy nevyhledává.",
+  "Přepočet zachová dny starší než recorder a uloží kopii starých dat.",
+  "Objem nádrže: pokud plné nádrže ukazují jiný objem, upozorní vás; sám nic nemění."
  ]
 }

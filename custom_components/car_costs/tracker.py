@@ -5,9 +5,11 @@ from __future__ import annotations
 import logging
 import uuid
 from collections.abc import Callable
+from copy import deepcopy
 from dataclasses import dataclass
 from datetime import date, datetime, time, timedelta
 from pathlib import Path
+from statistics import median
 from typing import Any, cast
 
 from homeassistant.config_entries import ConfigEntry
@@ -20,8 +22,9 @@ from homeassistant.helpers.event import (
 )
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
+from homeassistant.util.location import distance
 
-from . import cards, consumption, kmmeter, vehicle
+from . import cards, consumption, homeplaces, kmmeter, vehicle
 from .const import (
     CARD_FIELDS,
     COMPARE_MODES,
@@ -30,6 +33,7 @@ from .const import (
     COMPARE_REF,
     CONF_AWAY_PRICE,
     CONF_BATTERY_CAPACITY,
+    CONF_CAR_ADDRESS,
     CONF_COMPARE,
     CONF_CURRENCY,
     CONF_ELECTRICITY_PRICE,
@@ -85,6 +89,7 @@ ACTIVITY_KEPT = 100
 _LOGGER = logging.getLogger(__name__)
 
 # Below this many days the daily savings rate is too noisy for a forecast.
+MIN_FILL_JUMP = 25  # % of tank: a smaller fill says too little about its size
 MIN_DAYS_FOR_FORECAST = 7
 
 
@@ -170,6 +175,7 @@ class Summary:
     month_petrol_km: float | None = None
     km_periods: dict[str, Any] | None = None  # 0.5.1b2: week, month, all, measured
     trips: list[dict[str, Any]] | None = None  # 0.5.1b2: the last trips, newest first
+    tank_measured_l: float | None = None  # 0.5.6: what the fills say, if not the configured
 
 
 def empty_data() -> dict[str, Any]:
@@ -323,6 +329,11 @@ class CarCostTracker:
             "battery": roles.get("battery"),
             "fuel": roles.get("fuel_level"),
             "climate": roles.get("climate"),
+            "motion": roles.get("motion"),
+            "trip_km": roles.get("trip_km"),
+            "trip_min": roles.get("trip_time"),
+            "trip_l100": roles.get("trip_fuel_average"),
+            "pos": roles.get("location"),
         }
         return {k: v for k, v in found.items() if v}
 
@@ -693,6 +704,7 @@ class CarCostTracker:
             from . import parking  # noqa: PLC0415 - parking imports this module
 
             moving = parking._moving(self.hass, roles)
+        where = vehicle.position(self.hass, roles) if found.get("pos") else None
         return kmmeter.Reading(
             at=at or dt_util.now(),
             odometer=value("odometer", 0, 10_000_000) or self.current_odometer(),
@@ -702,12 +714,28 @@ class CarCostTracker:
                 climate and climate.state not in ("off", STATE_UNAVAILABLE, STATE_UNKNOWN)
             ),
             moving=moving,
+            trip_km=value("trip_km", 0, 10_000),
+            trip_min=value("trip_min", 0, 10_000),
+            trip_l100=value("trip_l100", 0, 100),
+            pos=(where["lat"], where["lon"]) if where and "lat" in where else None,
         )
 
     def _meter_heard(self, entity_id: str) -> None:
         """A reading of the car came in: the step is taken once they all have."""
         if not self._meter_on():
             return
+        if entity_id == self._meter_entities().get("pos"):
+            return  # read with the next reading: a moving position must not put it off
+        if entity_id == self._meter_entities().get("motion"):
+            from . import parking  # noqa: PLC0415 - parking imports this module
+
+            state = self.hass.states.get(entity_id)
+            if state and state.state not in (STATE_UNAVAILABLE, STATE_UNKNOWN):
+                kmmeter.saw_motion(
+                    self.data.setdefault(kmmeter.KEY, {}),
+                    dt_util.now(),
+                    parking._moving(self.hass, vehicle.roles_of(self)),
+                )
         if entity_id == self._meter_entities().get("climate"):
             state = self.hass.states.get(entity_id)
             if state and state.state not in ("off", STATE_UNAVAILABLE, STATE_UNKNOWN):
@@ -792,6 +820,26 @@ class CarCostTracker:
                 (t, "climate", value not in ("off", STATE_UNAVAILABLE, STATE_UNKNOWN))
                 for t, value in await consumption.recorded_states(self.hass, climate, start, now)
             ]
+        for key, high in (("trip_km", 10_000), ("trip_min", 10_000), ("trip_l100", 100)):
+            if entity_id := found.get(key):
+                samples += [
+                    (t, key, v)
+                    for t, v in await consumption.recorded(self.hass, entity_id, start, now)
+                    if 0 <= v <= high
+                ]
+        if motion := found.get("motion"):
+            from . import parking  # noqa: PLC0415 - parking imports this module
+
+            samples += [
+                (t, "motion", parking.says_moving(motion, value))
+                for t, value in await consumption.recorded_states(self.hass, motion, start, now)
+                if value not in (STATE_UNAVAILABLE, STATE_UNKNOWN)
+            ]
+        if where := found.get("pos"):
+            samples += [
+                (t, "pos", v)
+                for t, v in await consumption.recorded_positions(self.hass, where, start, now)
+            ]
         if not any(k == "battery" for _t, k, _v in samples):
             return False
         # the old store's own litres do not count: the sizes are those of a car not yet known
@@ -804,6 +852,9 @@ class CarCostTracker:
                 meter["trips"] = rebuilt.get("trips", [])
                 return True
             return False
+        if meter:  # a copy of what is replaced, and the days the recorder no longer has
+            self.data[kmmeter.BACKUP] = deepcopy(meter)
+            rebuilt = kmmeter.keep_older(meter, rebuilt)
         rebuilt["from_history"] = True
         self.data[kmmeter.KEY] = rebuilt
         self._freeze_before(rebuilt)
@@ -821,6 +872,48 @@ class CarCostTracker:
             self._notify()
         self.record_activity(who, "rebuild_meter", "ok" if changed else "none", str(since or "-"))
         return {"rebuilt": changed, "since": since}
+
+    def _trip_place(self, position: list[float]) -> dict[str, Any] | None:
+        """What the app may show of where a trip began or ended: a town's name, or that it was
+        home. Home and the home places are never looked up anywhere."""
+        from . import geocode  # noqa: PLC0415 - geocode imports this module
+
+        lat, lon = position
+        home = self.hass.config
+        if (
+            distance(lat, lon, home.latitude, home.longitude) or 0.0
+        ) <= homeplaces.AT_PLACE_KM * 1000:
+            return {"home": True, "country": home.country or ""}
+        if own := homeplaces.near(self.data, lat, lon):
+            return {"name": own["name"]}
+        if not self.opt(CONF_CAR_ADDRESS):
+            return None
+        return geocode.locality(self, lat, lon)
+
+    def measured_tank(self, meter: dict[str, Any]) -> float | None:
+        """The litres the tank really takes, from the fills: litres bought against the jump of
+        the level. Only when two fills or more say it, and it is not what is configured."""
+        bought: dict[str, float] = {}
+        for e in self.data["log"]:
+            if e["kind"] == KIND_REFUEL and e.get("liters"):
+                day = str(e.get("date"))
+                bought[day] = bought.get(day, 0.0) + float(e["liters"])
+        found: list[float] = []
+        for when, jump in meter.get("fills", []):
+            seen = dt_util.parse_datetime(when)
+            if seen is None or jump < MIN_FILL_JUMP:
+                continue
+            filled = dt_util.as_local(seen).date()
+            for near in (0, -1, 1):  # the receipt may be of the day before or after
+                liters = bought.pop((filled + timedelta(days=near)).isoformat(), None)
+                if liters is not None:
+                    found.append(liters / jump * 100)
+                    break
+        configured = self._num(CONF_TANK_CAPACITY)
+        if len(found) < 2 or configured <= 0:
+            return None
+        usual = median(found)
+        return round(usual, 1) if abs(usual - configured) / configured >= 0.08 else None
 
     def measured_ev_share(self) -> float | None:
         """Electric share of the km (0–1) from the sensors, once they have seen enough km."""
@@ -1753,7 +1846,7 @@ class CarCostTracker:
         }
         trips = [
             {**t, "cost": cost(t["kwh"], t["l"]) if t["kind"] != "unknown" else None}
-            for t in kmmeter.trips(meter)
+            for t in kmmeter.trips(meter, place=self._trip_place)
         ]
 
         return {
@@ -1777,6 +1870,7 @@ class CarCostTracker:
                 "month_petrol_km": round(month["petrol_km"], 1),
                 "km_periods": periods,
                 "trips": trips,
+                "tank_measured_l": self.measured_tank(meter),
             },
         }
 

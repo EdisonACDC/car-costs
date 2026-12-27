@@ -142,6 +142,16 @@ ROLES: dict[str, Role] = {
         avoid=r"last_?trip|latest",
         keys=("overall_average_electric_consumption",),
     ),
+    "trip_km": Role(
+        ("sensor",),
+        words=r"(last|latest)_?trip.*(mileage|distance)",
+        keys=("last_trip_mileage",),
+    ),
+    "trip_time": Role(
+        ("sensor",),
+        words=r"(last|latest)_?trip.*(travel_?time|duration)",
+        keys=("last_trip_travel_time",),
+    ),
     "motion": Role(
         ("binary_sensor", "sensor"),
         classes=("moving",),

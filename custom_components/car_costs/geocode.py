@@ -99,6 +99,57 @@ def short_address(data: Any) -> str:
     return ", ".join(str(p) for p in (street, town) if p)[:120]
 
 
+def town(data: Any) -> tuple[str, str]:
+    """The town and the country's code of a reverse search."""
+    found = data.get("address") if isinstance(data, dict) else None
+    if not isinstance(found, dict):
+        return "", ""
+    name = next(
+        (found[k] for k in ("city", "town", "village", "municipality", "county") if found.get(k)),
+        "",
+    )
+    return str(name)[:60], str(found.get("country_code") or "").upper()[:2]
+
+
+@callback
+def locality(tracker: CarCostTracker, lat: float, lon: float) -> dict[str, str] | None:
+    """The town of a position, if known; else it is asked for in the background. Only the
+    position rounded to about a hundred metres is sent."""
+    key = f"{lat:.3f},{lon:.3f}"
+    cache: dict[str, list[str]] = tracker.data.get("localities", {})
+    if key in cache:
+        name, country = cache[key]
+        return {"name": name, "country": country} if name else None
+    asked: set[str] = tracker.hass.data.setdefault(_ASKED, set())
+    if f"town {key}" not in asked:
+        asked.add(f"town {key}")
+        tracker.entry.async_create_background_task(
+            tracker.hass, _look_up_town(tracker, key), f"{DOMAIN}_town"
+        )
+    return None
+
+
+async def _look_up_town(tracker: CarCostTracker, key: str) -> None:
+    from . import places  # noqa: PLC0415
+
+    hass = tracker.hass
+    lat, lon = key.split(",")
+    params = {"lat": lat, "lon": lon, "format": "jsonv2", "zoom": 12, "addressdetails": 1}
+    params["accept-language"] = hass.config.language
+    try:
+        found = town(await _request(hass, REVERSE, params))
+    except places.SourceError as err:
+        _LOGGER.info("The town of a trip could not be looked up: %s", err)
+        hass.loop.call_later(600, hass.data[_ASKED].discard, f"town {key}")
+        return
+    cache = {**tracker.data.get("localities", {}), key: list(found)}
+    tracker.data["localities"] = dict(list(cache.items())[-ADDRESSES_KEPT:])
+    hass.data[_ASKED].discard(f"town {key}")
+    tracker.save()
+    if found[0]:
+        tracker.tell_watchers()
+
+
 @callback
 def address(tracker: CarCostTracker, lat: float, lon: float) -> str | None:
     """The street near a position, if known; else it is asked for in the background."""

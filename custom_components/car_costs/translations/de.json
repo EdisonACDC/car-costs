@@ -34,6 +34,8 @@
           "fuel_level": "Tankstand",
           "fuel_average": "Durchschnittsverbrauch Kraftstoff (Bordcomputer)",
           "trip_fuel_average": "Durchschnittsverbrauch der letzten Fahrt",
+          "trip_km": "Strecke der letzten Fahrt (Zähler des Autos)",
+          "trip_time": "Fahrzeit der letzten Fahrt",
           "electric_average": "Durchschnittsverbrauch Strom (Bordcomputer)",
           "outside_temperature": "Außentemperatur",
           "climate": "Klimaanlage",
@@ -139,6 +141,8 @@
           "fuel_level": "Tankstand",
           "fuel_average": "Durchschnittsverbrauch Kraftstoff (Bordcomputer)",
           "trip_fuel_average": "Durchschnittsverbrauch der letzten Fahrt",
+          "trip_km": "Strecke der letzten Fahrt (Zähler des Autos)",
+          "trip_time": "Fahrzeit der letzten Fahrt",
           "electric_average": "Durchschnittsverbrauch Strom (Bordcomputer)",
           "outside_temperature": "Außentemperatur",
           "climate": "Klimaanlage",
@@ -244,7 +248,7 @@
         "title": "🗺️ Karte und Hinweise",
         "description": "Die QR-Codes der Ladepunkte und die Hinweise auf günstiges Tanken stellst du in der App ein (Einstellungen → QR-Codes, Hinweise).",
         "data": {
-          "car_address": "Ungefähre Adresse des geparkten Autos zeigen (sendet seine Position an OpenStreetMap/Nominatim)"
+          "car_address": "Ungefähre Adresse des geparkten Autos zeigen und die Orte der Fahrten (sendet seine Position an OpenStreetMap/Nominatim)"
         }
       },
       "app": {

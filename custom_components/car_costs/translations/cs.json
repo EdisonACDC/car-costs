@@ -34,6 +34,8 @@
           "fuel_level": "Stav paliva",
           "fuel_average": "Průměrná spotřeba paliva (palubní počítač)",
           "trip_fuel_average": "Průměrná spotřeba poslední jízdy",
+          "trip_km": "Vzdálenost poslední jízdy (počítadlo auta)",
+          "trip_time": "Doba poslední jízdy",
           "electric_average": "Průměrná spotřeba elektřiny (palubní počítač)",
           "outside_temperature": "Venkovní teplota",
           "climate": "Klimatizace",
@@ -139,6 +141,8 @@
           "fuel_level": "Stav paliva",
           "fuel_average": "Průměrná spotřeba paliva (palubní počítač)",
           "trip_fuel_average": "Průměrná spotřeba poslední jízdy",
+          "trip_km": "Vzdálenost poslední jízdy (počítadlo auta)",
+          "trip_time": "Doba poslední jízdy",
           "electric_average": "Průměrná spotřeba elektřiny (palubní počítač)",
           "outside_temperature": "Venkovní teplota",
           "climate": "Klimatizace",
@@ -244,7 +248,7 @@
         "title": "🗺️ Mapa a upozornění",
         "description": "QR kódy nabíjecích bodů a upozornění na levné tankování se nastavují v aplikaci (Nastavení → QR kódy, Upozornění).",
         "data": {
-          "car_address": "Zobrazit přibližnou adresu zaparkovaného auta (odešle jeho polohu do OpenStreetMap/Nominatim)"
+          "car_address": "Zobrazit přibližnou adresu zaparkovaného auta a obce jízd (odešle jeho polohu do OpenStreetMap/Nominatim)"
         }
       },
       "app": {

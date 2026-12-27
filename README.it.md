@@ -224,6 +224,10 @@ Auto, Panoramica, Mappa o *Ultima aperta*. Notifiche e link diretti aprono sempr
 - **Prezzo colonnina:** usato per una ricarica pubblica inserita (o letta dallo scontrino) senza importo.
 - **Valuta** (EUR, CZK, GBP): cambia solo unità ed etichette. Gli importi già salvati **non vengono convertiti**.
 
+**Viaggi.** Un viaggio vero è un solo viaggio: col contatore del viaggio dell'auto, altrimenti col sensore di movimento (le soste sotto un'ora senza ricarica ci restano dentro), altrimenti con le sole letture, con gli orari segnati ≈. Le località di partenza e arrivo compaiono se è attivo *mostra l'indirizzo approssimato dell'auto* (la posizione, arrotondata a circa 100 m, va a OpenStreetMap; casa mai). I km aspettano che serbatoio e batteria dicano con cosa sono stati fatti.
+
+☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
 ## La tua auto e la mappa
 
 <p align="center">

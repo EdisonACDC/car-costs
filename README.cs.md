@@ -115,6 +115,10 @@ Pokud vám Car Costs pomáhá, můžete mi koupit kávu: **[ko-fi.com/edisonacdc
 
 A prosím dejte repozitáři ⭐ – pomůže to ostatním ho najít.
 
+**Jízdy.** Jedna cesta je jedna jízda: podle počítadla jízdy, jinak podle snímače pohybu (zastávky do hodiny bez nabíjení k ní patří), jinak jen podle údajů, s časy označenými ≈. Obce odjezdu a příjezdu se zobrazí, je-li zapnuto *zobrazit přibližnou adresu auta* (poloha zaokrouhlená asi na 100 m jde do OpenStreetMap; domov nikdy).
+
+☕ [ko-fi.com/edisonacdc](https://ko-fi.com/edisonacdc)
+
 ## Licence
 
 MIT, viz [LICENSE](LICENSE). Změny: [CHANGELOG.md](CHANGELOG.md).
