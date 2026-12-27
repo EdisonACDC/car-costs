@@ -335,6 +335,7 @@ function shortName(name) {
 }
 
 function breakEvenText(s) {
+  if (s.account_check?.length) return t("account_check");
   if (s.investment > 0 && s.total_savings >= s.investment) return t("breakeven_reached");
   if (!s.break_even_date) return t("breakeven_unknown");
   const d = parseDay(s.break_even_date);
@@ -361,13 +362,15 @@ function realHtml(s) {
   const delivered = [s.tank_delivered_l >= 0.5 ? `${num(s.tank_delivered_l, 0)} L` : "", s.battery_delivered_kwh >= 0.5 ? `${num(s.battery_delivered_kwh, 1)} kWh` : ""].filter(Boolean).join(" · ");
   const fuel = state.ov.vehicle_type === "electric" ? "" : origin("tank", "L", s.fuel_used_l, s.fuel_basis, s.fuel_since, s.fuel_before_l, s.fuel_before_km, s.fuel_before_basis, s.fuel_board ? ` (${num(s.fuel_board, 1)} L/100 km${s.fuel_board_trips ? `, ${t("from_trips")}` : ""})` : "");
   const power = state.ov.vehicle_type === "combustion" ? "" : origin("battery", "kWh", s.electricity_used_kwh, s.electricity_basis, s.electricity_since, s.electricity_before_kwh, s.electricity_before_km, s.electricity_before_basis);
-  return `<section class="real glass" id="realcost"><div class="kv">
+  const check = s.account_check?.length ? `<div class="note warn" id="r-check">⚠️ ${esc(t("account_check"))}. ${esc(t("account_check_note"))}</div>` : "";
+  const loose = s.fuel_unassigned_l >= 1 ? `<p class="muted" id="r-unassigned">${esc(t("fuel_unassigned", { l: num(s.fuel_unassigned_l, 0) }))}</p>` : "";
+  return `<section class="real glass" id="realcost">${check}<div class="kv">
       ${row("r-spent", t("real_spent"), eur(s.energy_cost, 2))}
       ${s.tank_liters != null ? row("r-tank", `− ${t("real_tank")}`, stored(`≈ ${num(s.tank_liters, 0)} L`, s.tank_value)) : ""}
       ${s.battery_kwh != null ? row("r-battery", `− ${t("real_battery")}`, stored(`${num(s.battery_kwh, 1)} kWh`, s.battery_value)) : ""}
       ${row("r-real", `= ${t("real_cost")}`, eur(s.real_cost, 2))}
       ${delivered ? row("r-delivered", t("real_delivered"), delivered) : ""}
-    </div>${fuel}${power}</section>`;
+    </div>${loose}${fuel}${power}</section>`;
 }
 
 /** How the car is paid: own money so far, the instalments, what is still to come. */
@@ -386,7 +389,7 @@ function paymentHtml(ov) {
     : t("pay_wrong_old", { covered: money(v.covered), sale: money(v.sale) }))}</div>`).join("");
   return `<section class="payment glass" id="payment"><div class="lbl">${esc(t("pay_title"))}</div>
     <div class="two"><div id="p-own"><span>${esc(t("pay_own"))}</span><b>${esc(money(p.own_out))}</b></div>
-      ${mode() === "old_car" ? `<div id="p-saved"><span>${esc(t("saved"))}</span><b class="${s.total_savings < 0 ? "neg" : "pos"}">${esc(signedEur(s.total_savings))}</b></div>` : ""}</div>
+      ${mode() === "old_car" ? `<div id="p-saved"><span>${esc(t("saved"))}</span><b class="${s.total_savings < 0 ? "neg" : "pos"}">${s.account_check?.length ? "≈ " : ""}${esc(signedEur(s.total_savings))}</b></div>` : ""}</div>
     <div class="bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(p.progress_pct)}"><i data-w="${p.progress_pct}" style="background:linear-gradient(90deg,var(--pos),var(--acc))"></i></div>
     <p class="muted">${esc(t("pay_progress", { x: money(p.paid_total), y: money(p.total), p: num(p.progress_pct, 0) }))}</p>
     ${p.count > 0 ? line("p-rates", `${t("pay_rates", { n: p.paid_count, m: p.count })} · ${money(p.amount)}${p.next ? ` · ${t("pay_next", { date: dateLabel(p.next) })}` : ""}`) : ""}
@@ -633,7 +636,7 @@ function overviewHtml() {
         <circle cx="66" cy="66" r="56" fill="none" class="ring-track" stroke-width="14"/>
         <circle class="fg" cx="66" cy="66" r="56" fill="none" stroke="url(#rg)" stroke-width="14" stroke-linecap="round" stroke-dasharray="${RING.toFixed(1)}" stroke-dashoffset="${RING.toFixed(1)}" data-off="${(RING * (1 - ringPct / 100)).toFixed(1)}"/></svg>
         <div class="c"><b>${s.amortization == null ? "–" : pct(s.amortization)}</b><span>${esc(t("repaid"))}</span></div></div>
-      <div><div class="lbl">${esc(t("saved"))}</div><div class="big ${cls(s.total_savings)}">${signedEur(s.total_savings)}</div>
+      <div><div class="lbl">${esc(t("saved"))}</div><div class="big ${cls(s.total_savings)}">${s.account_check?.length ? "≈ " : ""}${signedEur(s.total_savings)}</div>
         <div class="muted">${esc(t("on_invested", { amount: eur(s.investment) }))}</div>
         ${ov.payment ? `<div class="muted" id="hero-own">${esc(t("pay_own_hero", { amount: eur(ov.payment.own_out) }))}</div>` : ""}
         <div class="pill">🏁 ${esc(breakEvenText(s))}</div>${refNotesHtml(s)}</div>

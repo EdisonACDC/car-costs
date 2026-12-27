@@ -454,6 +454,10 @@ the payback stays on the whole investment. You get a warning if the amounts do n
 (put loan interest there) or the old car's sale price. No account or contract numbers are asked or kept.
 The action `car_costs.set_payment_plan` sets the same fields in one go.
 
+If the receipts and the car's levels cannot both be right (more litres than the tank holds, far from the level
+the car shows, under half the board computer's average), the levels are used, **account to be checked** is shown
+and no break-even date is promised.
+
 ## Privacy
 
 **Stays in your Home Assistant:** every entry, amount, car figure, payment plan, charging card and receipt photo

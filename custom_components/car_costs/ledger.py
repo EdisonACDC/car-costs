@@ -11,6 +11,9 @@ the sensors all read it, so the same figure is the same everywhere.
 * Litres, in this order of trust: the pump's receipts between two full tanks (the truth of that
   stretch, shared among its drives); after the last full tank the car's own average of a trip
   times its km; else the tank's per cents times the capacity.
+* A fill the tank saw belongs to one receipt only (0.5.6b4). Litres of a stretch with no drive
+  are "unassigned", never dropped. After a full tank, what is left is the capacity less what was
+  used since. An account that cannot be right is worked out from the levels instead, and said.
 * The units are the legs of the trips; the days the recorder no longer has are units of their own.
 """
 
@@ -27,6 +30,11 @@ from . import consumption, kmmeter
 from .const import KIND_CHARGE, KIND_REFUEL
 
 FULL = 98.0  # % of tank after a fill: the tank is full
+# the limits of a believable account (0.5.6b4)
+OVER = 1.1  # of the capacity: more cannot be left in the tank
+APART = 0.2  # of the capacity: between the litres worked out and the car's level
+LOW = 0.5  # of the board computer's average: the fuel used cannot be less
+MISSED = 0.1  # of the capacity: a jump of the level this big with no receipt is a lost one
 DAY_KEYS = ("km", "ev_km", "petrol_km", "l", "kwh", "clim_kwh", "idle_kwh", "cost")
 
 
@@ -70,6 +78,8 @@ class Account:
     stored: float | None = None
     stored_value: float | None = None
     estimated: bool = False  # what is left was worked out, not read on the tank
+    initial: float = 0.0  # there with no receipt: what came with the car, or a lost one
+    unassigned: float = 0.0  # of the used, on no drive
 
 
 @dataclass
@@ -79,6 +89,9 @@ class Book:
     real_cost: float
     days: dict[str, dict[str, float]]
     meter: dict[str, Any]  # a copy, with the litres corrected and a cost on each leg and trip
+    # why the account is to be checked: "tank", "level", "consumption", "battery"; empty: fine
+    check: list[str] = field(default_factory=list)
+    worked_out: dict[str, float] = field(default_factory=dict)  # the values that failed
 
     def between(self, first: str, last: str) -> dict[str, float]:
         """The days from `first` to `last` (ISO dates), added up."""
@@ -120,40 +133,86 @@ def _units(meter: dict[str, Any]) -> list[dict[str, Any]]:
     return sorted(days + legs, key=lambda u: u["at"])
 
 
-def full_fills(log: list[dict[str, Any]], meter: dict[str, Any]) -> list[tuple[datetime, int]]:
-    """(when, place in the refuels) of each fill that left the tank full: written by hand, or
-    read on the tank that day."""
+def _match(refuels: list[dict[str, Any]], seen: list[list[Any]], tank: float) -> dict[int, int]:
+    """Receipt → fill the tank saw, one to one and both in time order: as many as possible, on
+    the same day before a day apart, then the jump nearest to the litres."""
+    days = [_noon(str(e.get("date") or "")).date() for e in refuels]
+    read = [datetime.fromisoformat(f[0]).date() for f in seen]
+    best: dict[tuple[int, int], tuple[tuple[int, int, float], tuple[int, int], bool]] = {}
+    nothing = (0, 0, 0.0)
+    for i in range(len(refuels) + 1):
+        for j in range(len(seen) + 1):
+            found = [(nothing, (0, 0), False)]
+            if i:
+                found.append((best[i - 1, j][0], (i - 1, j), False))
+            if j:
+                found.append((best[i, j - 1][0], (i, j - 1), False))
+            if i and j and (apart := abs((days[i - 1] - read[j - 1]).days)) <= 1:
+                n, same, off = best[i - 1, j - 1][0]
+                jump = float(seen[j - 1][1]) / 100 * tank
+                off -= abs(jump - float(refuels[i - 1]["liters"])) if tank else 0.0
+                found.append(((n + 1, same + (apart == 0), off), (i - 1, j - 1), True))
+            best[i, j] = max(found, key=lambda f: f[0])
+    pairs: dict[int, int] = {}
+    at = (len(refuels), len(seen))
+    while at != (0, 0):
+        _score, back, paired = best[at]
+        if paired:
+            pairs[back[0]] = back[1]
+        at = back
+    return pairs
+
+
+def full_fills(
+    log: list[dict[str, Any]], meter: dict[str, Any], tank: float = 0.0
+) -> tuple[list[tuple[datetime, int]], list[datetime]]:
+    """(when, place in the refuels) of each fill that left the tank full, written by hand or
+    read on the tank; and when the tank saw a fill that has no receipt."""
     refuels = [e for e in log if e["kind"] == KIND_REFUEL]
-    seen = [
-        (datetime.fromisoformat(f[0]), float(f[2]))
-        for f in meter.get("fills", [])
-        if len(f) > 2 and f[2] is not None
-    ]
-    found = []
+    seen = meter.get("fills", [])
+    pairs = _match(refuels, seen, tank)
+    found: list[tuple[datetime, int]] = []
+    last: datetime | None = None
     for i, entry in enumerate(refuels):
-        day = str(entry.get("date") or "")
-        read = next(
-            ((at, level) for at, level in seen if abs((at.date() - _noon(day).date()).days) <= 1),
-            None,
-        )
+        read = seen[pairs[i]] if i in pairs else None
+        when = datetime.fromisoformat(read[0]) if read else _noon(str(entry.get("date") or ""))
+        last = when = max(when, last) if last else when
         level = entry.get("level_after")
-        if level is None and read:
-            level = read[1]
+        if level is None and read and len(read) > 2:
+            level = read[2]
         if level is not None and float(level) >= FULL:
-            found.append((read[0] if read else _noon(day), i))
-    return found
+            found.append((when, i))
+    lost = [
+        datetime.fromisoformat(f[0])
+        for j, f in enumerate(seen)
+        if j not in pairs.values() and float(f[1]) / 100 >= MISSED
+    ]
+    return found, lost
+
+
+@dataclass
+class Litres:
+    """What the receipts and the car's average say of the units."""
+
+    better: bool = False  # than the tank's per cents
+    empty: list[tuple[str, float]] = field(default_factory=list)  # (day, L) with no drive
+    full: tuple[datetime, int] | None = None  # the last full tank
 
 
 def _correct_litres(
-    units: list[dict[str, Any]], log: list[dict[str, Any]], meter: dict[str, Any]
-) -> bool:
-    """Put the true litres on the units. True: something better than the tank's per cents."""
+    units: list[dict[str, Any]], log: list[dict[str, Any]], meter: dict[str, Any], tank: float
+) -> Litres:
+    """Put the true litres on the units."""
     refuels = [e for e in log if e["kind"] == KIND_REFUEL]
-    full = full_fills(log, meter)
+    full, lost = full_fills(log, meter, tank)
+    out = Litres(full=full[-1] if full else None)
     measured: set[int] = set()
     for (since, first), (until, last) in zip(full, full[1:], strict=False):
+        if any(since < at < until for at in lost):
+            continue  # a receipt is missing: these are not all the litres of the stretch
         true = sum(float(e["liters"]) for e in refuels[first + 1 : last + 1])
         inside = [u for u in units if since < u["at"] <= until]
+        out.better = True
         for key in ("l", "petrol_km", "km"):
             total = sum(float(u["leg"].get(key, 0.0)) for u in inside)
             if total > 0:
@@ -161,16 +220,17 @@ def _correct_litres(
                     unit["leg"]["l"] = true * float(unit["leg"].get(key, 0.0)) / total
                 measured.update(map(id, inside))
                 break
+        else:
+            out.empty.append((until.date().isoformat(), true))
     after = full[-1][0] if full else None
-    better = bool(measured)
     for unit in units:
         trip = unit["trip"]
         if id(unit) in measured or trip is None or not trip.get("car_l100"):
             continue
         if after is None or unit["at"] > after:
             unit["leg"]["l"] = float(trip["car_l100"]) * float(unit["leg"]["km"]) / 100
-            better = True
-    return better
+            out.better = True
+    return out
 
 
 def build(
@@ -185,11 +245,67 @@ def build(
     today: str,
     rises: dict[str, list[str]],
     begun: str = "",
+    tank: float = 0.0,
+    battery: float = 0.0,
+    board: float | None = None,
+    km: float = 0.0,
 ) -> Book:
-    """The account. `fuel` and `electricity`: what the levels say (consumption.py)."""
+    """The account. `fuel` and `electricity`: what the levels say (consumption.py); `tank` and
+    `battery`: the capacities; `board`: the board computer's L/100 km over the `km`. An account
+    that cannot be right is made again from the levels, and says why."""
+
+    def run(correct: bool) -> Book:
+        return _account_of(
+            log,
+            meter,
+            fuel,
+            electricity,
+            correct=correct,
+            efficiency=efficiency,
+            home_daily=home_daily,
+            home=home,
+            today=today,
+            rises=rises,
+            begun=begun,
+            sizes=(tank, battery),
+        )
+
+    def thirsty(book: Book) -> bool:
+        return bool(board and km >= 50 and book.fuel.used / km * 100 < board * LOW)
+
+    book = run(True)
+    failed, values = list(book.check), dict(book.worked_out)
+    if thirsty(book):
+        failed.append("consumption")
+        values["consumption"] = round(book.fuel.used / km * 100, 2)
+    if failed:
+        book = run(False)
+        # the levels are right by construction, but they may still use too little
+        if thirsty(book) and "consumption" not in failed:
+            failed.append("consumption")
+        book.check, book.worked_out = failed, values
+    return book
+
+
+def _account_of(
+    log: list[dict[str, Any]],
+    meter: dict[str, Any],
+    fuel: consumption.Energy,
+    electricity: consumption.Energy,
+    *,
+    correct: bool,
+    efficiency: float,
+    home_daily: dict[str, dict[str, float]],
+    home: tuple[float, float],
+    today: str,
+    rises: dict[str, list[str]],
+    begun: str,
+    sizes: tuple[float, float],
+) -> Book:
     meter = deepcopy(meter)
     units = _units(meter)
-    better = _correct_litres(units, log, meter)
+    tank_size, battery_size = sizes
+    litres = _correct_litres(units, log, meter, tank_size) if correct else Litres()
 
     if electricity.stored is None:
         efficiency = 1.0
@@ -204,15 +320,9 @@ def build(
     unseen_kwh = sum(
         float(e["kwh"]) for e in log if e["kind"] == KIND_CHARGE and not seen(e, "battery")
     )
-    tank, battery = Lots(), Lots()
-    tank.add(float(fuel.delivered or 0.0), 0.0)
-    battery.add(float(electricity.delivered or 0.0), 0.0)
-    bought_l = spent_l = 0.0
-    for e in log:
-        if e["kind"] == KIND_REFUEL:
-            tank.add(float(e["liters"]), e["total_cost"] / e["liters"] if e["liters"] else 0.0)
-            bought_l += float(e["liters"])
-            spent_l += float(e["total_cost"])
+    refuels = [e for e in log if e["kind"] == KIND_REFUEL]
+    bought_l = sum(float(e["liters"]) for e in refuels)
+    spent_l = sum(float(e["total_cost"]) for e in refuels)
     lots: list[tuple[str, float, float]] = [
         (str(e.get("date") or ""), float(e["kwh"]), float(e["total_cost"]))
         for e in log
@@ -224,10 +334,80 @@ def build(
         counted += float(value["kwh"])
     if (rest := home[0] - counted) > 0.001:  # counted by the meter, the day not kept
         lots.append(("", rest, home[1] - sum(float(v["cost"]) for v in home_daily.values())))
-    spent_kwh = 0.0
+    spent_kwh = sum(cost for _day, _kwh, cost in lots)
+    bought_batt = sum(kwh for _day, kwh, _cost in lots) * efficiency
+    standing = {
+        day: float(v.get("idle_kwh", 0.0)) - float(v.get("pre_kwh", 0.0))
+        for day, v in meter.get("days", {}).items()
+    }
+    check: list[str] = []
+    worked_out: dict[str, float] = {}
+
+    def settle(
+        kind: str,
+        size: float,
+        source: consumption.Energy,
+        drives: float,
+        bought: float,
+        unit: float,
+        unseen: float,
+    ) -> tuple[float, float]:
+        """(there with no receipt, used on no drive): so that what was bought and what was
+        there make what was used and what is left now."""
+        level = source.stored
+        truth = kind == "fuel" and litres.better
+        came = 0.0 if truth else float(source.delivered or 0.0)
+        if (
+            truth and litres.full and size
+        ):  # the tank was full then: what is left is what was not used
+            when, i = litres.full
+            since = sum(float(u["leg"].get("l", 0.0)) for u in units if u["at"] > when)
+            left = size - since + sum(float(e["liters"]) for e in refuels[i + 1 :])
+            left = max(0.0, min(left, size) if size else left)
+        elif level is not None:
+            left = float(level) + unseen
+        else:
+            drives_and_more = drives if truth else max(drives, float(source.used or 0.0) * unit)
+            left = max(0.0, came + bought - drives_and_more)
+        if size and left - unseen > size * (OVER if kind == "fuel" else 1.0) + 0.001:
+            check.append("tank" if kind == "fuel" else "battery")
+            worked_out[check[-1]] = round(left, 2)
+            left = size + unseen
+        if truth and size and level is not None and abs(left - unseen - level) > size * APART:
+            check.append("level")
+            worked_out["level"] = round(left - unseen, 2)
+        initial = max(came, drives + left - bought)
+        return initial, max(0.0, initial + bought - drives - left)
+
+    before_l = float(fuel.before or 0.0)
+    before_kwh = float(electricity.before or 0.0) * efficiency
+    drives_l = before_l + sum(float(u["leg"].get("l", 0.0)) for u in units)
+    drives_l += sum(liters for _day, liters in litres.empty)
+    drives_kwh = before_kwh + sum(max(0.0, kwh) for kwh in standing.values())
+    drives_kwh += sum(
+        float(u["leg"].get("kwh", 0.0))
+        + float(u["leg"].get("clim_kwh", u["leg"].get("pre_kwh", 0.0)))
+        for u in units
+    )
+    initial_l, more_l = settle("fuel", tank_size, fuel, drives_l, bought_l, 1.0, unseen_l)
+    initial_kwh, more_kwh = settle(
+        "battery",
+        battery_size,
+        electricity,
+        drives_kwh,
+        bought_batt,
+        efficiency,
+        unseen_kwh * efficiency,
+    )
+
+    # what was there with no receipt goes out first and costs nothing, then what was bought
+    tank, battery = Lots(), Lots()
+    tank.add(initial_l, 0.0)
+    battery.add(initial_kwh, 0.0)
+    for e in refuels:
+        tank.add(float(e["liters"]), e["total_cost"] / e["liters"] if e["liters"] else 0.0)
     for _day, kwh, cost in sorted(lots, key=lambda lot: lot[0]):
         battery.add(kwh * efficiency, cost / (kwh * efficiency) if kwh else 0.0)
-        spent_kwh += cost
 
     days: dict[str, dict[str, float]] = {}
 
@@ -265,16 +445,11 @@ def build(
         for i in range(days_):
             draw((first + timedelta(days=i)).isoformat(), amount / days_)
 
-    if fuel.before:
-        spread(start, float(fuel.before), draw_l)
-    if electricity.before:
-        until = str(electricity.since or today)
-        spread(until, float(electricity.before) * efficiency, draw_kwh)
+    if before_l:
+        spread(start, before_l, draw_l)
+    if before_kwh:
+        spread(str(electricity.since or today), before_kwh, draw_kwh)
 
-    standing = {
-        day: float(v.get("idle_kwh", 0.0)) - float(v.get("pre_kwh", 0.0))
-        for day, v in meter.get("days", {}).items()
-    }
     for unit in units:
         leg, day = unit["leg"], unit["day"]
         clim = float(leg.get("clim_kwh", leg.get("pre_kwh", 0.0)))
@@ -293,41 +468,44 @@ def build(
             trip["l"] = sum(leg.get("l", 0.0) for leg in legs)
             trip["cost"] = sum(leg.get("cost", 0.0) for leg in legs)
 
-    def account(
+    for day, liters in litres.empty:
+        draw_l(day, liters)
+    unassigned_l = sum(liters for _day, liters in litres.empty) + more_l
+    if more_l > 0.001:
+        full = litres.full
+        draw_l(full[0].date().isoformat() if full else today, more_l)
+    if more_kwh > 0.001:
+        draw_kwh(today, more_kwh)
+
+    def held(
         lots_: Lots,
         source: consumption.Energy,
         used: float,
-        bought: float,
-        unit: float,
         spent: float,
+        unseen: float,
+        initial: float,
+        unassigned: float,
         truth: bool,
-    ) -> tuple[Account, float]:
-        """What the levels say was used and the drives do not show is taken out too (not when
-        the litres are the true ones: then what is left is what was not used). `unit`: of
-        what consumption.py calls used, the part that is one of the account."""
+    ) -> Account:
         level = source.stored
-        rest = 0.0
-        if not truth:
-            if level is None:
-                rest = float(source.used or 0.0) * unit - used
-            else:
-                rest = float(source.delivered or 0.0) + bought - float(level) - used
-        if rest > 0.001:
-            draw = draw_l if lots_ is tank else draw_kwh
-            draw(today, rest)
-            used += rest
-        stored = lots_.amount if truth or level is None else float(level)
+        stored = lots_.amount if truth or level is None else max(0.0, lots_.amount - unseen)
         if level is None and stored <= 0.001:
-            held = Account(used, spent)
-        else:
-            value = round(lots_.value, 2)
-            held = Account(used, spent - value, stored, value, truth)
-        return held, max(0.0, rest)
+            return Account(used, spent, initial=initial, unassigned=unassigned)
+        value = round(lots_.value, 2)
+        return Account(used, spent - value, stored, value, truth, initial, unassigned)
 
-    fuel_account, _rest = account(tank, fuel, used_l, bought_l - unseen_l, 1.0, spent_l, better)
-    bought_batt = (sum(kwh for _d, kwh, _c in lots) - unseen_kwh) * efficiency
-    el_account, _rest = account(
-        battery, electricity, used_kwh, bought_batt, efficiency, spent_kwh, False
+    fuel_account = held(
+        tank, fuel, used_l, spent_l, unseen_l, initial_l, unassigned_l, litres.better
+    )
+    el_account = held(
+        battery,
+        electricity,
+        used_kwh,
+        spent_kwh,
+        unseen_kwh * efficiency,
+        initial_kwh,
+        more_kwh,
+        False,
     )
     real = round(
         round(spent_l + spent_kwh, 2)
@@ -335,7 +513,7 @@ def build(
         - (el_account.stored_value or 0.0),
         2,
     )
-    return Book(fuel_account, el_account, real, days, meter)
+    return Book(fuel_account, el_account, real, days, meter, check, worked_out)
 
 
 def trips(book: Book, place: Any = None) -> list[dict[str, Any]]:

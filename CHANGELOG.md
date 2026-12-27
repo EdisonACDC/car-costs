@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.5.6b4
+
+### English
+- Fixed: after two fills on days in a row, the litres of one receipt were lost. The tank could show more than it holds, with a real cost too low and false savings. Each fill seen by the car now belongs to one receipt only.
+- Litres with no drive are shown as not on any trip, never dropped.
+- If the figures cannot be right (more than the tank holds, far from the car's level, under half the board computer's average), the car's levels are used, "account to be checked" is shown and no break-even date is promised.
+- The account is made again from the saved data: nothing to change in the register or in the trips.
+
+### Italiano
+- Corretto: con due pieni in giorni consecutivi i litri di uno scontrino sparivano. Il serbatoio poteva risultare oltre la capacità, con costo reale troppo basso e risparmio falso. Ora ogni pieno visto dall'auto va a un solo scontrino.
+- I litri senza viaggi sono mostrati come non assegnati ai viaggi, mai ignorati.
+- Se i numeri non possono essere giusti (più di quanto sta nel serbatoio, lontani dal livello dell'auto, sotto la metà della media del computer di bordo) si usano i livelli dell'auto, compare "conto da verificare" e non si promette una data di pareggio.
+- Il conto si rifà dai dati salvati: registro e viaggi non vanno toccati.
+
+### Deutsch
+- Behoben: Bei zwei Volltankungen an aufeinanderfolgenden Tagen gingen die Liter eines Belegs verloren. Der Tank konnte mehr zeigen, als er fasst, mit zu niedrigen Kosten und falscher Ersparnis. Jede vom Auto gesehene Tankung gehört nun zu genau einem Beleg.
+- Liter ohne Fahrt werden als keiner Fahrt zugeordnet gezeigt, nie verworfen.
+- Wenn die Zahlen nicht stimmen können (mehr als der Tank fasst, weit vom Füllstand, unter der Hälfte des Bordcomputer-Mittels), zählen die Füllstände des Autos, „Rechnung bitte prüfen“ erscheint und es wird kein Break-even-Datum versprochen.
+- Die Rechnung entsteht neu aus den gespeicherten Daten: Verlauf und Fahrten bleiben, wie sie sind.
+
+### Čeština
+- Opraveno: po dvou tankováních ve dnech po sobě se ztratily litry jedné účtenky. Nádrž mohla ukazovat víc, než pojme, s příliš nízkými náklady a falešnou úsporou. Každé tankování viděné autem nyní patří právě jedné účtence.
+- Litry bez jízdy se ukazují jako nepřiřazené jízdám, nikdy se nezahodí.
+- Pokud čísla nemohou být správná (víc než nádrž pojme, daleko od hladiny v autě, pod polovinou průměru palubního počítače), použijí se hladiny z auta, zobrazí se „účet je třeba zkontrolovat“ a neslibuje se datum návratnosti.
+- Účet se znovu sestaví z uložených dat: záznamy ani jízdy není třeba měnit.
+
 ## 0.5.6b3
 
 ### English

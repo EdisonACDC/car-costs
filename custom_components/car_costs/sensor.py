@@ -270,6 +270,7 @@ class CarCostSensor(SensorEntity):
                 "energy_savings": s.energy_savings,
                 "fixed_cost_savings": s.fixed_cost_savings,
                 "reference_car": self.tracker.opt("ref_name"),
+                "account_to_check": bool(s.account_check),
             }
         if key == "reference_cost":
             return {
