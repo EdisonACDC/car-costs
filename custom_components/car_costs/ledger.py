@@ -18,7 +18,7 @@ from __future__ import annotations
 
 from copy import deepcopy
 from dataclasses import dataclass, field
-from datetime import datetime, time
+from datetime import datetime, time, timedelta
 from typing import Any
 
 from homeassistant.util import dt as dt_util
@@ -184,6 +184,7 @@ def build(
     home: tuple[float, float],
     today: str,
     rises: dict[str, list[str]],
+    begun: str = "",
 ) -> Book:
     """The account. `fuel` and `electricity`: what the levels say (consumption.py)."""
     meter = deepcopy(meter)
@@ -253,10 +254,21 @@ def build(
 
     # the km before the first reading of the levels
     start = str(fuel.since or electricity.since or today)
+    def spread(until: str, amount: float, draw: Any) -> None:
+        """Evenly over the days from the car's first one, so no day carries them all."""
+        first, last = dt_util.parse_date(begun), dt_util.parse_date(until)
+        days_ = (last - first).days if first and last else 0
+        if days_ < 1:
+            draw(until, amount)
+            return
+        for i in range(days_):
+            draw((first + timedelta(days=i)).isoformat(), amount / days_)
+
     if fuel.before:
-        draw_l(start, float(fuel.before))
+        spread(start, float(fuel.before), draw_l)
     if electricity.before:
-        draw_kwh(str(electricity.since or today), float(electricity.before) * efficiency)
+        until = str(electricity.since or today)
+        spread(until, float(electricity.before) * efficiency, draw_kwh)
 
     standing = {
         day: float(v.get("idle_kwh", 0.0)) - float(v.get("pre_kwh", 0.0))

@@ -259,6 +259,13 @@
           "currency": "Měna (jen jednotky a popisky: uložené částky se nepřepočítávají)",
           "show_tco": "Zobrazit celkové náklady vlastnictví (energie + fixní náklady + koupě)"
         }
+      },
+      "price_scope": {
+        "title": "Nová cena paliva druhého auta",
+        "description": "Použít tuto cenu ode dneška (ujeté km si nechají svou cenu), nebo za celé období?",
+        "data": {
+          "ref_price_scope": "Od kdy"
+        }
       }
     },
     "error": {
@@ -299,6 +306,12 @@
         "none": "Jen náklady mého auta (bez srovnání)",
         "old_car": "Srovnání s mým starým autem (úspora, návratnost, bod zvratu)",
         "reference": "Srovnání se srovnávacím autem (kolik bych s ním utratil)"
+      }
+    },
+    "price_scope": {
+      "options": {
+        "today": "Ode dneška",
+        "all": "Za celé období"
       }
     }
   },

@@ -55,6 +55,7 @@ from .const import (
     CONF_REF_FUEL_PRICE_ENTITY,
     CONF_REF_INSURANCE,
     CONF_REF_MAINTENANCE,
+    CONF_REF_PRICE_SCOPE,
     CONF_REF_PURCHASE,
     CONF_REF_REPAIRS,
     CONF_REF_TAX,
@@ -159,6 +160,9 @@ class Summary:
     battery_value: float | None = None
     tank_delivered_l: float | None = None  # in the car when it came: not paid
     tank_estimated: bool = False  # the litres left are worked out, not read
+    ref_fuel_price: float | None = None  # of the other car now
+    ref_fuel_price_since: str | None = None
+    fixed_not_included: bool = False  # compared with no insurance and maintenance of the old car
     home_total_kwh: float = 0.0  # charged at home: by the meter and in the register
     battery_delivered_kwh: float | None = None
     # 0.5.0rc3: the km measured from the car's readings (kmmeter.py)
@@ -313,6 +317,7 @@ class CarCostTracker:
         self._unsubs.append(
             async_track_time_change(self.hass, self._on_midnight, hour=0, minute=0, second=5)
         )
+        self.data.setdefault("ref_inputs", self._ref_inputs())
         # Pick up values that changed while HA was down.
         self._sync_odometer()
         self._sync_home_energy()
@@ -988,14 +993,26 @@ class CarCostTracker:
             return 0.0
         return max(0.0, odo - self.start_odometer)
 
+    def _ref_inputs(self) -> dict[str, Any]:
+        """The options the reference cost is made of."""
+        return {
+            "price": self.opt(CONF_REF_FUEL_PRICE),
+            "entity": self.opt(CONF_REF_FUEL_PRICE_ENTITY),
+            "consumption": self._num(CONF_REF_CONSUMPTION),
+        }
+
     def _accrue_reference(self) -> None:
         """Add the reference car's fuel cost for the new km at today's price."""
+        if (price := self.ref_fuel_price) != self.data.get("ref_price"):
+            first = "ref_price" not in self.data
+            day = self.start_date if first else dt_util.now().date()
+            self.data["ref_price"], self.data["ref_price_since"] = price, day.isoformat()
         km = self.km_driven()
         done = self.data.get("ref_km", 0.0)
         litres_per_km = self._num(CONF_REF_CONSUMPTION) / 100
-        if km < done:  # correction (entry deleted or start odometer changed)
+        if km < done:  # correction (entry deleted or start odometer changed): each km as it was
             self.data["ref_km"] = km
-            self.data["ref_cost"] = km * litres_per_km * self.ref_fuel_price
+            self.data["ref_cost"] = self.data.get("ref_cost", 0.0) * km / done
             return
         delta = km - done
         if delta > 0:
@@ -1006,10 +1023,34 @@ class CarCostTracker:
 
     @callback
     def async_options_changed(self) -> None:
-        """Recompute derived values after the options changed."""
-        km = self.km_driven()
-        self.data["ref_km"] = km
-        self.data["ref_cost"] = km * self._num(CONF_REF_CONSUMPTION) / 100 * self.ref_fuel_price
+        """What the options changed. The km already driven keep the price of their day, unless
+        the new price is for the whole period (0.5.6b3); another option changes nothing."""
+        old, new = self.data.get("ref_inputs"), self._ref_inputs()
+        if old and old != new:
+            every = self.opt(CONF_REF_PRICE_SCOPE) == "all" and (
+                (old["price"], old["entity"]) != (new["price"], new["entity"])
+            )
+            used = new["consumption"]
+            factor = used / old["consumption"] if old["consumption"] else None
+
+            def again(km: float, cost: float) -> float:
+                if every or factor is None:
+                    return km * used / 100 * self.ref_fuel_price
+                return cost * factor
+
+            if every or new["consumption"] != old["consumption"]:
+                self.data["ref_km"] = km = self.km_driven()
+                self.data["ref_cost"] = again(km, self.data.get("ref_cost", 0.0))
+                for point in self.data.get("history", []):
+                    cost = again(point["km"], point["reference_cost"])
+                    point["total_savings"] = round(
+                        point["total_savings"] + cost - point["reference_cost"], 2
+                    )
+                    point["reference_cost"] = round(cost, 2)
+            if every:
+                self.data["ref_price_since"] = self.start_date.isoformat()
+        self.data["ref_inputs"] = new
+        self._accrue_reference()
         self._save()
         self._notify()
 
@@ -1624,7 +1665,9 @@ class CarCostTracker:
             home=(home_kwh, self.data.get("home_cost", 0.0)),
             today=dt_util.now().date().isoformat(),
             rises=rises,
+            begun=self.start_date.isoformat(),
         )
+        self._book = book
         real_cost = book.real_cost
         home_entries = sum(e["kwh"] for e in charges if e.get("location") == LOCATION_HOME)
         self._keep_before(fuel, electricity)
@@ -1737,6 +1780,10 @@ class CarCostTracker:
             tank_liters=_round(book.fuel.stored, 1),
             tank_value=book.fuel.stored_value,
             tank_estimated=book.fuel.estimated,
+            ref_fuel_price=None if mode == COMPARE_NONE else self.ref_fuel_price,
+            ref_fuel_price_since=None if mode == COMPARE_NONE else self.data.get("ref_price_since"),
+            fixed_not_included=mode == COMPARE_OLD
+            and not (self._num(CONF_REF_INSURANCE) or self._num(CONF_REF_MAINTENANCE)),
             battery_kwh=_round(book.electricity.stored, 1),
             battery_value=book.electricity.stored_value,
             home_total_kwh=round(home_kwh + home_entries, 2),
@@ -1913,18 +1960,17 @@ class CarCostTracker:
         self.data["history"] = [p for p in history if p["date"] >= limit]
         return point
 
-    def _real_points(self, daily: list[dict[str, Any]]) -> list[dict[str, Any]]:
-        """The past with what is known now: what each km uses is measured better every day, and
-        points saved by older versions only knew what was spent."""
-        s = self.summary()
-        measured = set(consumption.MEASURED)
-        rate = None
-        if s.km_driven >= 1 and measured & {s.fuel_basis, s.electricity_basis}:
-            rate = s.real_cost / s.km_driven
+    def _real_points(
+        self, daily: list[dict[str, Any]], days: dict[str, dict[str, float]]
+    ) -> list[dict[str, Any]]:
+        """The past with the true cost of each day (0.5.6b3): no average of today's. `days`:
+        of the account, empty without the drives, then the points are kept as saved."""
         result = []
         for point in daily:
             counted = point.get("real_cost", point["energy_cost"])
-            real = counted if rate is None else point["km"] * rate
+            real = counted
+            if days:
+                real = sum(v["cost"] for d, v in days.items() if d <= point["date"])
             result.append(
                 {
                     **point,
@@ -1944,7 +1990,9 @@ class CarCostTracker:
         live = self._point(today)
         daily = [p for p in self.data.get("history", []) if p["date"] != live["date"]]
         daily.append(live)
-        daily = self._real_points(daily)
+        book = self._book
+        days = book.days if any(v["km"] > 0 for v in book.days.values()) else {}
+        daily = self._real_points(daily, days)
 
         buckets: dict[str, dict[str, float]] = {}
 
@@ -2005,7 +2053,12 @@ class CarCostTracker:
                     "month": name,
                     **{k: round(v, 2) for k, v in b.items()},
                     "energy_cost": round(energy, 2),
-                    "real_cost": round(max(0.0, real_end - real_start) + fee, 2),
+                    "real_cost": round(
+                        book.between(f"{name}-01", f"{name}-31")["cost"]
+                        if days
+                        else max(0.0, real_end - real_start),
+                        2,
+                    ),
                     "card_fee": round(fee, 2),
                     "reference_cost": round(max(0.0, ref_end - ref_start), 2),
                 }
@@ -2020,6 +2073,11 @@ class CarCostTracker:
         ]
         return {
             "months": out,
+            "day_costs": [
+                {"date": d, "km": round(v["km"], 1), "cost": round(v["cost"], 2)}
+                for d, v in sorted(days.items())
+                if months <= 0 or not out or d >= out[0]["month"] + "-01"
+            ],
             "daily": daily,
             "home_daily": home_daily,
             "cards": [r for r in card_rows if not out or r["month"] >= out[0]["month"]],

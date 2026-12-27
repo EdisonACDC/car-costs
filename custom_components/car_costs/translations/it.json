@@ -259,6 +259,13 @@
           "currency": "Valuta (solo unità ed etichette: gli importi salvati non vengono convertiti)",
           "show_tco": "Mostra il costo totale di possesso (energia + costi fissi + acquisto)"
         }
+      },
+      "price_scope": {
+        "title": "Nuovo prezzo del carburante dell'altra auto",
+        "description": "Usare questo prezzo da oggi (i km già fatti tengono il loro prezzo) o per tutto il periodo?",
+        "data": {
+          "ref_price_scope": "Da quando"
+        }
       }
     },
     "error": {
@@ -299,6 +306,12 @@
         "none": "Solo le spese della mia auto (nessun confronto)",
         "old_car": "Confronto con la mia vecchia auto (risparmio, ammortamento, pareggio)",
         "reference": "Confronto con un'auto di riferimento (quanto avrei speso con lei)"
+      }
+    },
+    "price_scope": {
+      "options": {
+        "today": "Da oggi",
+        "all": "Per tutto il periodo"
       }
     }
   },

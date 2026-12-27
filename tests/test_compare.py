@@ -184,8 +184,11 @@ async def test_only_my_car_overview_has_no_savings(hass: HomeAssistant) -> None:
     assert o["payment"]["down_old"] == 0 and o["payment"]["old_car"] == 0
     assert "old" not in o["payment"]["mismatch"]
     tco = o["tco"]
-    assert tco["purchase_how"] == "plan" and tco["purchase"] == 5000.0
-    assert tco["total"] == round(tco["energy"] + tco["fixed"] + tco["purchase"], 2)
+    # 0.5.6b3: the car's price over the years it is kept, not what was paid over the days gone
+    days = o["summary"]["days"]
+    assert tco["purchase_how"] == "spread"
+    assert tco["purchase"] == round(5000 * days / (10 * 365), 2)
+    assert tco["total"] == pytest.approx(tco["energy"] + tco["fixed"] + tco["purchase"], abs=0.011)
 
 
 def test_next_due_and_the_total_cost() -> None:

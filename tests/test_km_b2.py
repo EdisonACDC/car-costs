@@ -88,7 +88,8 @@ async def test_the_periods_measured_and_estimated_apart(hass: HomeAssistant) -> 
     # only measured km in each period: all electric since the first reading
     for name in ("week", "month"):
         assert (p[name]["ev_km"], p[name]["petrol_km"], p[name]["ev_pct"]) == (53, 0, 100), name
-        assert p[name]["l"] == 0
+        # 0.5.6b3: the litres of the km before the readings are on their days, this period's too
+        assert 0 < p[name]["l"] < p["all"]["l"]
     # 0.5.6b3: "since always" is the cost box: all the km, the estimated ones included
     assert (p["all"]["ev_km"], p["all"]["petrol_km"]) == (129.1, 55.9)
     assert (p["all"]["l"], p["all"]["cost"]) == (s.fuel_used_l, s.real_cost)

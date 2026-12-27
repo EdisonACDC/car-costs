@@ -259,6 +259,13 @@
           "currency": "Währung (nur Einheiten und Beschriftungen: gespeicherte Beträge werden nicht umgerechnet)",
           "show_tco": "Gesamtkosten des Autos zeigen (Energie + Fixkosten + Kauf)"
         }
+      },
+      "price_scope": {
+        "title": "Neuer Kraftstoffpreis des anderen Autos",
+        "description": "Diesen Preis ab heute verwenden (die gefahrenen km behalten ihren Preis) oder für den ganzen Zeitraum?",
+        "data": {
+          "ref_price_scope": "Ab wann"
+        }
       }
     },
     "error": {
@@ -299,6 +306,12 @@
         "none": "Nur die Kosten meines Autos (kein Vergleich)",
         "old_car": "Vergleich mit meinem alten Auto (Ersparnis, Amortisation, Break-even)",
         "reference": "Vergleich mit einem Vergleichsauto (was ich damit ausgegeben hätte)"
+      }
+    },
+    "price_scope": {
+      "options": {
+        "today": "Ab heute",
+        "all": "Für den ganzen Zeitraum"
       }
     }
   },
