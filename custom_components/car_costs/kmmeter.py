@@ -332,7 +332,8 @@ def _divide(meter: dict[str, Any], day: str, liters: float, tank: bool, sizes: S
         if tank and km > (kwh + sizes.battery_kwh / 100) / MIN_EV_PER_100 * 100:
             return
     share = _share(kwh, liters, sizes)
-    for when, part, _kwh in ([*p, 0.0][:3] for p in waiting):
+    for entry in waiting:
+        when, part = str(entry[0]), float(entry[1])
         into = _day(meter, when)
         into["ev_km"] += part * share
         into["petrol_km"] += part * (1 - share)
