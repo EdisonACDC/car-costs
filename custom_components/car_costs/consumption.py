@@ -15,7 +15,9 @@ assumed to be full: a fill whose level afterwards nobody knows is just litres pu
 * Without a sensor, two refuels with a level written by hand are measured the same way.
 * Otherwise what was bought counts as used, and it is called "assumed".
 
-Used energy is valued at the average price paid.
+The cost of what was used is what was spent less what is left of it in the car, at the average
+price paid. What the car came with was never paid: it is used first and shown apart.
+Electricity bought before the starting point is all used, but what was in the battery then.
 """
 
 from __future__ import annotations
@@ -37,7 +39,6 @@ MEASURED = (BASIS_LEVEL, BASIS_FULL)
 BEFORE_BOARD = "board"  # the km before the starting point: the board computer's average
 BEFORE_AVERAGE = "average"  # ... the average measured since
 BEFORE_ASSUMED = "assumed"  # ... what was bought before
-BEFORE_NONE = "none"  # electricity: not counted, nothing says what those km took
 
 RISE = 3.0  # a level that goes up by this much (%) has seen a fill
 AVERAGE_KM = 30  # km measured before their average says something about others
@@ -56,7 +57,8 @@ class Energy:
     before_basis: str | None = None
     before_rate: float | None = None  # per 100 km, of the estimate for the km before
     stored: float | None = None  # in the tank / battery now
-    stored_value: float | None = None
+    stored_value: float | None = None  # of it, the part that was paid for
+    delivered: float | None = None  # in the car when it came: not paid
 
 
 @dataclass
@@ -79,6 +81,16 @@ class Source:
     # %: a drop since the starting point below this, with nothing bought since, is the sensor's
     # noise and not litres (0.5.0rc9: the tank's 64 → 65 → 64 is 0 L, as in kmmeter.FUEL_STEP)
     noise: float = 0.0
+    efficiency: float = 1.0  # of the kWh of the socket, the part that reaches the battery
+
+
+def _paid_left(result: Energy, stored: float, bought: float, price: float, eff: float) -> None:
+    """What is in the car now was paid up to what it took to put it there, and no more than
+    was bought: the rest came with the car. The cost of the used is what is left of the money."""
+    left = min(stored / eff, bought)
+    result.stored = stored
+    result.stored_value = round(left * price, 2) if price > 0 else None
+    result.used_cost -= result.stored_value or 0.0
 
 
 def _hand_level(fills: list[dict[str, Any]], start: str) -> int | None:
@@ -117,9 +129,9 @@ def energy(
         return result
     capacity, level = source.capacity, source.level
     if level is None or capacity <= 0:
-        return _between_hand_levels(result, fills, amount, capacity, km, price, start)
-    result.stored = level / 100 * capacity
-    result.stored_value = result.stored * price if price > 0 else None
+        return _between_hand_levels(result, fills, amount, capacity, km, price, start, bought)
+    stored = level / 100 * capacity
+    eff = source.efficiency if kind == KIND_CHARGE else 1.0
 
     anchor = source.anchor
     hand = _hand_level(fills, start)
@@ -144,21 +156,28 @@ def energy(
             home = source.extra - float(anchor["home_kwh"])
         else:
             home = sum(v["kwh"] for d, v in source.extra_by_day.items() if d > since)
-    else:
-        return result  # the sensor has not given a reading yet
+    else:  # the sensor has not given a reading yet
+        _paid_left(result, stored, bought, price, eff)
+        return result
     home = min(max(0.0, home), source.extra)
     added = sum(e[amount] for e in later if _in_reading(e, source.rises, today)) + home
     drop = from_level - level
     if added <= 0 and drop < source.noise:
         drop = 0.0
-    after = max(0.0, added + drop / 100 * capacity)
+    after = max(0.0, added + drop / 100 * capacity / eff)
 
     km_after = odometer - from_odometer if odometer and from_odometer else None
     km_before = max(0.0, from_odometer - start_odometer) if from_odometer else 0.0
     km_before = min(km_before, km)
     before = 0.0
-    if km_before >= 1:
-        bought_before = sum(e[amount] for e in earlier) + source.extra - home
+    bought_before = sum(e[amount] for e in earlier) + source.extra - home
+    then = from_level / 100 * capacity  # in the car at the starting point
+    if kind == KIND_CHARGE:
+        before = max(0.0, bought_before - then / eff)
+        if before > 0:
+            result.before, result.before_km = before, km_before
+            result.before_basis = BEFORE_ASSUMED
+    elif km_before >= 1:
         average = after / km_after * km_before if km_after and km_after >= AVERAGE_KM else 0.0
         kept = source.frozen or {}
         if kept.get("board"):  # the board's average as it was the first time: kept
@@ -167,11 +186,7 @@ def energy(
             source = replace(source, board=None)
             average = float(kept["per_100"]) * km_before / 100
         result.before_rate = source.board or (average / km_before * 100 if average else None)
-        if kind == KIND_CHARGE:
-            before, result.before_basis = _electricity_before(
-                source, km_before, average, bought_before
-            )
-        elif source.board:
+        if source.board:
             before, result.before_basis = source.board * km_before / 100, BEFORE_BOARD
         elif average > 0:
             before, result.before_basis = average, BEFORE_AVERAGE
@@ -180,22 +195,10 @@ def energy(
         result.before, result.before_km = before, km_before
     result.basis, result.since = BASIS_LEVEL, since
     result.used = before + after
-    result.used_cost = result.used * price
+    _paid_left(result, stored, bought, price, eff)
+    came = before * (eff if kind == KIND_CHARGE else 1.0) + then - bought_before * eff
+    result.delivered = max(0.0, came)
     return result
-
-
-def _electricity_before(
-    source: Source, km: float, average: float, charged: float
-) -> tuple[float, str]:
-    """At most what was charged before; nothing for a hybrid, or when nothing tells."""
-    estimate, basis = 0.0, BEFORE_NONE
-    if not source.hybrid:
-        if source.board:
-            estimate, basis = source.board * km / 100, BEFORE_BOARD
-        elif average > 0:
-            estimate, basis = average, BEFORE_AVERAGE
-    estimate = min(estimate, max(0.0, charged))
-    return (estimate, basis) if estimate > 0 else (0.0, BEFORE_NONE)
 
 
 def _between_hand_levels(
@@ -206,6 +209,7 @@ def _between_hand_levels(
     km: float,
     price: float,
     start: str,
+    bought: float,
 ) -> Energy:
     """No sensor: between the first and the last refuel whose level was written by hand."""
     known = [
@@ -227,7 +231,7 @@ def _between_hand_levels(
     if amount == "kwh":  # never more than was charged before
         estimate = min(estimate, sum(e[amount] for e in fills[: known[0] + 1]))
     result.used = between + estimate
-    result.used_cost = result.used * price
+    _paid_left(result, max(0.0, bought - result.used), bought, price, 1.0)
     result.basis, result.since = BASIS_FULL, first.get("date")
     if km > covered:
         result.before_km = km - covered

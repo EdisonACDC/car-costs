@@ -28,6 +28,7 @@ PAGES = {
 MAX_LENGTH = 200
 # a place where both answer (Frankfurt): the test only asks whether the key is accepted
 _LAT, _LON = 50.11, 8.68
+TESTED = "car_costs_key_tests"
 
 
 def mask(key: str | None) -> str:
@@ -95,6 +96,8 @@ def listing(hass: HomeAssistant, entry: ConfigEntry) -> list[dict[str, Any]]:
                 "at": s.get("at"),
                 "page": PAGES[source],
                 # 0.5.1: the same key as the other source's: said, it is surely wrong
+                # the last test of the saved key: "ok", "refused" or None
+                "tested": hass.data.get(TESTED, {}).get((source, key)) if key else None,
                 "same_as": next((o for o in twins if o != source), None)
                 if source in twins
                 else None,
@@ -111,6 +114,21 @@ def forget_refusals(hass: HomeAssistant, source: str | None = None) -> None:
         bad.pop(name, None)
         if name in seen and seen[name][0] in ("error", "bad_key"):
             seen.pop(name)
+
+
+def used_by(entry: ConfigEntry, source: str, key: str) -> str | None:
+    """The other source that already has this key."""
+    values = _values(entry)
+    return next(
+        (s for s, o in KEYS.items() if s != source and str(values.opt(o) or "").strip() == key),
+        None,
+    )
+
+
+def remember(hass: HomeAssistant, source: str, key: str, result: dict[str, Any]) -> None:
+    """Kept in memory only, to say which of two twin keys is the wrong one."""
+    if result.get("error") != "unreachable":
+        hass.data.setdefault(TESTED, {})[(source, key)] = "ok" if result["ok"] else "refused"
 
 
 async def test(hass: HomeAssistant, source: str, key: str) -> dict[str, Any]:

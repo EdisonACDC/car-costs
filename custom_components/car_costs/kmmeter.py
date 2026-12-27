@@ -14,7 +14,9 @@ Between two readings of the car (MySkoda and the like) in which the km went up:
   movement sensor (short stops with no charge stay in it), else by the readings, with the times
   marked as approximate;
 * the battery that goes down while the km stay the same went to the climate or to standing:
-  "Climate and stops", never to the km (with the climate on: the climate).
+  "Climate and stops", never to the km (with the climate on: the climate). The climate on
+  before the car left stays there too, also when the km come soon: by the times it was on, and
+  never taking what the km need.
 
 Each step is kept by day (km, kWh, L), so what was measured never changes afterwards. The km
 before the first reading are an estimate, made once and kept: how much the charges before
@@ -42,7 +44,7 @@ RISE = 3.0  # % that has seen a fill or a charge (as consumption.RISE)
 CHECK_KWH = 1.0  # a charge below this is "to be checked": a wrong reading or a top-up
 PETROL_PER_100 = 6.5  # L/100 km of a plug-in hybrid on petrol, when nothing better is known
 MAX_DAYS = 800
-MAX_TRIPS = 60  # the last trips kept (0.5.1b2)
+MAX_TRIPS = 3000  # the trips kept: the account is made from their legs
 MIXED = 0.05  # a trip with less than this of one kind is all the other
 MAX_L_PER_100 = 25.0  # a drop of the tank these km explain counts at once ...
 AT_ONCE = 2 * FUEL_STEP  # ... when it is this big: a smaller one may still be noise
@@ -60,7 +62,7 @@ MAX_FILLS = 12  # fills remembered, to measure the tank
 CHECK_TANK = 0.03  # ... and further than this part of the tank: less is the sensor's precision
 SAME_ORIGIN = 1.0  # km: the trip counter started from the same km
 ROUNDING = 2.0  # km: a start this far behind the end of the trip before is only rounding
-VERSION = 4  # the rules above (0.5.6b2): a store of another version is rebuilt from the recorder
+VERSION = 6  # the rules above (0.5.6b3): a store of another version is rebuilt from the recorder
 
 
 @dataclass
@@ -96,6 +98,7 @@ def _day(meter: dict[str, Any], day: str) -> dict[str, float]:
             "idle_kwh": 0.0,
             "climate_kwh": 0.0,
             "standby_kwh": 0.0,  # the standby of the day, against STANDBY_KW_DAY
+            "pre_kwh": 0.0,  # ... of idle_kwh, the climate before a drive
         }
         for old in sorted(days)[:-MAX_DAYS]:
             days.pop(old)
@@ -107,6 +110,7 @@ def start(meter: dict[str, Any], r: Reading) -> bool:
     if r.odometer is None or r.battery is None:
         return False
     drive = meter.get("drive", [])
+    climate_on = meter.get("climate_on")
     meter.clear()
     meter.update(
         {
@@ -118,10 +122,13 @@ def start(meter: dict[str, Any], r: Reading) -> bool:
             "pending": [],
             "days": {},
             "km_at": r.at.isoformat(),
+            "soc_at": r.at.isoformat(),
             "drive": drive,
             "pos": list(r.pos) if r.pos else None,
         }
     )
+    if climate_on:
+        meter["climate_on"] = climate_on
     if r.trip_km is not None:
         origin = r.odometer - r.trip_km
         meter["car_trip"] = {"origin": origin, "value": r.trip_km, "end": r.odometer}
@@ -203,14 +210,15 @@ def _tank(
 
 
 def _seen_fill(meter: dict[str, Any], at: datetime, before: float | None, now: float) -> None:
-    """The jump of the level at a fill, to measure the tank against the litres bought."""
+    """A fill the tank saw: when, its jump and the level after it (a full tank closes a stretch
+    whose litres the receipts know)."""
     if before is None or now - before < RISE:
         return
     fills: list[list[Any]] = meter.setdefault("fills", [])
     if fills and _hours(fills[-1][0], at) <= 0.5:  # the same fill, seen in two readings
-        fills[-1] = [at.isoformat(), fills[-1][1] + now - before]
+        fills[-1] = [at.isoformat(), fills[-1][1] + now - before, now]
     else:
-        fills.append([at.isoformat(), now - before])
+        fills.append([at.isoformat(), now - before, now])
     del fills[:-MAX_FILLS]
 
 
@@ -235,8 +243,11 @@ def _standing(meter: dict[str, Any], r: Reading, last: dict[str, Any], kwh: floa
     (see step). The climate takes what it can (CLIMATE_KW while standing), the rest is standby
     (STANDBY_KW_DAY a day); more than that goes back to the driving."""
     hours = _hours(last["at"], r.at)
-    climate = r.climate or bool(last.get("climate"))
-    clim = min(kwh, hours * CLIMATE_KW) if climate else 0.0
+    if "climate_on" in meter:
+        on = _climate_hours(meter, _soc_since(meter, last, r.at), r.at)
+    else:  # no times: on now or since the last reading
+        on = hours if r.climate or last.get("climate") else 0.0
+    clim = min(kwh, on * CLIMATE_KW)
     rest = min(kwh - clim, hours * STANDBY_KW_DAY / 24)
     wait = meter.setdefault(
         "wait",
@@ -284,9 +295,12 @@ def step(meter: dict[str, Any], r: Reading, sizes: Sizes) -> None:
     if went <= -RISE:
         meter["charged"] = True  # the next km are another trip
     kwh = max(0.0, went) / 100 * sizes.battery_kwh
+    drop_kwh = kwh
+    pre = 0.0  # what the climate took before the car left
     wait = meter.get("wait")
     if wait is not None and moved > 0 and _hours(wait["since"], r.at) <= HOLD_HOURS:
-        kwh += wait["clim"] + wait["rest"]  # the km came: what went down before them was driving
+        pre = wait["clim"]
+        kwh += pre + wait["rest"]  # the km came: the rest of what went down was driving
         meter.pop("wait")
     elif wait is not None and _hours(wait["since"], r.at) > HOLD_HOURS:
         _settle(meter, wait)  # no km came in time: standing
@@ -298,10 +312,25 @@ def step(meter: dict[str, Any], r: Reading, sizes: Sizes) -> None:
         meter["fuel_raw"] = r.fuel
     mark, liters = _tank(meter, last.get("fuel"), r.fuel, km_waiting, sizes)
     if moved > 0:
-        kwh += float(meter.pop("carry_kwh", 0.0))  # the standby over its cap: it was driving
         since = meter.get("km_at") or last["at"]
+        # the same reading: only the movement sensor says when the car left
+        began = datetime.fromisoformat(last["at"])
+        left = [d[0] for d in _drives(meter, since, r.at) if datetime.fromisoformat(d[0]) > began]
+        if left:
+            until = datetime.fromisoformat(left[0])
+            on = _climate_hours(meter, _soc_since(meter, last, until), until)
+            pre += min(drop_kwh, on * CLIMATE_KW)
+        # the km need their energy, unless the tank says it was petrol
+        need = moved * MIN_EV_PER_100 / 100 if liters <= 0 and "fuel_low" not in meter else 0.0
+        pre = max(0.0, min(pre, kwh - need))
+        kwh -= pre
+        if pre:
+            today = _day(meter, day)
+            for key in ("idle_kwh", "climate_kwh", "pre_kwh"):
+                today[key] = today.get(key, 0.0) + pre
+        kwh += float(meter.pop("carry_kwh", 0.0))  # the standby over its cap: it was driving
         meter["km_at"] = r.at.isoformat()
-        _trip(meter, since, r, moved, bool(meter.pop("charged", False)))
+        _trip(meter, since, r, moved, bool(meter.pop("charged", False)), pre)
         meter["km_moving"] = r.moving
         if waiting and waiting[-1][0] == day:
             waiting[-1] = [day, waiting[-1][1] + moved, _held(waiting[-1]) + kwh]
@@ -314,10 +343,19 @@ def step(meter: dict[str, Any], r: Reading, sizes: Sizes) -> None:
     _divide(meter, day, liters, mark is not None, sizes)
     meter["last"] = _last(r, mark)
     meter["last"]["battery"] = battery
+    if went:
+        meter["soc_at"] = r.at.isoformat()
     meter["last"]["climate"] = r.climate  # what the battery loses next went to the climate
     meter["last"]["moving"] = r.moving
     if r.pos is not None and not r.moving:
         meter["pos"] = list(r.pos)  # where the car stands: the next trip starts there
+
+
+def _soc_since(meter: dict[str, Any], last: dict[str, Any], until: datetime) -> str:
+    """Since when a drop seen now can have built up: the battery is often told late (the climate
+    already off), so from when it was last seen changing, HOLD_HOURS back at most."""
+    seen = datetime.fromisoformat(meter.get("soc_at") or last["at"])
+    return max(seen, until - timedelta(hours=HOLD_HOURS)).isoformat()
 
 
 def _held(entry: list[Any]) -> float:
@@ -376,7 +414,9 @@ def _late(meter: dict[str, Any], day: str, liters: float, sizes: Sizes) -> None:
     into["petrol_km"] -= moved
 
 
-def _trip(meter: dict[str, Any], since: str, r: Reading, km: float, charged: bool) -> None:
+def _trip(
+    meter: dict[str, Any], since: str, r: Reading, km: float, charged: bool, pre: float
+) -> None:
     """The km between two readings, as a leg of a trip. `since`: when the car was last seen at
     the km before. Readings of the battery alone neither end nor start a trip. A leg starts where
     the one before ends, or when the car left again after a stop. Until the car's trip counter
@@ -405,6 +445,7 @@ def _trip(meter: dict[str, Any], since: str, r: Reading, km: float, charged: boo
         start = used[0][0]
     leg: dict[str, Any] = {"start": start, "end": r.at.isoformat(), "km": km, "wait": km}
     leg.update({"ev_km": 0.0, "petrol_km": 0.0, "kwh": 0.0, "l": 0.0, "drive": used})
+    leg["clim_kwh"] = pre
     leg["to_km"] = float(r.odometer or 0.0)
     leg["from_km"] = leg["to_km"] - km
     if meter.get("pos"):
@@ -428,6 +469,7 @@ def _gather(trip: dict[str, Any]) -> None:
     legs = trip["legs"]
     for key in ("km", "wait", "ev_km", "petrol_km", "kwh", "l"):
         trip[key] = sum(leg[key] for leg in legs)
+    trip["clim_kwh"] = sum(leg.get("clim_kwh", 0.0) for leg in legs)
     trip["start"], trip["end"] = legs[0]["start"], legs[-1]["end"]
     drive = {d[0]: list(d) for leg in legs for d in leg.get("drive", [])}
     trip["drive"] = [drive[began] for began in sorted(drive)]
@@ -543,7 +585,9 @@ def _figures(t: dict[str, Any]) -> dict[str, Any]:
         "petrol_km": round(t["petrol_km"], 1),
         "kwh": round(t["kwh"], 2),
         "l": round(t["l"], 2),
+        "clim_kwh": round(t.get("clim_kwh", 0.0), 2),
         "kind": trip_kind(t),
+        **({"cost": round(t["cost"], 2)} if "cost" in t else {}),
     }
 
 
@@ -620,10 +664,37 @@ def trips(
     return out
 
 
-def saw_climate(meter: dict[str, Any]) -> None:
-    """The climate went on: what the battery loses until the next reading went to it."""
-    if "last" in meter:
+def saw_climate(meter: dict[str, Any], at: datetime, on: bool) -> None:
+    """The climate went on or off: the times it was on."""
+    if on and "last" in meter:
         meter["last"]["climate"] = True
+    times: list[list[Any]] = meter.get("climate_on", [])
+    if on == (bool(times) and times[-1][1] is None):
+        return
+    if on:
+        times.append([at.isoformat(), None])
+        del times[:-MAX_DRIVES]
+        meter["climate_on"] = times
+    else:
+        times[-1][1] = at.isoformat()
+
+
+def _climate_hours(meter: dict[str, Any], since: str, until: datetime) -> float:
+    """Hours between `since` and `until` with the climate on and the car not driving."""
+
+    def over(a: datetime, b: datetime, began: str, ended: str | None) -> tuple[datetime, datetime]:
+        first = max(a, datetime.fromisoformat(began))
+        return first, max(first, min(b, datetime.fromisoformat(ended)) if ended else b)
+
+    seconds = 0.0
+    for began, ended in meter.get("climate_on", []):
+        a, b = over(datetime.fromisoformat(since), until, began, ended)
+        part = (b - a).total_seconds()
+        for drive_began, drive_ended in meter.get("drive", []):
+            c, d = over(a, b, drive_began, drive_ended)
+            part -= (d - c).total_seconds()
+        seconds += max(0.0, part)
+    return seconds / 3600
 
 
 def totals(meter: dict[str, Any]) -> dict[str, Any] | None:
@@ -646,6 +717,7 @@ def totals(meter: dict[str, Any]) -> dict[str, Any] | None:
         "l": sum(d["l"] for d in days.values()),
         "idle_kwh": sum(d["idle_kwh"] for d in days.values()),
         "climate_kwh": sum(d["climate_kwh"] for d in days.values()),
+        "pre_kwh": sum(d.get("pre_kwh", 0.0) for d in days.values()),
     }
 
 
@@ -658,6 +730,7 @@ def in_days(meter: dict[str, Any], first: str, last: str) -> dict[str, float]:
         "l": 0.0,
         "idle_kwh": 0.0,
         "climate_kwh": 0.0,
+        "pre_kwh": 0.0,
     }
     for day, values in meter.get("days", {}).items():
         if first <= day <= last:
@@ -738,6 +811,7 @@ def replay(samples: list[tuple[datetime, str, Any]], sizes: Sizes) -> dict[str, 
             continue
         if kind == "climate":
             climate = climate or bool(value)
+            saw_climate(meter, when, bool(value))
         else:
             now[kind] = value
         if group_at is None:

@@ -63,6 +63,7 @@ from .const import (
     CONF_REF_INSURANCE,
     CONF_REF_MAINTENANCE,
     CONF_REF_NAME,
+    CONF_REF_PRICE_SCOPE,
     CONF_REF_PURCHASE,
     CONF_REF_REPAIRS,
     CONF_REF_TAX,
@@ -630,7 +631,11 @@ class CarCostsOptionsFlow(OptionsFlow):
         """Only the fields shown are stored: what belongs to another mode stays as it was."""
         schema = reference_schema(self._current())
         if user_input is not None:
+            price = (CONF_REF_FUEL_PRICE, CONF_REF_FUEL_PRICE_ENTITY)
+            before = [self._current().get(k) for k in price]
             self._store(user_input, schema)
+            if before != [self._current().get(k) for k in price]:
+                return await self.async_step_price_scope()
             return self._save()
         return self.async_show_form(
             step_id=reference_step(self._current()) or "reference",
@@ -641,6 +646,23 @@ class CarCostsOptionsFlow(OptionsFlow):
         self, user_input: dict[str, Any] | None = None
     ) -> ConfigFlowResult:
         return await self.async_step_reference(user_input)
+
+    async def async_step_price_scope(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """A new price of the other car's fuel: from today, or for all the km so far."""
+        if user_input is not None:
+            self._data[CONF_REF_PRICE_SCOPE] = user_input[CONF_REF_PRICE_SCOPE]
+            return self._save()
+        scopes = selector.SelectSelectorConfig(
+            options=["today", "all"],
+            translation_key="price_scope",
+            mode=selector.SelectSelectorMode.LIST,
+        )
+        schema = {
+            vol.Required(CONF_REF_PRICE_SCOPE, default="today"): selector.SelectSelector(scopes)
+        }
+        return self.async_show_form(step_id="price_scope", data_schema=vol.Schema(schema))
 
     async def async_step_purchase(
         self, user_input: dict[str, Any] | None = None

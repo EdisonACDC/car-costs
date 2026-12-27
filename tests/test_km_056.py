@@ -155,24 +155,9 @@ async def test_days_before_the_recorder_are_kept(hass: HomeAssistant, monkeypatc
     assert _readings()  # the sequence the recorder gave
 
 
-async def test_the_tank_the_fills_show_is_proposed_not_set(hass: HomeAssistant) -> None:
-    tracker = await _car(hass, ev_consumption=22, battery_capacity=20, tank_capacity=50)
-    meter: dict[str, Any] = {
-        "fills": [[_at("2026-11-02 10:00").isoformat(), 60.0],
-                  [_at("2026-11-09 10:00").isoformat(), 50.0]]
-    }  # fmt: skip
-    tracker.data["log"] = [
-        {"id": "a", "kind": "refuel", "date": "2026-11-02", "liters": 24.0},
-        {"id": "b", "kind": "refuel", "date": "2026-11-09", "liters": 20.0},
-    ]
-    assert tracker.measured_tank(meter) == 40
-    assert tracker.measured_tank({"fills": meter["fills"][:1]}) is None  # one is not enough
-    assert tracker._num("tank_capacity") == 50
-
-
 def test_a_fill_is_remembered_with_its_jump() -> None:
     meter = _run([("08:00", 5000, 50, 20), ("08:05", 5000, 50, 60), ("08:10", 5000, 50, 90)])
-    assert [jump for _when, jump in meter["fills"]] == [70]
+    assert [jump for _when, jump, _level in meter["fills"]] == [70]
 
 
 def _with(rows, motion=(), counter=None) -> dict[str, Any]:

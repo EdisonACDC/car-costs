@@ -69,6 +69,7 @@ SERVICES = {
     "set_station_penalty": EDIT,
     "set_home_place": EDIT,
     "delete_home_place": EDIT,
+    "mark_home_charges": EDIT,
     "save_charge_qr": EDIT,
     "remove_charge_qr": EDIT,
     "set_charge_qr_options": EDIT,

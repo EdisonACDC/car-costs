@@ -15,6 +15,7 @@ from typing import Any
 from homeassistant.util import dt as dt_util
 
 from .const import (
+    COMPARE_OLD,
     CONF_EXTRA_INVESTMENT,
     CONF_NEW_DEPRECIATION,
     CONF_NEW_INSURANCE,
@@ -23,6 +24,7 @@ from .const import (
     CONF_NEW_MAINTENANCE_DUE,
     CONF_NEW_TAX,
     CONF_NEW_TAX_DUE,
+    CONF_OLD_CAR_SALE_PRICE,
     CONF_OWN_YEARS,
     CONF_PURCHASE_PRICE,
     CONF_SHOW_TCO,
@@ -82,14 +84,17 @@ def tco(values: dict[str, Any], s: Summary, plan: dict[str, Any] | None) -> dict
         values.get(CONF_NEW_DEPRECIATION)
     )
     fixed_so_far = fixed * s.days / 365
-    if plan is not None:
-        purchase, how = float(plan["own_out"]), "plan"
-    elif _number(values.get(CONF_NEW_DEPRECIATION)) > 0:
+    if _number(values.get(CONF_NEW_DEPRECIATION)) > 0 and plan is None:
         purchase, how = 0.0, "depreciation"
     else:
+        # what the car costs, less the old one sold, over the years it is kept: never what has
+        # been paid so far over the days gone (a down payment in the first month)
         years = _number(values.get(CONF_OWN_YEARS)) or 8
         price = _number(values.get(CONF_PURCHASE_PRICE))
-        price += _number(values.get(CONF_EXTRA_INVESTMENT))
+        old = _number(values.get(CONF_OLD_CAR_SALE_PRICE))
+        if plan is not None:
+            price, old = float(plan["total"]) or price, max(float(plan["old_car"]), old)
+        price = max(0.0, price + _number(values.get(CONF_EXTRA_INVESTMENT)) - old)
         purchase, how = price * s.days / (years * 365), "spread"
     total = s.energy_cost + fixed_so_far + purchase
     return {
@@ -114,6 +119,8 @@ def of(tracker: CarCostTracker, s: Summary, plan: dict[str, Any] | None) -> dict
         CONF_SHOW_TCO,
     ]
     values = {k: tracker.opt(k) for k in keys}
+    if tracker.compare == COMPARE_OLD:
+        values[CONF_OLD_CAR_SALE_PRICE] = tracker.opt(CONF_OLD_CAR_SALE_PRICE)
     return {
         "next_fixed": next_fixed(values, dt_util.now().date()),
         "tco": tco(values, s, plan),

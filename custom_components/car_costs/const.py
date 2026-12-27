@@ -53,6 +53,7 @@ CONF_REF_FUEL = "ref_fuel"
 CONF_REF_CONSUMPTION = "ref_consumption"
 CONF_REF_FUEL_PRICE = "ref_fuel_price"
 CONF_REF_FUEL_PRICE_ENTITY = "ref_fuel_price_entity"
+CONF_REF_PRICE_SCOPE = "ref_price_scope"  # a new price: from today, or for all the km
 CONF_OLD_CAR_SALE_PRICE = "old_car_sale_price"
 
 # What is the car compared with (0.5.0b10). Missing: an installation from before, with its old car.
@@ -105,6 +106,7 @@ CONF_PAY_BALLOON_OLD = "pay_balloon_old"
 SERVICE_SET_PAYMENT = "set_payment_plan"
 SERVICE_SET_HOME_PLACE = "set_home_place"
 SERVICE_DELETE_HOME_PLACE = "delete_home_place"
+SERVICE_MARK_HOME_CHARGES = "mark_home_charges"
 
 # --- yearly fixed costs --------------------------------------------------
 CONF_NEW_TAX = "new_tax"

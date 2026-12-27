@@ -3,7 +3,7 @@
  * Assistant: the app gets names and prices only. */
 
 import { apiJson, LoginRequired } from "./auth.js?v=__VERSION__";
-import { t, num, symbol } from "./i18n.js?v=__VERSION__";
+import { t, num, symbol, dateLabel } from "./i18n.js?v=__VERSION__";
 import { $, esc, buzz, toast, openSheet, errorText, confirmDialog, parseNum } from "./ui.js?v=__VERSION__";
 
 let ctx; // { state, relogin, refresh }
@@ -30,25 +30,26 @@ export function tapHomePlaces(el) {
 
 async function service(name, data) {
   try {
-    await apiJson(`/api/services/car_costs/${name}`, {
+    return (await apiJson(`/api/services/car_costs/${name}${name === "set_home_place" ? "?return_response" : ""}`, {
       method: "POST", headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ config_entry_id: ctx.state.entry, ...data }),
-    });
+    })) || true;
   } catch (e) {
     if (e instanceof LoginRequired) ctx.relogin(); else toast(t("save_error", { msg: errorText(e.message) }));
     return false;
   }
-  return true;
 }
 
 function openPlace(place) {
   buzz(5);
   const ov = ctx.state.ov;
-  // where it is: kept as it is, where the car is now, or a zone of Home Assistant
+  // where it is: kept as it is, where the car is now, a zone, or where a charge was made
   const where = [
     ...(place ? [["", t("hp_keep")]] : []),
     ...(ov.car_position ? [["car", `🚗 ${t("hp_car")}`]] : []),
     ...(ov.zones || []).map((z) => [z.id, `📍 ${z.name}`]),
+    ...(ov.entries || []).filter((e) => e.kind === "charge" && e.location !== "home" && e.latitude != null).slice(0, 20)
+      .map((e) => [`entry:${e.id}`, `🔌 ${[dateLabel(e.date), e.station, `${num(e.kwh, 1)} kWh`].filter(Boolean).join(" · ")}`]),
   ];
   const sheet = openSheet(`<h2>${esc(t(place ? "hp_edit" : "hp_new"))}</h2>
     <form class="form" id="placeform" novalidate>
@@ -73,8 +74,16 @@ function openPlace(place) {
     if (bad.length) { buzz([20, 30, 20]); toast(t("err_required")); return; }
     const data = { name, price: cost };
     if (place) data.place_id = place.id;
-    if (from === "car") data.from_car = true; else if (from) data.zone = from;
-    if (await service("set_home_place", data)) await done();
+    if (from === "car") data.from_car = true;
+    else if (from.startsWith("entry:")) data.from_entry = from.slice(6);
+    else if (from) data.zone = from;
+    const saved = await service("set_home_place", data);
+    if (!saved) return;
+    await done();
+    const { past, place: made } = saved.service_response || {};
+    if (past > 0 && await confirmDialog({ title: t("hp_past_q", { n: past }), text: t("hp_past_t"), ok: t("hp_past_ok") })) {
+      if (await service("mark_home_charges", { place_id: made.id })) await done();
+    }
   };
   const del = $("#place-delete", sheet.el);
   if (del) del.onclick = async () => {

@@ -42,7 +42,7 @@ const DICT = {
     breakeven: "pareggio ~ {when}", breakeven_reached: "pareggio raggiunto 🎉", breakeven_unknown: "pareggio non ancora prevedibile",
     same_km: "Stessi {km} km", per100: "{a} /100 km invece di {b}", ev_share: "~{pct}% dei km in elettrico (stima)",
     tile_fuel: "benzina", tile_power: "corrente", tile_fixed: "costi fissi", tile_month: "al mese",
-    tile_fuel_sub: "{l} L · {c} L/100", tile_power_sub: "{kwh} kWh", of_home: "di cui casa {kwh} kWh",
+    tile_fuel_sub: "{l} L comprati · {c} L/100", tile_power_sub: "{kwh} kWh dalla presa", of_home: "di cui casa {kwh} kWh",
     spend_month: "Spesa al mese", legend_new: "{name}", legend_old: "{name}",
     last_moves: "Ultimi movimenti", all: "Tutti", no_moves: "Ancora nessun movimento. Tocca ＋ per iniziare.",
     f_all: "Tutto", f_fuel: "Benzina", f_charges: "Ricariche", f_home: "Casa", search: "Cerca distributore", month_total: "Totale",
@@ -115,7 +115,7 @@ const DICT = {
     breakeven: "Break-even ~ {when}", breakeven_reached: "Break-even erreicht 🎉", breakeven_unknown: "Break-even noch nicht absehbar",
     same_km: "Gleiche {km} km", per100: "{a} /100 km statt {b}", ev_share: "~{pct}% der km elektrisch (Schätzung)",
     tile_fuel: "Benzin", tile_power: "Strom", tile_fixed: "Fixkosten", tile_month: "pro Monat",
-    tile_fuel_sub: "{l} L · {c} L/100", tile_power_sub: "{kwh} kWh", of_home: "davon zu Hause {kwh} kWh",
+    tile_fuel_sub: "{l} L gekauft · {c} L/100", tile_power_sub: "{kwh} kWh aus der Steckdose", of_home: "davon zu Hause {kwh} kWh",
     spend_month: "Ausgaben pro Monat", legend_new: "{name}", legend_old: "{name}",
     last_moves: "Letzte Buchungen", all: "Alle", no_moves: "Noch keine Buchungen. Tippe auf ＋, um zu starten.",
     f_all: "Alle", f_fuel: "Benzin", f_charges: "Laden", f_home: "Zu Hause", search: "Tankstelle suchen", month_total: "Summe",
@@ -188,7 +188,7 @@ const DICT = {
     breakeven: "break-even ~ {when}", breakeven_reached: "break-even reached 🎉", breakeven_unknown: "break-even not predictable yet",
     same_km: "Same {km} km", per100: "{a} /100 km instead of {b}", ev_share: "~{pct}% of km electric (estimate)",
     tile_fuel: "fuel", tile_power: "electricity", tile_fixed: "fixed costs", tile_month: "per month",
-    tile_fuel_sub: "{l} L · {c} L/100", tile_power_sub: "{kwh} kWh", of_home: "of which home {kwh} kWh",
+    tile_fuel_sub: "{l} L bought · {c} L/100", tile_power_sub: "{kwh} kWh from the socket", of_home: "of which home {kwh} kWh",
     spend_month: "Spending per month", legend_new: "{name}", legend_old: "{name}",
     last_moves: "Latest entries", all: "All", no_moves: "No entries yet. Tap ＋ to start.",
     f_all: "All", f_fuel: "Fuel", f_charges: "Charges", f_home: "Home", search: "Search station", month_total: "Total",
@@ -261,7 +261,7 @@ const DICT = {
     breakeven: "návratnost ~ {when}", breakeven_reached: "návratnosti dosaženo 🎉", breakeven_unknown: "návratnost zatím nelze odhadnout",
     same_km: "Stejných {km} km", per100: "{a} /100 km místo {b}", ev_share: "~{pct}% km na elektřinu (odhad)",
     tile_fuel: "palivo", tile_power: "elektřina", tile_fixed: "pevné náklady", tile_month: "měsíčně",
-    tile_fuel_sub: "{l} L · {c} L/100", tile_power_sub: "{kwh} kWh", of_home: "z toho doma {kwh} kWh",
+    tile_fuel_sub: "{l} L koupeno · {c} L/100", tile_power_sub: "{kwh} kWh ze zásuvky", of_home: "z toho doma {kwh} kWh",
     spend_month: "Výdaje za měsíc", legend_new: "{name}", legend_old: "{name}",
     last_moves: "Poslední záznamy", all: "Vše", no_moves: "Zatím žádné záznamy. Začněte klepnutím na ＋.",
     f_all: "Vše", f_fuel: "Palivo", f_charges: "Nabíjení", f_home: "Doma", search: "Hledat stanici", month_total: "Celkem",
@@ -1151,6 +1151,7 @@ Object.assign(DICT.it, {
   real_cost: "Costo reale dei km fatti",
   real_tank: "In serbatoio",
   real_battery: "In batteria",
+  real_delivered: "Già nell'auto alla consegna (non pagata)",
   spend_month: "Costo dei km al mese",
   ch_spend: "Costo dei km al mese",
   incl_energy: "L'energia usata per i km (registrata più la ricarica a casa dalla presa), al prezzo medio pagato. Quella ancora in serbatoio o in batteria non conta.",
@@ -1160,6 +1161,7 @@ Object.assign(DICT.de, {
   real_cost: "Echte Kosten der gefahrenen km",
   real_tank: "Im Tank",
   real_battery: "In der Batterie",
+  real_delivered: "Bei Übergabe schon im Auto (nicht bezahlt)",
   spend_month: "Kosten der km pro Monat",
   ch_spend: "Kosten der km pro Monat",
   incl_energy: "Die für die km verbrauchte Energie (erfasst plus Laden zu Hause laut Steckdose) zum bezahlten Durchschnittspreis. Was noch im Tank oder Akku ist, zählt nicht.",
@@ -1169,6 +1171,7 @@ Object.assign(DICT.en, {
   real_cost: "Real cost of the km driven",
   real_tank: "In the tank",
   real_battery: "In the battery",
+  real_delivered: "Already in the car at delivery (not paid)",
   spend_month: "Cost of the km per month",
   ch_spend: "Cost of the km per month",
   incl_energy: "The energy the km used (logged, plus home charging read from the plug) at the average price paid. What is still in the tank or battery does not count.",
@@ -1178,6 +1181,7 @@ Object.assign(DICT.cs, {
   real_cost: "Skutečné náklady na ujeté km",
   real_tank: "V nádrži",
   real_battery: "V baterii",
+  real_delivered: "V autě už při převzetí (neplaceno)",
   spend_month: "Náklady na km za měsíc",
   ch_spend: "Náklady na km za měsíc",
   incl_energy: "Energie spotřebovaná na ujeté km (zaznamenaná plus domácí nabíjení ze zásuvky) za průměrnou zaplacenou cenu. Co je ještě v nádrži nebo baterii, se nepočítá.",
@@ -1305,25 +1309,21 @@ Object.assign(DICT.cs, {
 
 // what is not counted, and support
 Object.assign(DICT.it, {
-  from_before_none: "Prima, {km} km: corrente non contata",
   from_trips: "media degli ultimi viaggi",
   ev_share_unknown: "km in elettrico: non misurati",
   s_coffee: "☕ Offrimi un caffè",
 });
 Object.assign(DICT.de, {
-  from_before_none: "Davor, {km} km: Strom nicht gezählt",
   from_trips: "Mittel der letzten Fahrten",
   ev_share_unknown: "elektrische km: nicht gemessen",
   s_coffee: "☕ Spendier mir einen Kaffee",
 });
 Object.assign(DICT.en, {
-  from_before_none: "Before, {km} km: electricity not counted",
   from_trips: "mean of the last trips",
   ev_share_unknown: "electric km: not measured",
   s_coffee: "☕ Buy me a coffee",
 });
 Object.assign(DICT.cs, {
-  from_before_none: "Předtím, {km} km: elektřina nezapočtena",
   from_trips: "průměr posledních jízd",
   ev_share_unknown: "elektrické km: neměřeno",
   s_coffee: "☕ Pozvěte mě na kávu",
@@ -2946,10 +2946,10 @@ Object.assign(DICT.en, { place_city: "city", place_village: "village", place_dis
 Object.assign(DICT.cs, { place_city: "město", place_village: "obec", place_district: "čtvrť", place_locality: "místo", place_province: "provincie", place_region: "kraj", place_country: "stát", place_street: "ulice", place_address: "adresa" });
 
 // 051b2: the measured km apart from the estimate, the periods and the trips
-Object.assign(DICT.it, { km_since_measured: "Dal {date} (misurato)", km_pct_ev: "{pct} % elettrico", km_before_est: "Prima delle letture (stima): {km}", km_total_line: "Totale da quando hai l'auto: {km} km · {pct} % elettrico", km_per_week: "Questa settimana", km_per_month: "Questo mese", km_per_all: "Da sempre", km_per_pct: "% elettrico", km_per_kwh: "kWh usati", km_per_l: "Litri usati", km_per_cost: "Costo", km_per_est: "In più, stimati prima delle letture: {km}", km_pill_since: "dal {date}: {pct} % elettrico", vs_km_split: "{m} km misurati · {e} km stimati prima delle letture", trips_title: "Viaggi", trip_ev: "elettrico", trip_petrol: "benzina", trip_mixed: "misto", trip_unknown: "in attesa dei dati della batteria" });
-Object.assign(DICT.de, { km_since_measured: "Seit {date} (gemessen)", km_pct_ev: "{pct} % elektrisch", km_before_est: "Vor den Daten (Schätzung): {km}", km_total_line: "Gesamt seit du das Auto hast: {km} km · {pct} % elektrisch", km_per_week: "Diese Woche", km_per_month: "Diesen Monat", km_per_all: "Seit Beginn", km_per_pct: "% elektrisch", km_per_kwh: "kWh verbraucht", km_per_l: "Liter verbraucht", km_per_cost: "Kosten", km_per_est: "Dazu geschätzt vor den Daten: {km}", km_pill_since: "seit {date}: {pct} % elektrisch", vs_km_split: "{m} km gemessen · {e} km vor den Daten geschätzt", trips_title: "Fahrten", trip_ev: "elektrisch", trip_petrol: "Benzin", trip_mixed: "gemischt", trip_unknown: "wartet auf die Akkudaten" });
-Object.assign(DICT.en, { km_since_measured: "Since {date} (measured)", km_pct_ev: "{pct} % electric", km_before_est: "Before the readings (estimate): {km}", km_total_line: "Total since you have the car: {km} km · {pct} % electric", km_per_week: "This week", km_per_month: "This month", km_per_all: "Since always", km_per_pct: "% electric", km_per_kwh: "kWh used", km_per_l: "Litres used", km_per_cost: "Cost", km_per_est: "Plus, estimated before the readings: {km}", km_pill_since: "since {date}: {pct} % electric", vs_km_split: "{m} km measured · {e} km estimated before the readings", trips_title: "Trips", trip_ev: "electric", trip_petrol: "petrol", trip_mixed: "mixed", trip_unknown: "waiting for the battery data" });
-Object.assign(DICT.cs, { km_since_measured: "Od {date} (změřeno)", km_pct_ev: "{pct} % na elektřinu", km_before_est: "Před údaji z auta (odhad): {km}", km_total_line: "Celkem od pořízení auta: {km} km · {pct} % na elektřinu", km_per_week: "Tento týden", km_per_month: "Tento měsíc", km_per_all: "Od začátku", km_per_pct: "% na elektřinu", km_per_kwh: "Spotřeba kWh", km_per_l: "Spotřeba litrů", km_per_cost: "Cena", km_per_est: "Navíc odhadnuto před údaji: {km}", km_pill_since: "od {date}: {pct} % na elektřinu", vs_km_split: "{m} km změřeno · {e} km odhadnuto před údaji", trips_title: "Jízdy", trip_ev: "na elektřinu", trip_petrol: "na benzín", trip_mixed: "smíšená", trip_unknown: "čeká na údaje baterie" });
+Object.assign(DICT.it, { km_since_measured: "Dal {date} (misurato)", km_pct_ev: "{pct} % elettrico", km_before_est: "Prima delle letture (stima): {km}", km_total_line: "Totale da quando hai l'auto: {km} km · {pct} % elettrico", km_per_week: "Questa settimana", km_per_month: "Questo mese", km_per_all: "Da sempre", km_per_pct: "% elettrico", km_per_kwh: "Corrente dalla batteria", km_per_l: "Litri usati", km_per_cost: "Costo", km_per_est: "In più, stimati prima delle letture: {km}", km_per_est_in: "Di cui stimati prima delle letture: {km}", km_pill_since: "dal {date}: {pct} % elettrico", vs_km_split: "{m} km misurati · {e} km stimati prima delle letture", trips_title: "Viaggi", trip_ev: "elettrico", trip_petrol: "benzina", trip_mixed: "misto", trip_unknown: "in attesa dei dati della batteria" });
+Object.assign(DICT.de, { km_since_measured: "Seit {date} (gemessen)", km_pct_ev: "{pct} % elektrisch", km_before_est: "Vor den Daten (Schätzung): {km}", km_total_line: "Gesamt seit du das Auto hast: {km} km · {pct} % elektrisch", km_per_week: "Diese Woche", km_per_month: "Diesen Monat", km_per_all: "Seit Beginn", km_per_pct: "% elektrisch", km_per_kwh: "Strom aus der Batterie", km_per_l: "Liter verbraucht", km_per_cost: "Kosten", km_per_est: "Dazu geschätzt vor den Daten: {km}", km_per_est_in: "Davon vor den Daten geschätzt: {km}", km_pill_since: "seit {date}: {pct} % elektrisch", vs_km_split: "{m} km gemessen · {e} km vor den Daten geschätzt", trips_title: "Fahrten", trip_ev: "elektrisch", trip_petrol: "Benzin", trip_mixed: "gemischt", trip_unknown: "wartet auf die Akkudaten" });
+Object.assign(DICT.en, { km_since_measured: "Since {date} (measured)", km_pct_ev: "{pct} % electric", km_before_est: "Before the readings (estimate): {km}", km_total_line: "Total since you have the car: {km} km · {pct} % electric", km_per_week: "This week", km_per_month: "This month", km_per_all: "Since always", km_per_pct: "% electric", km_per_kwh: "Power from the battery", km_per_l: "Litres used", km_per_cost: "Cost", km_per_est: "Plus, estimated before the readings: {km}", km_per_est_in: "Of which estimated before the readings: {km}", km_pill_since: "since {date}: {pct} % electric", vs_km_split: "{m} km measured · {e} km estimated before the readings", trips_title: "Trips", trip_ev: "electric", trip_petrol: "petrol", trip_mixed: "mixed", trip_unknown: "waiting for the battery data" });
+Object.assign(DICT.cs, { km_since_measured: "Od {date} (změřeno)", km_pct_ev: "{pct} % na elektřinu", km_before_est: "Před údaji z auta (odhad): {km}", km_total_line: "Celkem od pořízení auta: {km} km · {pct} % na elektřinu", km_per_week: "Tento týden", km_per_month: "Tento měsíc", km_per_all: "Od začátku", km_per_pct: "% na elektřinu", km_per_kwh: "Elektřina z baterie", km_per_l: "Spotřeba litrů", km_per_cost: "Cena", km_per_est: "Navíc odhadnuto před údaji: {km}", km_per_est_in: "Z toho odhadnuto před údaji: {km}", km_pill_since: "od {date}: {pct} % na elektřinu", vs_km_split: "{m} km změřeno · {e} km odhadnuto před údaji", trips_title: "Jízdy", trip_ev: "na elektřinu", trip_petrol: "na benzín", trip_mixed: "smíšená", trip_unknown: "čeká na údaje baterie" });
 Object.assign(DICT.it, { al_quiet_from: "Dalle", al_quiet_to: "Alle" });
 Object.assign(DICT.de, { al_quiet_from: "Von", al_quiet_to: "Bis" });
 Object.assign(DICT.en, { al_quiet_from: "From", al_quiet_to: "To" });
@@ -3006,7 +3006,15 @@ Object.assign(DICT.it, {"f_icon": "Icona", "icon_none": "Automatica", "icon_mum"
 Object.assign(DICT.de, {"f_icon": "Symbol", "icon_none": "Automatisch", "icon_mum": "Mama", "icon_friends": "Freunde", "icon_family": "Familie", "icon_work": "Arbeit", "icon_holiday": "Urlaub", "icon_house": "Zweites Zuhause", "icon_star": "Favorit"});
 Object.assign(DICT.en, {"f_icon": "Icon", "icon_none": "Automatic", "icon_mum": "Mum", "icon_friends": "Friends", "icon_family": "Family", "icon_work": "Work", "icon_holiday": "Holiday", "icon_house": "Other home", "icon_star": "Favourite"});
 Object.assign(DICT.cs, {"f_icon": "Ikona", "icon_none": "Automaticky", "icon_mum": "Máma", "icon_friends": "Přátelé", "icon_family": "Rodina", "icon_work": "Práce", "icon_holiday": "Dovolená", "icon_house": "Druhý domov", "icon_star": "Oblíbené"});
-Object.assign(DICT.it, {"trip_home": "Casa", "trip_towns": "Per vedere le località, attiva l'opzione dell'indirizzo approssimato dell'auto", "trip_drive": "Guida: {time}", "trip_stops": "Soste: {n}", "trip_approx": "Orari approssimati: l'auto non dice quando è partita.", "trip_check": "Da controllare: l'auto indica {car} L, qui risultano {ours} L.", "tank_measured": "I pieni indicano un serbatoio di circa {l} L: controlla la capacità nelle opzioni dell'integrazione."});
-Object.assign(DICT.de, {"trip_home": "Zuhause", "trip_towns": "Für Ortsnamen die Option „ungefähre Adresse des Autos“ einschalten", "trip_drive": "Fahrzeit: {time}", "trip_stops": "Pausen: {n}", "trip_approx": "Zeiten ungefähr: Das Auto meldet nicht, wann es losfuhr.", "trip_check": "Bitte prüfen: Das Auto nennt {car} L, hier sind es {ours} L.", "tank_measured": "Die Tankfüllungen sprechen für einen Tank von etwa {l} L: Prüfe die Größe in den Optionen der Integration."});
-Object.assign(DICT.en, {"trip_home": "Home", "trip_towns": "To see town names, turn on the option for the car's approximate address", "trip_drive": "Driving: {time}", "trip_stops": "Stops: {n}", "trip_approx": "Times are approximate: the car does not say when it left.", "trip_check": "To check: the car says {car} L, here it is {ours} L.", "tank_measured": "The fills point to a tank of about {l} L: check the size in the integration's options."});
-Object.assign(DICT.cs, {"trip_home": "Doma", "trip_towns": "Pro názvy obcí zapněte možnost přibližné adresy auta", "trip_drive": "Jízda: {time}", "trip_stops": "Zastávky: {n}", "trip_approx": "Časy jsou přibližné: auto neříká, kdy vyjelo.", "trip_check": "Ke kontrole: auto uvádí {car} L, tady vychází {ours} L.", "tank_measured": "Plné nádrže ukazují na objem asi {l} L: zkontrolujte velikost v možnostech integrace."});
+Object.assign(DICT.it, {"trip_home": "Casa", "trip_clim": "+ {kwh} kWh clima prima di partire", "trip_towns": "Per vedere le località, attiva l'opzione dell'indirizzo approssimato dell'auto", "trip_drive": "Guida: {time}", "trip_stops": "Soste: {n}", "trip_approx": "Orari approssimati: l'auto non dice quando è partita.", "trip_check": "Da controllare: l'auto indica {car} L, qui risultano {ours} L."});
+Object.assign(DICT.de, {"trip_home": "Zuhause", "trip_clim": "+ {kwh} kWh Klima vor der Abfahrt", "trip_towns": "Für Ortsnamen die Option „ungefähre Adresse des Autos“ einschalten", "trip_drive": "Fahrzeit: {time}", "trip_stops": "Pausen: {n}", "trip_approx": "Zeiten ungefähr: Das Auto meldet nicht, wann es losfuhr.", "trip_check": "Bitte prüfen: Das Auto nennt {car} L, hier sind es {ours} L."});
+Object.assign(DICT.en, {"trip_home": "Home", "trip_clim": "+ {kwh} kWh climate before leaving", "trip_towns": "To see town names, turn on the option for the car's approximate address", "trip_drive": "Driving: {time}", "trip_stops": "Stops: {n}", "trip_approx": "Times are approximate: the car does not say when it left.", "trip_check": "To check: the car says {car} L, here it is {ours} L."});
+Object.assign(DICT.cs, {"trip_home": "Doma", "trip_clim": "+ {kwh} kWh klimatizace před odjezdem", "trip_towns": "Pro názvy obcí zapněte možnost přibližné adresy auta", "trip_drive": "Jízda: {time}", "trip_stops": "Zastávky: {n}", "trip_approx": "Časy jsou přibližné: auto neříká, kdy vyjelo.", "trip_check": "Ke kontrole: auto uvádí {car} L, tady vychází {ours} L."});
+Object.assign(DICT.it, { km_unassigned: "non assegnato", ref_price_used: "Prezzo usato: {price} al litro, dal {date}", fixed_not_included: "Assicurazione e manutenzione non incluse", add_them: "Aggiungile", s_prices_edit: "Cambia i prezzi", s_prices_where: "Si apre l'integrazione: ⚙️ Configura → ⚡ Energia per la corrente, ⚖️ Confronto per il carburante." });
+Object.assign(DICT.de, { km_unassigned: "nicht zugeordnet", ref_price_used: "Verwendeter Preis: {price} pro Liter, seit {date}", fixed_not_included: "Versicherung und Wartung nicht enthalten", add_them: "Ergänzen", s_prices_edit: "Preise ändern", s_prices_where: "Öffnet die Integration: ⚙️ Konfigurieren → ⚡ Energie für Strom, ⚖️ Vergleich für Kraftstoff." });
+Object.assign(DICT.en, { km_unassigned: "not assigned", ref_price_used: "Price used: {price} per litre, since {date}", fixed_not_included: "Insurance and maintenance not included", add_them: "Add them", s_prices_edit: "Change the prices", s_prices_where: "Opens the integration: ⚙️ Configure → ⚡ Energy for electricity, ⚖️ Comparison for fuel." });
+Object.assign(DICT.cs, { km_unassigned: "nepřiřazeno", ref_price_used: "Použitá cena: {price} za litr, od {date}", fixed_not_included: "Pojištění a údržba nejsou zahrnuty", add_them: "Doplnit", s_prices_edit: "Změnit ceny", s_prices_where: "Otevře integraci: ⚙️ Nastavit → ⚡ Energie pro elektřinu, ⚖️ Srovnání pro palivo." });
+Object.assign(DICT.it, { odd_price: "prezzo diverso dal solito: controlla", k_works: "funziona", k_invalid: "chiave non valida", k_twice_q: "Salvare la stessa chiave due volte?", k_twice_t: "Un altro servizio ha già questa chiave: ogni servizio dà la sua.", hp_past_q: "{n} ricariche passate sono state fatte qui: segnarle di casa?", hp_past_t: "kWh e costi restano quelli salvati.", hp_past_ok: "Segna di casa" });
+Object.assign(DICT.de, { odd_price: "Preis anders als sonst: bitte prüfen", k_works: "funktioniert", k_invalid: "Schlüssel ungültig", k_twice_q: "Denselben Schlüssel zweimal speichern?", k_twice_t: "Ein anderer Dienst hat diesen Schlüssel schon: jeder Dienst vergibt seinen eigenen.", hp_past_q: "{n} frühere Ladungen waren hier: als Zuhause markieren?", hp_past_t: "kWh und Kosten bleiben wie gespeichert.", hp_past_ok: "Als Zuhause markieren" });
+Object.assign(DICT.en, { odd_price: "price unlike the usual: check it", k_works: "works", k_invalid: "invalid key", k_twice_q: "Save the same key twice?", k_twice_t: "Another service already has this key: each service gives its own.", hp_past_q: "{n} past charges were made here: mark them as home?", hp_past_t: "Their kWh and costs stay as saved.", hp_past_ok: "Mark as home" });
+Object.assign(DICT.cs, { odd_price: "cena jiná než obvykle: zkontrolujte", k_works: "funguje", k_invalid: "neplatný klíč", k_twice_q: "Uložit stejný klíč dvakrát?", k_twice_t: "Tento klíč už má jiná služba: každá služba vydává vlastní.", hp_past_q: "Zde proběhlo dřívějších nabíjení: {n}. Označit jako domácí?", hp_past_t: "kWh a náklady zůstávají.", hp_past_ok: "Označit jako domácí" });

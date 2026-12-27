@@ -259,6 +259,13 @@
           "currency": "Currency (units and labels only: saved amounts are not converted)",
           "show_tco": "Show the total cost of ownership (energy + fixed costs + purchase)"
         }
+      },
+      "price_scope": {
+        "title": "New price of the other car's fuel",
+        "description": "Use this price from today (the km already driven keep their price) or for the whole period?",
+        "data": {
+          "ref_price_scope": "When"
+        }
       }
     },
     "error": {
@@ -299,6 +306,12 @@
         "none": "Only what my car costs (no comparison)",
         "old_car": "Compared with my old car (savings, payback, break-even)",
         "reference": "Compared with a reference car (what I would have spent with it)"
+      }
+    },
+    "price_scope": {
+      "options": {
+        "today": "From today",
+        "all": "For the whole period"
       }
     }
   },
@@ -1061,6 +1074,10 @@
         "longitude": {
           "name": "Longitude",
           "description": "Longitude"
+        },
+        "from_entry": {
+          "name": "Charge of the register",
+          "description": "Or take the position where a saved charge was made (its ID)."
         }
       }
     },
@@ -1075,6 +1092,20 @@
         "place_id": {
           "name": "Place",
           "description": "The place to change; empty to add one."
+        }
+      }
+    },
+    "mark_home_charges": {
+      "name": "Mark past charges as home",
+      "description": "The past charges made at a home place count as home; their kWh and costs stay as saved.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Car",
+          "description": "Needed only if you track more than one car."
+        },
+        "place_id": {
+          "name": "Place",
+          "description": "The place to change."
         }
       }
     }

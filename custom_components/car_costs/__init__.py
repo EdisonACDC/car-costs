@@ -43,6 +43,7 @@ from . import (
     homeplaces,
     keys,
     kmmeter,
+    names,
     ownership,
     parking,
     payment,
@@ -106,6 +107,7 @@ from .const import (
     SERVICE_DELETE_CARD,
     SERVICE_DELETE_ENTRY,
     SERVICE_DELETE_HOME_PLACE,
+    SERVICE_MARK_HOME_CHARGES,
     SERVICE_REMOVE_CHARGE_QR,
     SERVICE_REPORT_QR_READ,
     SERVICE_SAVE_CHARGE_QR,
@@ -306,12 +308,14 @@ HOME_PLACE_SCHEMA = vol.Schema(
         vol.Required("price"): vol.All(vol.Coerce(float), vol.Range(min=0, max=1000)),
         # where it is: where the car is now, a zone of Home Assistant, or coordinates
         vol.Optional("from_car"): cv.boolean,
+        vol.Optional("from_entry"): cv.string,  # where a charge of the register was made
         vol.Optional("zone"): cv.entity_domain("zone"),
         vol.Inclusive("latitude", "place"): cv.latitude,
         vol.Inclusive("longitude", "place"): cv.longitude,
     }
 )
 DELETE_HOME_PLACE_SCHEMA = vol.Schema({**_BASE, vol.Required("place_id"): cv.string})
+MARK_HOME_SCHEMA = DELETE_HOME_PLACE_SCHEMA
 DELETE_SCHEMA = vol.Schema({**_BASE, vol.Required(ATTR_ENTRY_ID): cv.string})
 _NULLABLE_TEXT = vol.Any(None, cv.string)
 UPDATE_SCHEMA = vol.Schema(
@@ -751,7 +755,12 @@ def _register_services(hass: HomeAssistant) -> None:
         tracker = get_tracker(hass, d.get(ATTR_CONFIG_ENTRY_ID))
         position: tuple[float, float] | None = None
         try:
-            if d.get("from_car"):
+            if entry_id := d.get("from_entry"):
+                made = next((e for e in tracker.data["log"] if e["id"] == entry_id), None)
+                if made is None or made.get("latitude") is None:
+                    raise ValueError("place_no_position")
+                position = (made["latitude"], made["longitude"])
+            elif d.get("from_car"):
                 position = _parked_at(tracker)
             elif zone := d.get("zone"):
                 state = hass.states.get(zone)
@@ -766,7 +775,22 @@ def _register_services(hass: HomeAssistant) -> None:
                 translation_domain=DOMAIN, translation_key=str(err)
             ) from None
         tracker.changed()
-        return {"place": {k: item[k] for k in ("id", "name", "price")}}
+        return {
+            "place": {k: item[k] for k in ("id", "name", "price")},
+            "past": len(homeplaces.past(tracker.data["log"], item)),
+        }
+
+    async def mark_home_charges(call: ServiceCall) -> None:
+        """The past charges made at a home place count as home; kWh and costs stay as saved."""
+        tracker = get_tracker(hass, call.data.get(ATTR_CONFIG_ENTRY_ID))
+        place = homeplaces.by_id(tracker.data, call.data["place_id"])
+        if place is None:
+            raise ServiceValidationError(
+                translation_domain=DOMAIN, translation_key="place_not_found"
+            )
+        for entry in homeplaces.past(tracker.data["log"], place):
+            entry["location"], entry["place"] = LOCATION_HOME, place["name"]
+        tracker.changed()
 
     async def delete_home_place(call: ServiceCall) -> None:
         tracker = get_tracker(hass, call.data.get(ATTR_CONFIG_ENTRY_ID))
@@ -899,6 +923,9 @@ def _register_services(hass: HomeAssistant) -> None:
     hass.services.async_register(
         DOMAIN, SERVICE_DELETE_HOME_PLACE, delete_home_place, DELETE_HOME_PLACE_SCHEMA
     )
+    hass.services.async_register(
+        DOMAIN, SERVICE_MARK_HOME_CHARGES, mark_home_charges, MARK_HOME_SCHEMA
+    )
     hass.services.async_register(DOMAIN, SERVICE_DELETE_ENTRY, delete_entry, DELETE_SCHEMA)
     hass.services.async_register(DOMAIN, SERVICE_SETTLE_DOUBLE, settle_double, SETTLE_SCHEMA)
     hass.services.async_register(
@@ -987,7 +1014,9 @@ async def ws_key_test(
     if key is None:
         connection.send_error(msg["id"], "invalid", "no key")
         return
-    connection.send_result(msg["id"], await keys.test(hass, msg["source"], key))
+    result = await keys.test(hass, msg["source"], key)
+    keys.remember(hass, msg["source"], key, result)
+    connection.send_result(msg["id"], result)
 
 
 @websocket_command(
@@ -996,6 +1025,7 @@ async def ws_key_test(
         vol.Required("config_entry_id"): str,
         vol.Required("source"): vol.In(list(keys.KEYS)),
         vol.Required("key"): vol.Any(None, str),
+        vol.Optional("confirm"): bool,  # the same key as the other service's
     }
 )
 @require_admin
@@ -1010,6 +1040,9 @@ def ws_key_save(hass: HomeAssistant, connection: ActiveConnection, msg: dict[str
     key = keys.clean(msg["key"]) if msg["key"] else None
     if msg["key"] and key is None:
         connection.send_error(msg["id"], "invalid", "not a key")
+        return
+    if key and not msg.get("confirm") and keys.used_by(entry, msg["source"], key):
+        connection.send_error(msg["id"], "same_key", "another service has this key")
         return
     keys.save(hass, entry, msg["source"], key)
     connection.send_result(msg["id"], {"keys": keys.listing(hass, entry)})
@@ -1101,12 +1134,14 @@ def overview(tracker: CarCostTracker, limit: int = 50) -> dict[str, Any]:
     s = tracker.summary()
     summary = {k: (v.isoformat() if hasattr(v, "isoformat") else v) for k, v in vars(s).items()}
     plan = payment.plan(tracker)
+    odd = names.odd_prices(tracker.data["log"])
     entries = [
         {
             **e,
             "has_image": bool(e.get("image")),
             # 0.5.0rc3: less than 1 kWh is a wrong reading or a top-up: to be checked
             **({"check": "small"} if _small_charge(e) else {}),
+            **({"odd_price": True} if e["id"] in odd else {}),
             # also of a card that is not used any more
             **({"card_name": c["name"]} if (c := cards.by_id(tracker.data, e.get("card"))) else {}),
             **({"compare": v} if (v := cards.compare(tracker.data, e)) else {}),

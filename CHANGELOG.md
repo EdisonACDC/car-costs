@@ -1,5 +1,47 @@
 # Changelog
 
+## 0.5.6b3
+
+### English
+- One account for every page: cost box, periods, trips, charts and sensors now give the same litres, kWh and money. "Since always" is the real cost.
+- Real cost is what you spent less what is left in the tank and battery, shown in that order. What the car came with was not paid and is shown apart.
+- Litres: between two full tanks the receipts count; after the last one the car's own trip average; only without both the tank's per cent. The notice about a different tank size is gone, and litres left show ≈ when estimated.
+- Electricity: a kWh of the battery now costs the charging losses too. The climate before leaving is apart and not in the kWh/100 km. Electricity bought before the first reading is no longer lost.
+- A new price of the old car's fuel asks "from today" or "for the whole period"; saving other options no longer changes past km. The price used and its date are shown, and a note says when insurance and maintenance are not included.
+- Charts use each day's true cost (7-day average, days under 10 km left out). Total cost of ownership spreads the purchase over the years, not over the days gone by.
+- Home places can be added from a saved charge, then past charges there can be marked as home. Names that differ only in capitals or commas are one. A price unlike the usual at a place is flagged.
+- The map shows the last price you paid; the same key saved twice asks first and says which service it works for; Prices has a button to the options.
+
+### Italiano
+- Un solo conto per tutte le pagine: riquadro dei costi, periodi, viaggi, grafici e sensori danno gli stessi litri, kWh ed euro. "Da sempre" è il costo reale.
+- Il costo reale è lo speso meno ciò che resta in serbatoio e batteria, in quest'ordine. Quello che era già nell'auto alla consegna non è stato pagato ed è a parte.
+- Litri: fra due pieni contano gli scontrini; dopo l'ultimo pieno la media del viaggio dell'auto; solo se mancano entrambi la percentuale. L'avviso sul serbatoio di altra misura non c'è più e i litri rimasti, se stimati, hanno ≈.
+- Corrente: un kWh della batteria ora costa anche le perdite di ricarica. Il clima prima di partire è a parte e non entra nei kWh/100 km. La corrente comprata prima della prima lettura non si perde più.
+- Cambiando il prezzo del carburante dell'auto vecchia si sceglie "da oggi" o "per tutto il periodo"; salvare altre opzioni non cambia i km passati. Si vedono il prezzo usato e da quando, e un avviso se assicurazione e manutenzione non sono incluse.
+- I grafici usano il costo vero di ogni giorno (media di 7 giorni, senza i giorni sotto 10 km). Il costo totale distribuisce l'acquisto sugli anni, non sui giorni trascorsi.
+- Un luogo di casa si può aggiungere da una ricarica salvata, poi le ricariche passate fatte lì si possono segnare di casa. I nomi che differiscono solo per maiuscole o virgole sono uno. Un prezzo diverso dal solito in un posto viene segnalato.
+- La mappa mostra l'ultimo prezzo pagato; la stessa chiave salvata due volte chiede conferma e dice per quale servizio funziona; in Prezzi c'è il pulsante per le opzioni.
+
+### Deutsch
+- Eine Rechnung für alle Seiten: Kosten, Zeiträume, Fahrten, Diagramme und Sensoren zeigen dieselben Liter, kWh und Beträge. „Seit Beginn“ sind die echten Kosten.
+- Echte Kosten: ausgegeben minus das, was noch in Tank und Batterie ist, in dieser Reihenfolge. Was bei Übergabe im Auto war, wurde nicht bezahlt und steht getrennt.
+- Liter: zwischen zwei Volltankungen zählen die Belege; danach der Fahrtdurchschnitt des Autos; nur ohne beides der Tankstand in Prozent. Der Hinweis auf eine andere Tankgröße entfällt; geschätzte Restliter tragen ≈.
+- Strom: Eine kWh der Batterie kostet nun auch die Ladeverluste. Die Klimaanlage vor der Abfahrt steht getrennt und zählt nicht zu den kWh/100 km. Vor dem ersten Messwert gekaufter Strom geht nicht mehr verloren.
+- Bei neuem Kraftstoffpreis des alten Autos wählt man „ab heute“ oder „für den ganzen Zeitraum“; andere Optionen ändern die gefahrenen km nicht. Der verwendete Preis und sein Datum werden gezeigt, ebenso ein Hinweis, wenn Versicherung und Wartung fehlen.
+- Die Diagramme nutzen die echten Kosten jedes Tages (7-Tage-Mittel, ohne Tage unter 10 km). Die Gesamtkosten verteilen den Kauf auf die Jahre, nicht auf die vergangenen Tage.
+- Ein Zuhause-Ort kann aus einer gespeicherten Ladung angelegt werden, danach lassen sich frühere Ladungen dort als Zuhause markieren. Namen, die sich nur in Großschreibung oder Kommas unterscheiden, sind einer. Ein ungewöhnlicher Preis wird gemeldet.
+- Die Karte zeigt den zuletzt bezahlten Preis; derselbe Schlüssel zweimal fragt nach und sagt, für welchen Dienst er funktioniert; bei den Preisen gibt es eine Taste zu den Optionen.
+
+### Čeština
+- Jeden účet pro všechny stránky: náklady, období, jízdy, grafy a senzory ukazují stejné litry, kWh i peníze. „Od začátku“ jsou skutečné náklady.
+- Skutečné náklady jsou útrata minus to, co zbývá v nádrži a baterii, v tomto pořadí. Co v autě bylo při převzetí, se neplatilo a je zvlášť.
+- Litry: mezi dvěma plnými nádržemi platí účtenky; po poslední průměr jízdy z auta; jen bez obojího procenta nádrže. Upozornění na jinou velikost nádrže zmizelo a odhadnutý zbytek má ≈.
+- Elektřina: kWh z baterie nyní zahrnuje i ztráty nabíjení. Klimatizace před odjezdem je zvlášť a nepočítá se do kWh/100 km. Elektřina koupená před prvním čtením se už neztrácí.
+- Při nové ceně paliva starého auta se volí „ode dneška“, nebo „za celé období“; jiné volby minulé km nemění. Zobrazuje se použitá cena a její datum a upozornění, když chybí pojištění a údržba.
+- Grafy používají skutečné náklady každého dne (průměr za 7 dní, bez dnů pod 10 km). Celkové náklady rozkládají koupi na roky, ne na uplynulé dny.
+- Domácí místo lze přidat z uloženého nabíjení a dřívější nabíjení tam označit jako domácí. Názvy lišící se jen velikostí písmen nebo čárkami jsou jeden. Neobvyklá cena se ohlásí.
+- Mapa ukazuje naposledy zaplacenou cenu; stejný klíč dvakrát se ptá a řekne, pro kterou službu funguje; u cen je tlačítko na volby.
+
 ## 0.5.6b2
 
 ### English

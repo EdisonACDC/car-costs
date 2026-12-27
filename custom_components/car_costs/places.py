@@ -477,6 +477,7 @@ async def map_data(
     # in a town the nearest are mostly without a price: the priced ones farther out stay too
     shown += [c for c in around[MAX_CHARGERS:] if c.get("price") is not None][:MAX_PRICED]
     charged = [p for p in mine if p["kind"] == KIND_CHARGE and p["km"] is not None]
+    charged.sort(key=lambda p: str(p.get("date") or ""), reverse=True)  # the last price paid
     _at_the_car(charged, [c for c in shown if not c.get("own")])
     car_kw, power, at_points = points.car_power(tracker), points.battery(tracker), None
     for charger in shown:

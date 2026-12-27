@@ -259,6 +259,13 @@
           "currency": "Měna (jen jednotky a popisky: uložené částky se nepřepočítávají)",
           "show_tco": "Zobrazit celkové náklady vlastnictví (energie + fixní náklady + koupě)"
         }
+      },
+      "price_scope": {
+        "title": "Nová cena paliva druhého auta",
+        "description": "Použít tuto cenu ode dneška (ujeté km si nechají svou cenu), nebo za celé období?",
+        "data": {
+          "ref_price_scope": "Od kdy"
+        }
       }
     },
     "error": {
@@ -299,6 +306,12 @@
         "none": "Jen náklady mého auta (bez srovnání)",
         "old_car": "Srovnání s mým starým autem (úspora, návratnost, bod zvratu)",
         "reference": "Srovnání se srovnávacím autem (kolik bych s ním utratil)"
+      }
+    },
+    "price_scope": {
+      "options": {
+        "today": "Ode dneška",
+        "all": "Za celé období"
       }
     }
   },
@@ -1061,6 +1074,10 @@
         "longitude": {
           "name": "Zeměpisná délka",
           "description": "Zeměpisná délka"
+        },
+        "from_entry": {
+          "name": "Nabíjení ze záznamů",
+          "description": "Nebo vzít polohu uloženého nabíjení (jeho ID)."
         }
       }
     },
@@ -1075,6 +1092,20 @@
         "place_id": {
           "name": "Místo",
           "description": "Místo k úpravě; prázdné pro přidání."
+        }
+      }
+    },
+    "mark_home_charges": {
+      "name": "Označit dřívější nabíjení jako domácí",
+      "description": "Dřívější nabíjení na domácím místě se počítají jako domácí; kWh a náklady zůstávají.",
+      "fields": {
+        "config_entry_id": {
+          "name": "Auto",
+          "description": "Potřeba jen při sledování více aut."
+        },
+        "place_id": {
+          "name": "Místo",
+          "description": "Místo."
         }
       }
     }

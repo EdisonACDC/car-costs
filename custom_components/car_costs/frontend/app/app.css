@@ -677,7 +677,7 @@ p.photokept { text-align: center; margin: 12px 4px 8px; }
 .trips .trip .t { font-size: 14px; }
 .trips .trip .d { font-size: 12px; color: var(--t2); }
 .trips .trip .v { font-weight: 600; font-variant-numeric: tabular-nums; }
-.waitbadge.check { background: rgba(255, 179, 107, .18); color: #ffb36b; }
+.waitbadge.check { background: rgba(255, 179, 107, .18); color: #ffb36b; white-space: normal; }
 
 /* 0.5 rc 4: the plug of a point, asked */
 .plugask { margin: 12px 0 4px; display: grid; gap: 8px; }
@@ -783,4 +783,5 @@ details#coverage[open]>summary::after{transform:rotate(90deg)}
 .keymsg.ok{color:var(--pos)}.keymsg.bad{color:var(--neg)}
 .keyhint{font-size:12.5px;color:var(--t2)}
 .keywarn{font-size:13px;font-weight:600;color:var(--neg)}
+.keywarn.ok{color:var(--pos)}
 .keyrow a{color:var(--acc);font-size:13px;justify-self:start}

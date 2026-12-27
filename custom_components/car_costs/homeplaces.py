@@ -70,6 +70,20 @@ def delete(data: dict[str, Any], place_id: str) -> bool:
     return True
 
 
+def past(log: list[dict[str, Any]], place: dict[str, Any]) -> list[dict[str, Any]]:
+    """The charges made at this place and not marked as home."""
+    return [
+        e
+        for e in log
+        if e["kind"] == "charge"
+        and e.get("location") != "home"
+        and e.get("latitude") is not None
+        and e.get("longitude") is not None
+        and (distance(e["latitude"], e["longitude"], place["lat"], place["lon"]) or 0.0) / 1000
+        <= AT_PLACE_KM
+    ]
+
+
 def near(data: dict[str, Any], latitude: float, longitude: float) -> dict[str, Any] | None:
     """The place the car is at, the nearest when two are close by."""
     found = [
