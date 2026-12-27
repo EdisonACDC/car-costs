@@ -1720,6 +1720,13 @@ class CarCostTracker:
             if share is None and km >= 1:
                 share = self._share_by_energy(km, book.fuel.used, book.electricity.used)
         ev_km = None if share is None else km * share
+        if share is not None and meter.get("fields"):
+            # "since always" tells the same km as the box: with km sensors, theirs
+            every = meter["fields"]["km_periods"]["all"]
+            if self.measured_ev_share() is not None:
+                every["ev_km"], every["petrol_km"] = round(km * share, 1), round(km - km * share, 1)
+                every["other_km"] = 0.0
+            every["ev_pct"] = round(share * 100)
         petrol_km: float | None = km
         if kind != TYPE_COMBUSTION:
             petrol_km = None if ev_km is None else km - ev_km

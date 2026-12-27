@@ -363,7 +363,7 @@ function realHtml(s) {
   const power = state.ov.vehicle_type === "combustion" ? "" : origin("battery", "kWh", s.electricity_used_kwh, s.electricity_basis, s.electricity_since, s.electricity_before_kwh, s.electricity_before_km, s.electricity_before_basis);
   return `<section class="real glass" id="realcost"><div class="kv">
       ${row("r-spent", t("real_spent"), eur(s.energy_cost, 2))}
-      ${s.tank_liters != null ? row("r-tank", `− ${t("real_tank")}`, stored(`${num(s.tank_liters, 0)} L`, s.tank_value)) : ""}
+      ${s.tank_liters != null ? row("r-tank", `− ${t("real_tank")}`, stored(`≈ ${num(s.tank_liters, 0)} L`, s.tank_value)) : ""}
       ${s.battery_kwh != null ? row("r-battery", `− ${t("real_battery")}`, stored(`${num(s.battery_kwh, 1)} kWh`, s.battery_value)) : ""}
       ${row("r-real", `= ${t("real_cost")}`, eur(s.real_cost, 2))}
       ${delivered ? row("r-delivered", t("real_delivered"), delivered) : ""}
@@ -575,7 +575,7 @@ function spendHtml() {
     ${kmSplitHtml(s)}
     ${realHtml(s)}
     <div class="grid">
-      <div class="tile glass"><div class="ic">⛽</div><div class="v">${eur(s.fuel_cost)}</div><div class="s">${esc(t("tile_fuel"))} · ${esc(t("tile_fuel_sub", { l: num(s.fuel_liters, 0), c: num(s.avg_fuel_consumption, 1) }))}</div></div>
+      <div class="tile glass"><div class="ic">⛽</div><div class="v">${eur(s.fuel_cost)}</div><div class="s">${esc(t("tile_fuel"))} · ${esc(t("tile_fuel_sub", { l: num(s.fuel_liters, 0), c: num(s.petrol_consumption ?? s.avg_fuel_consumption, 1) }))}</div></div>
       <div class="tile glass"><div class="ic">⚡</div><div class="v">${eur(s.electricity_cost)}</div><div class="s">${esc(t("tile_power"))} · ${esc(t("tile_power_sub", { kwh: num(s.electricity_kwh, 0) }))}<br>${esc(t("of_home", { kwh: num(s.home_total_kwh ?? s.home_kwh, 0) }))}</div></div>
       <div class="tile glass" id="per100"><div class="ic">📏</div><div class="v">${s.cost_per_100km != null ? eur(s.cost_per_100km, 2) : "–"}</div><div class="s">${esc(t("per100_mix"))}${per100 ? `<br>${esc(per100)}` : ""}</div></div>
       ${nextFixedTile(ov)}
@@ -646,7 +646,7 @@ function overviewHtml() {
     ${realHtml(s)}
     ${paymentHtml(ov)}
     <div class="grid">
-      <div class="tile glass"><div class="ic">⛽</div><div class="v">${eur(s.fuel_cost)}</div><div class="s">${esc(t("tile_fuel"))} · ${esc(t("tile_fuel_sub", { l: num(s.fuel_liters, 0), c: num(s.avg_fuel_consumption, 1) }))}</div></div>
+      <div class="tile glass"><div class="ic">⛽</div><div class="v">${eur(s.fuel_cost)}</div><div class="s">${esc(t("tile_fuel"))} · ${esc(t("tile_fuel_sub", { l: num(s.fuel_liters, 0), c: num(s.petrol_consumption ?? s.avg_fuel_consumption, 1) }))}</div></div>
       <div class="tile glass"><div class="ic">⚡</div><div class="v">${eur(s.electricity_cost)}</div><div class="s">${esc(t("tile_power"))} · ${esc(t("tile_power_sub", { kwh: num(s.electricity_kwh, 0) }))}<br>${esc(t("of_home", { kwh: num(s.home_total_kwh ?? s.home_kwh, 0) }))}</div></div>
       <div class="tile glass"><div class="ic">📄</div><div class="v ${cls(s.fixed_cost_savings)}">${signedEur(s.fixed_cost_savings)}</div><div class="s">${esc(t("tile_fixed"))}</div></div>
       <div class="tile glass"><div class="ic">📈</div><div class="v ${cls(s.savings_per_month)}">${signedEur(s.savings_per_month)}</div><div class="s">${esc(t("tile_month"))}</div></div>
