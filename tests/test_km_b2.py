@@ -56,7 +56,8 @@ def test_what_a_trip_was() -> None:
     assert kmmeter.trip_kind(trip(0, 0, wait=4)) == "unknown"  # waits for the battery
 
 
-def test_only_the_last_trips_are_kept() -> None:
+def test_only_the_last_trips_are_kept(monkeypatch) -> None:
+    monkeypatch.setattr(kmmeter, "MAX_TRIPS", 60)
     meter: dict = {}
     at = datetime(2026, 12, 1, 6, 0, tzinfo=_at("2026-12-01 06:00").tzinfo)
     soc = 90.0
@@ -85,17 +86,18 @@ async def test_the_periods_measured_and_estimated_apart(hass: HomeAssistant) -> 
     p = s.km_periods
     assert p is not None and set(p) == {"week", "month", "all"}
     # only measured km in each period: all electric since the first reading
-    for name in ("week", "month", "all"):
+    for name in ("week", "month"):
         assert (p[name]["ev_km"], p[name]["petrol_km"], p[name]["ev_pct"]) == (53, 0, 100), name
         assert p[name]["l"] == 0
+    # 0.5.6b3: "since always" is the cost box: all the km, the estimated ones included
+    assert (p["all"]["ev_km"], p["all"]["petrol_km"]) == (129.1, 55.9)
+    assert (p["all"]["l"], p["all"]["cost"]) == (s.fuel_used_l, s.real_cost)
+    assert p["all"]["kwh"] == s.electricity_used_kwh
     assert p["week"]["from"] == "2026-11-30"  # Monday
     assert p["month"]["from"] == "2026-12-01"
-    # the estimate before the first reading is apart: all of it since always, its December
-    # part this month, as the month's line of 0.5.0rc9
+    # the estimate before the first reading: in "since always", and its December part apart
+    # this month, as the month's line of 0.5.0rc9
     assert (p["all"]["est_ev_km"], p["all"]["est_petrol_km"]) == (76.1, 55.9)
     assert p["month"]["est_ev_km"] == round(76.1 * 0.4, 1)
-    # the cost of the kWh at the average price paid
-    rate = 8.21 / 16.75
-    assert p["all"]["cost"] == round(p["all"]["kwh"] * rate, 2)
     assert s.trips and all(t["cost"] is not None for t in s.trips if t["kind"] != "unknown")
     assert round(sum(t["km"] for t in s.trips)) == 53

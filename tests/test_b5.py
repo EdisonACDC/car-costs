@@ -28,7 +28,7 @@ async def test_the_km_before_are_not_counted_twice(hass: HomeAssistant) -> None:
     # 0.5.6b3: charged before the first reading and not in the battery then: used
     before = round(16.75 - 0.64 * 19.7 / 0.9, 2)
     assert (s.electricity_before_basis, s.electricity_before_kwh) == ("assumed", before)
-    assert s.electricity_used_kwh == round(16.75 - 0.41 * 19.7 / 0.9, 2) <= s.electricity_kwh
+    assert s.electricity_used_kwh == round(16.75 * 0.9 - 0.41 * 19.7, 2) <= s.electricity_kwh
     assert s.real_cost == round(s.energy_cost - s.tank_value - s.battery_value, 2)
     assert (s.fuel_board, s.fuel_board_trips) == (7.6, False)
 
@@ -36,7 +36,7 @@ async def test_the_km_before_are_not_counted_twice(hass: HomeAssistant) -> None:
 async def test_the_km_are_split_by_the_energy(hass: HomeAssistant) -> None:
     tracker = await _real(hass)
     s = tracker.summary()
-    electric, petrol = (16.75 - 0.41 * 19.7 / 0.9) / 22 * 100, s.fuel_used_l / 7.6 * 100
+    electric, petrol = (16.75 * 0.9 - 0.41 * 19.7) / 22 * 100, s.fuel_used_l / 7.6 * 100
     assert s.ev_share_pct == round(electric / (electric + petrol) * 100, 1)
     assert not s.ev_share_measured
     assert 0 < s.ev_km < 50 and s.petrol_km > 85

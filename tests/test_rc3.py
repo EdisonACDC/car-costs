@@ -169,9 +169,9 @@ async def test_the_summary_uses_the_measured_km(hass: HomeAssistant) -> None:
     assert s.month_ev_km == round(53 + 76.1 * 0.4, 1) and s.month_petrol_km == round(55.9 * 0.4, 1)
     # 0.5.6b3: only the two warm-ups are apart; the week's kWh still have them
     assert s.idle_kwh == s.climate_kwh == round(0.06 * 19.7, 2)
-    assert s.km_periods["all"]["kwh"] == round(
-        (3 + 14 + 29 + 3 + 17 + 22 + 2 + 22 + 23 + 31) * 0.197, 2
-    )
+    assert s.km_periods["all"]["kwh"] == s.electricity_used_kwh
+    measured = round((3 + 14 + 29 + 3 + 17 + 22 + 2 + 22 + 23 + 31) * 0.197, 2)
+    assert s.km_periods["week"]["kwh"] >= measured
 
 
 async def test_the_estimate_before_the_first_reading_stays(hass: HomeAssistant) -> None:

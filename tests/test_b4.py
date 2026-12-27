@@ -161,14 +161,14 @@ async def test_the_battery_starts_at_its_first_reading_too(hass: HomeAssistant) 
     s = tracker.summary()
     # 0.5.6b3: charged before and not in the battery at the first reading: used
     assert (s.electricity_basis, s.electricity_before_basis) == ("level", "assumed")
-    assert s.electricity_used_kwh == round(16.75 - 0.64 * 19.7 / 0.9, 2)
+    assert s.electricity_used_kwh == round(16.75 * 0.9 - 0.64 * 19.7, 2)
     assert s.battery_kwh == 12.6
     hass.states.async_set("sensor.odo", "193")
     _set(hass, SOC, 24)
     await hass.async_block_till_done()
     s = tracker.summary()
     # all that was charged, less what is still in the battery (with the losses)
-    assert s.electricity_used_kwh == round(16.75 - 0.24 * 19.7 / 0.9, 2)
+    assert s.electricity_used_kwh == round(16.75 * 0.9 - 0.24 * 19.7, 2)
 
 
 def test_the_kodiaq_iv_is_the_default() -> None:

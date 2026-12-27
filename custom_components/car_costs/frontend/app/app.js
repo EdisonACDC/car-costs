@@ -439,7 +439,7 @@ function tcoHtml(ov) {
 function kmSplitHtml(s) {
   if (!s.ev_share_measured || !s.km_measured_since || state.ov.vehicle_type !== "phev") return "";
   const periods = s.km_periods || {};
-  const all = periods.all || { ev_km: s.ev_km_measured ?? 0, petrol_km: s.petrol_km_measured ?? 0 };
+  const all = { ev_km: s.ev_km_measured ?? 0, petrol_km: s.petrol_km_measured ?? 0 };
   const ev = all.ev_km ?? 0, petrol = all.petrol_km ?? 0, measured = ev + petrol;
   const est = (s.before_ev_km ?? 0) + (s.before_petrol_km ?? 0);
   if (measured < 1 && est < 1) return "";
@@ -468,7 +468,6 @@ function kmSplitHtml(s) {
       <b class="kmhead" id="km-head">${esc(head)}</b>${bar}
       ${before}${total}
       ${per100 ? line("km-per100", per100) : ""}${stand ? line("km-idle", stand) : ""}
-      ${s.tank_measured_l ? line("km-tank", t("tank_measured", { l: num(s.tank_measured_l, 1) }), "est") : ""}
       ${kmPeriodsHtml(periods)}</section>${tripsHtml(s.trips || [])}`;
 }
 
@@ -481,7 +480,7 @@ function kmPeriodsHtml(periods) {
   const tab = (k) => `<button type="button" role="tab" aria-selected="${k === on}" class="${k === on ? "on" : ""}" data-kmper="${k}">${esc(t(`km_per_${k}`))}</button>`;
   const cell = (id, label, value) => `<div id="${id}"><span>${esc(label)}</span><b>${esc(value)}</b></div>`;
   const estKm = (p.est_ev_km ?? 0) + (p.est_petrol_km ?? 0);
-  const est = estKm >= 0.5 ? `<p class="est" id="km-per-est">${esc(t("km_per_est", { km: [p.est_ev_km >= 0.5 ? `⚡ ${num(p.est_ev_km, 0)} km` : "", p.est_petrol_km >= 0.5 ? `⛽ ${num(p.est_petrol_km, 0)} km` : ""].filter(Boolean).join(" · ") }))}</p>` : "";
+  const est = estKm >= 0.5 ? `<p class="est" id="km-per-est">${esc(t(p.est_included ? "km_per_est_in" : "km_per_est", { km: [p.est_ev_km >= 0.5 ? `⚡ ${num(p.est_ev_km, 0)} km` : "", p.est_petrol_km >= 0.5 ? `⛽ ${num(p.est_petrol_km, 0)} km` : ""].filter(Boolean).join(" · ") }))}</p>` : "";
   return `<div class="kmtabs" role="tablist" id="km-tabs">${keys.map(tab).join("")}</div>
     <div class="kmper" id="km-per" data-per="${on}">
       ${cell("km-per-ev", t("km_ev"), `${num(p.ev_km, 0)} km`)}${cell("km-per-petrol", t("km_petrol"), `${num(p.petrol_km, 0)} km`)}

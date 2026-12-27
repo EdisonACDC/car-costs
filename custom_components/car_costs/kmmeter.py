@@ -44,7 +44,7 @@ RISE = 3.0  # % that has seen a fill or a charge (as consumption.RISE)
 CHECK_KWH = 1.0  # a charge below this is "to be checked": a wrong reading or a top-up
 PETROL_PER_100 = 6.5  # L/100 km of a plug-in hybrid on petrol, when nothing better is known
 MAX_DAYS = 800
-MAX_TRIPS = 60  # the last trips kept (0.5.1b2)
+MAX_TRIPS = 3000  # the trips kept: the account is made from their legs
 MIXED = 0.05  # a trip with less than this of one kind is all the other
 MAX_L_PER_100 = 25.0  # a drop of the tank these km explain counts at once ...
 AT_ONCE = 2 * FUEL_STEP  # ... when it is this big: a smaller one may still be noise
@@ -62,7 +62,7 @@ MAX_FILLS = 12  # fills remembered, to measure the tank
 CHECK_TANK = 0.03  # ... and further than this part of the tank: less is the sensor's precision
 SAME_ORIGIN = 1.0  # km: the trip counter started from the same km
 ROUNDING = 2.0  # km: a start this far behind the end of the trip before is only rounding
-VERSION = 5  # the rules above (0.5.6b3): a store of another version is rebuilt from the recorder
+VERSION = 6  # the rules above (0.5.6b3): a store of another version is rebuilt from the recorder
 
 
 @dataclass
@@ -210,14 +210,15 @@ def _tank(
 
 
 def _seen_fill(meter: dict[str, Any], at: datetime, before: float | None, now: float) -> None:
-    """The jump of the level at a fill, to measure the tank against the litres bought."""
+    """A fill the tank saw: when, its jump and the level after it (a full tank closes a stretch
+    whose litres the receipts know)."""
     if before is None or now - before < RISE:
         return
     fills: list[list[Any]] = meter.setdefault("fills", [])
     if fills and _hours(fills[-1][0], at) <= 0.5:  # the same fill, seen in two readings
-        fills[-1] = [at.isoformat(), fills[-1][1] + now - before]
+        fills[-1] = [at.isoformat(), fills[-1][1] + now - before, now]
     else:
-        fills.append([at.isoformat(), now - before])
+        fills.append([at.isoformat(), now - before, now])
     del fills[:-MAX_FILLS]
 
 
@@ -586,6 +587,7 @@ def _figures(t: dict[str, Any]) -> dict[str, Any]:
         "l": round(t["l"], 2),
         "clim_kwh": round(t.get("clim_kwh", 0.0), 2),
         "kind": trip_kind(t),
+        **({"cost": round(t["cost"], 2)} if "cost" in t else {}),
     }
 
 
