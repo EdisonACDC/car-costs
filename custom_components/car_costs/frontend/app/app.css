@@ -785,3 +785,6 @@ details#coverage[open]>summary::after{transform:rotate(90deg)}
 .keywarn{font-size:13px;font-weight:600;color:var(--neg)}
 .keywarn.ok{color:var(--pos)}
 .keyrow a{color:var(--acc);font-size:13px;justify-self:start}
+
+/* 057b1: the price of the other car's fuel on an entry */
+#d_refval { min-width: 0; min-height: 0; padding: 10px 12px; align-self: center; border-radius: 12px; border: 1px solid rgba(128, 128, 128, .35); background: transparent; color: inherit; font: inherit; }

@@ -68,7 +68,8 @@
           "ref_consumption": "Real consumption",
           "ref_fuel_price": "Fuel price",
           "ref_fuel_price_entity": "Fuel price sensor (e.g. Tankerkönig, optional)",
-          "old_car_sale_price": "Sale price of the old car"
+          "old_car_sale_price": "Sale price of the old car",
+          "ref_price_mode": "Price for the old car"
         }
       },
       "reference_car": {
@@ -80,7 +81,8 @@
           "ref_consumption": "Consumption",
           "ref_fuel_price": "Fuel price",
           "ref_fuel_price_entity": "Fuel price sensor (e.g. Tankerkönig, optional)",
-          "ref_purchase_price": "Purchase price to recover (optional)"
+          "ref_purchase_price": "Purchase price to recover (optional)",
+          "ref_price_mode": "Price for the old car"
         }
       }
     }
@@ -175,7 +177,8 @@
           "ref_consumption": "Real consumption",
           "ref_fuel_price": "Fuel price",
           "ref_fuel_price_entity": "Fuel price sensor (e.g. Tankerkönig, optional)",
-          "old_car_sale_price": "Sale price of the old car"
+          "old_car_sale_price": "Sale price of the old car",
+          "ref_price_mode": "Price for the old car"
         }
       },
       "reference_car": {
@@ -187,7 +190,8 @@
           "ref_consumption": "Consumption",
           "ref_fuel_price": "Fuel price",
           "ref_fuel_price_entity": "Fuel price sensor (e.g. Tankerkönig, optional)",
-          "ref_purchase_price": "Purchase price to recover (optional)"
+          "ref_purchase_price": "Purchase price to recover (optional)",
+          "ref_price_mode": "Price for the old car"
         }
       },
       "purchase": {
@@ -312,6 +316,12 @@
       "options": {
         "today": "From today",
         "all": "For the whole period"
+      }
+    },
+    "price_mode": {
+      "options": {
+        "fixed": "Fixed (written above)",
+        "auto": "Automatic (market average where you refuel or charge)"
       }
     }
   },
@@ -706,6 +716,10 @@
         "evse_id": {
           "name": "Charge point ID",
           "description": "EVSE ID as printed on the receipt."
+        },
+        "ref_price": {
+          "name": "Fuel price that day",
+          "description": "Price per litre of the other car's fuel. Written by hand it is never replaced."
         }
       }
     },

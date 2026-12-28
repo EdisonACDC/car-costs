@@ -595,6 +595,16 @@ export async function entryAction(m, action) {
   await ctx.refresh();
 }
 
+/** 057b1: what a litre of the other car's fuel cost at this entry, correctable by hand. */
+function refPriceHtml(e) {
+  const s = ctx.state.ov.summary, p = e.ref_price;
+  if (!s.ref_price_auto || !p) return "";
+  const what = t("price_that_day", { fuel: t(`fuel_${s.ref_fuel}`), price: eur(p.price, 2) });
+  const how = p.basis === "market" ? t("price_market", { n: p.stations, c: p.country || "?" }) : t(`price_${p.basis}`);
+  const edit = ctx.state.perm === "edit" ? `<div class="btns two"><input id="d_refval" inputmode="decimal" value="${p.price}" aria-label="${esc(what)}"><button class="btn ghost" id="d_refsave">${esc(t("price_save"))}</button></div>` : "";
+  return `<div class="note" id="d_refprice">${esc(`${what}, ${how}`)}${p.attribution ? `<div class="muted">${esc(p.attribution)}</div>` : ""}${edit}</div>`;
+}
+
 /** "Entered twice?": one entry or both. */
 export async function settleDouble(auto, other, merge) {
   try { await service("settle_double", { entry_id: auto, other_id: other, merge }); }
@@ -631,6 +641,7 @@ export function openDetail(m, { edit: editNow = false } = {}) {
     <div id="receipt"></div>
     ${e.receipt_read === "pdf" ? `<div class="note pdfread" id="d_pdfread">📄 ${esc(t("pdf_read_note"))}</div>` : ""}
     <div class="kv">${rows.map(([k, val]) => `<div><span>${k}</span><span>${val}</span></div>`).join("")}</div>
+    ${refPriceHtml(e)}
     ${placeHtml(e)}
     ${e.ask_station && !e.station && ctx.state.perm === "edit" ? `<div class="note ask" id="d_where"><b>${esc(t("where_title"))}</b>${esc(t("where_hint"))}<div class="btns"><button class="btn" id="d_name">✏️ ${esc(t("where_name"))}</button></div></div>` : ""}
     ${ctx.state.perm === "edit" ? `${e.confirm ? `<div class="btns two"><label class="btn" id="receipt-add">📷 ${esc(t("add_receipt"))}<input class="vh" id="d_photo" type="file" accept="image/*,application/pdf" aria-label="${esc(t("add_receipt"))}"></label>
@@ -644,6 +655,11 @@ export function openDetail(m, { edit: editNow = false } = {}) {
       $("#receipt img", sheet.el).onclick = () => viewImage(url);
     });
   }
+  const litre = $("#d_refsave", sheet.el);
+  if (litre) litre.onclick = () => {
+    const value = parseFloat($("#d_refval", sheet.el).value.replace(",", "."));
+    if (value > 0) change({ ref_price: value }, t("price_saved"));
+  };
   const name = $("#d_name", sheet.el);
   if (name) name.onclick = () => { sheet.close(); askWhere(e.id); };
   if (ctx.state.perm === "edit") {

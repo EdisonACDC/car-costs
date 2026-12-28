@@ -1,5 +1,31 @@
 # Changelog
 
+## 0.5.7b1
+
+### English
+- New option "Price for the old car": **Fixed** (as before, and what you keep until you choose) or **Automatic**: each refuel and charge saves the average price of the old car's fuel then and there (median of the stations within 10 km, or 25 km, with data under 48 hours).
+- The old car's cost is made from the entries and the km between them: correcting one entry changes only its km.
+- Without a market price: the last one found in the same country (14 days), your price sensor, the price you wrote. Old entries never get today's price. Each entry's price can be corrected by hand and is then never replaced.
+- Germany needs a Tankerkönig key; Switzerland, Austria and other countries without a source use your price.
+
+### Italiano
+- Nuova opzione "Prezzo auto vecchia": **Fisso** (come prima, e resta così finché non scegli) oppure **Automatico**: ogni rifornimento e ricarica salva il prezzo medio del carburante dell'auto vecchia in quel momento e in quel posto (mediana dei distributori entro 10 km, o 25, con dati di meno di 48 ore).
+- Il costo dell'auto vecchia si calcola dalle voci e dai km fra una e l'altra: correggendo una voce cambiano solo i suoi km.
+- Senza prezzo di mercato: l'ultimo trovato nello stesso paese (14 giorni), il tuo sensore, il prezzo scritto a mano. Le voci vecchie non prendono mai il prezzo di oggi. Il prezzo di ogni voce si corregge a mano e poi non viene più sostituito.
+- In Germania serve una chiave Tankerkönig; Svizzera, Austria e gli altri paesi senza fonte usano il tuo prezzo.
+
+### Deutsch
+- Neue Option „Preis für das alte Auto“: **Fest** (wie bisher, und so bleibt es, bis du wählst) oder **Automatisch**: Jede Tankung und Ladung speichert den mittleren Preis des Kraftstoffs des alten Autos zu dieser Zeit an diesem Ort (Median der Tankstellen im Umkreis von 10 km, sonst 25, mit Daten unter 48 Stunden).
+- Die Kosten des alten Autos ergeben sich aus den Einträgen und den km dazwischen: Eine Korrektur ändert nur die km dieses Eintrags.
+- Ohne Marktpreis: der letzte im selben Land (14 Tage), dein Preissensor, dein fester Preis. Alte Einträge bekommen nie den heutigen Preis. Jeder Preis lässt sich von Hand ändern und wird dann nie ersetzt.
+- In Deutschland ist ein Tankerkönig-Schlüssel nötig; Schweiz, Österreich und andere Länder ohne Quelle nutzen deinen Preis.
+
+### Čeština
+- Nová volba „Cena pro staré auto“: **Pevná** (jako dosud, a tak to zůstane, dokud nevybereš) nebo **Automatická**: každé tankování a nabíjení uloží průměrnou cenu paliva starého auta v tu chvíli a na tom místě (medián čerpacích stanic do 10 km, případně 25, s daty mladšími 48 hodin).
+- Náklady starého auta se počítají ze záznamů a km mezi nimi: oprava jednoho záznamu změní jen jeho km.
+- Bez tržní ceny: poslední ze stejné země (14 dní), tvůj senzor, tvoje pevná cena. Staré záznamy nikdy nedostanou dnešní cenu. Cenu každého záznamu lze ručně opravit a pak se už nepřepíše.
+- V Německu je potřeba klíč Tankerkönig; Švýcarsko, Rakousko a další země bez zdroje používají tvoji cenu.
+
 ## 0.5.6b4
 
 ### English

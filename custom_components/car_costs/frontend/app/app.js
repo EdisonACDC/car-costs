@@ -782,10 +782,18 @@ function per100Days(hist, per) {
  *  comparison leaves out, with where to add it. */
 function refNotesHtml(s) {
   const link = auth.EMBEDDED ? ` <a href="${auth.BASE}/config/integrations/integration/car_costs" target="_blank" rel="noopener">${esc(t("add_them"))} ↗</a>` : "";
-  const price = s.ref_fuel_price != null && s.ref_fuel_price_since
+  const price = !s.ref_price_auto && s.ref_fuel_price != null && s.ref_fuel_price_since
     ? `<div class="muted" id="ref-price">${esc(t("ref_price_used", { price: eur(s.ref_fuel_price, 3), date: dateLabel(s.ref_fuel_price_since) }))}</div>` : "";
   const missing = s.fixed_not_included ? `<div class="muted" id="ref-nofixed">${esc(t("fixed_not_included"))}.${link}</div>` : "";
-  return price + missing;
+  return (s.ref_price_auto ? avgPriceHtml(s) : price) + missing;
+}
+
+/** 057b1: the average price of the other car's fuel over the km, and where the prices are from. */
+function avgPriceHtml(s) {
+  const avg = s.ref_price_avg == null ? "" : `${t(`fuel_${s.ref_fuel}`)} ${t("price_avg", { price: eur(s.ref_price_avg, 2) })} · `;
+  const approx = s.ref_price_approx ? " ≈" : "";
+  const key = s.ref_key_missing ? `<div class="note warn" id="ref-nokey">${esc(t("price_no_key"))} <button class="btn ghost" data-goto="settings" data-fold="keys">${esc(t("set_keys"))}</button></div>` : "";
+  return `<div class="muted" id="ref-avg">${esc(avg + t("price_counts", { a: s.ref_auto_count, m: s.ref_hand_count }) + approx)}</div>${key}`;
 }
 
 function chartsHtml() {
@@ -1048,7 +1056,10 @@ document.addEventListener("click", (e) => {
   const act = el.closest("[data-act]");
   if (act) { const m = movements().find((x) => x.id === act.dataset.id); if (m) { buzz(5); entryAction(m, act.dataset.act); } return; }
   const goto = el.closest("[data-goto]");
-  if (goto) return go(goto.dataset.goto);
+  if (goto) {
+    if (goto.dataset.fold) keep(FOLD_KEY, goto.dataset.fold);
+    return go(goto.dataset.goto);
+  }
   const open = el.closest("[data-open]");
   if (open) {
     const m = movements().find((x) => x.id === open.dataset.open);

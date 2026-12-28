@@ -68,7 +68,8 @@
           "ref_consumption": "Consumo reale",
           "ref_fuel_price": "Prezzo carburante",
           "ref_fuel_price_entity": "Sensore prezzo carburante (es. Tankerkönig, facoltativo)",
-          "old_car_sale_price": "Prezzo di vendita della vecchia auto"
+          "old_car_sale_price": "Prezzo di vendita della vecchia auto",
+          "ref_price_mode": "Prezzo auto vecchia"
         }
       },
       "reference_car": {
@@ -80,7 +81,8 @@
           "ref_consumption": "Consumo",
           "ref_fuel_price": "Prezzo carburante",
           "ref_fuel_price_entity": "Sensore prezzo carburante (es. Tankerkönig, facoltativo)",
-          "ref_purchase_price": "Prezzo d'acquisto da recuperare (facoltativo)"
+          "ref_purchase_price": "Prezzo d'acquisto da recuperare (facoltativo)",
+          "ref_price_mode": "Prezzo auto vecchia"
         }
       }
     }
@@ -175,7 +177,8 @@
           "ref_consumption": "Consumo reale",
           "ref_fuel_price": "Prezzo carburante",
           "ref_fuel_price_entity": "Sensore prezzo carburante (es. Tankerkönig, facoltativo)",
-          "old_car_sale_price": "Prezzo di vendita della vecchia auto"
+          "old_car_sale_price": "Prezzo di vendita della vecchia auto",
+          "ref_price_mode": "Prezzo auto vecchia"
         }
       },
       "reference_car": {
@@ -187,7 +190,8 @@
           "ref_consumption": "Consumo",
           "ref_fuel_price": "Prezzo carburante",
           "ref_fuel_price_entity": "Sensore prezzo carburante (es. Tankerkönig, facoltativo)",
-          "ref_purchase_price": "Prezzo d'acquisto da recuperare (facoltativo)"
+          "ref_purchase_price": "Prezzo d'acquisto da recuperare (facoltativo)",
+          "ref_price_mode": "Prezzo auto vecchia"
         }
       },
       "purchase": {
@@ -312,6 +316,12 @@
       "options": {
         "today": "Da oggi",
         "all": "Per tutto il periodo"
+      }
+    },
+    "price_mode": {
+      "options": {
+        "fixed": "Fisso (quello scritto sopra)",
+        "auto": "Automatico (media di mercato dove fai rifornimento o ricarica)"
       }
     }
   },
@@ -706,6 +716,10 @@
         "evse_id": {
           "name": "ID colonnina",
           "description": "EVSE ID come stampato sulla ricevuta."
+        },
+        "ref_price": {
+          "name": "Carburante quel giorno",
+          "description": "Prezzo al litro del carburante dell'altra auto. Scritto a mano non viene mai sostituito."
         }
       }
     },

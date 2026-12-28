@@ -29,7 +29,7 @@ from homeassistant.helpers.event import (
 from homeassistant.util import dt as dt_util
 from homeassistant.util.location import distance
 
-from . import consumption, homeplaces, parking, places, vehicle
+from . import consumption, homeplaces, parking, places, refprice, vehicle
 from .const import (
     CONF_BATTERY_CAPACITY,
     CONF_CHARGE_EFFICIENCY,
@@ -156,6 +156,10 @@ class ChargeWatcher:
                     "fresh": False,
                 }
                 self.tracker.data["charge_session"] = session
+                if self.tracker.ref_auto:  # the price of when the charge started
+                    self.tracker.entry.async_create_background_task(
+                        self.hass, self._start_price(session), "car_costs price at the start"
+                    )
             self._cancel_timer()
             session["ended"] = None
         elif session is None:
@@ -176,6 +180,15 @@ class ChargeWatcher:
             wait = max(0.0, (_stamp(session["ended"]) + SETTLE - now).total_seconds())
             self._timer = async_call_later(self.hass, wait, self._finish)
         self.tracker.save()
+
+    async def _start_price(self, session: dict[str, Any]) -> None:
+        here = vehicle.position(self.hass, self.roles) or {}
+        if "lat" not in here:
+            return
+        where = (round(here["lat"], 3), round(here["lon"], 3))
+        if found := await refprice.market(self.tracker, *where):
+            session["ref_price"] = found
+            self.tracker.save()
 
     def _note_place(self, session: dict[str, Any], now: datetime) -> None:
         """Whether this is at home, and where: only from a position that belongs to this charge."""
@@ -255,6 +268,8 @@ class ChargeWatcher:
             "started_at": session["started"],
             "ended_at": session["ended"],
         }
+        if price := session.get("ref_price"):
+            estimate["ref_price"] = price
         if known:
             estimate.update(price_source=known["source"], price=known["price"])
         item = self.tracker.add_charge(
